@@ -32,7 +32,7 @@ export class SicroCompositionCatalogService {
     description: string = ''
   ): Observable<SicroItemResponse> {
 
-    let params =
+    const params =
       new HttpParams()
         .set('source_files', '')
         .set('code', code.trim())

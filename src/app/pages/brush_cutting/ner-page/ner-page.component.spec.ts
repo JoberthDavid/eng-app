@@ -17,7 +17,6 @@ import {
 } from '../../../core/integrations/ner/ner-station.service';
 
 import {
-  NerCalculationRequest,
   NerCalculationResponse
 } from '../../../core/integrations/ner/ner-station.models';
 

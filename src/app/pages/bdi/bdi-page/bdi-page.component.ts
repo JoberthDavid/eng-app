@@ -2,6 +2,7 @@ import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
+import { HttpErrorResponse } from '@angular/common/http';
 
 import { finalize } from 'rxjs';
 
@@ -12,7 +13,6 @@ import {
   BdiRow,
   BdiGroupTotal,
   BdiCreateRequest,
-  BdiUpdateRequest,
   BdiQuotaInput
 } from '../../../models/bdi.model';
 
@@ -1016,7 +1016,7 @@ export class BdiPageComponent implements OnInit {
   }
 
   private getApiErrorMessage(
-    error: any,
+    error: HttpErrorResponse,
     fallback: string
   ): string {
 

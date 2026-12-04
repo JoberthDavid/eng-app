@@ -18,6 +18,17 @@ Run `ng build` to build the project. The build artifacts will be stored in the `
 
 Run `ng test` to execute the unit tests via [Karma](https://karma-runner.github.io).
 
+## Testes e lint
+
+```bash
+npm ci
+npm run lint                # ESLint (angular-eslint)
+npm test -- --watch=false   # Karma + Jasmine no Firefox headless
+npm run build
+```
+
+O CI (`.github/workflows/ci.yml`) roda esses mesmos passos a cada push na `main` e em pull requests. Os testes unitários usam respostas simuladas (`HttpTestingController`), sem acessar as APIs.
+
 ## Running end-to-end tests
 
 Run `ng e2e` to execute the end-to-end tests via a platform of your choice. To use this command, you need to first add a package that implements end-to-end testing capabilities.

@@ -38,7 +38,7 @@
           },
           "configurations": {
             "production": {
-            "budgets": [
+              "budgets": [
                 {
                   "type": "initial",
                   "maximumWarning": "500kB",
@@ -98,8 +98,22 @@
             "browsers": "FirefoxHeadless",
             "karmaConfig": "karma.conf.js"
           }
+        },
+        "lint": {
+          "builder": "@angular-eslint/builder:lint",
+          "options": {
+            "lintFilePatterns": [
+              "src/**/*.ts",
+              "src/**/*.html"
+            ]
+          }
         }
       }
     }
+  },
+  "cli": {
+    "schematicCollections": [
+      "@angular-eslint/schematics"
+    ]
   }
 }

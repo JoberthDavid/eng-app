@@ -1,12 +1,10 @@
 import { Injectable } from '@angular/core';
 
 import {
-  CompositionCatalogItem,
-  CompositionReference
+  CompositionCatalogItem
 } from '../models/budget.model';
 
 import {
-  CompositionReferenceType,
   CompositionTreeNode
 } from '../models/composition-tree.model';
 

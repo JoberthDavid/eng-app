@@ -28,7 +28,7 @@ import {
 
 
 @Component({
-  selector: 'app-Timeline-page',
+  selector: 'app-timeline-page',
 
   standalone: true,
 

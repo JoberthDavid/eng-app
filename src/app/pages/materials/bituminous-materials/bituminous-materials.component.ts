@@ -8,11 +8,6 @@ import {
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
-import {
-  BituminousMaterial,
-  BituminousOrigin
-} from '../../../models/bituminous-material.models';
-
 interface BituminousMaterialRow {
   code: string;
   material: string;
