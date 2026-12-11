@@ -144,80 +144,70 @@
     </div>
 
 
-    <div class="identification-grid">
+    <div
+      class="identification-grid"
+      [class.identification-grid--editing]="isFormEditable"
+    >
 
-      <!-- NOME -->
+      <!-- SELEÇÃO (CONSULTA) -->
 
-      <div class="field">
+      <div
+        class="field"
+        *ngIf="!isFormEditable"
+      >
 
-        <label for="bdi-name">
-          Nome do BDI
+        <label for="bdi-select">
+          BDI
         </label>
 
-          <input
-            *ngIf="isFormEditable && selectedBdi; else nameView"
-            id="bdi-name"
-            type="text"
-            [ngModel]="selectedBdi!.name"
-            (ngModelChange)="onBdiNameChange($event)"
-            placeholder="Nome do BDI"
-            [disabled]="isSaving"
-          />
+        <select
+          id="bdi-select"
+          [ngModel]="selectedBdi"
+          (ngModelChange)="onBdiChange($event)"
+          [compareWith]="compareBdis"
+          [disabled]="bdiLoading || bdis.length === 0"
+        >
+          <option [ngValue]="null">
+            {{ bdiLoading ? 'Carregando...' : 'Selecione o BDI' }}
+          </option>
 
-        <ng-template #nameView>
-
-          <select
-            id="bdi-name"
-            [ngModel]="selectedBdi"
-            (ngModelChange)="onBdiChange($event)"
-            [compareWith]="compareBdis"
-            [disabled]="bdiLoading || bdis.length === 0"
+          <option
+            *ngFor="let bdi of bdis"
+            [ngValue]="bdi"
           >
-            <option [ngValue]="null">
-              {{ bdiLoading ? 'Carregando...' : 'Selecione o BDI' }}
-            </option>
-
-            <option
-              *ngFor="let bdi of bdis"
-              [ngValue]="bdi"
-            >
-              {{ bdi.name }}
-            </option>
-          </select>
-
-        </ng-template>
+            {{ bdi.name }}
+          </option>
+        </select>
 
       </div>
 
 
-      <!-- SLUG -->
+      <!-- IDENTIFICADOR -->
 
       <div class="field">
 
         <label for="bdi-slug">
-          Identificador (slug)
+          Identificador
         </label>
 
-          <input
-            *ngIf="selectedBdi; else emptySlug"
-            id="bdi-slug"
-            type="text"
-            [ngModel]="selectedBdi.slug"
-            readonly
-            [disabled]="isSaving"
-            placeholder="Gerado automaticamente"
-          />
+        <input
+          id="bdi-slug"
+          type="text"
+          [value]="selectedBdi?.slug ?? ''"
+          readonly
+          [placeholder]="
+            isFormEditable
+              ? 'Selecione o método para gerar'
+              : 'identificador-do-bdi'
+          "
+        />
 
-        <ng-template #emptySlug>
-          <input
-            id="bdi-slug"
-            type="text"
-            value=""
-            readonly
-            [disabled]="isSaving"
-            placeholder="identificador-do-bdi"
-          />
-        </ng-template>
+        <small
+          *ngIf="isFormEditable"
+          class="field-hint"
+        >
+          Gerado automaticamente: bdi + BDI sobre CD + método.
+        </small>
 
       </div>
 
@@ -230,27 +220,100 @@
           Método
         </label>
 
-        <select
-          *ngIf="isFormEditable; else methodView"
-          id="bdi-method"
-          [ngModel]="selectedBdi?.method"
-          (ngModelChange)="onMethodChange($event)"
-          [compareWith]="compareMethods"
-          [disabled]="isSaving"
-        >
+        <ng-container *ngIf="isFormEditable; else methodView">
 
-          <option [ngValue]="null">
-            Selecione o método
-          </option>
+          <!-- SELEÇÃO DO MÉTODO -->
 
-          <option
-            *ngFor="let method of bdiMethods"
-            [ngValue]="method"
+          <div
+            class="inline-control"
+            *ngIf="!isAddingMethod; else newMethodForm"
           >
-            {{ method.method }}
-          </option>
 
-        </select>
+            <select
+              id="bdi-method"
+              [ngModel]="selectedBdi?.method"
+              (ngModelChange)="onMethodChange($event)"
+              [compareWith]="compareMethods"
+              [disabled]="isSaving"
+            >
+
+              <option [ngValue]="null">
+                {{
+                  bdiMethods.length === 0
+                    ? 'Nenhum método cadastrado'
+                    : 'Selecione o método'
+                }}
+              </option>
+
+              <option
+                *ngFor="let method of bdiMethods"
+                [ngValue]="method"
+              >
+                {{ method.method }}
+              </option>
+
+            </select>
+
+            <button
+              type="button"
+              class="button button-secondary"
+              (click)="startNewMethod()"
+              [disabled]="isSaving"
+              title="Cadastrar um novo método de BDI"
+            >
+              + Novo método
+            </button>
+
+          </div>
+
+          <!-- CADASTRO DO MÉTODO -->
+
+          <ng-template #newMethodForm>
+
+            <div class="inline-control">
+
+              <input
+                id="bdi-method"
+                type="text"
+                [(ngModel)]="newMethodName"
+                placeholder="Nome do novo método (ex.: SICRO)"
+                [disabled]="isSavingMethod"
+                (keydown.enter)="saveNewMethod()"
+                (keydown.escape)="cancelNewMethod()"
+                autofocus
+              />
+
+              <button
+                type="button"
+                class="button button-primary"
+                (click)="saveNewMethod()"
+                [disabled]="isSavingMethod || !newMethodName.trim()"
+              >
+                {{ isSavingMethod ? 'Salvando...' : 'Salvar' }}
+              </button>
+
+              <button
+                type="button"
+                class="button button-secondary"
+                (click)="cancelNewMethod()"
+                [disabled]="isSavingMethod"
+              >
+                Cancelar
+              </button>
+
+            </div>
+
+          </ng-template>
+
+          <small
+            *ngIf="methodError"
+            class="field-error"
+            role="alert"
+          >
+            {{ methodError }}
+          </small>
+
+        </ng-container>
 
         <ng-template #methodView>
 

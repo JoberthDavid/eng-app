@@ -100,6 +100,37 @@
   padding: var(--space-4);
 }
 
+.identification-grid--editing {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+}
+
+.inline-control {
+  display: flex;
+  gap: var(--space-2);
+  align-items: stretch;
+
+  select,
+  input {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .button {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+}
+
+.field-hint {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.field-error {
+  color: var(--color-danger);
+  font-size: var(--font-size-xs);
+}
+
 // ============================================================
 // PARÂMETROS
 // ============================================================

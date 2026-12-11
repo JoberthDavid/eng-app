@@ -65,18 +65,36 @@ export class BdiPageComponent implements OnInit {
     return this.isCreating || this.isEditing;
   }
 
-  /**
-   * Atualiza o nome e gera automaticamente o slug do BDI.
-   */
-  onBdiNameChange(name: string): void {
+  /** Formulário inline de cadastro de método. */
+  isAddingMethod = false;
+  newMethodName = '';
+  isSavingMethod = false;
+  methodError: string | null = null;
 
-    if (!this.selectedBdi) {
+
+  /**
+   * Gera o identificador do BDI a partir do valor total
+   * (BDI sobre CD) e do método, por exemplo
+   * "bdi-34-70-sicro". Ele também é enviado como nome.
+   *
+   * Só é recalculado durante criação/edição: na consulta o
+   * identificador salvo é mantido.
+   */
+  private refreshIdentifier(): void {
+
+    if (!this.selectedBdi || !this.isFormEditable) {
       return;
     }
 
-    this.selectedBdi.name = name;
+    const method = this.selectedBdi.method?.method?.trim();
 
-    this.selectedBdi.slug = this.generateSlug(name);
+    this.selectedBdi.slug = method
+      ? this.generateSlug(
+          `bdi ${this.bdiOverCd.toFixed(2)} ${method}`
+        )
+      : '';
+
+    this.selectedBdi.name = this.selectedBdi.slug;
 
   }
 
@@ -325,6 +343,81 @@ export class BdiPageComponent implements OnInit {
         id: 0,
         method: ''
       };
+
+    this.refreshIdentifier();
+  }
+
+
+  startNewMethod(): void {
+    this.isAddingMethod = true;
+    this.newMethodName = '';
+    this.methodError = null;
+  }
+
+
+  cancelNewMethod(): void {
+    this.isAddingMethod = false;
+    this.newMethodName = '';
+    this.methodError = null;
+  }
+
+
+  /**
+   * Cadastra o método e já o seleciona no combobox.
+   */
+  saveNewMethod(): void {
+
+    const name = this.newMethodName.trim();
+
+    if (!name || this.isSavingMethod) {
+      this.methodError = name ? null : 'Informe o nome do método.';
+      return;
+    }
+
+    const existing = this.bdiMethods.find(
+      item => item.method.toLowerCase() === name.toLowerCase()
+    );
+
+    if (existing) {
+      this.onMethodChange(existing);
+      this.cancelNewMethod();
+      return;
+    }
+
+    this.isSavingMethod = true;
+    this.methodError = null;
+
+    this.bdiService.createBdiMethod(name)
+      .pipe(
+        finalize(() => {
+          this.isSavingMethod = false;
+        })
+      )
+      .subscribe({
+
+        next: method => {
+
+          this.bdiMethods = [...this.bdiMethods, method];
+
+          this.onMethodChange(method);
+
+          this.cancelNewMethod();
+
+        },
+
+        error: error => {
+
+          console.error(error);
+
+          this.methodError = this.getApiErrorMessage(
+            error,
+            'Não foi possível cadastrar o método.'
+          );
+
+        }
+
+      });
+
   }
 
   compareMethods(
@@ -350,7 +443,7 @@ export class BdiPageComponent implements OnInit {
     if (!request) {
 
       this.bdiError =
-        'Informe todos os dados obrigatórios do BDI.';
+        'Selecione o método e preencha grupo, parcela e variável de todas as parcelas.';
 
       return;
 
@@ -415,7 +508,7 @@ export class BdiPageComponent implements OnInit {
     if (!request) {
 
       this.bdiError =
-        'Não foi possível preparar os dados do BDI.';
+        'Selecione o método e preencha grupo, parcela e variável de todas as parcelas.';
 
       return;
 
@@ -613,6 +706,12 @@ export class BdiPageComponent implements OnInit {
    * exclusivamente das linhas carregadas do backend.
    */
   calculate(): void {
+    this.computeResults();
+    this.refreshIdentifier();
+  }
+
+
+  private computeResults(): void {
     if (
       !this.selectedBdi ||
       this.rows.length === 0
@@ -1009,15 +1108,17 @@ export class BdiPageComponent implements OnInit {
       return null;
     }
 
-    const name = this.selectedBdi.name?.trim();
-    const slug = this.generateSlug(name ?? '');
+    this.refreshIdentifier();
+
+    const slug = this.selectedBdi.slug;
     const methodId = this.selectedBdi.method?.id;
 
-    this.selectedBdi.slug = slug;
-
-    if (!name || !slug || !methodId) {
+    if (!slug || !methodId) {
       return null;
     }
+
+    // O identificador também é o nome do BDI.
+    const name = slug;
 
     const quotas: BdiQuotaInput[] = [];
 

@@ -77,6 +77,19 @@ export class BdiService {
 
 
   /**
+   * Cadastra um método de cálculo de BDI.
+   */
+  createBdiMethod(method: string): Observable<BdiMethod> {
+
+    return this.http.post<BdiMethod>(
+      budgetEngineUrl('criar-metodo-bdi'),
+      { method }
+    );
+
+  }
+
+
+  /**
    * Cria um BDI com suas respectivas quotas.
    */
   createBdi(
