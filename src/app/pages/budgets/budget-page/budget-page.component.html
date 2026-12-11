@@ -668,30 +668,96 @@
             Composição
           </label>
 
-          <select
-            id="composition-code"
-            formControlName="code"
-            (change)="onCompositionSelected($event)"
-          >
+          <div class="composition-search">
 
-            <option value="">
-              Selecione uma composição
-            </option>
+            <input
+              id="composition-code"
+              type="search"
+              autocomplete="off"
+              role="combobox"
+              aria-autocomplete="list"
+              aria-controls="composition-suggestions"
+              [attr.aria-expanded]="showCompositionSuggestions"
+              [attr.aria-activedescendant]="
+                activeSuggestionIndex >= 0
+                  ? 'composition-suggestion-' + activeSuggestionIndex
+                  : null
+              "
+              [class.invalid]="
+                compositionForm.controls.code.touched &&
+                compositionForm.controls.code.invalid
+              "
+              placeholder="Digite o código ou a descrição (ex.: 4011 ou tapa buraco)"
+              [formControl]="compositionSearch"
+              (keydown)="onCompositionSearchKeydown($event)"
+              (focus)="onCompositionSearchFocus()"
+              (blur)="onCompositionSearchBlur()"
+            />
 
-            @for (
-              composition of compositions;
-              track composition.code
-            ) {
+            @if (showCompositionSuggestions) {
 
-              <option
-                [value]="composition.code"
+              <ul
+                id="composition-suggestions"
+                class="composition-suggestions"
+                role="listbox"
               >
-                {{ composition.code }} — {{ composition.description }}
-              </option>
+
+                @if (isSearchingCompositions) {
+
+                  <li class="composition-suggestion-status">
+                    Buscando...
+                  </li>
+
+                } @else {
+
+                  @for (
+                    suggestion of compositionSuggestions;
+                    track suggestion.code;
+                    let index = $index
+                  ) {
+
+                    <li
+                      [id]="'composition-suggestion-' + index"
+                      role="option"
+                      class="composition-suggestion"
+                      [class.active]="index === activeSuggestionIndex"
+                      [attr.aria-selected]="index === activeSuggestionIndex"
+                      (mousedown)="$event.preventDefault()"
+                      (click)="selectComposition(suggestion)"
+                      (mouseenter)="activeSuggestionIndex = index"
+                    >
+                      <strong>{{ suggestion.code }}</strong>
+                      <span>{{ suggestion.description }}</span>
+                    </li>
+
+                  } @empty {
+
+                    <li class="composition-suggestion-status">
+                      Nenhuma composição encontrada.
+                    </li>
+
+                  }
+
+                }
+
+              </ul>
 
             }
 
-          </select>
+          </div>
+
+          @if (compositionSearchError) {
+            <small class="composition-search-hint" role="status">
+              {{ compositionSearchError }}
+            </small>
+          } @else if (
+            compositionForm.controls.code.touched &&
+            compositionForm.controls.code.invalid
+          ) {
+            <small class="composition-search-hint invalid" role="alert">
+              Busque e escolha uma composição da lista.
+            </small>
+          }
 
         </div>
 

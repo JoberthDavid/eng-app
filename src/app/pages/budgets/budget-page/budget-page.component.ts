@@ -1,7 +1,22 @@
 import {
   Component,
+  DestroyRef,
   inject
 } from '@angular/core';
+
+import {
+  takeUntilDestroyed
+} from '@angular/core/rxjs-interop';
+
+import {
+  Observable,
+  catchError,
+  debounceTime,
+  map,
+  of,
+  switchMap,
+  tap
+} from 'rxjs';
 
 import {
   HttpErrorResponse
@@ -55,6 +70,20 @@ import {
   BdiService
 } from '../../../services/bdi.service';
 
+import {
+  SicroCompositionCatalogService
+} from '../../../services/sicro-composition-catalog.service';
+
+
+/** Sugestão da busca de composições (pricebook-engine). */
+export interface CompositionSuggestion {
+  code: string;
+  description: string;
+}
+
+/** Busca só a partir deste número de caracteres. */
+const MIN_COMPOSITION_SEARCH_LENGTH = 2;
+
 
 @Component({
   selector: 'app-budget-page',
@@ -82,6 +111,12 @@ export class BudgetPageComponent {
 
   private readonly bdiService =
     inject(BdiService);
+
+  private readonly sicroCatalog =
+    inject(SicroCompositionCatalogService);
+
+  private readonly destroyRef =
+    inject(DestroyRef);
 
 
   budget: Budget | null = null;
@@ -123,11 +158,31 @@ export class BudgetPageComponent {
 
   readonly bdiToLink = new FormControl<number | null>(null);
 
+  /*
+   * Busca de composição em tempo real (código ou descrição),
+   * pelo catálogo SICRO do pricebook-engine.
+   */
+  readonly compositionSearch = new FormControl('', { nonNullable: true });
+
+  compositionSuggestions: CompositionSuggestion[] = [];
+
+  selectedComposition: CompositionSuggestion | null = null;
+
+  isSearchingCompositions = false;
+
+  compositionSearchError: string | null = null;
+
+  showCompositionSuggestions = false;
+
+  activeSuggestionIndex = -1;
+
 
   constructor() {
 
     this.compositions =
       this.buildCompositionOptions();
+
+    this.watchCompositionSearch();
 
     const budgetId =
       this.route.snapshot.paramMap.get('id');
@@ -531,6 +586,230 @@ export class BudgetPageComponent {
   }
 
 
+  /**
+   * A cada digitação (com pausa de 300 ms), consulta o
+   * pricebook-engine. Uma nova digitação cancela a anterior.
+   */
+  private watchCompositionSearch(): void {
+
+    this.compositionSearch.valueChanges.pipe(
+
+      map(value => value.trim()),
+
+      tap(term => {
+        // Texto mudou: a composição escolhida deixa de valer.
+        if (
+          this.selectedComposition &&
+          term !== this.compositionLabel(this.selectedComposition)
+        ) {
+          this.clearSelectedComposition();
+        }
+      }),
+
+      debounceTime(300),
+
+      switchMap(term => this.findCompositions(term)),
+
+      takeUntilDestroyed(this.destroyRef)
+
+    ).subscribe(suggestions => {
+
+      this.compositionSuggestions = suggestions;
+
+      this.activeSuggestionIndex = suggestions.length > 0 ? 0 : -1;
+
+      this.isSearchingCompositions = false;
+
+    });
+
+  }
+
+
+  private findCompositions(
+    term: string
+  ): Observable<CompositionSuggestion[]> {
+
+    this.compositionSearchError = null;
+
+    if (
+      term.length < MIN_COMPOSITION_SEARCH_LENGTH ||
+      (this.selectedComposition &&
+        term === this.compositionLabel(this.selectedComposition))
+    ) {
+      this.isSearchingCompositions = false;
+      return of([]);
+    }
+
+    this.isSearchingCompositions = true;
+
+    this.showCompositionSuggestions = true;
+
+    return this.sicroCatalog.searchCompositions(term).pipe(
+
+      map(response =>
+        response.results.map(item => ({
+          code: item.code,
+          description:
+            item.descriptions.find(d => d.group === 'CO')?.description ??
+            item.descriptions[0]?.description ??
+            ''
+        }))
+      ),
+
+      catchError((error: unknown) => {
+
+        console.error('Erro ao buscar composições:', error);
+
+        this.compositionSearchError =
+          'Não foi possível consultar o catálogo de composições. ' +
+          'Mostrando só as composições já conhecidas.';
+
+        return of(this.findLocalCompositions(term));
+
+      })
+
+    );
+
+  }
+
+
+  /** Alternativa sem rede: composições já conhecidas pela tela. */
+  private findLocalCompositions(
+    term: string
+  ): CompositionSuggestion[] {
+
+    const needle = term.toLowerCase();
+
+    return this.compositions
+      .filter(item =>
+        item.code.toLowerCase().startsWith(needle) ||
+        item.description.toLowerCase().includes(needle)
+      )
+      .slice(0, 15)
+      .map(item => ({
+        code: item.code,
+        description: item.description
+      }));
+
+  }
+
+
+  compositionLabel(
+    composition: CompositionSuggestion
+  ): string {
+
+    return `${composition.code} — ${composition.description}`;
+
+  }
+
+
+  /**
+   * Escolhe a composição: preenche o código do formulário e,
+   * se ainda vazia, a data-base de referência.
+   */
+  selectComposition(
+    composition: CompositionSuggestion
+  ): void {
+
+    this.selectedComposition = composition;
+
+    this.compositionForm.controls.code.setValue(composition.code);
+
+    this.compositionSearch.setValue(
+      this.compositionLabel(composition),
+      { emitEvent: false }
+    );
+
+    this.compositionSuggestions = [];
+
+    this.showCompositionSuggestions = false;
+
+    this.activeSuggestionIndex = -1;
+
+    this.compositionCalculationError = null;
+
+    this.fillReferenceDate(composition.code);
+
+  }
+
+
+  private clearSelectedComposition(): void {
+
+    this.selectedComposition = null;
+
+    this.compositionForm.controls.code.setValue('');
+
+  }
+
+
+  /**
+   * Teclado na busca: setas navegam, Enter escolhe e Esc fecha.
+   */
+  onCompositionSearchKeydown(
+    event: KeyboardEvent
+  ): void {
+
+    const count = this.compositionSuggestions.length;
+
+    switch (event.key) {
+
+      case 'ArrowDown':
+        if (count > 0) {
+          event.preventDefault();
+          this.showCompositionSuggestions = true;
+          this.activeSuggestionIndex =
+            (this.activeSuggestionIndex + 1) % count;
+        }
+        break;
+
+      case 'ArrowUp':
+        if (count > 0) {
+          event.preventDefault();
+          this.activeSuggestionIndex =
+            (this.activeSuggestionIndex - 1 + count) % count;
+        }
+        break;
+
+      case 'Enter':
+        // Enter na busca escolhe a sugestão, não envia o formulário.
+        if (this.showCompositionSuggestions && count > 0) {
+          event.preventDefault();
+          this.selectComposition(
+            this.compositionSuggestions[
+              Math.max(this.activeSuggestionIndex, 0)
+            ]
+          );
+        }
+        break;
+
+      case 'Escape':
+        this.showCompositionSuggestions = false;
+        break;
+
+    }
+
+  }
+
+
+  onCompositionSearchBlur(): void {
+
+    // Espera o clique numa sugestão antes de fechar a lista.
+    setTimeout(() => {
+      this.showCompositionSuggestions = false;
+    }, 150);
+
+  }
+
+
+  onCompositionSearchFocus(): void {
+
+    if (this.compositionSuggestions.length > 0) {
+      this.showCompositionSuggestions = true;
+    }
+
+  }
+
+
   openAddComposition(
     service: ServiceItem
   ): void {
@@ -549,6 +828,16 @@ export class BudgetPageComponent {
     });
 
     this.compositionCalculationError = null;
+
+    this.compositionSearch.setValue('', { emitEvent: false });
+
+    this.compositionSuggestions = [];
+
+    this.selectedComposition = null;
+
+    this.compositionSearchError = null;
+
+    this.showCompositionSuggestions = false;
 
     this.showAddCompositionForm = true;
 
@@ -571,49 +860,44 @@ export class BudgetPageComponent {
 
 
   /**
-   * Preenche a data de referência da composição selecionada.
+   * Preenche a data-base de referência da composição escolhida,
+   * sem sobrescrever o que o usuário já informou.
    *
-   * A data de referência não deve ser confundida com a
-   * data-base monetária do projeto.
+   * Usa a data conhecida da composição, quando houver, ou a
+   * data-base do orçamento. Não confundir com a data-base
+   * monetária do cálculo: aqui é só a sugestão inicial.
    *
    * O input HTML do tipo date utiliza o formato ISO.
    */
-  onCompositionSelected(
-    event: Event
+  private fillReferenceDate(
+    code: string
   ): void {
 
-    const select =
-      event.target as HTMLSelectElement;
+    const control =
+      this.compositionForm.controls.referenceDate;
 
-    const composition =
-      this.compositions.find(
-        item => item.code === select.value
-      );
-
-    this.compositionCalculationError = null;
-
-    if (!composition) {
-
-      this.compositionForm.controls.referenceDate.setValue('');
-
+    if (control.value) {
       return;
+    }
 
+    const known =
+      this.compositions.find(item => item.code === code)
+        ?.referenceDate;
+
+    const date =
+      known || this.budget?.monetaryBaseDate || '';
+
+    if (!date) {
+      return;
     }
 
     try {
 
-      this.compositionForm.controls.referenceDate.setValue(
-        this.normalizeDateForApi(
-          composition.referenceDate
-        )
-      );
+      control.setValue(this.normalizeDateForApi(date));
 
-    } catch (error: unknown) {
+    } catch {
 
-      this.compositionForm.controls.referenceDate.setValue('');
-
-      this.compositionCalculationError =
-        this.getCalculationErrorMessage(error);
+      control.setValue('');
 
     }
 
@@ -652,9 +936,11 @@ export class BudgetPageComponent {
       this.compositionForm.controls.code.value;
 
     const catalogComposition =
-      this.compositions.find(
-        item => item.code === compositionCode
-      );
+      this.selectedComposition?.code === compositionCode
+        ? this.selectedComposition
+        : this.compositions.find(
+            item => item.code === compositionCode
+          );
 
 
     if (!catalogComposition) {

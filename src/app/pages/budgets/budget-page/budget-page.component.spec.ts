@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import {
@@ -15,6 +15,8 @@ import { ApiBudgetBdi } from '../../../core/integrations/budget/budget-api.model
 
 const url = (operation: string) =>
   integrationUrl('budget-engine', operation);
+
+const SEARCH_URL = integrationUrl('pricebook-engine', 'buscar-itens');
 
 const LINK: ApiBudgetBdi = {
   id: 5,
@@ -62,6 +64,37 @@ describe('BudgetPageComponent', () => {
         { provide: CompositionService, useValue: compositionServiceMock }
       ]
     }).compileComponents();
+
+    http = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(BudgetPageComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    http.expectOne(req => req.url === url('consultar-orcamento')).flush(budget);
+    http.expectOne(url('listar-bdis')).flush(CATALOG);
+    fixture.detectChanges();
+  }
+
+  /** Igual a setUp, para uso dentro de fakeAsync. */
+  function setUpSync(budget = apiBudgetFixture()): void {
+    TestBed.configureTestingModule({
+      imports: [BudgetPageComponent],
+      providers: [
+        provideRouter([{ path: '**', children: [] }]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: {
+              paramMap: convertToParamMap({ id: '10' }),
+              queryParamMap: convertToParamMap({})
+            }
+          }
+        },
+        { provide: CompositionService, useValue: compositionServiceMock }
+      ]
+    });
 
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(BudgetPageComponent);
@@ -181,6 +214,103 @@ describe('BudgetPageComponent', () => {
 
     expect(component.bdiName('5')).toBe('BDI padrão');
     expect(component.budget?.bdis[0].compositionCount).toBe(1);
+  });
+
+  describe('busca de composição', () => {
+
+    const SICRO = (code: string, description: string) => ({
+      id: 1,
+      code,
+      source_files: [],
+      descriptions: [{ id: 1, source_files: [], group: 'CO', description }]
+    });
+
+    it('busca no pricebook-engine pelo termo digitado e escolhe a composição', fakeAsync(() => {
+      setUpSync();
+
+      component.openAddComposition(component.budget!.services[0]);
+      component.compositionSearch.setValue('tapa');
+      tick(300);
+
+      const request = http.expectOne(req => req.url === SEARCH_URL);
+      expect(request.request.params.get('search')).toBe('tapa');
+      expect(request.request.params.get('descriptions__group')).toBe('CO');
+      request.flush({
+        count: 1, next: null, previous: null,
+        results: [SICRO('4011209', 'Tapa buraco com CBUQ')]
+      });
+
+      expect(component.compositionSuggestions).toEqual([
+        { code: '4011209', description: 'Tapa buraco com CBUQ' }
+      ]);
+
+      component.selectComposition(component.compositionSuggestions[0]);
+
+      expect(component.compositionForm.controls.code.value).toBe('4011209');
+      expect(component.compositionSearch.value).toBe('4011209 — Tapa buraco com CBUQ');
+      // Sem data conhecida, usa a data-base do orçamento.
+      expect(component.compositionForm.controls.referenceDate.value).not.toBe('');
+      expect(component.showCompositionSuggestions).toBeFalse();
+    }));
+
+    it('não busca com menos de 2 caracteres', fakeAsync(() => {
+      setUpSync();
+
+      component.openAddComposition(component.budget!.services[0]);
+      component.compositionSearch.setValue('4');
+      tick(300);
+
+      http.expectNone(req => req.url === SEARCH_URL);
+    }));
+
+    it('limpa a composição escolhida quando o texto muda', fakeAsync(() => {
+      setUpSync();
+
+      component.openAddComposition(component.budget!.services[0]);
+      component.selectComposition({ code: '4011209', description: 'Tapa buraco' });
+      component.compositionSearch.setValue('4011');
+      tick(300);
+      http.expectOne(req => req.url === SEARCH_URL).flush({
+        count: 0, next: null, previous: null, results: []
+      });
+
+      expect(component.selectedComposition).toBeNull();
+      expect(component.compositionForm.controls.code.value).toBe('');
+    }));
+
+    it('usa as composições conhecidas quando o catálogo falha', fakeAsync(() => {
+      setUpSync();
+
+      component.compositions = [
+        { code: '4805751', description: 'Roçada manual', referenceDate: '2025-04-01' } as never
+      ];
+      component.openAddComposition(component.budget!.services[0]);
+      component.compositionSearch.setValue('roçada');
+      tick(300);
+      http.expectOne(req => req.url === SEARCH_URL)
+        .flush({}, { status: 502, statusText: 'Bad Gateway' });
+
+      expect(component.compositionSearchError).toContain('Não foi possível');
+      expect(component.compositionSuggestions.map(s => s.code)).toEqual(['4805751']);
+    }));
+
+    it('navega pelas sugestões com o teclado e escolhe com Enter', () => {
+      setUpSync();
+      component.openAddComposition(component.budget!.services[0]);
+      component.compositionSuggestions = [
+        { code: '1', description: 'A' },
+        { code: '2', description: 'B' }
+      ];
+      component.showCompositionSuggestions = true;
+      component.activeSuggestionIndex = 0;
+
+      component.onCompositionSearchKeydown(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+      expect(component.activeSuggestionIndex).toBe(1);
+
+      component.onCompositionSearchKeydown(new KeyboardEvent('keydown', { key: 'Enter' }));
+      expect(component.compositionForm.controls.code.value).toBe('2');
+    });
+
   });
 
   it('esconde as ações de BDI em orçamento finalizado', async () => {
