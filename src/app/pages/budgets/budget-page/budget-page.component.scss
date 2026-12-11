@@ -741,3 +741,13 @@
     transition: none;
   }
 }
+
+/* Ações da tabela de BDIs (link "Editar" + botão "Desvincular"). */
+.bdis-card {
+  a.table-action {
+    margin-right: var(--space-3);
+    color: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+  }
+}

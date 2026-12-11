@@ -199,3 +199,9 @@
   color: var(--color-danger, #b42318);
   font-size: var(--font-size-sm);
 }
+
+.form-success {
+  margin: var(--space-4) 0 0;
+  color: var(--color-success, #067647);
+  font-size: var(--font-size-sm);
+}

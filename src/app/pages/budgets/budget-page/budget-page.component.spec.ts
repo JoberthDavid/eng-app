@@ -40,16 +40,24 @@ describe('BudgetPageComponent', () => {
     calculateDetail: jasmine.createSpy('calculateDetail')
   };
 
-  async function setUp(budget = apiBudgetFixture()): Promise<void> {
+  async function setUp(
+    budget = apiBudgetFixture(),
+    queryParams: Record<string, string> = {}
+  ): Promise<void> {
     await TestBed.configureTestingModule({
       imports: [BudgetPageComponent],
       providers: [
-        provideRouter([]),
+        provideRouter([{ path: '**', children: [] }]),
         provideHttpClient(),
         provideHttpClientTesting(),
         {
           provide: ActivatedRoute,
-          useValue: { snapshot: { paramMap: convertToParamMap({ id: '10' }) } }
+          useValue: {
+            snapshot: {
+              paramMap: convertToParamMap({ id: '10' }),
+              queryParamMap: convertToParamMap(queryParams)
+            }
+          }
         },
         { provide: CompositionService, useValue: compositionServiceMock }
       ]
@@ -90,6 +98,37 @@ describe('BudgetPageComponent', () => {
     expect(component.budget?.bdis.map(link => link.id)).toEqual(['5']);
     expect(component.bdiToLink.value).toBeNull();
     expect(component.unlinkedBdis.map(bdi => bdi.id)).toEqual([4]);
+  });
+
+  it('vincula automaticamente o BDI criado na tela de BDI (?bdi=)', async () => {
+    await setUp(apiBudgetFixture(), { bdi: '3' });
+
+    const request = http.expectOne(url('vincular-bdi-orcamento'));
+    expect(request.request.body).toEqual({ budget_id: 10, bdi_id: 3 });
+    request.flush(LINK);
+    fixture.detectChanges();
+
+    expect(component.budget?.bdis.map(link => link.bdiId)).toEqual([3]);
+    expect(component.bdiNotice).toContain('BDI padrão');
+  });
+
+  it('não revincula BDI que já está no orçamento ao voltar da tela de BDI', async () => {
+    await setUp(apiBudgetFixture({ bdis: [LINK] }), { bdi: '3' });
+
+    http.expectNone(url('vincular-bdi-orcamento'));
+    expect(component.bdiNotice).toBeNull();
+  });
+
+  it('abre a tela de BDI com o orçamento de origem', async () => {
+    await setUp(apiBudgetFixture({ bdis: [LINK] }));
+
+    const links: HTMLAnchorElement[] =
+      Array.from(fixture.nativeElement.querySelectorAll('a'));
+
+    const hrefs = links.map(link => link.getAttribute('href'));
+
+    expect(hrefs).toContain('/bdi?novo=1&orcamento=10');
+    expect(hrefs).toContain('/bdi/3?orcamento=10');
   });
 
   it('mostra a recusa ao desvincular BDI usado', async () => {

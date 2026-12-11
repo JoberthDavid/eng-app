@@ -9,6 +9,7 @@ import {
 
 import {
   ActivatedRoute,
+  Router,
   RouterLink
 } from '@angular/router';
 
@@ -70,6 +71,9 @@ export class BudgetPageComponent {
   private readonly route =
     inject(ActivatedRoute);
 
+  private readonly router =
+    inject(Router);
+
   private readonly projectService =
     inject(ProjectService);
 
@@ -114,6 +118,9 @@ export class BudgetPageComponent {
 
   bdiError: string | null = null;
 
+  /** Aviso exibido ao voltar da tela de BDI com um BDI recém-criado. */
+  bdiNotice: string | null = null;
+
   readonly bdiToLink = new FormControl<number | null>(null);
 
 
@@ -148,6 +155,8 @@ export class BudgetPageComponent {
         this.isLoading = false;
 
         this.loadBdiCatalog();
+
+        this.linkBdiCreatedOnBdiPage();
 
       },
 
@@ -278,6 +287,61 @@ export class BudgetPageComponent {
         this.bdiError =
           'Não foi possível carregar os BDIs cadastrados: ' +
           apiErrorMessage(error);
+
+      }
+
+    });
+
+  }
+
+
+  /**
+   * Volta da tela de BDI (`?bdi=<id>`) após criar um BDI a partir
+   * deste orçamento: vincula-o automaticamente e limpa a URL.
+   */
+  private linkBdiCreatedOnBdiPage(): void {
+
+    const budget = this.budget;
+
+    const createdBdiId =
+      Number(this.route.snapshot.queryParamMap.get('bdi'));
+
+    if (!budget || !createdBdiId) {
+      return;
+    }
+
+    // Remove o ?bdi= da URL para não revincular ao recarregar a página.
+    this.router.navigate(['/orcamentos', budget.id], { replaceUrl: true });
+
+    if (
+      this.isFinalized ||
+      budget.bdis.some(link => link.bdiId === createdBdiId)
+    ) {
+      return;
+    }
+
+    this.isSavingBdi = true;
+
+    this.bdiError = null;
+
+    this.projectService.linkBdiToBudget(budget.id, createdBdiId).subscribe({
+
+      next: link => {
+
+        this.bdiNotice =
+          `BDI "${link.name}" criado e vinculado ao orçamento.`;
+
+        this.isSavingBdi = false;
+
+      },
+
+      error: (error: unknown) => {
+
+        this.bdiError =
+          'BDI criado, mas não foi possível vinculá-lo ao orçamento: ' +
+          apiErrorMessage(error);
+
+        this.isSavingBdi = false;
 
       }
 

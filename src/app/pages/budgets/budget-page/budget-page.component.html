@@ -280,6 +280,15 @@
               Vincular BDI
             </button>
 
+            <a
+              class="secondary-action"
+              [routerLink]="['/bdi']"
+              [queryParams]="{ novo: 1, orcamento: budget.id }"
+              title="Cadastrar um BDI e voltar a este orçamento"
+            >
+              + Novo BDI
+            </a>
+
           </div>
 
         }
@@ -289,6 +298,12 @@
       @if (bdiError) {
         <p role="alert" class="form-error">
           {{ bdiError }}
+        </p>
+      }
+
+      @if (bdiNotice) {
+        <p role="status" class="form-success">
+          {{ bdiNotice }}
         </p>
       }
 
@@ -308,7 +323,10 @@
             @for (link of budget.bdis; track link.id) {
               <tr>
                 <td>
-                  <a [routerLink]="['/bdi']">
+                  <a
+                    [routerLink]="['/bdi', link.bdiId]"
+                    [queryParams]="{ orcamento: budget.id }"
+                  >
                     <strong>{{ link.name }}</strong>
                   </a>
                 </td>
@@ -316,6 +334,15 @@
                 <td>{{ link.compositionCount }}</td>
                 <td>
                   @if (!isFinalized) {
+                    <a
+                      class="table-action"
+                      [routerLink]="['/bdi', link.bdiId]"
+                      [queryParams]="{ orcamento: budget.id }"
+                      title="Editar o BDI e voltar a este orçamento"
+                    >
+                      Editar
+                    </a>
+
                     <button
                       type="button"
                       class="table-action"

@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 
 import { BdiPageComponent } from './bdi-page.component';
@@ -9,7 +9,18 @@ describe('BdiPageComponent', () => {
   let component: BdiPageComponent;
   let fixture: ComponentFixture<BdiPageComponent>;
 
+  const BDI = {
+    id: 3,
+    name: 'BDI padrão',
+    slug: 'bdi-padrao',
+    method: { id: 1, method: 'SICRO' },
+    observation: '',
+    quotas: []
+  };
+
   const bdiServiceMock = {
+    createBdi: jasmine.createSpy('createBdi'),
+    updateBdi: jasmine.createSpy('updateBdi'),
     getBdis: jasmine.createSpy('getBdis').and.returnValue(of([])),
     getBdi: jasmine.createSpy('getBdi'),
     getBdiMethods: jasmine.createSpy('getBdiMethods').and.returnValue(of([])),
@@ -77,4 +88,47 @@ describe('BdiPageComponent', () => {
 
   });
   
+
+
+  describe('vindo de um orçamento', () => {
+
+    let router: Router;
+
+    beforeEach(() => {
+      router = TestBed.inject(Router);
+      spyOn(router, 'navigate').and.resolveTo(true);
+      component.returnBudgetId = '10';
+    });
+
+    it('volta ao orçamento com o BDI criado para vinculá-lo', () => {
+      bdiServiceMock.createBdi.and.returnValue(of({ ...BDI, id: 7 }));
+
+      component.novoBdi();
+      component.onBdiNameChange('BDI novo');
+      component.selectedBdi!.method = { id: 1, method: 'SICRO' };
+      component.saveNewBdi();
+
+      expect(router.navigate).toHaveBeenCalledWith(
+        ['/orcamentos', '10'],
+        { queryParams: { bdi: 7 } }
+      );
+    });
+
+    it('volta ao orçamento após salvar alterações', () => {
+      bdiServiceMock.updateBdi.and.returnValue(of(BDI));
+
+      component.selectedBdi = structuredClone(BDI);
+      component.updateBdi();
+
+      expect(router.navigate).toHaveBeenCalledWith(['/orcamentos', '10'], {});
+    });
+
+    it('volta ao orçamento ao cancelar', () => {
+      component.cancel();
+
+      expect(router.navigate).toHaveBeenCalledWith(['/orcamentos', '10'], {});
+    });
+
+  });
+
 });

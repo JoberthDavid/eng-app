@@ -24,6 +24,15 @@
 
         <button
           type="button"
+          class="button button-secondary"
+          *ngIf="returnBudgetId"
+          (click)="returnToBudget()"
+        >
+          ← Orçamento
+        </button>
+
+        <button
+          type="button"
           class="button button-primary"
           (click)="novoBdi()"
         >
@@ -34,7 +43,10 @@
           type="button"
           class="button button-secondary"
           *ngIf="selectedBdi"
-          (click)="router.navigate(['/bdi', selectedBdi.id])"
+          (click)="router.navigate(
+            ['/bdi', selectedBdi.id],
+            { queryParamsHandling: 'preserve' }
+          )"
         >
           Editar
         </button>
@@ -49,7 +61,7 @@
           type="button"
           class="button button-secondary"
           [disabled]="isSaving || isDeleting"
-          (click)="router.navigate(['/bdi'])"
+          (click)="cancel()"
         >
           Cancelar
         </button>
@@ -98,6 +110,21 @@
     </div>
 
   </header>
+
+
+  <!-- ORIGEM: ORÇAMENTO -->
+
+  <div
+    *ngIf="returnBudgetId"
+    class="return-notice"
+    role="status"
+  >
+    {{
+      isCreating
+        ? 'Ao criar o BDI, ele será vinculado ao orçamento e você retornará automaticamente para ele.'
+        : 'Ao salvar ou cancelar, você retornará automaticamente para o orçamento.'
+    }}
+  </div>
 
 
   <!-- IDENTIFICAÇÃO -->

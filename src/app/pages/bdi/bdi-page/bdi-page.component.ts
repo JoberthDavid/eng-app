@@ -51,6 +51,15 @@ export class BdiPageComponent implements OnInit {
   isDeleting = false;
   originalBdi: Bdi | null = null;
 
+  /**
+   * Orçamento de origem (query param `orcamento`).
+   *
+   * Quando a tela de BDI é aberta a partir de um orçamento,
+   * criar, salvar, excluir ou cancelar devolve o usuário
+   * automaticamente para esse orçamento.
+   */
+  returnBudgetId: string | null = null;
+
 
   get isFormEditable(): boolean {
     return this.isCreating || this.isEditing;
@@ -90,6 +99,12 @@ export class BdiPageComponent implements OnInit {
 
     this.loadBdiMethods();
 
+    const query = this.route.snapshot.queryParamMap;
+
+    this.returnBudgetId = query.get('orcamento');
+
+    const startCreating = query.has('novo');
+
     this.route.paramMap.subscribe(params => {
 
       const id = params.get('id');
@@ -102,6 +117,11 @@ export class BdiPageComponent implements OnInit {
       }
 
       this.loadBdis();
+
+      // Vindo do orçamento com "Novo BDI": já abre o formulário de criação.
+      if (startCreating) {
+        this.novoBdi();
+      }
 
     });
 
@@ -353,6 +373,14 @@ export class BdiPageComponent implements OnInit {
             bdi
           ];
 
+          // Vindo do orçamento: volta para ele, que vincula o BDI criado.
+          if (this.returnBudgetId) {
+
+            this.returnToBudget(bdi.id);
+
+            return;
+          }
+
           this.router.navigate([
             '/bdi',
             bdi.id
@@ -407,6 +435,13 @@ export class BdiPageComponent implements OnInit {
     .subscribe({
 
       next: bdi => {
+
+        if (this.returnBudgetId) {
+
+          this.returnToBudget();
+
+          return;
+        }
 
         this.selectedBdi = structuredClone(bdi);
 
@@ -472,6 +507,13 @@ export class BdiPageComponent implements OnInit {
               item => item.id !== id
             );
 
+            if (this.returnBudgetId) {
+
+              this.returnToBudget();
+
+              return;
+            }
+
             this.router.navigate(['/bdi']);
 
           },
@@ -491,6 +533,44 @@ export class BdiPageComponent implements OnInit {
       });
 
   }
+
+  /**
+   * Cancela a criação/edição: volta ao orçamento de origem,
+   * quando houver, ou à consulta de BDIs.
+   */
+  cancel(): void {
+
+    if (this.returnBudgetId) {
+
+      this.returnToBudget();
+
+      return;
+    }
+
+    this.router.navigate(['/bdi']);
+
+  }
+
+
+  /**
+   * Volta para o orçamento de origem. Com `createdBdiId`, o
+   * orçamento recebe o BDI recém-criado para vinculá-lo.
+   */
+  returnToBudget(createdBdiId?: number): void {
+
+    if (!this.returnBudgetId) {
+      return;
+    }
+
+    this.router.navigate(
+      ['/orcamentos', this.returnBudgetId],
+      createdBdiId
+        ? { queryParams: { bdi: createdBdiId } }
+        : {}
+    );
+
+  }
+
 
   /**
    * Constrói as linhas da interface diretamente a partir
