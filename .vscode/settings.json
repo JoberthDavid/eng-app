@@ -1,0 +1,31 @@
+{
+  // Pastas geradas: o VS Code não precisa vigiar, indexar nem buscar
+  // nelas. O cache do Angular passa de 1 GB e muda a cada recompilação
+  // do ng serve, o que trava o editor.
+  "files.watcherExclude": {
+    "**/.angular/**": true,
+    "**/node_modules/**": true,
+    "**/dist/**": true,
+    "**/coverage/**": true,
+    "**/.git/objects/**": true,
+    "**/.git/subtree-cache/**": true
+  },
+  "search.exclude": {
+    "**/.angular": true,
+    "**/node_modules": true,
+    "**/dist": true,
+    "**/coverage": true,
+    "**/package-lock.json": true
+  },
+  "files.exclude": {
+    "**/.angular": true,
+    "**/coverage": true
+  },
+  "search.followSymlinks": false,
+
+  // Servidor do TypeScript: só o código do projeto, sem varrer
+  // dependências para sugestões de import.
+  "typescript.tsserver.maxTsServerMemory": 2048,
+  "typescript.preferences.includePackageJsonAutoImports": "off",
+  "typescript.disableAutomaticTypeAcquisition": true
+}
