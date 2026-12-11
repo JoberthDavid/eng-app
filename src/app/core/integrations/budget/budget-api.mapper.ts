@@ -1,5 +1,6 @@
 import {
   Budget,
+  BudgetBdi,
   BudgetDomain,
   CompositionItem,
   ServiceItem
@@ -11,6 +12,7 @@ import {
 
 import {
   ApiBudget,
+  ApiBudgetBdi,
   ApiBudgetComposition,
   ApiBudgetDetail,
   ApiBudgetDomain,
@@ -55,6 +57,11 @@ export function toBudget(
       ? api.services.map(toService)
       : [];
 
+  const bdis =
+    'bdis' in api
+      ? api.bdis.map(toBudgetBdi)
+      : [];
+
   return {
     id: String(api.id),
     projectId: String(api.project_id),
@@ -68,7 +75,8 @@ export function toBudget(
     highway: uniqueValues(domains.map(domain => domain.highway)).join(', '),
     SNV: uniqueValues(domains.map(domain => domain.snv)),
     totalCost: NOT_CALCULATED,
-    services
+    services,
+    bdis
   };
 }
 
@@ -98,6 +106,8 @@ export function toComposition(
   return {
     id: String(api.id),
     code: api.composition_id,
+    budgetBdiId:
+      api.budget_bdi_id === null ? null : String(api.budget_bdi_id),
     // A descrição vem do catálogo; o orçamento guarda só o código.
     description: api.composition_id,
     referenceDate: api.reference_base_date,
@@ -110,6 +120,17 @@ export function toComposition(
     auxiliaryCompositions: [],
     fixedTimeCompositions: [],
     inputs: []
+  };
+}
+
+
+export function toBudgetBdi(api: ApiBudgetBdi): BudgetBdi {
+  return {
+    id: String(api.id),
+    bdiId: api.bdi_id,
+    name: api.bdi_name,
+    slug: api.bdi_slug,
+    compositionCount: api.composition_count
   };
 }
 

@@ -126,4 +126,54 @@ describe('ProjectService', () => {
     expect(composition?.unitCost).toBe('50.72');
     expect(composition?.description).toBe('Roçada manual');
   });
+
+  it('vincula e desvincula BDI do orçamento e grava o BDI da composição', () => {
+    service.loadBudget('10').subscribe();
+    http.expectOne(req => req.url === url('consultar-orcamento')).flush(apiBudgetFixture());
+
+    service.linkBdiToBudget('10', 3).subscribe();
+
+    const link = http.expectOne(url('vincular-bdi-orcamento'));
+    expect(link.request.body).toEqual({ budget_id: 10, bdi_id: 3 });
+    link.flush({
+      id: 5,
+      bdi_id: 3,
+      bdi_name: 'BDI padrão',
+      bdi_slug: 'bdi-padrao',
+      composition_count: 0,
+      created_at: '2026-12-11T10:00:00Z'
+    });
+
+    const budget = service.getBudgetById('10')!;
+    expect(budget.bdis.map(item => item.name)).toEqual(['BDI padrão']);
+
+    service.addCompositionToService(
+      '10',
+      budget.services[0],
+      { code: '4805751', referenceDate: '2025-04-01', factor: 1, budgetBdiId: '5' }
+    ).subscribe();
+
+    const composition = http.expectOne(url('adicionar-composicao'));
+    expect(composition.request.body.budget_bdi_id).toBe(5);
+    composition.flush({
+      id: 8,
+      label: 1,
+      composition_id: '4805751',
+      reference_base_date: '2025-04-01',
+      factor: '1.000000',
+      budget_bdi_id: 5
+    });
+
+    expect(budget.bdis[0].compositionCount).toBe(1);
+    expect(service.getCompositionByBudget('10', '4805751')?.budgetBdiId).toBe('5');
+
+    service.unlinkBdiFromBudget('10', '5').subscribe();
+
+    const unlink = http.expectOne(req => req.url === url('desvincular-bdi-orcamento'));
+    expect(unlink.request.method).toBe('DELETE');
+    expect(unlink.request.params.get('budget_bdi_id')).toBe('5');
+    unlink.flush(null, { status: 204, statusText: 'No Content' });
+
+    expect(service.getBudgetById('10')!.bdis).toEqual([]);
+  });
 });

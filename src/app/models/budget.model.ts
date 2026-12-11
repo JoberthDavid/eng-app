@@ -24,6 +24,20 @@ export interface Budget {
   /** Vem do cálculo do orçamento (UC-02); até lá, '—'. */
   totalCost: string;
   services: ServiceItem[];
+  /** BDIs cadastrados vinculados ao orçamento. */
+  bdis: BudgetBdi[];
+}
+
+/**
+ * Vínculo de um BDI cadastrado com o orçamento. As composições
+ * apontam para o id do vínculo (budgetBdiId), não para o BDI.
+ */
+export interface BudgetBdi {
+  id: string;
+  bdiId: number;
+  name: string;
+  slug: string;
+  compositionCount: number;
 }
 
 export interface ServiceItem {
@@ -54,6 +68,8 @@ export interface CompositionCatalogItem {
 export interface CompositionItem extends CompositionCatalogItem {
   /** Id da composição no orçamento (budget-engine). */
   id?: string;
+  /** Id do vínculo de BDI do orçamento; null quando não definido. */
+  budgetBdiId?: string | null;
   quantity: number;
 }
 

@@ -236,6 +236,120 @@
     }
 
 
+    <section class="services-card bdis-card">
+
+      <div class="section-header">
+
+        <div>
+          <span class="page-eyebrow">
+            BDI
+          </span>
+
+          <h2>
+            BDIs do orçamento
+          </h2>
+        </div>
+
+        @if (!isFinalized) {
+
+          <div class="section-actions">
+
+            <select
+              aria-label="BDI a vincular"
+              [formControl]="bdiToLink"
+            >
+              <option [ngValue]="null">
+                Selecione um BDI cadastrado
+              </option>
+
+              @for (bdi of unlinkedBdis; track bdi.id) {
+                <option [ngValue]="bdi.id">
+                  {{ bdi.name }}
+                </option>
+              }
+            </select>
+
+            <button
+              type="button"
+              class="primary-action"
+              [disabled]="bdiToLink.value === null || isSavingBdi"
+              (click)="linkBdi()"
+            >
+              Vincular BDI
+            </button>
+
+          </div>
+
+        }
+
+      </div>
+
+      @if (bdiError) {
+        <p role="alert" class="form-error">
+          {{ bdiError }}
+        </p>
+      }
+
+      @if (budget.bdis.length > 0) {
+
+        <table>
+          <thead>
+            <tr>
+              <th>BDI</th>
+              <th>Identificador</th>
+              <th>Composições</th>
+              <th>Ação</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (link of budget.bdis; track link.id) {
+              <tr>
+                <td>
+                  <a [routerLink]="['/bdi']">
+                    <strong>{{ link.name }}</strong>
+                  </a>
+                </td>
+                <td>{{ link.slug }}</td>
+                <td>{{ link.compositionCount }}</td>
+                <td>
+                  @if (!isFinalized) {
+                    <button
+                      type="button"
+                      class="table-action"
+                      [disabled]="link.compositionCount > 0 || isSavingBdi"
+                      [title]="
+                        link.compositionCount > 0
+                          ? 'Usado por composições do orçamento'
+                          : 'Desvincular do orçamento'
+                      "
+                      (click)="unlinkBdi(link)"
+                    >
+                      Desvincular
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+
+      } @else {
+
+        <div class="empty-state">
+          <strong>
+            Nenhum BDI vinculado.
+          </strong>
+          <span>
+            Vincule um BDI cadastrado para aplicá-lo às composições.
+          </span>
+        </div>
+
+      }
+
+    </section>
+
+
     <section class="services-card">
 
       <div class="section-header">
@@ -378,6 +492,7 @@
                 <th>DESCRIÇÃO</th>
                 <th>DATA-BASE</th>
                 <th>FATOR</th>
+                <th>BDI</th>
                 <th>QUANTIDADE</th>
                 <th>CUSTO UNITÁRIO</th>
                 <th>CUSTO TOTAL</th>
@@ -404,6 +519,10 @@
 
                   <td>
                     {{ composition.factor }}
+                  </td>
+
+                  <td>
+                    {{ bdiName(composition.budgetBdiId) }}
                   </td>
 
                   <td>
@@ -577,6 +696,30 @@
             step="any"
             formControlName="factor"
           />
+
+        </div>
+
+
+        <div class="form-field">
+
+          <label for="composition-bdi">
+            BDI
+          </label>
+
+          <select
+            id="composition-bdi"
+            formControlName="budgetBdiId"
+          >
+            <option value="">
+              Definir depois
+            </option>
+
+            @for (link of budget?.bdis ?? []; track link.id) {
+              <option [value]="link.id">
+                {{ link.name }}
+              </option>
+            }
+          </select>
 
         </div>
 

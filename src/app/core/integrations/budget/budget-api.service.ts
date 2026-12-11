@@ -18,6 +18,7 @@ import {
 
 import {
   ApiBudget,
+  ApiBudgetBdi,
   ApiBudgetComposition,
   ApiBudgetCompositionInput,
   ApiBudgetDetail,
@@ -127,6 +128,25 @@ export class BudgetApiService {
       { budget_id: budgetId, ...input }
     );
   }
+
+  // ==========================================================
+  // BDIS DO ORÇAMENTO
+  // ==========================================================
+
+  linkBdi(budgetId: number, bdiId: number): Observable<ApiBudgetBdi> {
+    return this.http.post<ApiBudgetBdi>(
+      operationUrl('vincular-bdi-orcamento'),
+      { budget_id: budgetId, bdi_id: bdiId }
+    );
+  }
+
+  unlinkBdi(budgetBdiId: number): Observable<void> {
+    return this.http.delete<void>(
+      operationUrl('desvincular-bdi-orcamento'),
+      { params: new HttpParams().set('budget_bdi_id', budgetBdiId) }
+    );
+  }
+
 
   addComposition(
     serviceId: number,

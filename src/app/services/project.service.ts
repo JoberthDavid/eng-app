@@ -12,6 +12,7 @@ import {
 
 import {
   Budget,
+  BudgetBdi,
   CompositionCatalogItem,
   CompositionItem,
   ServiceItem
@@ -31,6 +32,7 @@ import {
 
 import {
   toBudget,
+  toBudgetBdi,
   toComposition,
   toProject,
   toService
@@ -65,6 +67,8 @@ export interface NewBudgetComposition {
   /** AAAA-MM-DD */
   referenceDate: string;
   factor: number;
+  /** Id do vínculo de BDI do orçamento (opcional). */
+  budgetBdiId?: string | null;
 }
 
 
@@ -182,7 +186,10 @@ export class ProjectService {
     return this.api.addComposition(Number(service.id), {
       composition_id: input.code,
       reference_base_date: input.referenceDate,
-      factor: String(input.factor)
+      factor: String(input.factor),
+      ...(input.budgetBdiId
+        ? { budget_bdi_id: Number(input.budgetBdiId) }
+        : {})
     }).pipe(
       map(composition => ({
         ...toComposition(composition, service.quantity),
@@ -194,6 +201,32 @@ export class ProjectService {
           ?.services.find(item => item.id === service.id);
 
         (cached ?? service).compositions.push(composition);
+
+        this.countBdiUse(budgetId, composition.budgetBdiId, 1);
+      })
+    );
+  }
+
+  /** Vincula um BDI cadastrado ao orçamento. */
+  linkBdiToBudget(budgetId: string, bdiId: number): Observable<BudgetBdi> {
+    return this.api.linkBdi(Number(budgetId), bdiId).pipe(
+      map(toBudgetBdi),
+      tap(link => this.budgets.get(budgetId)?.bdis.push(link))
+    );
+  }
+
+  /**
+   * Desvincula o BDI. O budget-engine recusa (409) se alguma
+   * composição do orçamento ainda o usa.
+   */
+  unlinkBdiFromBudget(budgetId: string, budgetBdiId: string): Observable<void> {
+    return this.api.unlinkBdi(Number(budgetBdiId)).pipe(
+      tap(() => {
+        const budget = this.budgets.get(budgetId);
+
+        if (budget) {
+          budget.bdis = budget.bdis.filter(link => link.id !== budgetBdiId);
+        }
       })
     );
   }
@@ -257,6 +290,20 @@ export class ProjectService {
     this.projects.set(project.id, project);
 
     return project;
+  }
+
+  private countBdiUse(
+    budgetId: string,
+    budgetBdiId: string | null | undefined,
+    delta: number
+  ): void {
+    const link = this.budgets
+      .get(budgetId)
+      ?.bdis.find(item => item.id === budgetBdiId);
+
+    if (link) {
+      link.compositionCount += delta;
+    }
   }
 
   private cacheBudget(budget: Budget): Budget {

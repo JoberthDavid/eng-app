@@ -21,6 +21,7 @@ import {
 
 import {
   Budget,
+  BudgetBdi,
   ServiceItem,
   CompositionCatalogItem
 } from '../../../models/budget.model';
@@ -45,6 +46,14 @@ import {
   apiErrorMessage
 } from '../../../core/api/api-error';
 
+import {
+  Bdi
+} from '../../../models/bdi.model';
+
+import {
+  BdiService
+} from '../../../services/bdi.service';
+
 
 @Component({
   selector: 'app-budget-page',
@@ -66,6 +75,9 @@ export class BudgetPageComponent {
 
   private readonly compositionService =
     inject(CompositionService);
+
+  private readonly bdiService =
+    inject(BdiService);
 
 
   budget: Budget | null = null;
@@ -94,6 +106,15 @@ export class BudgetPageComponent {
   isSavingService = false;
 
   serviceSaveError: string | null = null;
+
+  /** BDIs cadastrados (tela de BDI), para vincular ao orçamento. */
+  bdiCatalog: Bdi[] = [];
+
+  isSavingBdi = false;
+
+  bdiError: string | null = null;
+
+  readonly bdiToLink = new FormControl<number | null>(null);
 
 
   constructor() {
@@ -125,6 +146,8 @@ export class BudgetPageComponent {
           this.buildCompositionOptions();
 
         this.isLoading = false;
+
+        this.loadBdiCatalog();
 
       },
 
@@ -197,9 +220,140 @@ export class BudgetPageComponent {
         Validators.required,
         Validators.min(0.000001)
       ]
+    }),
+
+    /* Vínculo de BDI do orçamento; vazio = BDI ainda não definido. */
+    budgetBdiId: new FormControl('', {
+      nonNullable: true
     })
 
   });
+
+
+  get isFinalized(): boolean {
+
+    return this.budget?.status === 'FINALIZED';
+
+  }
+
+
+  /** BDIs cadastrados que ainda não estão no orçamento. */
+  get unlinkedBdis(): Bdi[] {
+
+    const linked = new Set(
+      this.budget?.bdis.map(link => link.bdiId) ?? []
+    );
+
+    return this.bdiCatalog.filter(bdi => !linked.has(bdi.id));
+
+  }
+
+
+  bdiName(budgetBdiId: string | null | undefined): string {
+
+    if (!budgetBdiId) {
+      return '—';
+    }
+
+    return (
+      this.budget?.bdis.find(link => link.id === budgetBdiId)?.name ??
+      '—'
+    );
+
+  }
+
+
+  private loadBdiCatalog(): void {
+
+    this.bdiService.getBdis().subscribe({
+
+      next: bdis => {
+
+        this.bdiCatalog = bdis;
+
+      },
+
+      error: (error: unknown) => {
+
+        this.bdiError =
+          'Não foi possível carregar os BDIs cadastrados: ' +
+          apiErrorMessage(error);
+
+      }
+
+    });
+
+  }
+
+
+  linkBdi(): void {
+
+    const budget = this.budget;
+
+    const bdiId = this.bdiToLink.value;
+
+    if (!budget || bdiId === null || this.isSavingBdi) {
+      return;
+    }
+
+    this.isSavingBdi = true;
+
+    this.bdiError = null;
+
+    this.projectService.linkBdiToBudget(budget.id, Number(bdiId)).subscribe({
+
+      next: () => {
+
+        this.bdiToLink.setValue(null);
+
+        this.isSavingBdi = false;
+
+      },
+
+      error: (error: unknown) => {
+
+        this.bdiError = apiErrorMessage(error);
+
+        this.isSavingBdi = false;
+
+      }
+
+    });
+
+  }
+
+
+  unlinkBdi(link: BudgetBdi): void {
+
+    const budget = this.budget;
+
+    if (!budget || this.isSavingBdi) {
+      return;
+    }
+
+    this.isSavingBdi = true;
+
+    this.bdiError = null;
+
+    this.projectService.unlinkBdiFromBudget(budget.id, link.id).subscribe({
+
+      next: () => {
+
+        this.isSavingBdi = false;
+
+      },
+
+      error: (error: unknown) => {
+
+        this.bdiError = apiErrorMessage(error);
+
+        this.isSavingBdi = false;
+
+      }
+
+    });
+
+  }
 
 
   /**
@@ -322,7 +476,12 @@ export class BudgetPageComponent {
     this.compositionForm.reset({
       code: '',
       referenceDate: '',
-      factor: 1
+      factor: 1,
+      // Com um único BDI no orçamento, ele já vem escolhido.
+      budgetBdiId:
+        this.budget?.bdis.length === 1
+          ? this.budget.bdis[0].id
+          : ''
     });
 
     this.compositionCalculationError = null;
@@ -517,7 +676,9 @@ export class BudgetPageComponent {
             {
               code: response.composition_id,
               referenceDate: response.reference_base_date,
-              factor
+              factor,
+              budgetBdiId:
+                this.compositionForm.controls.budgetBdiId.value || null
             },
             {
               description: catalogComposition.description,

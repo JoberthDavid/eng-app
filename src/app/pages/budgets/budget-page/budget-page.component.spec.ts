@@ -1,60 +1,154 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { provideHttpClient } from '@angular/common/http';
+import {
+  HttpTestingController,
+  provideHttpClientTesting
+} from '@angular/common/http/testing';
+import { of } from 'rxjs';
 
 import { BudgetPageComponent } from './budget-page.component';
-import { ProjectService } from '../../../services/project.service';
 import { CompositionService } from '../../../core/integrations/composition/composition.service';
+import { integrationUrl } from '../../../core/api/api-url';
+import { apiBudgetFixture } from '../../../core/integrations/budget/budget-api.fixtures';
+import { ApiBudgetBdi } from '../../../core/integrations/budget/budget-api.models';
+
+const url = (operation: string) =>
+  integrationUrl('budget-engine', operation);
+
+const LINK: ApiBudgetBdi = {
+  id: 5,
+  bdi_id: 3,
+  bdi_name: 'BDI padrão',
+  bdi_slug: 'bdi-padrao',
+  composition_count: 0,
+  created_at: '2026-12-11T10:00:00Z'
+};
+
+const CATALOG = [
+  { id: 3, name: 'BDI padrão', slug: 'bdi-padrao', method: { id: 1, method: 'SICRO' }, observation: '', quotas: [] },
+  { id: 4, name: 'BDI reduzido', slug: 'bdi-reduzido', method: { id: 1, method: 'SICRO' }, observation: '', quotas: [] }
+];
 
 describe('BudgetPageComponent', () => {
   let component: BudgetPageComponent;
   let fixture: ComponentFixture<BudgetPageComponent>;
-
-  const projectServiceMock = {
-    loadBudget: jasmine.createSpy('loadBudget'),
-    getBudgetById: jasmine.createSpy('getBudgetById').and.returnValue(null),
-    getById: jasmine.createSpy('getById').and.returnValue(null),
-    getCompositions: jasmine.createSpy('getCompositions').and.returnValue([])
-  };
+  let http: HttpTestingController;
 
   const compositionServiceMock = {
     calculate: jasmine.createSpy('calculate'),
     calculateDetail: jasmine.createSpy('calculateDetail')
   };
 
-  beforeEach(async () => {
+  async function setUp(budget = apiBudgetFixture()): Promise<void> {
     await TestBed.configureTestingModule({
       imports: [BudgetPageComponent],
       providers: [
         provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
         {
           provide: ActivatedRoute,
-          useValue: {
-            snapshot: {
-              paramMap: {
-                get: () => null
-              }
-            }
-          }
+          useValue: { snapshot: { paramMap: convertToParamMap({ id: '10' }) } }
         },
-        {
-          provide: ProjectService,
-          useValue: projectServiceMock
-        },
-        {
-          provide: CompositionService,
-          useValue: compositionServiceMock
-        }
+        { provide: CompositionService, useValue: compositionServiceMock }
       ]
     }).compileComponents();
 
+    http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(BudgetPageComponent);
     component = fixture.componentInstance;
-
     fixture.detectChanges();
+
+    http.expectOne(req => req.url === url('consultar-orcamento')).flush(budget);
+    http.expectOne(url('listar-bdis')).flush(CATALOG);
+    fixture.detectChanges();
+  }
+
+  afterEach(() => http.verify());
+
+  it('oferece só os BDIs cadastrados que ainda não estão no orçamento', async () => {
+    await setUp(apiBudgetFixture({ bdis: [LINK] }));
+
+    expect(component.unlinkedBdis.map(bdi => bdi.id)).toEqual([4]);
+    expect(fixture.nativeElement.textContent).toContain('BDI padrão');
   });
 
-  it('deve criar o componente', () => {
-    expect(component).toBeTruthy();
+  it('vincula um BDI ao orçamento', async () => {
+    await setUp();
+
+    expect(fixture.nativeElement.textContent).toContain('Nenhum BDI vinculado');
+
+    component.bdiToLink.setValue(3);
+    component.linkBdi();
+
+    const request = http.expectOne(url('vincular-bdi-orcamento'));
+    expect(request.request.body).toEqual({ budget_id: 10, bdi_id: 3 });
+    request.flush(LINK);
+    fixture.detectChanges();
+
+    expect(component.budget?.bdis.map(link => link.id)).toEqual(['5']);
+    expect(component.bdiToLink.value).toBeNull();
+    expect(component.unlinkedBdis.map(bdi => bdi.id)).toEqual([4]);
+  });
+
+  it('mostra a recusa ao desvincular BDI usado', async () => {
+    await setUp(apiBudgetFixture({ bdis: [LINK] }));
+
+    component.unlinkBdi(component.budget!.bdis[0]);
+
+    http
+      .expectOne(req => req.url === url('desvincular-bdi-orcamento'))
+      .flush(
+        { detail: 'O BDI é usado por composições do orçamento.' },
+        { status: 409, statusText: 'Conflict' }
+      );
+
+    expect(component.bdiError).toContain('usado por composições');
+    expect(component.budget?.bdis.length).toBe(1);
+  });
+
+  it('grava a composição com o BDI escolhido', async () => {
+    await setUp(apiBudgetFixture({ bdis: [LINK] }));
+
+    compositionServiceMock.calculate.and.returnValue(of({
+      composition_id: '4805751',
+      reference_base_date: '2025-04-01',
+      unit_cost: '50.72'
+    }));
+
+    component.compositions = [
+      { code: '4805751', description: 'Roçada manual', referenceDate: '2025-04-01' } as never
+    ];
+
+    component.openAddComposition(component.budget!.services[0]);
+
+    // Com um único BDI no orçamento, ele já vem escolhido.
+    expect(component.compositionForm.controls.budgetBdiId.value).toBe('5');
+
+    component.compositionForm.patchValue({ code: '4805751', referenceDate: '2025-04-01' });
+    component.addComposition();
+
+    const request = http.expectOne(url('adicionar-composicao'));
+    expect(request.request.body.budget_bdi_id).toBe(5);
+    request.flush({
+      id: 8,
+      label: 1,
+      composition_id: '4805751',
+      reference_base_date: '2025-04-01',
+      factor: '1.000000',
+      budget_bdi_id: 5
+    });
+
+    expect(component.bdiName('5')).toBe('BDI padrão');
+    expect(component.budget?.bdis[0].compositionCount).toBe(1);
+  });
+
+  it('esconde as ações de BDI em orçamento finalizado', async () => {
+    await setUp(apiBudgetFixture({ status: 'FINALIZED', bdis: [LINK] }));
+
+    expect(component.isFinalized).toBeTrue();
+    expect(fixture.nativeElement.textContent).not.toContain('Vincular BDI');
+    expect(fixture.nativeElement.textContent).not.toContain('Desvincular');
   });
 });

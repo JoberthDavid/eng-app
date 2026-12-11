@@ -56,6 +56,7 @@ export function apiBudgetFixture(
         compositions: []
       }
     ],
+    bdis: [],
     ...overrides
   };
 }

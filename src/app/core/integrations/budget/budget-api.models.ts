@@ -74,8 +74,18 @@ export interface ApiBudget {
   updated_at: string;
 }
 
+export interface ApiBudgetBdi {
+  id: number;
+  bdi_id: number;
+  bdi_name: string;
+  bdi_slug: string;
+  composition_count: number;
+  created_at: string;
+}
+
 export interface ApiBudgetDetail extends ApiBudget {
   services: ApiBudgetService[];
+  bdis: ApiBudgetBdi[];
 }
 
 export interface ApiBudgetInput {
