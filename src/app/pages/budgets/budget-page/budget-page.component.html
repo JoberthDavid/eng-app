@@ -728,6 +728,14 @@
                     >
                       <strong>{{ suggestion.code }}</strong>
                       <span>{{ suggestion.description }}</span>
+                      @if (suggestion.latestReferenceDate) {
+                        <small
+                          class="composition-suggestion-date"
+                          title="Data-base mais recente no catálogo"
+                        >
+                          {{ suggestion.latestReferenceDate | date: 'MM/yyyy' : 'UTC' }}
+                        </small>
+                      }
                     </li>
 
                   } @empty {

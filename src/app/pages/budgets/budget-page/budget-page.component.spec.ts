@@ -7,7 +7,7 @@ import {
 } from '@angular/common/http/testing';
 import { of } from 'rxjs';
 
-import { BudgetPageComponent } from './budget-page.component';
+import { BudgetPageComponent, latestIsoDate } from './budget-page.component';
 import { CompositionService } from '../../../core/integrations/composition/composition.service';
 import { integrationUrl } from '../../../core/api/api-url';
 import { apiBudgetFixture } from '../../../core/integrations/budget/budget-api.fixtures';
@@ -218,10 +218,10 @@ describe('BudgetPageComponent', () => {
 
   describe('busca de composição', () => {
 
-    const SICRO = (code: string, description: string) => ({
+    const SICRO = (code: string, description: string, sourceFiles: string[] = []) => ({
       id: 1,
       code,
-      source_files: [],
+      source_files: sourceFiles,
       descriptions: [{ id: 1, source_files: [], group: 'CO', description }]
     });
 
@@ -241,7 +241,7 @@ describe('BudgetPageComponent', () => {
       });
 
       expect(component.compositionSuggestions).toEqual([
-        { code: '4011209', description: 'Tapa buraco com CBUQ' }
+        { code: '4011209', description: 'Tapa buraco com CBUQ', latestReferenceDate: null }
       ]);
 
       component.selectComposition(component.compositionSuggestions[0]);
@@ -251,6 +251,33 @@ describe('BudgetPageComponent', () => {
       // Sem data conhecida, usa a data-base do orçamento.
       expect(component.compositionForm.controls.referenceDate.value).not.toBe('');
       expect(component.showCompositionSuggestions).toBeFalse();
+    }));
+
+    it('preenche a data-base mais recente em que a composição existe', fakeAsync(() => {
+      setUpSync();
+
+      component.openAddComposition(component.budget!.services[0]);
+      component.compositionSearch.setValue('4011');
+      tick(300);
+
+      http.expectOne(req => req.url === SEARCH_URL).flush({
+        count: 2, next: null, previous: null,
+        results: [
+          SICRO('4011209', 'Tapa buraco com CBUQ', ['2023-07-01', '2025-01-01', '2024-07-01']),
+          SICRO('4011210', 'Tapa buraco com PMF', ['2022-01-01'])
+        ]
+      });
+
+      expect(component.compositionSuggestions[0].latestReferenceDate).toBe('2025-01-01');
+
+      component.selectComposition(component.compositionSuggestions[0]);
+      expect(component.compositionForm.controls.referenceDate.value).toBe('2025-01-01');
+
+      // Trocar de composição troca também a data-base sugerida.
+      component.selectComposition(component.compositionSuggestions[1] ?? {
+        code: '4011210', description: 'Tapa buraco com PMF', latestReferenceDate: '2022-01-01'
+      });
+      expect(component.compositionForm.controls.referenceDate.value).toBe('2022-01-01');
     }));
 
     it('não busca com menos de 2 caracteres', fakeAsync(() => {
@@ -319,5 +346,17 @@ describe('BudgetPageComponent', () => {
     expect(component.isFinalized).toBeTrue();
     expect(fixture.nativeElement.textContent).not.toContain('Vincular BDI');
     expect(fixture.nativeElement.textContent).not.toContain('Desvincular');
+  });
+});
+
+
+describe('latestIsoDate', () => {
+  it('devolve a data mais recente e ignora valores inválidos', () => {
+    expect(latestIsoDate(['2023-07-01', '2025-01-01', 'xx', '2024-07-01'])).toBe('2025-01-01');
+  });
+
+  it('devolve null sem datas', () => {
+    expect(latestIsoDate([])).toBeNull();
+    expect(latestIsoDate(undefined)).toBeNull();
   });
 });

@@ -40,7 +40,15 @@
   }
 
   span {
+    flex: 1 1 auto;
     color: var(--color-text-secondary);
+  }
+
+  .composition-suggestion-date {
+    flex: 0 0 auto;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-xs);
+    white-space: nowrap;
   }
 
   &.active {

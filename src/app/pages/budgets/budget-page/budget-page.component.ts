@@ -9,6 +9,10 @@ import {
 } from '@angular/core/rxjs-interop';
 
 import {
+  DatePipe
+} from '@angular/common';
+
+import {
   Observable,
   catchError,
   debounceTime,
@@ -79,6 +83,26 @@ import {
 export interface CompositionSuggestion {
   code: string;
   description: string;
+  /**
+   * Data-base (AAAA-MM-DD) mais recente em que a composição
+   * existe no catálogo; null quando desconhecida.
+   */
+  latestReferenceDate?: string | null;
+}
+
+
+/** Maior data ISO (AAAA-MM-DD) da lista, ou null se vazia. */
+export function latestIsoDate(
+  dates: readonly string[] | null | undefined
+): string | null {
+
+  const valid = (dates ?? []).filter(date =>
+    /^\d{4}-\d{2}-\d{2}$/.test(date)
+  );
+
+  // Em ISO, a ordem alfabética é a ordem cronológica.
+  return valid.length > 0 ? [...valid].sort()[valid.length - 1] : null;
+
 }
 
 /** Busca só a partir deste número de caracteres. */
@@ -89,6 +113,7 @@ const MIN_COMPOSITION_SEARCH_LENGTH = 2;
   selector: 'app-budget-page',
   standalone: true,
   imports: [
+    DatePipe,
     RouterLink,
     ReactiveFormsModule
   ],
@@ -652,7 +677,8 @@ export class BudgetPageComponent {
           description:
             item.descriptions.find(d => d.group === 'CO')?.description ??
             item.descriptions[0]?.description ??
-            ''
+            '',
+          latestReferenceDate: latestIsoDate(item.source_files)
         }))
       ),
 
@@ -728,7 +754,7 @@ export class BudgetPageComponent {
 
     this.compositionCalculationError = null;
 
-    this.fillReferenceDate(composition.code);
+    this.fillReferenceDate(composition);
 
   }
 
@@ -860,28 +886,34 @@ export class BudgetPageComponent {
 
 
   /**
-   * Preenche a data-base de referência da composição escolhida,
-   * sem sobrescrever o que o usuário já informou.
+   * Preenche a data-base de referência da composição escolhida.
    *
-   * Usa a data conhecida da composição, quando houver, ou a
-   * data-base do orçamento. Não confundir com a data-base
-   * monetária do cálculo: aqui é só a sugestão inicial.
+   * Se o catálogo conhece as datas-base em que a composição
+   * existe, usa a mais recente (substituindo o valor anterior,
+   * que pode ser de outra composição). Senão, só preenche o
+   * campo vazio: com a data conhecida pela tela ou com a
+   * data-base do orçamento. O usuário pode alterar depois.
    *
    * O input HTML do tipo date utiliza o formato ISO.
    */
   private fillReferenceDate(
-    code: string
+    composition: CompositionSuggestion
   ): void {
 
     const control =
       this.compositionForm.controls.referenceDate;
+
+    if (composition.latestReferenceDate) {
+      control.setValue(composition.latestReferenceDate);
+      return;
+    }
 
     if (control.value) {
       return;
     }
 
     const known =
-      this.compositions.find(item => item.code === code)
+      this.compositions.find(item => item.code === composition.code)
         ?.referenceDate;
 
     const date =
@@ -902,6 +934,7 @@ export class BudgetPageComponent {
     }
 
   }
+
 
 
   /**
