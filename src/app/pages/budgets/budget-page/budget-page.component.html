@@ -254,20 +254,22 @@
 
           <div class="section-actions">
 
-            <select
-              aria-label="BDI a vincular"
-              [formControl]="bdiToLink"
-            >
-              <option [ngValue]="null">
-                Selecione um BDI cadastrado
-              </option>
-
-              @for (bdi of unlinkedBdis; track bdi.id) {
-                <option [ngValue]="bdi.id">
-                  {{ bdi.name }}
+            <div class="form-field">
+              <select
+                aria-label="BDI a vincular"
+                [formControl]="bdiToLink"
+              >
+                <option [ngValue]="null">
+                  Selecione um BDI cadastrado
                 </option>
-              }
-            </select>
+
+                @for (bdi of unlinkedBdis; track bdi.id) {
+                  <option [ngValue]="bdi.id">
+                    {{ bdi.name }}
+                  </option>
+                }
+              </select>
+            </div>
 
             <button
               type="button"
@@ -714,7 +716,7 @@
               Definir depois
             </option>
 
-            @for (link of budget?.bdis ?? []; track link.id) {
+            @for (link of budget.bdis; track link.id) {
               <option [value]="link.id">
                 {{ link.name }}
               </option>
