@@ -2,12 +2,12 @@
  * Ambiente de produção.
  *
  * manifoldApiUrl é a origem do manifold-api (gateway), sem barra no fim.
- * Vazio significa a mesma origem do eng-app: o front e o gateway servidos
- * pelo mesmo domínio (por exemplo, atrás de um proxy reverso). Se o
- * gateway estiver em outro domínio, informe-o aqui, por exemplo
- * 'https://manifold.exemplo.com.br'. Não é segredo: vai no bundle.
+ * Ainda não há domínio de produção: por ora aponta para o gateway local
+ * (porta 8000). No deploy, troque pela origem real, por exemplo
+ * 'https://manifold.exemplo.com.br', ou deixe vazio se o front e o
+ * gateway forem servidos pelo mesmo domínio. Não é segredo: vai no bundle.
  */
 export const environment = {
   production: true,
-  manifoldApiUrl: ''
+  manifoldApiUrl: 'http://127.0.0.1:8000'
 };
