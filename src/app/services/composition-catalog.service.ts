@@ -8,6 +8,9 @@ import {
 import {
   Observable
 } from 'rxjs';
+import {
+  integrationUrl
+} from '../core/api/api-url';
 
 
 export interface CompositionCatalogData {
@@ -45,8 +48,6 @@ export class CompositionCatalogService {
 
   private readonly http = inject(HttpClient);
 
-  private readonly apiUrl = 'http://127.0.0.1:8000';
-
 
   getCompositionByCode(
     code: string,
@@ -70,8 +71,10 @@ export class CompositionCatalogService {
 
         this.http
           .get<CompositionCatalogApiResponse>(
-            `${this.apiUrl}/api/integrations/` +
-            `scraper/buscar-composicoes/`,
+            integrationUrl(
+              'pricebook-engine',
+              'buscar-composicoes'
+            ),
             { params }
           )
           .subscribe({

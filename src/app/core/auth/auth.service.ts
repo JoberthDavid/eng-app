@@ -20,6 +20,10 @@ import {
   TwoFactorVerifyRequest,
   PendingTwoFactor
 } from './auth.models';
+import {
+  manifoldUrl
+} from '../api/api-url';
+
 
 
 /*
@@ -38,18 +42,15 @@ import {
  * - SICRO
  * - VGEO
  * - composition-engine
- * - scraper
+ * - pricebook-engine
  * - budget-engine
  *
  * O ENG-APP conhece somente o Manifold.
  *
- * Posteriormente podemos mover esta configuração para
- * environment.ts / environment.prod.ts.
+ * A origem do Manifold vem de environment.ts
+ * (ver core/api/api-url.ts).
  * ============================================================
  */
-
-const MANIFOLD_API_URL = 'http://127.0.0.1:8000';
-
 
 @Injectable({
   providedIn: 'root'
@@ -142,7 +143,7 @@ export class AuthService {
 
     return this.http
       .post<AuthenticationResponse>(
-        `${MANIFOLD_API_URL}/api/auth/login/`,
+        manifoldUrl('/api/auth/login/'),
         credentials
       )
       .pipe(
@@ -203,7 +204,7 @@ export class AuthService {
 
     return this.http
       .post<AuthenticationResponse>(
-        `${MANIFOLD_API_URL}/api/auth/2fa/verify/`,
+        manifoldUrl('/api/auth/2fa/verify/'),
         request
       )
       .pipe(
@@ -275,7 +276,7 @@ export class AuthService {
 
     return this.http
       .get<AuthenticatedUser>(
-        `${MANIFOLD_API_URL}/api/auth/me/`
+        manifoldUrl('/api/auth/me/')
       )
       .pipe(
 
@@ -302,7 +303,7 @@ export class AuthService {
 
     return this.http
       .post(
-        `${MANIFOLD_API_URL}/api/auth/logout/`,
+        manifoldUrl('/api/auth/logout/'),
         {}
       )
       .pipe(

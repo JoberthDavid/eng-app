@@ -22,12 +22,14 @@ import {
 } from './ner-station.models';
 
 
+import { MANIFOLD_API_URL } from '../../api/api-url';
+
 describe('NerStationService', () => {
 
   let service: NerStationService;
   let httpMock: HttpTestingController;
 
-  const baseUrl = 'http://127.0.0.1:8000';
+  const baseUrl = MANIFOLD_API_URL;
 
   const stationsEndpoint =
     `${baseUrl}/api/integrations/budget-engine/listar-estacoes-pluviometricas/`;

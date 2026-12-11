@@ -18,12 +18,14 @@ import {
 import { BdiService } from './bdi.service';
 
 
+import { MANIFOLD_API_URL } from '../core/api/api-url';
+
 describe('BdiService', () => {
 
   let service: BdiService;
   let httpMock: HttpTestingController;
 
-  const apiUrl = 'http://127.0.0.1:8000/api/integrations/budget-engine';
+  const apiUrl = `${MANIFOLD_API_URL}/api/integrations/budget-engine`;
 
   const mockMethod: BdiMethod = {
     id: 1,

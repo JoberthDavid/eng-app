@@ -18,10 +18,14 @@ import {
   BdiCreateRequest,
   BdiUpdateRequest
 } from '../models/bdi.model';
+import {
+  integrationUrl
+} from '../core/api/api-url';
 
 
-const MANIFOLD_API_URL =
-  'http://127.0.0.1:8000/api/integrations/budget-engine';
+
+const budgetEngineUrl = (operation: string): string =>
+  integrationUrl('budget-engine', operation);
 
 
 @Injectable({
@@ -38,7 +42,7 @@ export class BdiService {
   getBdis(): Observable<Bdi[]> {
 
     return this.http.get<Bdi[]>(
-      `${MANIFOLD_API_URL}/listar-bdis/`
+      budgetEngineUrl('listar-bdis')
     );
 
   }
@@ -53,7 +57,7 @@ export class BdiService {
       .set('bdi_id', id);
 
     return this.http.get<Bdi>(
-      `${MANIFOLD_API_URL}/consultar-bdi/`,
+      budgetEngineUrl('consultar-bdi'),
       { params }
     );
 
@@ -66,7 +70,7 @@ export class BdiService {
   getBdiMethods(): Observable<BdiMethod[]> {
 
     return this.http.get<BdiMethod[]>(
-      `${MANIFOLD_API_URL}/listar-metodos-bdi/`
+      budgetEngineUrl('listar-metodos-bdi')
     );
 
   }
@@ -80,7 +84,7 @@ export class BdiService {
   ): Observable<Bdi> {
 
     return this.http.post<Bdi>(
-      `${MANIFOLD_API_URL}/criar-bdi/`,
+      budgetEngineUrl('criar-bdi'),
       request
     );
 
@@ -99,7 +103,7 @@ export class BdiService {
       .set('bdi_id', id);
 
     return this.http.put<Bdi>(
-      `${MANIFOLD_API_URL}/atualizar-bdi/`,
+      budgetEngineUrl('atualizar-bdi'),
       request,
       { params }
     );
@@ -118,7 +122,7 @@ export class BdiService {
       .set('bdi_id', id);
 
     return this.http.delete<void>(
-      `${MANIFOLD_API_URL}/excluir-bdi/`,
+      budgetEngineUrl('excluir-bdi'),
       { params }
     );
 

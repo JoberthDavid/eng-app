@@ -16,9 +16,12 @@ import {
   CompositionCalculationRequest,
   CompositionCalculationResponse
 } from './composition.models';
+import {
+  integrationUrl
+} from '../../api/api-url';
 
 
-const MANIFOLD_API_URL = 'http://127.0.0.1:8000';
+
 
 
 @Injectable({
@@ -41,7 +44,7 @@ export class CompositionService {
   ): Observable<CompositionCalculationResponse> {
 
     return this.http.post<CompositionCalculationResponse>(
-      `${MANIFOLD_API_URL}/api/integrations/composition-engine/calcular-composicao/`,
+      integrationUrl('composition-engine', 'calcular-composicao'),
       request
     );
   }
@@ -59,7 +62,7 @@ export class CompositionService {
   ): Observable<CompositionCalculationDetailResponse> {
 
     return this.http.post<CompositionCalculationDetailResponse>(
-      `${MANIFOLD_API_URL}/api/integrations/composition-engine/calcular-detalhe-composicao/`,
+      integrationUrl('composition-engine', 'calcular-detalhe-composicao'),
       request
     );
   }

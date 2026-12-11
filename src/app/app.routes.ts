@@ -117,7 +117,7 @@ export const routes: Routes = [
    * ROTA RAIZ
    * ==========================================================
    *
-   * A raiz continua levando para projetos.
+   * A raiz leva para projetos.
    *
    * Se o usuário não estiver autenticado, o AuthGuard
    * interceptará a navegação e levará para /login.
@@ -126,7 +126,7 @@ export const routes: Routes = [
   {
     path: '',
     pathMatch: 'full',
-    redirectTo: 'projects'
+    redirectTo: 'projetos'
   },
 
 
@@ -137,61 +137,61 @@ export const routes: Routes = [
    */
 
   {
-    path: 'projects',
+    path: 'projetos',
     component: ProjectsPageComponent,
     canActivate: [authGuard]
   },
 
   {
-    path: 'projects/:id',
+    path: 'projetos/:id',
     component: ProjectPageComponent,
     canActivate: [authGuard]
   },
 
   {
-    path: 'budgets',
+    path: 'orcamentos',
     component: BudgetsPageComponent,
     canActivate: [authGuard]
   },
 
   {
-    path: 'budgets/:id',
+    path: 'orcamentos/:id',
     component: BudgetPageComponent,
     canActivate: [authGuard]
   },
 
   {
-    path: 'annual-work-plan-budget/:budgetId',
+    path: 'orcamentos/:budgetId/plano-anual',
     component: AnnualWorkPlanBudgetPageComponent,
     canActivate: [authGuard]
   },
 
   {
-    path: 'abc/:budgetId',
+    path: 'orcamentos/:budgetId/curva-abc',
     component: AbcCompositionsPageComponent,
     canActivate: [authGuard]
   },
 
   {
-    path: 'budgets/:budgetId/compositions/:code',
+    path: 'orcamentos/:budgetId/composicoes/:code',
     component: CompositionPageComponent,
     canActivate: [authGuard]
   },
 
   {
-    path: 'materials',
+    path: 'materiais',
     component: MaterialsPageComponent,
     canActivate: [authGuard]
   },
 
   {
-    path: 'materials-quotation',
+    path: 'cotacao-materiais',
     component: MaterialsQuotationPageComponent,
     canActivate: [authGuard]
   },
 
   {
-    path: 'bituminous-materials',
+    path: 'materiais-asfalticos',
     component: BituminousMaterialsComponent,
     canActivate: [authGuard]
   },
@@ -221,21 +221,51 @@ export const routes: Routes = [
   },
 
   {
-    path: 'occurrences',
+    path: 'ocorrencias',
     component: OccurrencesPageComponent,
     canActivate: [authGuard]
   },
 
   {
-    path: 'logistics',
+    path: 'transportes',
     component: TransportsPageComponent,
     canActivate: [authGuard]
   },
 
   {
-    path: 'timeline/:budgetId',
+    path: 'orcamentos/:budgetId/cronograma',
     component: TimelinePageComponent,
     canActivate: [authGuard]
-  }
+  },
+
+
+  /*
+   * ==========================================================
+   * ROTAS ANTIGAS (EM INGLÊS)
+   * ==========================================================
+   *
+   * Redirecionam para as rotas em português, para não
+   * quebrar favoritos e links salvos.
+   */
+
+  { path: 'projects', redirectTo: 'projetos' },
+  { path: 'projects/:id', redirectTo: 'projetos/:id' },
+  { path: 'budgets', redirectTo: 'orcamentos' },
+  { path: 'budgets/:id', redirectTo: 'orcamentos/:id' },
+  {
+    path: 'budgets/:budgetId/compositions/:code',
+    redirectTo: 'orcamentos/:budgetId/composicoes/:code'
+  },
+  {
+    path: 'annual-work-plan-budget/:budgetId',
+    redirectTo: 'orcamentos/:budgetId/plano-anual'
+  },
+  { path: 'abc/:budgetId', redirectTo: 'orcamentos/:budgetId/curva-abc' },
+  { path: 'timeline/:budgetId', redirectTo: 'orcamentos/:budgetId/cronograma' },
+  { path: 'materials', redirectTo: 'materiais' },
+  { path: 'materials-quotation', redirectTo: 'cotacao-materiais' },
+  { path: 'bituminous-materials', redirectTo: 'materiais-asfalticos' },
+  { path: 'occurrences', redirectTo: 'ocorrencias' },
+  { path: 'logistics', redirectTo: 'transportes' }
 
 ];

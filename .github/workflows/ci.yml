@@ -18,6 +18,13 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
+      # Endereços vêm de src/environments e do gateway (core/api/api-url.ts).
+      - name: Sem endereços fixos em src/app
+        run: |
+          if grep -rnE "127\.0\.0\.1|localhost:[0-9]|railway\.app" src/app; then
+            echo "::error::Use integrationUrl()/manifoldUrl() de core/api/api-url.ts."
+            exit 1
+          fi
 
   unit:
     name: Testes unitários e build

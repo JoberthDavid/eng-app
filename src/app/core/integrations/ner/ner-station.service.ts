@@ -16,15 +16,17 @@ import {
   NerCalculationResponse,
   PluviometricStationResponse
 } from './ner-station.models';
+import {
+  integrationUrl
+} from '../../api/api-url';
 
 
-const MANIFOLD_API_URL = 'http://127.0.0.1:8000';
 
-const NER_STATIONS_ENDPOINT =
-  '/api/integrations/budget-engine/listar-estacoes-pluviometricas/';
+const NER_STATIONS_URL =
+  integrationUrl('budget-engine', 'listar-estacoes-pluviometricas');
 
-const NER_CALCULATION_ENDPOINT =
-  '/api/integrations/budget-engine/criar-calculo-ner/';
+const NER_CALCULATION_URL =
+  integrationUrl('budget-engine', 'criar-calculo-ner');
 
 
 @Injectable({
@@ -44,7 +46,7 @@ export class NerStationService {
   getStations(): Observable<PluviometricStationResponse[]> {
 
     return this.http.get<PluviometricStationResponse[]>(
-      `${MANIFOLD_API_URL}${NER_STATIONS_ENDPOINT}`
+      NER_STATIONS_URL
     );
 
   }
@@ -63,7 +65,7 @@ export class NerStationService {
   ): Observable<NerCalculationResponse> {
 
     return this.http.post<NerCalculationResponse>(
-      `${MANIFOLD_API_URL}${NER_CALCULATION_ENDPOINT}`,
+      NER_CALCULATION_URL,
       payload
     );
 

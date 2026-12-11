@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
 import {
@@ -7,12 +7,27 @@ import {
   BituminousOrigin
 } from '../models/bituminous-material.models';
 
+import {
+  integrationUrl
+} from '../core/api/api-url';
+
+/*
+ * Operações previstas no budget-engine (UC-08). Ainda não há
+ * backend para elas: a tela continua sem dados até lá.
+ */
+const MATERIALS_URL =
+  integrationUrl('budget-engine', 'listar-materiais-asfalticos');
+
+const MATERIAL_URL =
+  integrationUrl('budget-engine', 'consultar-material-asfaltico');
+
+const CALCULATION_URL =
+  integrationUrl('budget-engine', 'calcular-material-asfaltico');
+
 @Injectable({
   providedIn: 'root'
 })
 export class BituminousMaterialCalculatorService {
-
-  private readonly apiUrl = '/api/v1/bituminous-materials';
 
   constructor(
     private readonly http: HttpClient
@@ -20,15 +35,19 @@ export class BituminousMaterialCalculatorService {
 
   getMaterials(): Observable<BituminousMaterial[]> {
     return this.http.get<BituminousMaterial[]>(
-      this.apiUrl
+      MATERIALS_URL
     );
   }
 
   getMaterial(
     code: string
   ): Observable<BituminousMaterial> {
+    const params = new HttpParams()
+      .set('code', code);
+
     return this.http.get<BituminousMaterial>(
-      `${this.apiUrl}/${encodeURIComponent(code)}`
+      MATERIAL_URL,
+      { params }
     );
   }
 
@@ -36,7 +55,7 @@ export class BituminousMaterialCalculatorService {
     origin: BituminousOrigin
   ): Observable<BituminousOrigin> {
     return this.http.post<BituminousOrigin>(
-      `${this.apiUrl}/calculate`,
+      CALCULATION_URL,
       origin
     );
   }

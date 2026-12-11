@@ -19,6 +19,10 @@ import {
   AuthService
 } from './auth.service';
 
+import {
+  isManifoldUrl
+} from '../api/api-url';
+
 
 /*
  * ============================================================
@@ -40,6 +44,10 @@ import {
  *
  * Dessa maneira NENHUM serviço da aplicação precisa escrever
  * manualmente o header Authorization.
+ *
+ * O token só vai para o gateway (Manifold). Requisições para
+ * qualquer outro host seguem sem Authorization e sem o
+ * tratamento de 401.
  * ============================================================
  */
 
@@ -51,6 +59,11 @@ export const authInterceptor: HttpInterceptorFn =
 
     const router =
       inject(Router);
+
+
+    if (!isManifoldUrl(request.url)) {
+      return next(request);
+    }
 
 
     /*

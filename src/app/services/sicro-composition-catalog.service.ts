@@ -12,6 +12,9 @@ import {
 import {
   SicroItemResponse
 } from '../models/sicro.models';
+import {
+  integrationUrl
+} from '../core/api/api-url';
 
 
 @Injectable({
@@ -23,8 +26,11 @@ export class SicroCompositionCatalogService {
     inject(HttpClient);
 
 
+  /*
+   * Catálogo SICRO do pricebook-engine, pelo gateway.
+   */
   private readonly apiUrl =
-    'https://web-production-5eeb7.up.railway.app/itens/';
+    integrationUrl('pricebook-engine', 'buscar-itens');
 
 
   search(

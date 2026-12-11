@@ -109,7 +109,7 @@ export class LoginPageComponent {
           this.authService.me().subscribe({
 
             next: () => {
-              this.router.navigate(['/projects']);
+              this.router.navigate(['/projetos']);
             },
 
             error: () => {

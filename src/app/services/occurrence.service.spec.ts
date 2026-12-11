@@ -18,13 +18,15 @@ import {
 import { OccurrenceService } from './occurrence.service';
 
 
+import { MANIFOLD_API_URL } from '../core/api/api-url';
+
 describe('OccurrenceService', () => {
 
   let service: OccurrenceService;
   let httpMock: HttpTestingController;
 
   const apiUrl =
-    'http://127.0.0.1:8000/api/integrations/budget-engine';
+    `${MANIFOLD_API_URL}/api/integrations/budget-engine`;
 
 
   const mockLocation: SupplierLocation = {
@@ -114,7 +116,7 @@ describe('OccurrenceService', () => {
     });
 
     const req = httpMock.expectOne(
-      `${apiUrl}/list-locations/`
+      `${apiUrl}/listar-locais/`
     );
 
     expect(req.request.method).toBe('GET');
@@ -141,7 +143,7 @@ describe('OccurrenceService', () => {
     });
 
     const req = httpMock.expectOne(
-      request => request.url === `${apiUrl}/list-locations/`
+      request => request.url === `${apiUrl}/listar-locais/`
     );
 
     expect(req.request.method).toBe('GET');
@@ -165,7 +167,7 @@ describe('OccurrenceService', () => {
     });
 
     const req = httpMock.expectOne(
-      `${apiUrl}/get-location/?location_id=1`
+      `${apiUrl}/consultar-local/?location_id=1`
     );
 
     expect(req.request.method).toBe('GET');
@@ -183,7 +185,7 @@ describe('OccurrenceService', () => {
     });
 
     const req = httpMock.expectOne(
-      `${apiUrl}/list-suppliers/`
+      `${apiUrl}/listar-fornecedores/`
     );
 
     expect(req.request.method).toBe('GET');

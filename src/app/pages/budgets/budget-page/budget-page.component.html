@@ -24,7 +24,7 @@
 
       <a
         class="back-link"
-        [routerLink]="['/projects', budget.projectId]"
+        [routerLink]="['/projetos', budget.projectId]"
       >
         ← {{ budget.projectId }}
       </a>
@@ -229,8 +229,9 @@
           <a
             class="secondary-action"
             [routerLink]="[
-              '/abc/compositions',
-              budget.id
+              '/orcamentos',
+              budget.id,
+              'curva-abc'
             ]"
           >
             Curva ABC
@@ -239,8 +240,9 @@
           <a
             class="secondary-action"
             [routerLink]="[
-              '/timeline',
-              budget.id
+              '/orcamentos',
+              budget.id,
+              'cronograma'
             ]"
           >
             Cronograma
@@ -394,9 +396,9 @@
                     <a
                       class="table-action"
                       [routerLink]="[
-                        '/budgets',
+                        '/orcamentos',
                         budget.id,
-                        'compositions',
+                        'composicoes',
                         composition.code
                       ]"
                     >
@@ -611,7 +613,7 @@
     </p>
 
     <a
-      [routerLink]="['/projects']"
+      [routerLink]="['/projetos']"
     >
       Voltar para projetos
     </a>

@@ -18,10 +18,14 @@ import {
   OccurrenceSupplier,
   SupplierLocation
 } from '../models/occurrence.models';
+import {
+  integrationUrl
+} from '../core/api/api-url';
 
 
-const MANIFOLD_API_URL =
-  'http://127.0.0.1:8000/api/integrations/budget-engine';
+
+const budgetEngineUrl = (operation: string): string =>
+  integrationUrl('budget-engine', operation);
 
 
 @Injectable({
@@ -34,7 +38,7 @@ export class OccurrenceService {
   /**
    * Consulta os locais de ocorrência cadastrados.
    *
-   * Operação Manifold: list-locations
+   * Operação Manifold: listar-locais
    */
   getLocations(
     filters?: OccurrenceLocationFilters
@@ -53,7 +57,7 @@ export class OccurrenceService {
     }
 
     return this.http.get<SupplierLocation[]>(
-      `${MANIFOLD_API_URL}/list-locations/`,
+      budgetEngineUrl('listar-locais'),
       { params }
     );
   }
@@ -62,7 +66,7 @@ export class OccurrenceService {
   /**
    * Consulta um local pelo identificador.
    *
-   * Operação Manifold: get-location
+   * Operação Manifold: consultar-local
    */
   getLocation(
     locationId: number
@@ -72,7 +76,7 @@ export class OccurrenceService {
       .set('location_id', locationId);
 
     return this.http.get<SupplierLocation>(
-      `${MANIFOLD_API_URL}/get-location/`,
+      budgetEngineUrl('consultar-local'),
       { params }
     );
   }
@@ -81,12 +85,12 @@ export class OccurrenceService {
   /**
    * Consulta os fornecedores ativos.
    *
-   * Operação Manifold: list-suppliers
+   * Operação Manifold: listar-fornecedores
    */
   getSuppliers(): Observable<OccurrenceSupplier[]> {
 
     return this.http.get<OccurrenceSupplier[]>(
-      `${MANIFOLD_API_URL}/list-suppliers/`
+      budgetEngineUrl('listar-fornecedores')
     );
   }
 

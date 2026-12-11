@@ -178,65 +178,41 @@ export class AppComponent {
   }
 
   private getSectionFromRoute(url: string): string {
-    if (url.startsWith('/budgets')) {
-      return 'Orçamentos';
+    /*
+     * Rotas de um orçamento: /orcamentos/:id/<seção>.
+     * Verificadas antes de /orcamentos.
+     */
+    const budgetSections: Array<[string, string]> = [
+      ['/composicoes/', 'Composições'],
+      ['/curva-abc', 'Curva ABC'],
+      ['/cronograma', 'Cronograma'],
+      ['/plano-anual', 'Plano anual de trabalho']
+    ];
+
+    if (url.startsWith('/orcamentos')) {
+      const section = budgetSections.find(
+        ([segment]) => url.includes(segment)
+      );
+
+      return section ? section[1] : 'Orçamentos';
     }
 
-    if (
-      url.startsWith('/compositions') ||
-      url.includes('/compositions/')
-    ) {
-      return 'Composições';
-    }
+    const sections: Array<[string, string]> = [
+      ['/bdi', 'BDI'],
+      ['/projetos', 'Projetos'],
+      ['/cotacao-materiais', 'Cotação de materiais'],
+      ['/materiais-asfalticos', 'Materiais asfálticos'],
+      ['/materiais', 'Materiais'],
+      ['/ocorrencias', 'Mapa de ocorrências'],
+      ['/transportes', 'Transportes'],
+      ['/ner', 'NER'],
+      ['/fit', 'FIT']
+    ];
 
-    if (url.startsWith('/mowing-workload-level')) {
-      return 'Nível de esforço';
-    }
+    const section = sections.find(
+      ([prefix]) => url.startsWith(prefix)
+    );
 
-    if (url.startsWith('/bdi')) {
-      return 'BDI';
-    }
-
-    if (url.startsWith('/projects')) {
-      return 'Projetos';
-    }
-
-    if (url.startsWith('/materials-quotation')) {
-      return 'Cotação de materiais';
-    }
-
-    if (url.startsWith('/bituminous-material')) {
-      return 'Materiais betuminosos';
-    }
-
-    if (url.startsWith('/materials')) {
-      return 'Materiais';
-    }
-
-    if (url.startsWith('/occurrences')) {
-      return 'Mapa de ocorrências';
-    }
-
-    if (url.startsWith('/logistics')) {
-      return 'Transportes';
-    }
-
-    if (url.startsWith('/timeline')) {
-      return 'Cronograma';
-    }
-
-    if (url.startsWith('/annual-work-plan-budget')) {
-      return 'Plano anual de trabalho';
-    }
-
-    if (url.startsWith('/abc')) {
-      return 'Curva ABC';
-    }
-
-    if (url.startsWith('/fit')) {
-      return 'FIT';
-    }
-
-    return 'Projetos';
+    return section ? section[1] : 'Projetos';
   }
 }
