@@ -41,7 +41,8 @@ h1 {
   font-size: var(--font-size-md);
 }
 
-button {
+button,
+.primary-action {
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
@@ -61,6 +62,7 @@ button {
   font-weight: var(--font-weight-semibold);
 
   cursor: pointer;
+  text-decoration: none;
 
   transition:
     background-color var(--transition-fast),
@@ -68,12 +70,14 @@ button {
     box-shadow var(--transition-fast);
 }
 
-button:hover {
+button:hover,
+.primary-action:hover {
   background: var(--brand-accent);
   border-color: var(--brand-accent);
 }
 
-button:focus-visible {
+button:focus-visible,
+.primary-action:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
@@ -211,7 +215,8 @@ tbody tr:last-child td {
     gap: var(--space-4);
   }
 
-  .page-header button {
+  .page-header button,
+  .page-header .primary-action {
     align-self: flex-start;
   }
 

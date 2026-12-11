@@ -11,6 +11,7 @@ describe('BudgetPageComponent', () => {
   let fixture: ComponentFixture<BudgetPageComponent>;
 
   const projectServiceMock = {
+    loadBudget: jasmine.createSpy('loadBudget'),
     getBudgetById: jasmine.createSpy('getBudgetById').and.returnValue(null),
     getById: jasmine.createSpy('getById').and.returnValue(null),
     getCompositions: jasmine.createSpy('getCompositions').and.returnValue([])

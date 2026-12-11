@@ -1,0 +1,103 @@
+/*
+ * ============================================================
+ * CONTRATO DA API DE PROJETOS E ORÇAMENTOS (BUDGET-ENGINE)
+ * ============================================================
+ *
+ * Formato recebido e enviado pelas operações do gateway
+ * (listar-projetos, criar-orcamento, ...). Os decimais vêm como
+ * texto e as datas em AAAA-MM-DD.
+ *
+ * As telas não usam estes tipos diretamente: o ProjectService
+ * converte para os modelos de models/ (ver budget-api.mapper.ts).
+ */
+
+export type ApiMethodology = 'SC' | 'SN';
+
+export type ApiTypeSystem = 'ON' | 'DS' | 'NA';
+
+export type ApiBudgetStatus = 'DRAFT' | 'ACTIVE' | 'FINALIZED';
+
+
+export interface ApiProject {
+  id: number;
+  code: string;
+  description: string;
+  budget_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ApiProjectInput {
+  code: string;
+  description: string;
+}
+
+
+export interface ApiBudgetDomain {
+  id?: number;
+  highway: string;
+  initial_km: string | null;
+  final_km: string | null;
+  snv: string;
+}
+
+export interface ApiBudgetComposition {
+  id: number;
+  label: number;
+  composition_id: string;
+  reference_base_date: string;
+  factor: string;
+  budget_bdi_id: number | null;
+}
+
+export interface ApiBudgetService {
+  id: number;
+  label: number;
+  code: string;
+  description: string;
+  unit: string;
+  quantity: string;
+  compositions: ApiBudgetComposition[];
+}
+
+export interface ApiBudget {
+  id: number;
+  project_id: number;
+  description: string;
+  source_file_uf: string;
+  methodology: ApiMethodology;
+  type_system: ApiTypeSystem;
+  monetary_base_date: string;
+  status: ApiBudgetStatus;
+  domains: ApiBudgetDomain[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ApiBudgetDetail extends ApiBudget {
+  services: ApiBudgetService[];
+}
+
+export interface ApiBudgetInput {
+  description?: string;
+  source_file_uf?: string;
+  methodology?: ApiMethodology;
+  type_system?: ApiTypeSystem;
+  monetary_base_date?: string;
+  status?: ApiBudgetStatus;
+  domains?: Omit<ApiBudgetDomain, 'id'>[];
+}
+
+export interface ApiBudgetServiceInput {
+  code: string;
+  description: string;
+  unit: string;
+  quantity: string;
+}
+
+export interface ApiBudgetCompositionInput {
+  composition_id: string;
+  reference_base_date: string;
+  factor: string;
+  budget_bdi_id?: number;
+}

@@ -262,3 +262,10 @@ tbody tr:last-child td {
     transition: none;
   }
 }
+.state-message {
+  margin: 0;
+  padding: var(--space-6);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  text-align: center;
+}

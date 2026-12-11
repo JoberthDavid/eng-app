@@ -9,92 +9,118 @@
       </p>
     </div>
 
-    <button type="button">
+    <button type="button" (click)="openCreateProject()">
       + Novo projeto
     </button>
   </header>
 
-  <section class="summary">
+  @if (showCreateForm()) {
+    <section class="form-card">
+      <form [formGroup]="projectForm" (ngSubmit)="createProject()">
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="project-code">Código</label>
+            <input
+              id="project-code"
+              type="text"
+              formControlName="code"
+              placeholder="PRJ-001"
+            />
+          </div>
 
+          <div class="form-field">
+            <label for="project-description">Descrição</label>
+            <input
+              id="project-description"
+              type="text"
+              formControlName="description"
+              placeholder="Conservação BR-060/GO"
+            />
+          </div>
+        </div>
+
+        @if (saveError()) {
+          <p class="form-error">{{ saveError() }}</p>
+        }
+
+        <div class="form-actions">
+          <button type="button" (click)="cancelCreateProject()">
+            Cancelar
+          </button>
+
+          <button type="submit" [disabled]="isSaving()">
+            {{ isSaving() ? 'Salvando…' : 'Criar projeto' }}
+          </button>
+        </div>
+      </form>
+    </section>
+  }
+
+  <section class="summary">
     <article class="card">
       <span class="label">Projetos</span>
-      <strong>{{ projects.length }}</strong>
+      <strong>{{ projects().length }}</strong>
     </article>
 
     <article class="card">
       <span class="label">Orçamentos</span>
-      <strong>6</strong>
+      <strong>{{ budgetTotal }}</strong>
     </article>
-
-    <article class="card">
-      <span class="label">UFs</span>
-      <strong>2</strong>
-    </article>
-
   </section>
-<section class="projects-card">
 
-  <div class="section-header">
-    <div>
-      <span class="page-eyebrow">LISTAGEM</span>
-      <h2>Projetos cadastrados</h2>
+  <section class="projects-card">
+    <div class="section-header">
+      <div>
+        <span class="page-eyebrow">LISTAGEM</span>
+        <h2>Projetos cadastrados</h2>
+      </div>
+
+      <span class="count">
+        {{ projects().length }}
+      </span>
     </div>
 
-    <span class="count">
-      {{ projects.length }}
-    </span>
-  </div>
+    @if (isLoading()) {
+      <p class="state-message">Carregando projetos…</p>
+    } @else if (loadError()) {
+      <p class="state-message form-error">
+        {{ loadError() }}
+        <button type="button" (click)="load()">Tentar de novo</button>
+      </p>
+    } @else if (projects().length === 0) {
+      <p class="state-message">Nenhum projeto cadastrado.</p>
+    } @else {
+      <table>
+        <thead>
+          <tr>
+            <th>Código</th>
+            <th>Descrição</th>
+            <th>Orçamentos</th>
+            <th>Ação</th>
+          </tr>
+        </thead>
 
-  <table>
+        <tbody>
+          @for (project of projects(); track project.id) {
+            <tr>
+              <td>
+                <strong>{{ project.code }}</strong>
+              </td>
 
-    <thead>
-      <tr>
-        <th>Código</th>
-        <th>Descrição</th>
-        <th>UF</th>
-        <th>Data-base</th>
-        <th>Ação</th>
-      </tr>
-    </thead>
+              <td>{{ project.description }}</td>
 
-    <tbody>
+              <td>{{ project.budgetCount }}</td>
 
-      @for (project of projects; track project.id) {
-
-        <tr>
-
-          <td>
-            <strong>{{ project.code }}</strong>
-          </td>
-
-          <td>
-            {{ project.description }}
-          </td>
-
-          <td>
-            {{ project.uf }}
-          </td>
-
-          <td>
-            {{ project.monetaryBaseDate }}
-          </td>
-
-          <td>
-            <a
-              [routerLink]="['/projetos', project.id]"
-            >
-              Abrir
-            </a>
-          </td>
-
-        </tr>
-
-      }
-
-    </tbody>
-
-  </table>
-
-</section>
+              <td>
+                <a [routerLink]="['/projetos', project.id]">
+                  Abrir
+                </a>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </section>
 
 </div>

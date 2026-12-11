@@ -1,46 +1,89 @@
-import { Component } from '@angular/core';
+import {
+  Component,
+  computed,
+  inject,
+  signal
+} from '@angular/core';
 
-interface BudgetSummary {
-  project: string;
-  monetaryBaseDate: string;
-  status: string;
-  total: string;
+import { RouterLink } from '@angular/router';
+
+import { forkJoin, of, switchMap } from 'rxjs';
+
+import { Budget } from '../../../models/budget.model';
+import { Project } from '../../../models/project.model';
+import { ProjectService } from '../../../services/project.service';
+import { apiErrorMessage } from '../../../core/api/api-error';
+import { BUDGET_STATUS_LABELS } from '../../projects/project-page/project-page.component';
+
+
+export interface BudgetRow {
+  project: Project;
+  budget: Budget;
 }
 
+
+/**
+ * Visão geral dos orçamentos de todos os projetos. Novos
+ * orçamentos são criados dentro do projeto.
+ */
 @Component({
   selector: 'app-budgets-page',
   standalone: true,
-  imports: [],
+  imports: [RouterLink],
   templateUrl: './budgets-page.component.html',
   styleUrl: './budgets-page.component.scss'
 })
 export class BudgetsPageComponent {
-  pageTitle = 'Orçamentos';
 
-  budgets: BudgetSummary[] = [
-    {
-      project: 'BR-060/GO',
-      monetaryBaseDate: '01/07/2026',
-      status: 'Rascunho',
-      total: '—'
-    },
-    {
-      project: 'BR-040/DF',
-      monetaryBaseDate: '01/06/2026',
-      status: 'Calculado',
-      total: 'R$ 1.248.530,42'
-    },
-    {
-      project: 'BR-153/GO',
-      monetaryBaseDate: '01/05/2026',
-      status: 'Finalizado',
-      total: 'R$ 876.240,18'
-    }
-  ];
+  private readonly projectService = inject(ProjectService);
 
-  message = '';
+  readonly pageTitle = 'Orçamentos';
 
-  newBudget(): void {
-    this.message = 'Fluxo de criação de orçamento ainda será implementado.';
+  readonly statusLabels = BUDGET_STATUS_LABELS;
+
+  readonly rows = signal<BudgetRow[]>([]);
+  readonly isLoading = signal(true);
+  readonly loadError = signal<string | null>(null);
+
+  readonly activeCount = computed(
+    () => this.rows().filter(row => row.budget.status === 'ACTIVE').length
+  );
+
+  readonly finalizedCount = computed(
+    () => this.rows().filter(row => row.budget.status === 'FINALIZED').length
+  );
+
+  constructor() {
+    this.load();
+  }
+
+  load(): void {
+    this.isLoading.set(true);
+    this.loadError.set(null);
+
+    this.projectService.loadProjects().pipe(
+      switchMap(projects =>
+        projects.length === 0
+          ? of([] as Project[])
+          : forkJoin(
+              projects.map(project =>
+                this.projectService.loadProject(project.id)
+              )
+            )
+      )
+    ).subscribe({
+      next: projects => {
+        this.rows.set(
+          projects.flatMap(project =>
+            project.budgets.map(budget => ({ project, budget }))
+          )
+        );
+        this.isLoading.set(false);
+      },
+      error: (error: unknown) => {
+        this.loadError.set(apiErrorMessage(error));
+        this.isLoading.set(false);
+      }
+    });
   }
 }

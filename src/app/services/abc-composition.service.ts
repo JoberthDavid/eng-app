@@ -64,7 +64,7 @@ export class AbcCompositionService {
         budgetId: budget.id,
 
         referenceDate:
-          project?.monetaryBaseDate,
+          budget.monetaryBaseDate,
 
         totalCost:
           '195,40',
@@ -168,7 +168,7 @@ export class AbcCompositionService {
         budget.id,
 
       referenceDate:
-        project.monetaryBaseDate,
+        budget.monetaryBaseDate,
 
       totalCost:
         '0,00',
@@ -265,7 +265,7 @@ export class AbcService {
         budget.id,
 
       referenceDate:
-        project.monetaryBaseDate,
+        budget.monetaryBaseDate,
 
       summary: {
 
@@ -440,7 +440,7 @@ export class AbcService {
         budget.id,
 
       referenceDate:
-        project.monetaryBaseDate,
+        budget.monetaryBaseDate,
 
       summary: {
 
@@ -635,7 +635,7 @@ export class AbcService {
         budget.id,
 
       referenceDate:
-        project.monetaryBaseDate,
+        budget.monetaryBaseDate,
 
       summary: {
 

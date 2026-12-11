@@ -1,4 +1,7 @@
-@if (project) {
+@if (isLoading()) {
+  <div class="empty-state">Carregando projeto…</div>
+} @else {
+@if (project(); as project) {
 
   <div class="project-page">
 
@@ -25,26 +28,6 @@
 
       <div class="summary-card">
         <span class="label">
-          UF
-        </span>
-
-        <strong>
-          {{ project.uf }}
-        </strong>
-      </div>
-
-      <div class="summary-card">
-        <span class="label">
-          Data-base
-        </span>
-
-        <strong>
-          {{ project.monetaryBaseDate }}
-        </strong>
-      </div>
-
-      <div class="summary-card">
-        <span class="label">
           Orçamentos
         </span>
 
@@ -56,7 +39,7 @@
     </section>
 
 
-    @if (showCreateBudgetForm) {
+    @if (showCreateBudgetForm()) {
       <section class="form-card">
 
         <div class="form-card-header">
@@ -71,11 +54,40 @@
 
           <div class="form-grid">
 
-            <div class="form-field">
-              <label for="budget-reference-date">
-                Data-base
+            <div class="form-field form-field-wide">
+              <label for="budget-description">
+                Descrição
               </label>
+              <input
+                id="budget-description"
+                type="text"
+                formControlName="description"
+                placeholder="Conservação rotineira 2027"
+              />
+            </div>
 
+            <div class="form-field">
+              <label for="budget-uf">
+                UF
+              </label>
+              <input
+                id="budget-uf"
+                type="text"
+                maxlength="2"
+                formControlName="sourceFileUf"
+                placeholder="GO"
+              />
+            </div>
+
+            <div class="form-field">
+              <label for="budget-monetary-base-date">
+                Data-base monetária
+              </label>
+              <input
+                id="budget-monetary-base-date"
+                type="date"
+                formControlName="monetaryBaseDate"
+              />
             </div>
 
             <div class="form-field">
@@ -135,6 +147,10 @@
 
           </div>
 
+          @if (saveError()) {
+            <p class="form-error">{{ saveError() }}</p>
+          }
+
           <div class="form-actions">
             <button
               type="button"
@@ -147,8 +163,9 @@
             <button
               type="submit"
               class="primary-action"
+              [disabled]="isSaving()"
             >
-              Criar orçamento
+              {{ isSaving() ? 'Salvando…' : 'Criar orçamento' }}
             </button>
           </div>
 
@@ -191,8 +208,10 @@
           <thead>
             <tr>
               <th>Código</th>
+              <th>Descrição</th>
               <th>Rodovia</th>
-              <th>Data-base monetária do projeto</th>
+              <th>UF</th>
+              <th>Data-base</th>
               <th>Metodologia</th>
               <th>Sistema</th>
               <th>Status</th>
@@ -217,11 +236,19 @@
                 </td>
 
                 <td>
-                  {{ budget.highway }}
+                  {{ budget.description || '—' }}
                 </td>
 
                 <td>
-                  {{ project.monetaryBaseDate }}
+                  {{ budget.highway || '—' }}
+                </td>
+
+                <td>
+                  {{ budget.sourceFileUf }}
+                </td>
+
+                <td>
+                  {{ budget.monetaryBaseDate }}
                 </td>
 
                 <td>
@@ -233,7 +260,7 @@
                 </td>
 
                 <td>
-                  {{ budget.status }}
+                  {{ statusLabels[budget.status] }}
                 </td>
 
                 <td>
@@ -269,7 +296,8 @@
 } @else {
 
   <div class="empty-state">
-    Projeto não encontrado.
+    {{ loadError() ?? 'Projeto não encontrado.' }}
   </div>
 
+}
 }

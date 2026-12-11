@@ -1,16 +1,129 @@
 import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import {
+  HttpTestingController,
+  provideHttpClientTesting
+} from '@angular/common/http/testing';
 
 import { ProjectService } from './project.service';
+import { integrationUrl } from '../core/api/api-url';
+import {
+  apiBudgetFixture,
+  apiProjectFixture
+} from '../core/integrations/budget/budget-api.fixtures';
+import { ApiBudgetDetail } from '../core/integrations/budget/budget-api.models';
+
+const url = (operation: string) =>
+  integrationUrl('budget-engine', operation);
 
 describe('ProjectService', () => {
   let service: ProjectService;
+  let http: HttpTestingController;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({});
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()]
+    });
+
     service = TestBed.inject(ProjectService);
+    http = TestBed.inject(HttpTestingController);
   });
 
-  it('should be created', () => {
-    expect(service).toBeTruthy();
+  afterEach(() => http.verify());
+
+  it('carrega o projeto com seus orçamentos e guarda em cache', () => {
+    let code = '';
+
+    service.loadProject('1').subscribe(project => (code = project.code));
+
+    http
+      .expectOne(req =>
+        req.url === url('consultar-projeto') &&
+        req.params.get('project_id') === '1'
+      )
+      .flush(apiProjectFixture());
+
+    const budget: Partial<ApiBudgetDetail> = apiBudgetFixture();
+    delete budget.services;
+
+    http
+      .expectOne(req =>
+        req.url === url('listar-orcamentos') &&
+        req.params.get('project_id') === '1'
+      )
+      .flush([budget]);
+
+    expect(code).toBe('PRJ-001');
+
+    const cachedBudget = service.getBudgetById('10');
+
+    expect(cachedBudget?.sourceFileUf).toBe('GO');
+    expect(cachedBudget?.monetaryBaseDate).toBe('2026-07-01');
+    expect(cachedBudget?.highway).toBe('BR-060');
+    expect(service.getProjectByBudgetId('10')?.code).toBe('PRJ-001');
+  });
+
+  it('cria o orçamento no projeto e o inclui no cache', () => {
+    service.loadProjects().subscribe();
+    http.expectOne(url('listar-projetos')).flush([apiProjectFixture({ budget_count: 0 })]);
+
+    service.createBudget('1', {
+      source_file_uf: 'GO',
+      methodology: 'SC',
+      type_system: 'ON',
+      monetary_base_date: '2026-07-01'
+    }).subscribe();
+
+    const request = http.expectOne(url('criar-orcamento'));
+
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual(
+      jasmine.objectContaining({ project_id: 1, source_file_uf: 'GO' })
+    );
+
+    request.flush(apiBudgetFixture());
+
+    const project = service.getById('1');
+
+    expect(project?.budgets.map(budget => budget.id)).toEqual(['10']);
+    expect(project?.budgetCount).toBe(1);
+  });
+
+  it('grava a composição com a quantidade do serviço × fator', () => {
+    service.loadBudget('10').subscribe();
+    http.expectOne(req => req.url === url('consultar-orcamento')).flush(apiBudgetFixture());
+
+    const serviceItem = service.getBudgetById('10')!.services[0];
+
+    service.addCompositionToService(
+      '10',
+      serviceItem,
+      { code: '4805751', referenceDate: '2025-04-01', factor: 0.5 },
+      { description: 'Roçada manual', unitCost: '50.72' }
+    ).subscribe();
+
+    const request = http.expectOne(url('adicionar-composicao'));
+
+    expect(request.request.body).toEqual({
+      service_id: 100,
+      composition_id: '4805751',
+      reference_base_date: '2025-04-01',
+      factor: '0.5'
+    });
+
+    request.flush({
+      id: 7,
+      label: 1,
+      composition_id: '4805751',
+      reference_base_date: '2025-04-01',
+      factor: '0.500000',
+      budget_bdi_id: null
+    });
+
+    const composition = service.getCompositionByBudget('10', '4805751');
+
+    expect(composition?.quantity).toBe(100);
+    expect(composition?.unitCost).toBe('50.72');
+    expect(composition?.description).toBe('Roçada manual');
   });
 });

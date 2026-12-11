@@ -1,508 +1,267 @@
-import { Injectable } from '@angular/core';
+import {
+  Injectable,
+  inject
+} from '@angular/core';
 
-import { Project } from '../models/project.model';
-import { Budget, ServiceItem, CompositionItem, CompositionCatalogItem } from '../models/budget.model';
+import {
+  Observable,
+  forkJoin,
+  map,
+  tap
+} from 'rxjs';
+
+import {
+  Budget,
+  CompositionCatalogItem,
+  CompositionItem,
+  ServiceItem
+} from '../models/budget.model';
+
+import {
+  Project
+} from '../models/project.model';
+
+import {
+  BudgetApiService
+} from '../core/integrations/budget/budget-api.service';
+
+import {
+  ApiBudgetInput
+} from '../core/integrations/budget/budget-api.models';
+
+import {
+  toBudget,
+  toComposition,
+  toProject,
+  toService
+} from '../core/integrations/budget/budget-api.mapper';
+
+import {
+  DEMO_COMPOSITION_CATALOG
+} from './demo-composition-catalog';
 
 
+export interface NewProject {
+  code: string;
+  description: string;
+}
+
+export type NewBudget = Required<
+  Pick<
+    ApiBudgetInput,
+    'source_file_uf' | 'methodology' | 'type_system' | 'monetary_base_date'
+  >
+> & Pick<ApiBudgetInput, 'description' | 'domains'>;
+
+export interface NewService {
+  code: string;
+  description: string;
+  unit: string;
+  quantity: number;
+}
+
+export interface NewBudgetComposition {
+  code: string;
+  /** AAAA-MM-DD */
+  referenceDate: string;
+  factor: number;
+}
+
+
+/*
+ * ============================================================
+ * PROJETOS E ORÇAMENTOS
+ * ============================================================
+ *
+ * Os dados vêm do budget-engine (UC-01). As telas chamam os
+ * métodos load* para buscar e os métodos de criação para
+ * gravar; o serviço guarda em cache o que já foi carregado,
+ * para os getters síncronos (getById, getBudgetById, ...)
+ * usados pela composição e pela curva ABC.
+ */
 @Injectable({
   providedIn: 'root'
 })
 export class ProjectService {
 
-  private readonly compositions: CompositionCatalogItem[] = [
-    {
-      code: 'COMP-001',
-      description: 'Composição X',
-      referenceDate: '01/01/2023',
-      referenceBaseDate: '01/01/2023',
-      factor: 1,
-      unitCost: 'R$ 125,40',
-      totalCost: 'R$ 125,40',
+  private readonly api = inject(BudgetApiService);
 
-      auxiliaryCompositions: [],
+  private readonly projects = new Map<string, Project>();
 
-      fixedTimeCompositions: [],
-
-      inputs: []
-    },
-
-    {
-      code: 'COMP-AUX-001',
-      description: 'Composição X',
-      referenceDate: '01/01/2023',
-      referenceBaseDate: '01/01/2023',
-      factor: 1,
-      unitCost: 'R$ 42,50',
-      totalCost: 'R$ 42,50',
-
-      auxiliaryCompositions: [
-        {
-          code: 'COMP-AUX-002',
-          description: 'Composição auxiliar nível 2',
-          unit: 'un',
-          quantity: 2
-        }
-      ],
-
-      fixedTimeCompositions: [],
-
-      inputs: [
-        {
-          id: 11,
-          inputGroup: 'MO',
-          genericItem: 'MO-002',
-          genericDescription: 'Operador de demonstração',
-          unit: 'h',
-          inputQuantity: 1.5,
-          inputUse: 1,
-          proprietaryItem: null
-        },
-        {
-          id: 12,
-          inputGroup: 'MA',
-          genericItem: 'MA-002',
-          genericDescription: 'Material auxiliar nível 1',
-          unit: 'kg',
-          inputQuantity: 5,
-          inputUse: 1,
-          proprietaryItem: null
-        }
-      ]
-    },
-
-    {
-      code: 'COMP-AUX-002',
-      description: 'Composição X',
-      referenceDate: '01/01/2023',
-      referenceBaseDate: '01/01/2023',
-      factor: 1,
-      unitCost: 'R$ 18,75',
-      totalCost: 'R$ 18,75',
-
-      auxiliaryCompositions: [
-        {
-          code: 'COMP-AUX-003',
-          description: 'Composição auxiliar nível 3',
-          unit: 'un',
-          quantity: 1
-        }
-      ],
-
-      fixedTimeCompositions: [],
-
-      inputs: [
-        {
-          id: 21,
-          inputGroup: 'MA',
-          genericItem: 'MA-003',
-          genericDescription: 'Material auxiliar nível 2',
-          unit: 'm',
-          inputQuantity: 8,
-          inputUse: 1,
-          proprietaryItem: null
-        }
-      ]
-    },
-
-    {
-      code: 'COMP-AUX-003',
-      description: 'Composição X',
-      referenceDate: '01/01/2023',
-      referenceBaseDate: '01/01/2023',
-      factor: 1,
-      unitCost: 'R$ 31,20',
-      totalCost: 'R$ 31,20',
-
-      auxiliaryCompositions: [
-        {
-          code: 'COMP-AUX-004',
-          description: 'Composição auxiliar nível 4',
-          unit: 'un',
-          quantity: 1
-        }
-      ],
-
-      fixedTimeCompositions: [],
-
-      inputs: [
-        {
-          id: 31,
-          inputGroup: 'EQ',
-          genericItem: 'EQ-003',
-          genericDescription: 'Equipamento auxiliar nível 3',
-          unit: 'h',
-          inputQuantity: 0.8,
-          inputUse: 1,
-          proprietaryItem: null
-        },
-        {
-          id: 32,
-          inputGroup: 'MA',
-          genericItem: 'MA-004',
-          genericDescription: 'Material auxiliar nível 3',
-          unit: 'kg',
-          inputQuantity: 4,
-          inputUse: 1,
-          proprietaryItem: null
-        }
-      ]
-    },
-
-    {
-      code: 'COMP-AUX-004',
-      description: 'Composição X',
-      referenceDate: '01/01/2023',
-      referenceBaseDate: '01/01/2023',
-      factor: 1,
-      unitCost: 'R$ 12,80',
-      totalCost: 'R$ 12,80',
-
-      auxiliaryCompositions: [],
-
-      fixedTimeCompositions: [],
-
-      inputs: [
-        {
-          id: 41,
-          inputGroup: 'MO',
-          genericItem: 'MO-004',
-          genericDescription: 'Mão de obra auxiliar nível 4',
-          unit: 'h',
-          inputQuantity: 0.75,
-          inputUse: 1,
-          proprietaryItem: null
-        }
-      ]
-    },
-
-    {
-      code: 'COMP-TF-001',
-      description: 'Composição X',
-      referenceDate: '01/01/2023',
-      referenceBaseDate: '01/01/2023',
-      factor: 1,
-      unitCost: 'R$ 15,00',
-      totalCost: 'R$ 15,00',
-
-      auxiliaryCompositions: [],
-
-      fixedTimeCompositions: [
-        {
-          code: 'COMP-TF-002',
-          description: 'Tempo fixo nível 2',
-          unit: 'h',
-          quantity: 1
-        }
-      ],
-
-      inputs: [
-        {
-          id: 51,
-          inputGroup: 'EQ',
-          genericItem: 'EQ-TF-001',
-          genericDescription: 'Equipamento associado ao tempo fixo',
-          unit: 'h',
-          inputQuantity: 1,
-          inputUse: 1,
-          proprietaryItem: null
-        }
-      ]
-    },
-
-    {
-      code: 'COMP-TF-002',
-      description: 'Composição X',
-      referenceDate: '01/01/2023',
-      referenceBaseDate: '01/01/2023',
-      factor: 1,
-      unitCost: 'R$ 7,50',
-      totalCost: 'R$ 7,50',
-
-      auxiliaryCompositions: [],
-
-      fixedTimeCompositions: [],
-
-      inputs: []
-    }
-  ];
+  private readonly budgets = new Map<string, Budget>();
 
 
-  private readonly projects: Project[] = [
-    {
-      id: 'PRJ-001',
-      code: 'PRJ-001',
-      description: 'Conservação rodoviária',
-      uf: 'DF',
-      monetaryBaseDate: "01/01/2023",
-      budgets: [
-      {
-        id: 'BUD-001',
-        projectId: 'PRJ-001',
-        methodology: 'SC',
-        typeSystem: 'ON',
-        status: 'Rascunho',
-        highway: 'BR-040',
-        SNV: [],
-        totalCost: '—',
-        services: []
-      },
-      {
-        id: 'BUD-002',
-        projectId: 'PRJ-001',
-        methodology: 'SC',
-        typeSystem: 'ON',
-        status: 'Calculado',
-        highway: 'BR-040',
-        SNV: [],
-        totalCost: 'R$ 1.248.530,42',
-        services: [
-          {
-            code: 'SERV-001',
-            description: 'Execução de serviço de conservação rodoviária',
-            unit: 'm²',
-            quantity: 1250,
-            compositions: [
-              {
-                code: '4915757',
-                description: 'Tapa buraco',
-                referenceDate: '01/01/2023',
-                referenceBaseDate: '01/01/2023',
-                factor: 1,
-                quantity: 1250,
-                unitCost: 'R$ 125,40',
-                totalCost: 'R$ 125,40',
-                auxiliaryCompositions: [],
-                fixedTimeCompositions: [],
-                inputs: []
-              },
-              {
-                code: 'COMP-002',
-                description: 'Composição X',
-                referenceDate: '01/01/2023',
-                referenceBaseDate: '01/01/2023',
-                factor: 0.35,
-                quantity: 437.5,
-                unitCost: 'R$ 200,00',
-                totalCost: 'R$ 70,00',
-                auxiliaryCompositions: [],
-                fixedTimeCompositions: [],
-                inputs: [
-                  {
-                    id: 2,
-                    inputGroup: 'MO',
-                    genericItem: 'INS-001',
-                    genericDescription: '...',
-                    unit: '...',
-                    inputQuantity: 50,
-                    inputUse: 0.2,
-                    proprietaryItem: null
-                  }
-                ]
-              }
-            ]
-          }
-        ]
-      },
-      {
-        id: 'BUD-003',
-        projectId: 'PRJ-001',
-        methodology: 'SC',
-        typeSystem: 'ON',
-        status: 'Finalizado',
-        highway: 'BR-040',
-        SNV: [],
-        totalCost: 'R$ 1.196.420,15',
-        services: []
-      },
-      ]
-    },
-    {
-      id: 'PRJ-002',
-      code: 'PRJ-002',
-      description: 'Manutenção de pavimento',
-      uf: 'DF',
-      monetaryBaseDate: "01/01/2023",
-      budgets: [
-      {
-        id: 'BUD-004',
-        projectId: 'PRJ-002',
-        methodology: 'SC',
-        typeSystem: 'ON',
-        status: 'Calculado',
-        highway: 'BR-040',
-        SNV: [],
-        totalCost: 'R$ 845.200,00',
-        services: []
-      },
-      {
-        id: 'BUD-005',
-        projectId: 'PRJ-002',
-        methodology: 'SC',
-        typeSystem: 'ON',
-        status: 'Finalizado',
-        highway: 'BR-040',
-        SNV: [],
-        totalCost: 'R$ 811.450,00',
-        services: []
-      },
-      ]
-    },
-    {
-      id: 'PRJ-003',
-      code: 'PRJ-003',
-      description: 'Conservação rotineira',
-      uf: 'DF',
-      monetaryBaseDate: "01/01/2023",
-      budgets: [
-      {
-        id: 'BUD-006',
-        projectId: 'PRJ-003',
-        methodology: 'SC',
-        typeSystem: 'ON',
-        status: 'Finalizado',
-        highway: 'BR-153',
-        SNV: [],
-        totalCost: 'R$ 876.240,18',
-        services: []
-      }
-      ]
-    }
-  ];
+  // ==========================================================
+  // CARREGAMENTO
+  // ==========================================================
 
-  getProjects(): Project[] {
-    return this.projects;
+  loadProjects(): Observable<Project[]> {
+    return this.api.listProjects().pipe(
+      map(items => items.map(item => this.cacheProject(toProject(item))))
+    );
   }
 
-  getProject(id: string): Project | null {
-    return this.projects.find(project => project.code === id) ?? null;
+  loadProject(projectId: string): Observable<Project> {
+    const id = Number(projectId);
+
+    return forkJoin({
+      project: this.api.getProject(id),
+      budgets: this.api.listBudgets(id)
+    }).pipe(
+      map(({ project, budgets }) =>
+        this.cacheProject(
+          toProject(
+            project,
+            budgets.map(budget => this.cacheBudget(toBudget(budget)))
+          )
+        )
+      )
+    );
+  }
+
+  loadBudget(budgetId: string): Observable<Budget> {
+    return this.api.getBudget(Number(budgetId)).pipe(
+      map(budget => this.cacheBudget(toBudget(budget)))
+    );
+  }
+
+
+  // ==========================================================
+  // GRAVAÇÃO
+  // ==========================================================
+
+  createProject(input: NewProject): Observable<Project> {
+    return this.api.createProject(input).pipe(
+      map(project => this.cacheProject(toProject(project)))
+    );
+  }
+
+  createBudget(
+    projectId: string,
+    input: NewBudget
+  ): Observable<Budget> {
+    return this.api.createBudget(Number(projectId), input).pipe(
+      map(budget => this.cacheBudget(toBudget(budget))),
+      tap(budget => {
+        const project = this.projects.get(projectId);
+
+        if (project) {
+          project.budgets.push(budget);
+          project.budgetCount = project.budgets.length;
+        }
+      })
+    );
+  }
+
+  addServiceToBudget(
+    budgetId: string,
+    input: NewService
+  ): Observable<ServiceItem> {
+    return this.api.createService(Number(budgetId), {
+      code: input.code,
+      description: input.description,
+      unit: input.unit,
+      quantity: String(input.quantity)
+    }).pipe(
+      map(toService),
+      tap(service => this.budgets.get(budgetId)?.services.push(service))
+    );
+  }
+
+  /**
+   * Grava a composição no serviço. Os dados de exibição
+   * (descrição, custo unitário já calculado) completam o item
+   * devolvido, já que o orçamento guarda só código, data e fator.
+   */
+  addCompositionToService(
+    budgetId: string,
+    service: ServiceItem,
+    input: NewBudgetComposition,
+    display: Partial<Pick<CompositionItem, 'description' | 'unitCost'>> = {}
+  ): Observable<CompositionItem> {
+    return this.api.addComposition(Number(service.id), {
+      composition_id: input.code,
+      reference_base_date: input.referenceDate,
+      factor: String(input.factor)
+    }).pipe(
+      map(composition => ({
+        ...toComposition(composition, service.quantity),
+        ...display
+      })),
+      tap(composition => {
+        const cached = this.budgets
+          .get(budgetId)
+          ?.services.find(item => item.id === service.id);
+
+        (cached ?? service).compositions.push(composition);
+      })
+    );
+  }
+
+
+  // ==========================================================
+  // LEITURA DO CACHE
+  // ==========================================================
+
+  getById(id: string): Project | null {
+    return this.projects.get(id) ?? null;
+  }
+
+  getBudgetById(id: string): Budget | null {
+    return this.budgets.get(id) ?? null;
+  }
+
+  getProjectByBudgetId(budgetId: string): Project | null {
+    const budget = this.getBudgetById(budgetId);
+
+    return budget ? this.getById(budget.projectId) : null;
   }
 
   getCompositionByBudget(
     budgetId: string,
     compositionCode: string
   ): CompositionItem | null {
-
-    const budget =
-      this.getBudgetById(budgetId);
-
-    if (!budget) {
-      return null;
-    }
-
-    for (const service of budget.services) {
-
-      const composition =
-        service.compositions.find(
-          item => item.code === compositionCode
-        );
+    for (const service of this.getBudgetById(budgetId)?.services ?? []) {
+      const composition = service.compositions.find(
+        item => item.code === compositionCode
+      );
 
       if (composition) {
         return composition;
       }
-
     }
 
     return null;
   }
 
+  /**
+   * Catálogo de demonstração do formulário de composições.
+   */
   getCompositions(): CompositionCatalogItem[] {
-    return [...this.compositions];
+    return [...DEMO_COMPOSITION_CATALOG];
   }
 
-  getAll(): Project[] {
-    return [...this.projects];
-  }
 
-  getById(id: string): Project | null {
-    return this.projects.find(
-      project => project.id === id
-    ) ?? null;
-  }
+  // ==========================================================
+  // CACHE
+  // ==========================================================
 
-  create(project: Project): void {
-    this.projects.push(project);
-  }
+  private cacheProject(project: Project): Project {
+    const cached = this.projects.get(project.id);
 
-  createBudget(
-    projectId: string,
-    budget: Budget
-  ): void {
-    const project = this.projects.find(
-      item => item.id === projectId
-    );
-
-    if (!project) {
-      throw new Error(
-        `Projeto não encontrado: ${projectId}`
-      );
+    // Uma listagem não traz os orçamentos: mantém os já carregados.
+    if (cached && project.budgets.length === 0) {
+      project.budgets = cached.budgets;
     }
 
-    project.budgets.push(budget);
+    this.projects.set(project.id, project);
+
+    return project;
   }
 
-  getBudgetById(id: string): Budget | null {
-    for (const project of this.projects) {
-      const budget = project.budgets.find(
-        item => item.id === id
-      );
+  private cacheBudget(budget: Budget): Budget {
+    this.budgets.set(budget.id, budget);
 
-      if (budget) {
-        return budget;
-      }
-    }
-
-    return null;
+    return budget;
   }
-
-  addServiceToBudget(
-    budgetId: string,
-    service: ServiceItem
-  ): void {
-    const budget = this.getBudgetById(budgetId);
-
-    if (!budget) {
-      throw new Error(
-        `Orçamento não encontrado: ${budgetId}`
-      );
-    }
-
-    budget.services.push(service);
-  }
-
-  addCompositionToService(
-    budgetId: string,
-    serviceCode: string,
-    composition: CompositionItem
-  ): void {
-    const budget =
-      this.getBudgetById(budgetId);
-
-    if (!budget) {
-      throw new Error(
-        `Orçamento não encontrado: ${budgetId}`
-      );
-    }
-
-    const service =
-      budget.services.find(
-        item => item.code === serviceCode
-      );
-
-    if (!service) {
-      throw new Error(
-        `Serviço não encontrado: ${serviceCode}`
-      );
-    }
-
-    service.compositions.push(composition);
-  }
-
-  getProjectByBudgetId(budgetId: string): Project | null {
-    return this.projects.find(
-      project => project.budgets.some(
-        budget => budget.id === budgetId
-      )
-    ) ?? null;
-  }
-
 }

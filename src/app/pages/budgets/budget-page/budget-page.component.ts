@@ -22,7 +22,6 @@ import {
 import {
   Budget,
   ServiceItem,
-  CompositionItem,
   CompositionCatalogItem
 } from '../../../models/budget.model';
 
@@ -41,6 +40,10 @@ import {
 import {
   CompositionService
 } from '../../../core/integrations/composition/composition.service';
+
+import {
+  apiErrorMessage
+} from '../../../core/api/api-error';
 
 
 @Component({
@@ -84,31 +87,56 @@ export class BudgetPageComponent {
   compositionCalculationError: string | null = null;
 
 
+  isLoading = true;
+
+  loadError: string | null = null;
+
+  isSavingService = false;
+
+  serviceSaveError: string | null = null;
+
+
   constructor() {
+
+    this.compositions =
+      this.buildCompositionOptions();
 
     const budgetId =
       this.route.snapshot.paramMap.get('id');
 
-    if (budgetId) {
+    if (!budgetId) {
 
-      this.budget =
-        this.projectService.getBudgetById(
-          budgetId
-        );
+      this.isLoading = false;
 
-      if (this.budget) {
-
-        this.project =
-          this.projectService.getById(
-            this.budget.projectId
-          );
-
-      }
+      return;
 
     }
 
-    this.compositions =
-      this.buildCompositionOptions();
+    this.projectService.loadBudget(budgetId).subscribe({
+
+      next: budget => {
+
+        this.budget = budget;
+
+        this.project =
+          this.projectService.getById(budget.projectId);
+
+        this.compositions =
+          this.buildCompositionOptions();
+
+        this.isLoading = false;
+
+      },
+
+      error: (error: unknown) => {
+
+        this.loadError = apiErrorMessage(error);
+
+        this.isLoading = false;
+
+      }
+
+    });
 
   }
 
@@ -227,6 +255,8 @@ export class BudgetPageComponent {
       quantity: 0
     });
 
+    this.serviceSaveError = null;
+
     this.showCreateServiceForm = true;
 
   }
@@ -243,7 +273,8 @@ export class BudgetPageComponent {
 
     if (
       !this.budget ||
-      this.serviceForm.invalid
+      this.serviceForm.invalid ||
+      this.isSavingService
     ) {
 
       this.serviceForm.markAllAsTouched();
@@ -252,30 +283,32 @@ export class BudgetPageComponent {
 
     }
 
-    const service: ServiceItem = {
+    this.isSavingService = true;
 
-      code:
-        this.serviceForm.controls.code.value,
-
-      description:
-        this.serviceForm.controls.description.value,
-
-      unit:
-        this.serviceForm.controls.unit.value,
-
-      quantity:
-        this.serviceForm.controls.quantity.value,
-
-      compositions: []
-
-    };
+    this.serviceSaveError = null;
 
     this.projectService.addServiceToBudget(
       this.budget.id,
-      service
-    );
+      this.serviceForm.getRawValue()
+    ).subscribe({
 
-    this.showCreateServiceForm = false;
+      next: () => {
+
+        this.showCreateServiceForm = false;
+
+        this.isSavingService = false;
+
+      },
+
+      error: (error: unknown) => {
+
+        this.serviceSaveError = apiErrorMessage(error);
+
+        this.isSavingService = false;
+
+      }
+
+    });
 
   }
 
@@ -375,14 +408,11 @@ export class BudgetPageComponent {
 
     const budget = this.budget;
 
-    const project = this.project;
-
     const selectedService = this.selectedService;
 
 
     if (
       !budget ||
-      !project ||
       !selectedService ||
       this.compositionForm.invalid ||
       this.isCalculatingComposition
@@ -435,7 +465,7 @@ export class BudgetPageComponent {
           catalogComposition.code,
 
         source_file_uf:
-          project.uf,
+          budget.sourceFileUf,
 
         type_system:
           budget.typeSystem,
@@ -445,7 +475,7 @@ export class BudgetPageComponent {
 
         monetary_base_date:
           this.normalizeDateForApi(
-            project.monetaryBaseDate
+            budget.monetaryBaseDate
           ),
 
         reference_base_date:
@@ -477,59 +507,44 @@ export class BudgetPageComponent {
         next: response => {
 
           /*
-           * O backend retorna o custo unitário.
-           *
-           * A quantidade da composição no serviço segue
-           * a regra definida no modelo do frontend:
-           *
-           * quantidade do serviço × fator da composição.
+           * O custo unitário vem do backend; o orçamento guarda
+           * só código, data de referência e fator. A quantidade
+           * (serviço × fator) é montada no mapeamento.
            */
-          const composition: CompositionItem = {
-
-            ...catalogComposition,
-
-            code:
-              response.composition_id,
-
-            referenceDate:
-              this.formatDateForDisplay(
-                response.reference_base_date
-              ),
-
-            factor,
-
-            quantity:
-              selectedService.quantity * factor,
-
-            /*
-             * Mantemos o custo unitário retornado pelo backend
-             * como string para preservar sua representação decimal.
-             */
-            unitCost:
-              String(response.unit_cost),
-
-            /*
-             * O endpoint atual não retorna o custo total
-             * da ocorrência no serviço.
-             *
-             * O custo total deverá ser fornecido pela etapa
-             * de cálculo do orçamento/backend correspondente.
-             */
-            totalCost: '—'
-
-          };
-
-
           this.projectService.addCompositionToService(
             budget.id,
-            selectedService.code,
-            composition
-          );
+            selectedService,
+            {
+              code: response.composition_id,
+              referenceDate: response.reference_base_date,
+              factor
+            },
+            {
+              description: catalogComposition.description,
+              unitCost: String(response.unit_cost)
+            }
+          ).subscribe({
 
+            next: () => {
 
-          this.showAddCompositionForm = false;
+              this.showAddCompositionForm = false;
 
-          this.selectedService = null;
+              this.selectedService = null;
+
+              this.isCalculatingComposition = false;
+
+            },
+
+            error: (error: unknown) => {
+
+              this.compositionCalculationError =
+                apiErrorMessage(error);
+
+              this.isCalculatingComposition = false;
+
+            }
+
+          });
 
         },
 
@@ -537,12 +552,6 @@ export class BudgetPageComponent {
 
           this.compositionCalculationError =
             this.getCalculationErrorMessage(error);
-
-          this.isCalculatingComposition = false;
-
-        },
-
-        complete: () => {
 
           this.isCalculatingComposition = false;
 

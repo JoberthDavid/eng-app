@@ -5,66 +5,80 @@
       <p class="eyebrow">ENG-APP</p>
       <h1>{{ pageTitle }}</h1>
       <p class="subtitle">
-        Gerenciamento de orçamentos de engenharia
+        Orçamentos de todos os projetos. Para criar um orçamento,
+        abra o projeto correspondente.
       </p>
     </div>
 
-    <button type="button" (click)="newBudget()">
-      + Novo orçamento
-    </button>
+    <a class="primary-action" [routerLink]="['/projetos']">
+      Ir para projetos
+    </a>
   </header>
-
-  @if (message) {
-    <div class="message">
-      {{ message }}
-    </div>
-  }
 
   <section class="summary">
     <article class="card">
       <span class="label">Orçamentos</span>
-      <strong>{{ budgets.length }}</strong>
+      <strong>{{ rows().length }}</strong>
     </article>
 
     <article class="card">
-      <span class="label">Calculados</span>
-      <strong>1</strong>
+      <span class="label">Ativos</span>
+      <strong>{{ activeCount() }}</strong>
     </article>
 
     <article class="card">
       <span class="label">Finalizados</span>
-      <strong>1</strong>
+      <strong>{{ finalizedCount() }}</strong>
     </article>
   </section>
 
   <section class="table-card">
     <div class="section-header">
-      <h2>Orçamentos recentes</h2>
+      <h2>Orçamentos</h2>
     </div>
 
-    <div class="table-wrapper">
-      <table>
-        <thead>
-          <tr>
-            <th>Projeto</th>
-            <th>Data-base</th>
-            <th>Status</th>
-            <th>Total</th>
-          </tr>
-        </thead>
-
-        <tbody>
-          @for (budget of budgets; track budget.project) {
+    @if (isLoading()) {
+      <div class="message">Carregando orçamentos…</div>
+    } @else if (loadError()) {
+      <div class="message">
+        {{ loadError() }}
+        <button type="button" (click)="load()">Tentar novamente</button>
+      </div>
+    } @else if (rows().length === 0) {
+      <div class="message">Nenhum orçamento cadastrado.</div>
+    } @else {
+      <div class="table-wrapper">
+        <table>
+          <thead>
             <tr>
-              <td>{{ budget.project }}</td>
-              <td>{{ budget.monetaryBaseDate }}</td>
-              <td>{{ budget.status }}</td>
-              <td>{{ budget.total }}</td>
+              <th>Projeto</th>
+              <th>Orçamento</th>
+              <th>UF</th>
+              <th>Data-base</th>
+              <th>Status</th>
+              <th>Total</th>
+              <th>Ação</th>
             </tr>
-          }
-        </tbody>
-      </table>
-    </div>
+          </thead>
+
+          <tbody>
+            @for (row of rows(); track row.budget.id) {
+              <tr>
+                <td>{{ row.project.code }}</td>
+                <td>{{ row.budget.description || row.budget.id }}</td>
+                <td>{{ row.budget.sourceFileUf }}</td>
+                <td>{{ row.budget.monetaryBaseDate }}</td>
+                <td>{{ statusLabels[row.budget.status] }}</td>
+                <td>{{ row.budget.totalCost }}</td>
+                <td>
+                  <a [routerLink]="['/orcamentos', row.budget.id]">Abrir</a>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
   </section>
 
 </div>

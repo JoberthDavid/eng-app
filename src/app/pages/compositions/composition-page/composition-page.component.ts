@@ -43,8 +43,14 @@ import {
 } from '../../../models/composition-tree.model';
 
 import {
-  CompositionCatalogItem
+  Budget,
+  CompositionCatalogItem,
+  CompositionItem
 } from '../../../models/budget.model';
+
+import {
+  apiErrorMessage
+} from '../../../core/api/api-error';
 
 import {
   CompositionPanelComponent
@@ -101,7 +107,7 @@ export class CompositionPageComponent
     this.route.snapshot.paramMap.get('code');
 
 
-  readonly budget =
+  budget: Budget | null =
     this.budgetId
       ? this.projectService.getBudgetById(
           this.budgetId
@@ -109,21 +115,7 @@ export class CompositionPageComponent
       : null;
 
 
-  readonly project =
-    this.budget
-      ? this.projectService.getById(
-          this.budget.projectId
-        )
-      : null;
-
-
-  composition =
-    this.budgetId && this.compositionCode
-      ? this.projectService.getCompositionByBudget(
-          this.budgetId,
-          this.compositionCode
-        )
-      : null;
+  composition: CompositionItem | null = null;
 
 
   compositionTree: CompositionTreeNode | null = null;
@@ -168,6 +160,43 @@ export class CompositionPageComponent
       this.loadSelectedComposition(selected);
     });
 
+    this.loadContext();
+
+  }
+
+  /**
+   * Usa o orçamento já carregado pela tela anterior; numa
+   * navegação direta, busca-o no budget-engine antes de calcular.
+   */
+  private loadContext(): void {
+
+    if (this.budget || !this.budgetId) {
+      this.startWithBudget();
+      return;
+    }
+
+    this.projectService.loadBudget(this.budgetId).subscribe({
+      next: budget => {
+        this.budget = budget;
+        this.startWithBudget();
+      },
+      error: (error: unknown) => {
+        this.calculationError = apiErrorMessage(error);
+      }
+    });
+
+  }
+
+  private startWithBudget(): void {
+
+    this.composition =
+      this.budgetId && this.compositionCode
+        ? this.projectService.getCompositionByBudget(
+            this.budgetId,
+            this.compositionCode
+          )
+        : null;
+
     this.loadCompositionCatalog();
 
     this.calculateComposition();
@@ -207,8 +236,7 @@ export class CompositionPageComponent
 
     if (
       !this.composition ||
-      !this.budget ||
-      !this.project
+      !this.budget
     ) {
 
       this.calculationError =
@@ -365,17 +393,17 @@ export class CompositionPageComponent
   private createCalculationRequest(
     composition: Pick<CompositionCatalogItem, 'code' | 'referenceDate'>
   ): CompositionCalculationRequest | null {
-    if (!this.budget || !this.project) {
+    if (!this.budget) {
       return null;
     }
 
     return {
       composition_code: composition.code,
-      source_file_uf: this.project.uf,
+      source_file_uf: this.budget.sourceFileUf,
       type_system: this.budget.typeSystem,
       methodology: this.budget.methodology,
       monetary_base_date: this.normalizeDateForApi(
-        this.project.monetaryBaseDate
+        this.budget.monetaryBaseDate
       ),
       reference_base_date: this.normalizeDateForApi(
         composition.referenceDate

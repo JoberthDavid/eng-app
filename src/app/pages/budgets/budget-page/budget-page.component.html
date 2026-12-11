@@ -1,4 +1,10 @@
-@if (budget) {
+@if (isLoading) {
+
+  <div class="empty-state">
+    <p>Carregando orçamento…</p>
+  </div>
+
+} @else if (budget) {
 
   <div class="budget-page">
 
@@ -11,13 +17,15 @@
         </span>
 
         <h1>
-          {{ budget.id }}
+          {{ budget.description || 'Orçamento ' + budget.id }}
         </h1>
 
         <p>
-          {{ budget.highway }}
+          {{ budget.highway || '—' }}
           ·
-          {{ project?.monetaryBaseDate }}
+          {{ budget.sourceFileUf }}
+          ·
+          {{ budget.monetaryBaseDate }}
         </p>
 
       </div>
@@ -26,7 +34,7 @@
         class="back-link"
         [routerLink]="['/projetos', budget.projectId]"
       >
-        ← {{ budget.projectId }}
+        ← {{ project?.code ?? 'Projeto' }}
       </a>
 
     </header>
@@ -41,7 +49,20 @@
         </span>
 
         <strong>
-          {{ budget.highway }}
+          {{ budget.highway || '—' }}
+        </strong>
+
+      </div>
+
+
+      <div class="summary-card">
+
+        <span class="label">
+          UF
+        </span>
+
+        <strong>
+          {{ budget.sourceFileUf }}
         </strong>
 
       </div>
@@ -54,7 +75,7 @@
         </span>
 
         <strong>
-          {{ project?.monetaryBaseDate }}
+          {{ budget.monetaryBaseDate }}
         </strong>
 
       </div>
@@ -185,6 +206,10 @@
 
           </div>
 
+          @if (serviceSaveError) {
+            <p class="form-error">{{ serviceSaveError }}</p>
+          }
+
           <div class="form-actions">
 
             <button
@@ -198,6 +223,7 @@
             <button
               type="submit"
               class="primary-action"
+              [disabled]="isSavingService"
             >
               Criar serviço
             </button>
@@ -609,7 +635,7 @@
     </h2>
 
     <p>
-      O orçamento solicitado não existe no contexto informado.
+      {{ loadError ?? 'O orçamento solicitado não existe no contexto informado.' }}
     </p>
 
     <a

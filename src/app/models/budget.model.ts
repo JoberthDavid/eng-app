@@ -1,16 +1,33 @@
+export type BudgetStatus = 'DRAFT' | 'ACTIVE' | 'FINALIZED';
+
+export interface BudgetDomain {
+  highway: string;
+  initialKm: string | null;
+  finalKm: string | null;
+  snv: string;
+}
+
 export interface Budget {
   id: string;
   projectId: string;
+  description: string;
+  sourceFileUf: string;
+  /** Data-base monetária, em AAAA-MM-DD. */
+  monetaryBaseDate: string;
   methodology: 'SC' | 'SN';
   typeSystem: 'ON' | 'DS' | 'NA';
-  status: string;
+  status: BudgetStatus;
+  domains: BudgetDomain[];
+  /** Rodovias dos trechos, para exibição. */
   highway: string;
   SNV: string[];
+  /** Vem do cálculo do orçamento (UC-02); até lá, '—'. */
   totalCost: string;
   services: ServiceItem[];
 }
 
 export interface ServiceItem {
+  id?: string;
   code: string;
   description: string;
   unit: string;
@@ -35,6 +52,8 @@ export interface CompositionCatalogItem {
 }
 
 export interface CompositionItem extends CompositionCatalogItem {
+  /** Id da composição no orçamento (budget-engine). */
+  id?: string;
   quantity: number;
 }
 

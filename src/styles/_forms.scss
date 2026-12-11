@@ -166,3 +166,36 @@
 
   font-size: var(--font-size-sm);
 }
+// ============================================================
+// FORMULÁRIOS EM CARTÃO (criação de projeto, orçamento, ...)
+// ============================================================
+
+.form-card {
+  margin-bottom: var(--space-6);
+  padding: var(--space-6);
+  box-sizing: border-box;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-4) var(--space-5);
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+}
+
+.form-error {
+  margin: var(--space-4) 0 0;
+  color: var(--color-danger, #b42318);
+  font-size: var(--font-size-sm);
+}
