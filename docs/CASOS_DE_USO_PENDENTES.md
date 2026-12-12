@@ -181,7 +181,7 @@ A mudança de status segue as transições do budget-engine: rascunho → ativo,
 
 ### 4. NER vinculado ao orçamento — Médio
 
-**Feito.** O orçamento guarda um cálculo de NER (`BudgetMowingWorkload`), com o trecho do cálculo. Por enquanto o NER é só referência e não altera quantidades. Ele vai ser usado no PATO (UC 12), quando as quantidades de roçada vierem de inventário × nível de esforço.
+**Feito.** O orçamento guarda um cálculo de NER (`BudgetMowingWorkload`), com o trecho do cálculo. As estações pluviométricas da DNIT 182/2018 ficam no pricebook-engine (`listar-estacoes-pluviometricas`). O budget-engine as lê pelo manifold para calcular o NER e guarda no cálculo a cópia dos dados das estações usadas. Por enquanto o NER é só referência e não altera quantidades. Ele vai ser usado no PATO (UC 12), quando as quantidades de roçada vierem de inventário × nível de esforço.
 
 - [x] **budget-engine:**
   - [x] `GET/PUT/DELETE budgets/<id>/ner`, com corpo `{calculation_id}` no PUT. O detalhe do orçamento traz `ner` (`calculation_id`, `ner`, `location_name`).

@@ -44,7 +44,6 @@ export interface NerCalculationLocationResponse {
 }
 
 export interface NerCalculationStationResponse {
-  station_id: number;
   sequence: number;
   station_code: string;
   station_name: string;
@@ -81,7 +80,7 @@ export interface NerCalculationResponse {
  * campos não fazem parte da resposta do cálculo.
  */
 export interface NerCalculationStation {
-  id: number;
+  /** As estações ficam no pricebook-engine; o código as identifica. */
   code: string;
   name: string;
   latitude: number;

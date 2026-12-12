@@ -23,7 +23,7 @@ import {
 
 
 const NER_STATIONS_URL =
-  integrationUrl('budget-engine', 'listar-estacoes-pluviometricas');
+  integrationUrl('pricebook-engine', 'listar-estacoes-pluviometricas');
 
 const NER_CALCULATION_URL =
   integrationUrl('budget-engine', 'criar-calculo-ner');
@@ -38,7 +38,8 @@ export class NerStationService {
 
   /**
    * Consulta o cadastro oficial de estações
-   * pluviométricas mantido pelo Budget Engine.
+   * pluviométricas (DNIT 182/2018), mantido
+   * pelo Pricebook Engine.
    *
    * A comunicação ocorre exclusivamente
    * através do Manifold API.

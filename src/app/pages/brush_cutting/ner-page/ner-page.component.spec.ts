@@ -79,7 +79,6 @@ describe('NerPageComponent', () => {
     stations: [
 
       {
-        station_id: 27,
         sequence: 1,
         station_code: '1750001',
         station_name: 'Fazenda do Turno',
@@ -93,7 +92,6 @@ describe('NerPageComponent', () => {
       },
 
       {
-        station_id: 28,
         sequence: 2,
         station_code: '1549001',
         station_name: 'Goianésia',

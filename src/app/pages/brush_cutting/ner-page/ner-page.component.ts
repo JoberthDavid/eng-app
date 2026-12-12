@@ -443,7 +443,6 @@ export class NerPageComponent
           this.stations =
             response.stations.map(station => ({
 
-              id: station.station_id,
               code: station.station_code,
               name: station.station_name,
               latitude: Number(station.latitude),

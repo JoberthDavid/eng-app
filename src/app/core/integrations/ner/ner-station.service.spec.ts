@@ -32,7 +32,7 @@ describe('NerStationService', () => {
   const baseUrl = MANIFOLD_API_URL;
 
   const stationsEndpoint =
-    `${baseUrl}/api/integrations/budget-engine/listar-estacoes-pluviometricas/`;
+    `${baseUrl}/api/integrations/pricebook-engine/listar-estacoes-pluviometricas/`;
 
   const calculationEndpoint =
     `${baseUrl}/api/integrations/budget-engine/criar-calculo-ner/`;
@@ -145,7 +145,6 @@ describe('NerStationService', () => {
 
       stations: [
         {
-          station_id: 27,
           sequence: 1,
           station_code: '1750001',
           station_name: 'Fazenda do Turno',
