@@ -111,3 +111,63 @@ export interface ApiBudgetCompositionInput {
   factor: string;
   budget_bdi_id?: number;
 }
+
+
+/*
+ * Cálculo do orçamento (calcular-orcamento). O budget-engine não
+ * grava custos: recalcula a cada pedido, pelo composition-engine.
+ */
+export interface ApiBudgetCalculationRequest {
+  budget_id: string;
+  project_id: string;
+  source_file_uf: string;
+  methodology: string;
+  type_system: string;
+  monetary_base_date: string;
+  services: {
+    id: string;
+    code: string;
+    description: string;
+    unit: string;
+    quantity: string;
+    compositions: {
+      composition_id: string;
+      reference_base_date: string;
+      factor: string;
+    }[];
+  }[];
+}
+
+export interface ApiBudgetCalculationIssue {
+  code: string;
+  severity: string;
+  entity: string;
+  entity_id: string;
+  message: string;
+}
+
+export interface ApiCalculatedComposition {
+  composition_id: string;
+  reference_base_date: string;
+  factor: string;
+  unit_cost: string;
+  total_cost: string;
+}
+
+export interface ApiCalculatedService {
+  id: string;
+  code: string;
+  unit_cost: string;
+  total_cost: string;
+  compositions: ApiCalculatedComposition[];
+}
+
+export interface ApiBudgetCalculationResponse {
+  calculation_id: string;
+  /** null quando alguma issue é CRITICAL. */
+  budget: {
+    total_cost: string;
+    services: ApiCalculatedService[];
+  } | null;
+  issues: ApiBudgetCalculationIssue[];
+}

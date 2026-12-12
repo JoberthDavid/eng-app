@@ -32,6 +32,28 @@ const CATALOG = [
   { id: 4, name: 'BDI reduzido', slug: 'bdi-reduzido', method: { id: 1, method: 'SICRO' }, observation: '', quotas: [] }
 ];
 
+/** Resposta do calcular-orcamento com um serviço e uma composição. */
+const calculated = (unitCost: string, totalCost: string) => ({
+  calculation_id: 'c-1',
+  budget: {
+    total_cost: totalCost,
+    services: [{
+      id: '100',
+      code: 'S-01',
+      unit_cost: '0',
+      total_cost: totalCost,
+      compositions: [{
+        composition_id: 'x',
+        reference_base_date: '2023-07-01',
+        factor: '1',
+        unit_cost: unitCost,
+        total_cost: totalCost
+      }]
+    }]
+  },
+  issues: []
+});
+
 describe('BudgetPageComponent', () => {
   let component: BudgetPageComponent;
   let fixture: ComponentFixture<BudgetPageComponent>;
@@ -214,6 +236,108 @@ describe('BudgetPageComponent', () => {
 
     expect(component.bdiName('5')).toBe('BDI padrão');
     expect(component.budget?.bdis[0].compositionCount).toBe(1);
+
+    // Depois de gravar, o orçamento é recalculado no budget-engine.
+    http.expectOne(url('calcular-orcamento')).flush(calculated('50.72', '10144.00'));
+
+    const composition = component.budget!.services[0].compositions[0];
+    expect(composition.unitCost).toBe('50.72');
+    expect(composition.totalCost).toBe('10144.00');
+    expect(component.budget?.totalCost).toBe('10144.00');
+  });
+
+  describe('custos do orçamento', () => {
+
+    const WITH_COMPOSITION = () => apiBudgetFixture({
+      monetary_base_date: '2017-01-01',
+      services: [{
+        id: 100,
+        label: 1,
+        code: 'S-01',
+        description: 'Roçada manual',
+        unit: 'm²',
+        quantity: '200.0000',
+        compositions: [{
+          id: 8,
+          label: 1,
+          composition_id: '1416201',
+          reference_base_date: '2023-07-01',
+          factor: '0.500000',
+          budget_bdi_id: null
+        }]
+      }]
+    });
+
+    it('calcula ao abrir: estrutura da data de referência e preços do orçamento', async () => {
+      await setUp(WITH_COMPOSITION());
+
+      const request = http.expectOne(url('calcular-orcamento'));
+      expect(request.request.body).toEqual({
+        budget_id: '10',
+        project_id: '1',
+        source_file_uf: 'GO',
+        methodology: 'SC',
+        type_system: 'ON',
+        monetary_base_date: '2017-01-01',
+        services: [{
+          id: '100',
+          code: 'S-01',
+          description: 'Roçada manual',
+          unit: 'm²',
+          quantity: '200',
+          compositions: [{
+            composition_id: '1416201',
+            reference_base_date: '2023-07-01',
+            factor: '0.5'
+          }]
+        }]
+      });
+      expect(component.isCalculatingCosts).toBeTrue();
+
+      request.flush(calculated('0.17', '17.00'));
+      fixture.detectChanges();
+
+      expect(component.isCalculatingCosts).toBeFalse();
+      expect(component.budget?.totalCost).toBe('17.00');
+
+      component.toggleService(component.budget!.services[0]);
+      fixture.detectChanges();
+
+      const text = fixture.nativeElement.textContent.replace(/\s+/g, ' ');
+      expect(text).toContain('R$ 0,17');
+      expect(text).toContain('R$ 17,00');
+    });
+
+    it('mostra as falhas do cálculo e mantém os custos em branco', async () => {
+      await setUp(WITH_COMPOSITION());
+
+      http.expectOne(url('calcular-orcamento')).flush({
+        calculation_id: 'c-2',
+        budget: null,
+        issues: [{
+          code: 'COMPOSITION_CALCULATION_ERROR',
+          severity: 'CRITICAL',
+          entity: 'CompositionItem',
+          entity_id: '1416201',
+          message: 'Composição 1416201 sem dados para o cálculo: insumo sem preço'
+        }]
+      });
+      fixture.detectChanges();
+
+      expect(component.costErrors).toEqual([
+        'Composição 1416201 sem dados para o cálculo: insumo sem preço'
+      ]);
+      expect(component.budget?.services[0].compositions[0].unitCost).toBe('—');
+      expect(fixture.nativeElement.querySelector('[role="alert"]').textContent)
+        .toContain('insumo sem preço');
+    });
+
+    it('não calcula orçamento sem composições', async () => {
+      await setUp();
+
+      http.expectNone(url('calcular-orcamento'));
+      expect(component.budget?.totalCost).toBe('—');
+    });
   });
 
   describe('busca de composição', () => {

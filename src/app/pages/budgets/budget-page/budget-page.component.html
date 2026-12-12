@@ -127,12 +127,24 @@
         </span>
 
         <strong>
-          {{ budget.totalCost }}
+          {{ isCalculatingCosts ? 'Calculando...' : formatMoney(budget.totalCost) }}
         </strong>
 
       </div>
 
     </section>
+
+
+    @if (costErrors.length > 0) {
+      <div role="alert" class="form-error">
+        <p>Não foi possível calcular os custos do orçamento:</p>
+        <ul>
+          @for (message of costErrors; track $index) {
+            <li>{{ message }}</li>
+          }
+        </ul>
+      </div>
+    }
 
 
     @if (showCreateServiceForm) {
@@ -563,7 +575,7 @@
                   </td>
 
                   <td>
-                    {{ composition.totalCost }}
+                    {{ formatMoney(composition.totalCost) }}
                   </td>
 
                   <td>

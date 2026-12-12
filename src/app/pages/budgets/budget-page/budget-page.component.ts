@@ -181,6 +181,11 @@ export class BudgetPageComponent {
   /** Aviso exibido ao voltar da tela de BDI com um BDI recém-criado. */
   bdiNotice: string | null = null;
 
+  /** Cálculo dos custos pelo budget-engine (calcular-orcamento). */
+  isCalculatingCosts = false;
+
+  costErrors: string[] = [];
+
   readonly bdiToLink = new FormControl<number | null>(null);
 
   /*
@@ -237,6 +242,8 @@ export class BudgetPageComponent {
         this.loadBdiCatalog();
 
         this.linkBdiCreatedOnBdiPage();
+
+        this.calculateCosts();
 
       },
 
@@ -1077,6 +1084,9 @@ export class BudgetPageComponent {
 
               this.isCalculatingComposition = false;
 
+              // Atualiza custo total da composição e total do orçamento.
+              this.calculateCosts();
+
             },
 
             error: (error: unknown) => {
@@ -1112,6 +1122,49 @@ export class BudgetPageComponent {
    * A conversão numérica acontece apenas para apresentação.
    * O valor original continua armazenado como string.
    */
+  /**
+   * Recalcula os custos do orçamento no budget-engine. O orçamento
+   * guarda só código, data de referência e fator de cada composição;
+   * os custos vêm deste cálculo, ao abrir a tela e a cada inclusão.
+   */
+  calculateCosts(): void {
+
+    const budget = this.budget;
+
+    const hasCompositions =
+      budget?.services.some(service => service.compositions.length > 0);
+
+    if (!budget || !hasCompositions) {
+      return;
+    }
+
+    this.isCalculatingCosts = true;
+
+    this.costErrors = [];
+
+    this.projectService.calculateBudget(budget).subscribe({
+
+      next: result => {
+
+        this.costErrors = result.calculated ? [] : result.issues;
+
+        this.isCalculatingCosts = false;
+
+      },
+
+      error: (error: unknown) => {
+
+        this.costErrors = [apiErrorMessage(error)];
+
+        this.isCalculatingCosts = false;
+
+      }
+
+    });
+
+  }
+
+
   formatMoney(value: string): string {
 
     const normalizedValue = value.trim();

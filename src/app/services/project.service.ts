@@ -27,10 +27,13 @@ import {
 } from '../core/integrations/budget/budget-api.service';
 
 import {
+  ApiBudgetCalculationRequest,
+  ApiBudgetCalculationResponse,
   ApiBudgetInput
 } from '../core/integrations/budget/budget-api.models';
 
 import {
+  NOT_CALCULATED,
   toBudget,
   toBudgetBdi,
   toComposition,
@@ -60,6 +63,12 @@ export interface NewService {
   description: string;
   unit: string;
   quantity: number;
+}
+
+export interface BudgetCalculationResult {
+  calculated: boolean;
+  /** Mensagens das issues do cálculo (vazio quando deu certo). */
+  issues: string[];
 }
 
 export interface NewBudgetComposition {
@@ -126,6 +135,22 @@ export class ProjectService {
   loadBudget(budgetId: string): Observable<Budget> {
     return this.api.getBudget(Number(budgetId)).pipe(
       map(budget => this.cacheBudget(toBudget(budget)))
+    );
+  }
+
+  /**
+   * Calcula os custos do orçamento no budget-engine (calcular-orcamento)
+   * e os escreve nas composições e no total do orçamento.
+   *
+   * O budget-engine não grava custos; por isso a tela recalcula ao abrir
+   * e depois de cada inclusão. Cada composição usa a sua data-base de
+   * referência (estrutura) e a data-base monetária do orçamento (preços).
+   * Quando alguma composição falha, o budget-engine não devolve custos:
+   * os valores ficam como '—' e as mensagens voltam para a tela.
+   */
+  calculateBudget(budget: Budget): Observable<BudgetCalculationResult> {
+    return this.api.calculateBudget(toCalculationRequest(budget)).pipe(
+      map(response => applyCalculation(budget, response))
     );
   }
 
@@ -311,4 +336,68 @@ export class ProjectService {
 
     return budget;
   }
+}
+
+
+function toCalculationRequest(budget: Budget): ApiBudgetCalculationRequest {
+  return {
+    budget_id: budget.id,
+    project_id: budget.projectId,
+    source_file_uf: budget.sourceFileUf,
+    methodology: budget.methodology,
+    type_system: budget.typeSystem,
+    monetary_base_date: budget.monetaryBaseDate,
+    services: budget.services.map(service => ({
+      id: service.id ?? '',
+      code: service.code,
+      description: service.description,
+      unit: service.unit,
+      quantity: String(service.quantity),
+      compositions: service.compositions.map(composition => ({
+        composition_id: composition.code,
+        reference_base_date: composition.referenceDate,
+        factor: String(composition.factor)
+      }))
+    }))
+  };
+}
+
+
+function applyCalculation(
+  budget: Budget,
+  response: ApiBudgetCalculationResponse
+): BudgetCalculationResult {
+  const issues = response.issues.map(issue => issue.message);
+
+  if (!response.budget) {
+    budget.totalCost = NOT_CALCULATED;
+    budget.services.forEach(service =>
+      service.compositions.forEach(composition => {
+        composition.unitCost = NOT_CALCULATED;
+        composition.totalCost = NOT_CALCULATED;
+      })
+    );
+    return { calculated: false, issues };
+  }
+
+  budget.totalCost = response.budget.total_cost;
+
+  // Sem issue CRITICAL, cada serviço volta com todas as composições,
+  // na ordem do pedido.
+  response.budget.services.forEach((calculated, index) => {
+    const service =
+      budget.services.find(item => item.id === calculated.id) ??
+      budget.services[index];
+
+    service?.compositions.forEach((composition, position) => {
+      const result = calculated.compositions[position];
+
+      if (result) {
+        composition.unitCost = result.unit_cost;
+        composition.totalCost = result.total_cost;
+      }
+    });
+  });
+
+  return { calculated: true, issues };
 }

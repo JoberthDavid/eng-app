@@ -19,6 +19,8 @@ import {
 import {
   ApiBudget,
   ApiBudgetBdi,
+  ApiBudgetCalculationRequest,
+  ApiBudgetCalculationResponse,
   ApiBudgetComposition,
   ApiBudgetCompositionInput,
   ApiBudgetDetail,
@@ -155,6 +157,20 @@ export class BudgetApiService {
     return this.http.post<ApiBudgetComposition>(
       operationUrl('adicionar-composicao'),
       { service_id: serviceId, ...input }
+    );
+  }
+
+
+  // ==========================================================
+  // CÁLCULO
+  // ==========================================================
+
+  calculateBudget(
+    request: ApiBudgetCalculationRequest
+  ): Observable<ApiBudgetCalculationResponse> {
+    return this.http.post<ApiBudgetCalculationResponse>(
+      operationUrl('calcular-orcamento'),
+      request
     );
   }
 }
