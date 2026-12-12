@@ -13,7 +13,7 @@
       <div>
         @if (calculation) {
           <strong>
-            R$ {{ calculation.unit_cost }} / {{ compositionCatalog?.unit }}
+            R$ {{ calculation.unit_cost | number:'1.2-2':'pt-BR' }} / {{ compositionCatalog?.unit }}
           </strong>
         } @else {
           <strong>—</strong>
