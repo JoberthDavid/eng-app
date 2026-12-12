@@ -35,6 +35,14 @@ export interface Budget {
   services: ServiceItem[];
   /** BDIs cadastrados vinculados ao orçamento. */
   bdis: BudgetBdi[];
+  /** NER (roçadas por ano) vinculado; referência para os serviços de roçada. */
+  ner?: BudgetNer | null;
+}
+
+export interface BudgetNer {
+  calculationId: number;
+  ner: number;
+  locationName: string;
 }
 
 /**

@@ -684,11 +684,12 @@ describe('BudgetPageComponent', () => {
 
       const request = http.expectOne(url('atualizar-composicao-orcamento'));
       expect(request.request.body).toEqual({
-        composition_id: 8,
+        budget_composition_id: 8,
         factor: '2',
         budget_bdi_id: 5
       });
       request.flush({ ...COMPOSITION, factor: '2.000000', budget_bdi_id: 5 });
+      expect(component.budget!.services[0].compositions[0].code).toBe('1416201');
 
       expect(composition.factor).toBe(2);
       expect(composition.quantity).toBe(400);
@@ -699,6 +700,24 @@ describe('BudgetPageComponent', () => {
       http.expectOne(url('calcular-orcamento')).flush(calculated('10', '4000'));
     });
 
+    it('tira o BDI da composição enviando null', async () => {
+      await openWithComposition();
+      const service = component.budget!.services[0];
+      const composition = service.compositions[0];
+      composition.budgetBdiId = '5';
+
+      component.openEditComposition(composition);
+      component.compositionEditForm.patchValue({ budgetBdiId: '' });
+      component.saveComposition(service);
+
+      const request = http.expectOne(url('atualizar-composicao-orcamento'));
+      expect(request.request.body.budget_bdi_id).toBeNull();
+      request.flush({ ...COMPOSITION, budget_bdi_id: null });
+
+      expect(composition.budgetBdiId).toBeNull();
+      http.expectOne(url('calcular-orcamento')).flush(calculated('10', '1000'));
+    });
+
     it('remove a composição e limpa o total quando não sobra nenhuma', async () => {
       await openWithComposition();
       spyOn(window, 'confirm').and.returnValue(true);
@@ -707,7 +726,7 @@ describe('BudgetPageComponent', () => {
       component.removeComposition(service, service.compositions[0]);
 
       const request = http.expectOne(req => req.url === url('remover-composicao'));
-      expect(request.request.params.get('composition_id')).toBe('8');
+      expect(request.request.params.get('budget_composition_id')).toBe('8');
       request.flush(null);
 
       expect(component.budget!.services[0].compositions.length).toBe(0);
@@ -820,6 +839,53 @@ describe('BudgetPageComponent', () => {
       request.flush(null);
 
       expect(navigate).toHaveBeenCalledWith(['/projetos', '1']);
+    });
+
+  });
+
+  describe('NER do orçamento (UC4)', () => {
+
+    const NER = { calculation_id: 7, ner: 4, location_name: 'Trecho BR-060' };
+
+    it('mostra o NER vinculado', async () => {
+      await setUp(apiBudgetFixture({ ner: NER }));
+
+      expect(component.budget!.ner).toEqual({
+        calculationId: 7,
+        ner: 4,
+        locationName: 'Trecho BR-060'
+      });
+      const text = fixture.nativeElement.textContent;
+      expect(fixture.nativeElement.querySelector('[data-testid="ner-value"]').textContent).toContain('4');
+      expect(text).toContain('Trecho BR-060');
+      expect(text).toContain('Recalcular NER');
+    });
+
+    it('oferece o cálculo do NER com volta ao orçamento', async () => {
+      await setUp();
+
+      const link: HTMLAnchorElement = Array.from(
+        fixture.nativeElement.querySelectorAll('a') as NodeListOf<HTMLAnchorElement>
+      ).find(item => item.textContent?.includes('Calcular NER'))!;
+
+      expect(fixture.nativeElement.textContent).toContain('Nenhum NER vinculado');
+      expect(link.getAttribute('href')).toBe('/ner?orcamento=10');
+    });
+
+    it('desvincula o NER', async () => {
+      await setUp(apiBudgetFixture({ ner: NER }));
+      spyOn(window, 'confirm').and.returnValue(true);
+
+      component.unlinkNer();
+
+      const request = http.expectOne(req => req.url === url('desvincular-ner-orcamento'));
+      expect(request.request.method).toBe('DELETE');
+      expect(request.request.params.get('budget_id')).toBe('10');
+      request.flush(null);
+      fixture.detectChanges();
+
+      expect(component.budget!.ner).toBeNull();
+      expect(fixture.nativeElement.textContent).toContain('Nenhum NER vinculado');
     });
 
   });

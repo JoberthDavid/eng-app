@@ -14,6 +14,12 @@ import {
 } from '@angular/forms';
 
 import {
+  ActivatedRoute,
+  Router,
+  RouterLink
+} from '@angular/router';
+
+import {
   Subscription,
   finalize
 } from 'rxjs';
@@ -23,6 +29,14 @@ import * as L from 'leaflet';
 import {
   NerStationService
 } from '../../../core/integrations/ner/ner-station.service';
+
+import {
+  ProjectService
+} from '../../../services/project.service';
+
+import {
+  apiErrorMessage
+} from '../../../core/api/api-error';
 
 import {
   NerCalculationRequest,
@@ -36,7 +50,8 @@ import {
   standalone: true,
   imports: [
     CommonModule,
-    FormsModule
+    FormsModule,
+    RouterLink
   ],
   templateUrl: './ner-page.component.html',
   styleUrl: './ner-page.component.scss'
@@ -46,6 +61,24 @@ export class NerPageComponent
 
   private readonly nerStationService =
     inject(NerStationService);
+
+  private readonly projectService =
+    inject(ProjectService);
+
+  private readonly router =
+    inject(Router);
+
+  /**
+   * Orçamento de origem (query param `orcamento`). Com ele, a tela
+   * oferece "Usar no orçamento", que vincula o cálculo e volta ao
+   * orçamento, como na tela de BDI.
+   */
+  readonly returnBudgetId: string | null =
+    inject(ActivatedRoute).snapshot.queryParamMap.get('orcamento');
+
+  isLinking = false;
+
+  linkError: string | null = null;
 
   /*
    * MAPA
@@ -448,6 +481,37 @@ export class NerPageComponent
 
       });
     };
+
+
+  /** Vincula o cálculo atual ao orçamento de origem e volta para ele. */
+  useInBudget(): void {
+
+    const budgetId = this.returnBudgetId;
+
+    const calculationId = this.calculationResult?.id;
+
+    if (!budgetId || !calculationId || this.isLinking) {
+      return;
+    }
+
+    this.isLinking = true;
+
+    this.linkError = null;
+
+    this.projectService
+      .linkNerToBudget(budgetId, calculationId)
+      .subscribe({
+        next: () => {
+          this.isLinking = false;
+          this.router.navigate(['/orcamentos', budgetId]);
+        },
+        error: (error: unknown) => {
+          this.isLinking = false;
+          this.linkError = apiErrorMessage(error);
+        }
+      });
+
+  }
 
 
   /*

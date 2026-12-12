@@ -78,7 +78,15 @@ export function toBudget(
     totalPrice: NOT_CALCULATED,
     totalBdi: NOT_CALCULATED,
     services,
-    bdis
+    bdis,
+    ner:
+      'ner' in api && api.ner
+        ? {
+          calculationId: api.ner.calculation_id,
+          ner: api.ner.ner,
+          locationName: api.ner.location_name
+        }
+        : null
   };
 }
 

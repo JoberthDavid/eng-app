@@ -11,6 +11,14 @@
         mais próximas do ponto informado.
       </p>
     </div>
+
+    <a
+      *ngIf="returnBudgetId"
+      class="back-link"
+      [routerLink]="['/orcamentos', returnBudgetId]"
+    >
+      ← Voltar ao orçamento
+    </a>
   </header>
 
 
@@ -437,6 +445,25 @@
         {{ calculationResult.calculated_at | date:'dd/MM/yyyy HH:mm:ss' }}
       </strong>
     </div>
+
+    <ng-container *ngIf="returnBudgetId">
+
+      <p *ngIf="linkError" role="alert" class="form-error">
+        {{ linkError }}
+      </p>
+
+      <div class="use-in-budget">
+        <button
+          type="button"
+          class="primary-action"
+          [disabled]="isLinking"
+          (click)="useInBudget()"
+        >
+          Usar no orçamento
+        </button>
+      </div>
+
+    </ng-container>
 
   </section>
 

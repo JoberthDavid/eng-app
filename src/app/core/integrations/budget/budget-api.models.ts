@@ -83,9 +83,28 @@ export interface ApiBudgetBdi {
   created_at: string;
 }
 
+/** Resumo do NER vinculado ao orçamento (detalhe do orçamento). */
+export interface ApiBudgetNerSummary {
+  calculation_id: number;
+  ner: number;
+  location_name: string;
+}
+
 export interface ApiBudgetDetail extends ApiBudget {
   services: ApiBudgetService[];
   bdis: ApiBudgetBdi[];
+  ner?: ApiBudgetNerSummary | null;
+}
+
+/** consultar/vincular-ner-orcamento: o cálculo completo, ou null. */
+export interface ApiBudgetNer {
+  budget_id: number;
+  calculation: {
+    id: number;
+    ner: number;
+    location: { name: string };
+  } | null;
+  linked_at: string | null;
 }
 
 export interface ApiBudgetInput {

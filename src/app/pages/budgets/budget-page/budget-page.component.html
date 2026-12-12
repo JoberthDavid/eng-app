@@ -573,6 +573,80 @@
     </section>
 
 
+    <section class="services-card bdis-card ner-card">
+
+      <div class="section-header">
+
+        <div>
+          <span class="page-eyebrow">
+            NER
+          </span>
+
+          <h2>
+            Nível de Esforço de Roçada
+          </h2>
+        </div>
+
+        @if (!isFinalized) {
+          <div class="section-actions">
+            <a
+              class="secondary-action"
+              [routerLink]="['/ner']"
+              [queryParams]="{ orcamento: budget.id }"
+              title="Calcular o NER e voltar a este orçamento"
+            >
+              {{ budget.ner ? 'Recalcular NER' : 'Calcular NER' }}
+            </a>
+
+            @if (budget.ner) {
+              <button
+                type="button"
+                class="secondary-action"
+                [disabled]="isSavingNer"
+                (click)="unlinkNer()"
+              >
+                Desvincular
+              </button>
+            }
+          </div>
+        }
+
+      </div>
+
+      @if (nerError) {
+        <p role="alert" class="form-error">{{ nerError }}</p>
+      }
+
+      @if (budget.ner; as ner) {
+        <table>
+          <thead>
+            <tr>
+              <th>NER</th>
+              <th>Local</th>
+              <th>Cálculo</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong data-testid="ner-value">{{ ner.ner }}</strong> roçada(s) por ano</td>
+              <td>{{ ner.locationName }}</td>
+              <td>#{{ ner.calculationId }}</td>
+            </tr>
+          </tbody>
+        </table>
+      } @else {
+        <div class="empty-state">
+          <strong>Nenhum NER vinculado.</strong>
+          <span>
+            O NER (DNIT 182/2018) é a referência para as quantidades
+            dos serviços de roçada.
+          </span>
+        </div>
+      }
+
+    </section>
+
+
     <section class="services-card">
 
       <div class="section-header">

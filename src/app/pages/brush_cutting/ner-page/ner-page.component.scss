@@ -671,3 +671,23 @@ tfoot td {
   background: rgba(189, 112, 75, 0.13);
   color: #f0b49b;
 }
+/* Volta ao orçamento de origem (?orcamento=). */
+.use-in-budget {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--space-4);
+}
+
+.page-header:has(.back-link) {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.back-link {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  text-decoration: none;
+}

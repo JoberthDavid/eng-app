@@ -26,6 +26,7 @@ import {
   ApiBudgetCompositionUpdate,
   ApiBudgetDetail,
   ApiBudgetInput,
+  ApiBudgetNer,
   ApiBudgetService,
   ApiBudgetServiceInput,
   ApiProject,
@@ -211,14 +212,36 @@ export class BudgetApiService {
   ): Observable<ApiBudgetComposition> {
     return this.http.patch<ApiBudgetComposition>(
       operationUrl('atualizar-composicao-orcamento'),
-      { composition_id: compositionId, ...input }
+      // composition_id no corpo é o código SICRO; o id da composição do
+      // orçamento vai em budget_composition_id.
+      { budget_composition_id: compositionId, ...input }
     );
   }
 
   removeComposition(compositionId: number): Observable<void> {
     return this.http.delete<void>(
       operationUrl('remover-composicao'),
-      { params: new HttpParams().set('composition_id', compositionId) }
+      { params: new HttpParams().set('budget_composition_id', compositionId) }
+    );
+  }
+
+
+  // ==========================================================
+  // NER DO ORÇAMENTO (UC4)
+  // ==========================================================
+
+  /** Vincula (ou troca) o cálculo de NER do orçamento. */
+  linkNer(budgetId: number, calculationId: number): Observable<ApiBudgetNer> {
+    return this.http.put<ApiBudgetNer>(
+      operationUrl('vincular-ner-orcamento'),
+      { budget_id: budgetId, calculation_id: calculationId }
+    );
+  }
+
+  unlinkNer(budgetId: number): Observable<void> {
+    return this.http.delete<void>(
+      operationUrl('desvincular-ner-orcamento'),
+      { params: new HttpParams().set('budget_id', budgetId) }
     );
   }
 

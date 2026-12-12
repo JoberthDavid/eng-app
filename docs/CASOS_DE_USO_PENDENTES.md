@@ -97,7 +97,7 @@ Legenda: ✅ pronto · 🟡 parcial · ❌ não existe · — não se aplica
 | 1 | Editar e excluir projeto, orçamento, serviço e composição; mudar status | Fácil | — | — | ✅ | ✅ | ✅ |
 | 2 | Catálogo de materiais SICRO | Fácil | ✅ | — | — | ✅ | ✅ |
 | 3 | Curva ABC de composições | Fácil/médio | — | ✅ | 🟡 | ❌ | 🟡 |
-| 4 | NER vinculado ao orçamento | Médio | — | — | 🟡 | ❌ | 🟡 |
+| 4 | NER vinculado ao orçamento | Médio | — | — | ✅ | ✅ | ✅ |
 | 5 | BDI calculado no backend e aplicado ao preço | Médio | — | — | ✅ | ✅ | ✅ |
 | 6 | Cronograma físico-financeiro | Médio | — | — | ❌ | ❌ | 🟡 |
 | 7 | Curva ABC de insumos (materiais, mão de obra, equipamentos) | Médio/difícil | ✅ | 🟡 | ❌ | ❌ | 🟡 |
@@ -177,16 +177,18 @@ A mudança de status segue as transições do budget-engine: rascunho → ativo,
 
 ### 4. NER vinculado ao orçamento — Médio
 
-- [ ] **budget-engine:**
-  - [ ] API para `BudgetMowingWorkload` (o modelo e o admin já existem): `GET/PUT budgets/<id>/ner` e desvincular.
-  - [ ] Regra de orçamento finalizado (409).
-  - [ ] Decidir como o NER entra no orçamento: quantidade do serviço de roçada, ou só referência para o PATO (ver UC 12).
-  - [ ] Testes.
-- [ ] **manifold-api:** operações `consultar-ner-orcamento`, `vincular-ner-orcamento` e `desvincular-ner-orcamento`.
-- [ ] **eng-app:**
-  - [ ] Na tela do NER, botão "usar no orçamento" com retorno à tela do orçamento, como no BDI.
-  - [ ] No orçamento, card do NER vinculado.
-  - [ ] Testes.
+**Feito.** O orçamento guarda um cálculo de NER (`BudgetMowingWorkload`), com o trecho do cálculo. Por enquanto o NER é só referência e não altera quantidades. Ele vai ser usado no PATO (UC 12), quando as quantidades de roçada vierem de inventário × nível de esforço.
+
+- [x] **budget-engine:**
+  - [x] `GET/PUT/DELETE budgets/<id>/ner`, com corpo `{calculation_id}` no PUT. O detalhe do orçamento traz `ner` (`calculation_id`, `ner`, `location_name`).
+  - [x] Orçamento finalizado recusa o vínculo e a desvinculação (409). Excluir o rascunho apaga o vínculo.
+  - [x] Decisão: o NER é só referência (ver acima).
+  - [x] Testes.
+- [x] **manifold-api:** operações `consultar-ner-orcamento`, `vincular-ner-orcamento` e `desvincular-ner-orcamento`.
+- [x] **eng-app:**
+  - [x] Na tela do NER, `?orcamento=<id>` mostra o botão "Usar no orçamento" e o link de volta, como no BDI.
+  - [x] No orçamento, card do NER vinculado, com "Calcular/Recalcular NER" e "Desvincular".
+  - [x] Testes.
 
 ### 5. BDI calculado no backend e aplicado ao preço — Médio
 

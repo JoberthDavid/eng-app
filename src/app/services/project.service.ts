@@ -13,6 +13,7 @@ import {
 import {
   Budget,
   BudgetBdi,
+  BudgetNer,
   CompositionCatalogItem,
   CompositionItem,
   ServiceItem
@@ -427,6 +428,40 @@ export class ProjectService {
     );
   }
 
+
+  /** Vincula (ou troca) o cálculo de NER do orçamento. */
+  linkNerToBudget(budgetId: string, calculationId: number): Observable<BudgetNer | null> {
+    return this.api.linkNer(Number(budgetId), calculationId).pipe(
+      map(response =>
+        response.calculation
+          ? {
+            calculationId: response.calculation.id,
+            ner: response.calculation.ner,
+            locationName: response.calculation.location.name
+          }
+          : null
+      ),
+      tap(ner => {
+        const budget = this.budgets.get(budgetId);
+
+        if (budget) {
+          budget.ner = ner;
+        }
+      })
+    );
+  }
+
+  unlinkNerFromBudget(budgetId: string): Observable<void> {
+    return this.api.unlinkNer(Number(budgetId)).pipe(
+      tap(() => {
+        const budget = this.budgets.get(budgetId);
+
+        if (budget) {
+          budget.ner = null;
+        }
+      })
+    );
+  }
 
   /** Vincula um BDI cadastrado ao orçamento. */
   linkBdiToBudget(budgetId: string, bdiId: number): Observable<BudgetBdi> {

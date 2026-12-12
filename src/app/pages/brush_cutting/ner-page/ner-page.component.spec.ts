@@ -20,12 +20,28 @@ import {
   NerCalculationResponse
 } from '../../../core/integrations/ner/ner-station.models';
 
+import {
+  ActivatedRoute,
+  Router,
+  convertToParamMap,
+  provideRouter
+} from '@angular/router';
+
+import {
+  ProjectService
+} from '../../../services/project.service';
+
+import {
+  HttpErrorResponse
+} from '@angular/common/http';
+
 
 describe('NerPageComponent', () => {
 
   let fixture: ComponentFixture<NerPageComponent>;
   let component: NerPageComponent;
   let service: jasmine.SpyObj<NerStationService>;
+  let projectService: jasmine.SpyObj<ProjectService>;
 
 
   const mockResponse: NerCalculationResponse = {
@@ -97,6 +113,11 @@ describe('NerPageComponent', () => {
 
   beforeEach(async () => {
 
+    projectService = jasmine.createSpyObj<ProjectService>(
+      'ProjectService',
+      ['linkNerToBudget']
+    );
+
     service = jasmine.createSpyObj<NerStationService>(
       'NerStationService',
       ['getStations', 'createCalculation']
@@ -113,9 +134,20 @@ describe('NerPageComponent', () => {
       ],
 
       providers: [
+        provideRouter([]),
         {
           provide: NerStationService,
           useValue: service
+        },
+        {
+          provide: ProjectService,
+          useValue: projectService
+        },
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: { queryParamMap: convertToParamMap({}) }
+          }
         }
       ]
 
@@ -264,5 +296,82 @@ describe('NerPageComponent', () => {
 
   });
 
+
+
+  it('sem orçamento de origem, não oferece "Usar no orçamento"', () => {
+
+    expect(component.returnBudgetId).toBeNull();
+
+  });
+
+});
+
+
+describe('NerPageComponent aberto a partir de um orçamento', () => {
+
+  let component: NerPageComponent;
+  let projectService: jasmine.SpyObj<ProjectService>;
+
+  beforeEach(() => {
+
+    projectService = jasmine.createSpyObj<ProjectService>(
+      'ProjectService',
+      ['linkNerToBudget']
+    );
+
+    TestBed.configureTestingModule({
+      imports: [NerPageComponent],
+      providers: [
+        provideRouter([]),
+        {
+          provide: NerStationService,
+          useValue: jasmine.createSpyObj('NerStationService', ['getStations', 'createCalculation'])
+        },
+        { provide: ProjectService, useValue: projectService },
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: { queryParamMap: convertToParamMap({ orcamento: '10' }) }
+          }
+        }
+      ]
+    });
+
+    component = TestBed.createComponent(NerPageComponent).componentInstance;
+
+  });
+
+  it('vincula o cálculo ao orçamento e volta para ele', () => {
+
+    const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    projectService.linkNerToBudget.and.returnValue(
+      of({ calculationId: 1, ner: 4, locationName: 'Teste NER' })
+    );
+    component.calculationResult = { id: 1 } as NerCalculationResponse;
+
+    component.useInBudget();
+
+    expect(component.returnBudgetId).toBe('10');
+    expect(projectService.linkNerToBudget).toHaveBeenCalledWith('10', 1);
+    expect(navigate).toHaveBeenCalledWith(['/orcamentos', '10']);
+
+  });
+
+  it('mostra a recusa do orçamento finalizado', () => {
+
+    projectService.linkNerToBudget.and.returnValue(
+      throwError(() => new HttpErrorResponse({
+        status: 409,
+        error: { detail: 'Orçamento finalizado não pode ser alterado.' }
+      }))
+    );
+    component.calculationResult = { id: 1 } as NerCalculationResponse;
+
+    component.useInBudget();
+
+    expect(component.linkError).toContain('finalizado');
+    expect(component.isLinking).toBeFalse();
+
+  });
 
 });

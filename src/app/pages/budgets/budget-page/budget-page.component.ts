@@ -250,6 +250,11 @@ export class BudgetPageComponent {
     budgetBdiId: new FormControl('', { nonNullable: true })
   });
 
+  /* NER vinculado (UC4). */
+  isSavingNer = false;
+
+  nerError: string | null = null;
+
   /** Gravação de serviço ou composição (editar, excluir). */
   isSavingContent = false;
 
@@ -895,6 +900,44 @@ export class BudgetPageComponent {
         this.contentError = apiErrorMessage(error);
 
         this.isSavingContent = false;
+
+      }
+
+    });
+
+  }
+
+
+  /** Desvincula o NER (o cálculo continua salvo no budget-engine). */
+  unlinkNer(): void {
+
+    const budget = this.budget;
+
+    if (
+      !budget ||
+      this.isSavingNer ||
+      !this.confirmAction('Desvincular o NER deste orçamento?')
+    ) {
+      return;
+    }
+
+    this.isSavingNer = true;
+
+    this.nerError = null;
+
+    this.projectService.unlinkNerFromBudget(budget.id).subscribe({
+
+      next: () => {
+
+        this.isSavingNer = false;
+
+      },
+
+      error: (error: unknown) => {
+
+        this.nerError = apiErrorMessage(error);
+
+        this.isSavingNer = false;
 
       }
 
