@@ -10,7 +10,8 @@ import {
   ApiBudgetQuotationList,
   ApiQuotation,
   ApiQuotationList,
-  QuotationList
+  QuotationList,
+  UnitMassSuggestion
 } from '../models/quotation.models';
 import { QuotationService } from './quotation.service';
 
@@ -197,6 +198,32 @@ describe('QuotationService', () => {
     const remove = http.expectOne(r => r.url === budgetUrl('desvincular-cotacao-orcamento'));
     expect(remove.request.params.get('link_id')).toBe('9');
     remove.flush(null);
+  });
+
+
+  it('lê a massa por unidade do material no SICRO', () => {
+    let result: UnitMassSuggestion | null | undefined;
+    service.unitMass('M0028', '2017-01-01').subscribe(mass => (result = mass));
+    const request = http.expectOne(r => r.url === pricebookUrl('buscar-massas-unitarias'));
+    expect(request.request.params.get('code__in')).toBe('M0028');
+    expect(request.request.params.get('data_base')).toBe('2017-01-01');
+    request.flush({
+      mass_unit: 't',
+      results: [{
+        code: 'M0028', unit: 'm³', mass_per_unit: '1.5', compositions: 40, precise: 38, agreeing: 38, consistent: true,
+        data_base: '2023-07-01', substituted: true
+      }]
+    });
+    expect(result).toEqual({
+      code: 'M0028', unit: 'm³', tonsPerUnit: 1.5, consistent: true, compositions: 38, agreeing: 38,
+      source: 'analítico SICRO 07/2023', substituted: true
+    });
+
+    service.unitMass('M9999').subscribe(mass => (result = mass));
+    const empty = http.expectOne(r => r.url === pricebookUrl('buscar-massas-unitarias'));
+    expect(empty.request.params.has('data_base')).toBeFalse();
+    empty.flush({ mass_unit: 't', results: [] });
+    expect(result).toBeNull();
   });
 
 

@@ -46,7 +46,8 @@ import {
   QuotationList,
   QuotationLocationOption,
   QuotationRow,
-  QuotationStatus
+  QuotationStatus,
+  UnitMassSuggestion
 } from '../../../models/quotation.models';
 
 import {
@@ -78,6 +79,42 @@ function today(): string {
     String(now.getMonth() + 1).padStart(2, '0'),
     String(now.getDate()).padStart(2, '0')
   ].join('-');
+}
+
+
+/** "m3" → "m³", "T" → "t". */
+export function normalizeUnit(value: string): string {
+  return value.trim().toLowerCase().replace(/3$/, '³').replace(/2$/, '²');
+}
+
+
+/** Unidades de massa aceitas para a sugestão, em toneladas. */
+const MASS_UNITS: Record<string, number> = { t: 1, kg: 0.001 };
+
+
+/**
+ * Fator sugerido (unidades cotadas por unidade do SICRO) a partir da massa
+ * por unidade do SICRO: só quando a cotação é em massa (t, kg) e o SICRO
+ * não. Ex.: areia em t, SICRO 1,5 t/m³ → 1,5; em kg → 1500.
+ */
+export function suggestedConversion(
+  quotedUnit: string,
+  mass: UnitMassSuggestion | null
+): number | null {
+  if (!mass || !mass.consistent || mass.tonsPerUnit <= 0) {
+    return null;
+  }
+  const quoted = MASS_UNITS[normalizeUnit(quotedUnit)];
+  if (!quoted || MASS_UNITS[normalizeUnit(mass.unit)]) {
+    return null;
+  }
+  return Number((mass.tonsPerUnit / quoted).toPrecision(12));
+}
+
+
+/** Fator para o campo do formulário: vírgula decimal, sem separador de milhar. */
+function factorText(value: number): string {
+  return value.toLocaleString('pt-BR', { maximumFractionDigits: 6, useGrouping: false });
 }
 
 
@@ -186,6 +223,12 @@ export class MaterialsQuotationPageComponent implements OnInit {
 
   materialSuggestions: MaterialChoice[] = [];
 
+  /** Massa por unidade do material no SICRO (sugestão da conversão). */
+  massSuggestion: UnitMassSuggestion | null = null;
+
+  /** Último fator preenchido pela sugestão; outro valor é do usuário. */
+  private autoFactor = '';
+
   materialSearching = false;
 
   showSuggestions = false;
@@ -252,6 +295,10 @@ export class MaterialsQuotationPageComponent implements OnInit {
     this.statusFilter.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.reload());
+
+    this.form.controls.unit.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.applySuggestion());
 
     this.materialSearch.valueChanges
       .pipe(
@@ -409,6 +456,8 @@ export class MaterialsQuotationPageComponent implements OnInit {
     this.material = null;
     this.materialSearch.setValue('', { emitEvent: false });
     this.materialSuggestions = [];
+    this.massSuggestion = null;
+    this.autoFactor = '';
     this.formError = '';
   }
 
@@ -448,6 +497,62 @@ export class MaterialsQuotationPageComponent implements OnInit {
     if (!this.form.controls.unit.value) {
       this.form.controls.unit.setValue(material.unit);
     }
+    this.loadMassSuggestion(material.code);
+  }
+
+
+  clearMaterial(): void {
+    this.material = null;
+    this.materialSearch.setValue('');
+    this.massSuggestion = null;
+    this.applySuggestion();
+  }
+
+
+  /** Massa por unidade no analítico SICRO da data-base da comparação (ou o mais próximo). */
+  private loadMassSuggestion(code: string): void {
+    this.massSuggestion = null;
+    this.quotationService
+      .unitMass(code, this.compareDataBase.value)
+      .pipe(
+        catchError(() => of(null)),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(mass => {
+        if (this.material?.code === code) {
+          this.massSuggestion = mass;
+          this.applySuggestion();
+        }
+      });
+  }
+
+
+  get suggestedFactor(): number | null {
+    return suggestedConversion(this.form.controls.unit.value, this.massSuggestion);
+  }
+
+
+  /** O campo mostra a sugestão (e não um valor digitado). */
+  get factorIsSuggested(): boolean {
+    const value = this.form.controls.conversionFactor.value.trim();
+    return !!value && value === this.autoFactor;
+  }
+
+
+  /**
+   * Preenche a conversão com a sugestão do SICRO, sem sobrescrever o que o
+   * usuário digitou; limpa a sugestão anterior quando ela deixa de valer.
+   */
+  private applySuggestion(): void {
+    const control = this.form.controls.conversionFactor;
+    const current = control.value.trim();
+    if (current && current !== this.autoFactor) {
+      return;
+    }
+    const factor = this.suggestedFactor;
+    const text = factor === null ? '' : factorText(factor);
+    control.setValue(text);
+    this.autoFactor = text;
   }
 
 
@@ -563,8 +668,8 @@ export class MaterialsQuotationPageComponent implements OnInit {
 
   /** Unidade cotada ≠ unidade do SICRO: pede a conversão. */
   get needsConversion(): boolean {
-    const unit = this.form.controls.unit.value.trim().toLowerCase().replace('3', '³').replace('2', '²');
-    const base = (this.material?.unit ?? '').trim().toLowerCase();
+    const unit = normalizeUnit(this.form.controls.unit.value);
+    const base = normalizeUnit(this.material?.unit ?? '');
     return !!this.material && !!unit && unit !== base && !this.form.controls.conversionFactor.value.trim();
   }
 

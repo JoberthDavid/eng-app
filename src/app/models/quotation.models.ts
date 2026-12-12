@@ -265,6 +265,43 @@ export interface IndexSeriesOption {
 }
 
 
+/** Resposta de buscar-massas-unitarias (pricebook-engine). */
+export interface ApiUnitMassList {
+  mass_unit: string;
+  results: {
+    code: string;
+    unit: string;
+    mass_per_unit: string;
+    compositions: number;
+    /** Composições com quantidades grandes o bastante para votar. */
+    precise: number;
+    agreeing: number;
+    consistent: boolean;
+    /** Data-base do analítico usado (um por data-base, para todas as UFs). */
+    data_base: string;
+    /** O material não estava no analítico da data-base pedida. */
+    substituted: boolean;
+  }[];
+}
+
+
+/** Massa por unidade de um material no SICRO, para sugerir a conversão. */
+export interface UnitMassSuggestion {
+  code: string;
+  /** Unidade do SICRO, ex.: "m³". */
+  unit: string;
+  /** Toneladas por unidade do SICRO. */
+  tonsPerUnit: number;
+  consistent: boolean;
+  /** Composições que sustentam o valor (as precisas). */
+  compositions: number;
+  agreeing: number;
+  /** Ex.: "analítico SICRO 07/2023". */
+  source: string;
+  substituted: boolean;
+}
+
+
 /** Local de fornecimento para o formulário. */
 export interface QuotationLocationOption {
   id: number;

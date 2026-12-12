@@ -27,6 +27,7 @@ import {
   ApiQuotationList,
   ApiSicroComparison,
   ApiUnitConversion,
+  ApiUnitMassList,
   BudgetQuotationList,
   AdjustmentView,
   BudgetQuotationRow,
@@ -37,7 +38,8 @@ import {
   QuotationRow,
   QuotationStatus,
   SicroComparisonView,
-  UnitConversionView
+  UnitConversionView,
+  UnitMassSuggestion
 } from '../models/quotation.models';
 
 import {
@@ -353,6 +355,41 @@ export class QuotationService {
             Number(b.isDefault) - Number(a.isDefault) || a.label.localeCompare(b.label, PT_BR)
           )
       )
+    );
+  }
+
+
+  /**
+   * Massa (t) por unidade do material no SICRO, tirada dos analíticos
+   * (operação buscar-massas-unitarias). Nulo quando o material nunca é
+   * transportado nas composições.
+   */
+  unitMass(code: string, dataBase = ''): Observable<UnitMassSuggestion | null> {
+    let params = new HttpParams().set('code__in', code);
+    if (dataBase) {
+      params = params.set('data_base', dataBase);
+    }
+
+    return this.http.get<ApiUnitMassList>(
+      integrationUrl('pricebook-engine', 'buscar-massas-unitarias'),
+      { params }
+    ).pipe(
+      map(body => {
+        const item = body.results.find(result => result.code === code);
+        if (!item) {
+          return null;
+        }
+        return {
+          code: item.code,
+          unit: item.unit,
+          tonsPerUnit: Number(item.mass_per_unit),
+          consistent: item.consistent,
+          compositions: item.precise,
+          agreeing: item.agreeing,
+          source: `analítico SICRO ${formatMonth(item.data_base)}`,
+          substituted: item.substituted
+        };
+      })
     );
   }
 

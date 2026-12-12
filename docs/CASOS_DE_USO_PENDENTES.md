@@ -114,7 +114,7 @@ Legenda: ✅ pronto · 🟡 parcial · ❌ não existe · — não se aplica
 | 6 | Cronograma físico-financeiro | Médio | — | — | ✅ | ✅ | ✅ |
 | 7 | Curva ABC de insumos (materiais, mão de obra, equipamentos) | Médio/difícil | ✅ | ✅ | ✅ | ✅ | ✅ |
 | 8 | Cotação de materiais (cadastro, reajuste por índice e comparação com o SICRO) | Médio/difícil | ✅ | — | ✅ | ✅ | ✅ |
-| 8b | Cotação: transporte até a obra (e densidades sugeridas) | Difícil | ✅ | — | 🟡 | ❌ | ❌ |
+| 8b | Cotação: transporte até a obra | Difícil | ✅ | — | ❌ | ❌ | ❌ |
 | 9 | FIT — Fator de Interferência do Tráfego | Difícil | ❌ | ❌ | ❌ | ❌ | 🟡 |
 | 10 | Transportes (DMT e momento de transporte) | Difícil | ✅ | ❌ | ❌ | ❌ | 🟡 |
 | 11 | Materiais asfálticos | Difícil | ❌ | — | ❌ | ❌ | 🟡 |
@@ -297,19 +297,20 @@ usuário, com o **IGP-DI como série padrão**.
   - [x] Formulário: busca do material no SICRO, local do fornecedor, série (IGP-DI padrão), datas, preço e documento.
   - [x] Colunas de reajuste (meses, índices, fator), preço reajustado, SICRO e diferença (▲/▼ + percentual).
   - [x] Coluna "Conversão de unidades (base SICRO)": fator informado pelo usuário (unidades cotadas por unidade do SICRO, ex.: 1,5 t/m³). Preço final = preço × conversão × reajuste; com o fator, a cotação em outra unidade passa a ser comparada.
+  - [x] Sugestão do fator quando a cotação é em t ou kg: massa por unidade tirada dos analíticos do SICRO (pricebook `/massas-unitarias/`, operação `buscar-massas-unitarias`), com a origem e o aviso quando vem de outra data-base. Não sobrescreve o valor digitado.
   - [x] Testes.
 
 Fora do escopo: o vínculo não altera o custo do orçamento (isso depende dos
 overrides do UC 13). Fornecedores e locais seguem cadastrados no admin.
 
-### 8b. Cotação: transporte até a obra (e densidades sugeridas) — Difícil
+### 8b. Cotação: transporte até a obra — Difícil
 
 Depende de: 8, 10.
 
 - [x] **pricebook-engine:** índices de reajuste (feito no UC 8).
 - [ ] **budget-engine:**
   - [x] Conversão de unidade por fator informado na cotação (feito no UC 8).
-  - [ ] Sugerir o fator a partir de uma tabela de densidades (hoje é digitado).
+  - [x] Sugestão do fator pela massa por unidade do SICRO (feito no UC 8).
   - [ ] Transporte até o destino usando as distâncias do UC 10.
 - [ ] **manifold-api:** operações do cálculo da cotação posta na obra.
 - [ ] **eng-app:** colunas "Destino", "Pavimentada km" e preço posto na obra.

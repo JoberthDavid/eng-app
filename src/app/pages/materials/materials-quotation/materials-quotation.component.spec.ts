@@ -11,8 +11,10 @@ import { ApiBudgetQuotationList } from '../../../models/quotation.models';
 import { apiQuotation } from '../../../services/quotation.service.spec';
 import {
   MaterialsQuotationPageComponent,
-  normalizePrice
+  normalizePrice,
+  suggestedConversion
 } from './materials-quotation.component';
+import { UnitMassSuggestion } from '../../../models/quotation.models';
 
 
 const budgetUrl = (operation: string) => integrationUrl('budget-engine', operation);
@@ -48,6 +50,33 @@ const BUDGET: ApiBudgetQuotationList = {
   adjustment_error: null,
   results: []
 };
+
+
+const MASS_URL = pricebookUrl('buscar-massas-unitarias');
+
+/** Resposta da massa por unidade: areia, 1,5 t/m³, no analítico de 07/2023. */
+const massBody = (results: object[] = [{
+  code: 'M0084', unit: 'm³', mass_per_unit: '1.5', compositions: 40, precise: 38, agreeing: 38, consistent: true,
+  data_base: '2023-07-01', substituted: false
+}]) => ({ mass_unit: 't', results });
+
+
+describe('suggestedConversion', () => {
+  const sand: UnitMassSuggestion = {
+    code: 'M0028', unit: 'm³', tonsPerUnit: 1.5, consistent: true,
+    compositions: 38, agreeing: 38, source: 'analítico SICRO 07/2023', substituted: false
+  };
+
+  it('sugere só para cotação em massa contra SICRO em outra unidade', () => {
+    expect(suggestedConversion('t', sand)).toBe(1.5);
+    expect(suggestedConversion(' T ', sand)).toBe(1.5);
+    expect(suggestedConversion('kg', sand)).toBe(1500);
+    expect(suggestedConversion('m³', sand)).toBeNull();
+    expect(suggestedConversion('t', { ...sand, unit: 'kg', tonsPerUnit: 0.001 })).toBeNull();
+    expect(suggestedConversion('t', { ...sand, consistent: false })).toBeNull();
+    expect(suggestedConversion('t', null)).toBeNull();
+  });
+});
 
 
 describe('normalizePrice', () => {
@@ -186,6 +215,9 @@ describe('MaterialsQuotationPageComponent', () => {
     expect(component.formError).toContain('material');
 
     component.selectMaterial({ code: 'M0084', description: 'Areia média', unit: 'm³' });
+    http.expectOne(r => r.url === MASS_URL).flush(massBody());
+    // Mesma unidade do SICRO: nada a sugerir.
+    expect(component.form.controls.conversionFactor.value).toBe('');
     component.form.patchValue({ locationId: 3, quotedAt: '2024-05-10', unitPrice: '110,50' });
     component.submit();
 
@@ -224,6 +256,8 @@ describe('MaterialsQuotationPageComponent', () => {
     http.expectOne(r => r.url === pricebookUrl('listar-indices-reajustamento')).flush({ results: [] });
 
     component.selectMaterial({ code: 'M0084', description: 'Areia média', unit: 'm³' });
+    // Material que o SICRO não transporta: sem sugestão.
+    http.expectOne(r => r.url === MASS_URL).flush(massBody([]));
     component.form.patchValue({ unit: 't' });
     fixture.detectChanges();
     expect(component.needsConversion).toBeTrue();
@@ -241,5 +275,58 @@ describe('MaterialsQuotationPageComponent', () => {
     http.expectOne(r => r.url === budgetUrl('listar-cotacoes')).flush({
       compare: BUDGET.compare, sicro_error: null, adjustment_error: null, results: []
     });
+  }));
+
+
+  it('sugere a conversão pelo SICRO sem sobrescrever o valor digitado', fakeAsync(() => {
+    const { fixture, component, http } = setup({ orcamento: '5' });
+    fixture.detectChanges();
+    http.expectOne(r => r.url === budgetUrl('listar-cotacoes-orcamento')).flush({
+      ...BUDGET, compare: { uf: 'GO', data_base: '2023-07-01' }
+    });
+    tick();
+    http.expectOne(r => r.url === budgetUrl('listar-cotacoes')).flush({
+      compare: BUDGET.compare, sicro_error: null, adjustment_error: null, results: []
+    });
+
+    component.openForm();
+    http.expectOne(budgetUrl('listar-locais')).flush([]);
+    http.expectOne(budgetUrl('listar-fornecedores')).flush([]);
+    http.expectOne(r => r.url === pricebookUrl('listar-indices-reajustamento')).flush({ results: [] });
+
+    const factor = component.form.controls.conversionFactor;
+    component.selectMaterial({ code: 'M0084', description: 'Areia média', unit: 'm³' });
+    const mass = http.expectOne(r => r.url === MASS_URL);
+    // Usa a data-base do orçamento.
+    expect(mass.request.params.get('code__in')).toBe('M0084');
+    expect(mass.request.params.get('data_base')).toBe('2023-07-01');
+    mass.flush(massBody());
+
+    component.form.patchValue({ unit: 't' });
+    expect(factor.value).toBe('1,5');
+    expect(component.factorIsSuggested).toBeTrue();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-testid="mass-suggestion"]').textContent)
+      .toContain('Sugerido pelo analítico SICRO 07/2023: 1,5 t por m³ (38 composições)');
+
+    component.form.patchValue({ unit: 'kg' });
+    expect(factor.value).toBe('1500');
+
+    // Voltando à unidade do SICRO, a sugestão sai.
+    component.form.patchValue({ unit: 'm³' });
+    expect(factor.value).toBe('');
+
+    // Valor digitado pelo usuário não é trocado.
+    factor.setValue('1,62');
+    component.form.patchValue({ unit: 't' });
+    expect(factor.value).toBe('1,62');
+    expect(component.factorIsSuggested).toBeFalse();
+
+    // Trocar o material limpa a sugestão, mas não o valor digitado.
+    component.clearMaterial();
+    expect(component.massSuggestion).toBeNull();
+    expect(factor.value).toBe('1,62');
+    // A busca de materiais (debounce) com o campo vazio não consulta nada.
+    tick(300);
   }));
 });

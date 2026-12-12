@@ -148,7 +148,7 @@
           </div>
           @if (material) {
             <button type="button" class="secondary-action button-small change-material"
-                    (click)="material = null; materialSearch.setValue('')">
+                    (click)="clearMaterial()">
               Trocar material
             </button>
           }
@@ -206,6 +206,21 @@
             Quantos {{ form.controls.unit.value || 'unidades cotadas' }} há em 1 {{ material?.unit || 'unidade do SICRO' }}
             (ex.: 1,5 t por m³). Vazio = 1.
           </small>
+          @if (massSuggestion; as mass) {
+            @if (suggestedFactor !== null) {
+              <small class="field-hint" data-testid="mass-suggestion">
+                {{ factorIsSuggested ? 'Sugerido' : 'Sugestão' }} pelo {{ mass.source }}:
+                {{ mass.tonsPerUnit.toLocaleString('pt-BR', { maximumFractionDigits: 6 }) }} t por {{ mass.unit }}
+                ({{ mass.compositions }} {{ mass.compositions === 1 ? 'composição' : 'composições' }}).
+                @if (mass.substituted) { O material não está no analítico da data-base da comparação. }
+                Confira com o fornecedor.
+              </small>
+            } @else if (!mass.consistent) {
+              <small class="field-hint" data-testid="mass-suggestion">
+                O {{ mass.source }} não tem massa por unidade consistente para este material.
+              </small>
+            }
+          }
           @if (needsConversion) {
             <small class="field-error">
               A unidade cotada difere da do SICRO: sem a conversão, a cotação não é comparada.
