@@ -99,7 +99,7 @@ Legenda: ✅ pronto · 🟡 parcial · ❌ não existe · — não se aplica
 | 3 | Curva ABC de composições | Fácil/médio | — | ✅ | ✅ | ✅ | ✅ |
 | 4 | NER vinculado ao orçamento | Médio | — | — | ✅ | ✅ | ✅ |
 | 5 | BDI calculado no backend e aplicado ao preço | Médio | — | — | ✅ | ✅ | ✅ |
-| 6 | Cronograma físico-financeiro | Médio | — | — | ❌ | ❌ | 🟡 |
+| 6 | Cronograma físico-financeiro | Médio | — | — | ✅ | ✅ | ✅ |
 | 7 | Curva ABC de insumos (materiais, mão de obra, equipamentos) | Médio/difícil | ✅ | 🟡 | ❌ | ❌ | 🟡 |
 | 8 | Cotação de materiais (cadastro e comparação com o SICRO) | Médio/difícil | ✅ | — | 🟡 | ❌ | 🟡 |
 | 8b | Cotação: reajuste por índice e transporte até a obra | Difícil | ❌ | — | ❌ | ❌ | 🟡 |
@@ -218,19 +218,21 @@ A mudança de status segue as transições do budget-engine: rascunho → ativo,
 
 Depende de: 1 (editar), 5 (preço com BDI).
 
-- [ ] **budget-engine:**
-  - [ ] Modelo `BudgetSchedule`: prazo contratual em meses e data de início.
-  - [ ] Distribuição mensal por serviço (percentual ou quantidade por mês).
-  - [ ] Validação: soma de 100% por serviço.
-  - [ ] Endpoint que devolve valores mensais e acumulados a partir do cálculo do orçamento.
-  - [ ] Regra de orçamento finalizado.
-  - [ ] Testes.
-- [ ] **manifold-api:** operações `consultar-cronograma` e `atualizar-cronograma`.
-- [ ] **eng-app:**
-  - [ ] Trocar `TimelineService` (demonstração) pela API.
-  - [ ] Edição da distribuição mensal.
-  - [ ] Gráfico de evolução acumulada com dados reais.
-  - [ ] Testes.
+**Feito.** O cronograma grava o prazo, o mês de início e o percentual de cada serviço por mês. Os valores em reais saem do cálculo do orçamento, sobre o preço com BDI; o último mês fecha os centavos.
+
+- [x] **budget-engine:**
+  - [x] Modelo `BudgetSchedule`: prazo contratual em meses e mês de início.
+  - [x] Distribuição mensal por serviço em percentual (`BudgetScheduleDistribution`).
+  - [x] Validação: um percentual por mês e soma de 100 % por serviço (folga de 0,01 %).
+  - [x] `GET/PUT/DELETE budgets/<id>/schedule`: valores mensais e acumulados a partir do cálculo do orçamento.
+  - [x] Regra de orçamento finalizado (409).
+  - [x] Testes.
+- [x] **manifold-api:** operações `consultar-cronograma`, `atualizar-cronograma` e `excluir-cronograma`.
+- [x] **eng-app:**
+  - [x] Trocar `TimelineService` (demonstração) pela API.
+  - [x] Edição da distribuição mensal, com a soma por serviço e o botão "Uniforme".
+  - [x] Curva S com dados reais (barras do mês e linha do acumulado, com dica ao passar o mouse).
+  - [x] Testes.
 
 ### 7. Curva ABC de insumos — Médio/difícil
 

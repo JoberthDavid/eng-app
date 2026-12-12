@@ -1,0 +1,149 @@
+/* Gráfico de barras com linha (Pareto da curva ABC, curva S do cronograma).
+   Cores dos tokens: séries categóricas validadas para daltonismo nos dois
+   temas. Use dentro do :host do componente:
+
+     :host { @include bar-line-chart; }
+     .minha-dica { @include chart-tooltip; }
+*/
+
+@mixin bar-line-chart {
+  display: block;
+
+  .chart-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-5);
+    margin-bottom: var(--space-2);
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+  }
+
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .swatch {
+    display: inline-block;
+  }
+
+  .swatch-bar {
+    width: 10px;
+    height: 12px;
+    border-radius: 2px 2px 0 0;
+    background: var(--color-chart-1);
+  }
+
+  .swatch-line {
+    width: 16px;
+    height: 2px;
+    background: var(--color-chart-2);
+  }
+
+  .chart-plot {
+    position: relative;
+  }
+
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  .grid {
+    stroke: var(--color-chart-grid);
+    stroke-width: 1;
+  }
+
+  .axis {
+    stroke: var(--color-chart-axis);
+    stroke-width: 1;
+  }
+
+  .axis-label {
+    fill: var(--color-text-muted);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .bar {
+    fill: var(--color-chart-1);
+    transition: opacity 120ms ease;
+  }
+
+  .bar.dimmed {
+    opacity: 0.45;
+  }
+
+  .line {
+    fill: none;
+    stroke: var(--color-chart-2);
+    stroke-width: 2;
+    stroke-linejoin: round;
+  }
+
+  .marker {
+    fill: var(--color-chart-2);
+    stroke: var(--color-surface);
+    stroke-width: 2;
+  }
+
+  .crosshair {
+    stroke: var(--color-text-muted);
+    stroke-width: 1;
+  }
+
+  .hit {
+    fill: transparent;
+    cursor: default;
+    outline: none;
+  }
+
+  .hit:focus-visible {
+    stroke: var(--color-text);
+    stroke-width: 1;
+  }
+}
+
+@mixin chart-tooltip {
+  position: absolute;
+  top: 0;
+  z-index: 2;
+  max-width: 280px;
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--color-chart-grid);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-floating);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  pointer-events: none;
+  transform: translateX(12px);
+
+  &.flip {
+    transform: translateX(calc(-100% - 12px));
+  }
+
+  strong {
+    display: block;
+  }
+
+  dl {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 2px var(--space-3);
+    margin: var(--space-2) 0 0;
+  }
+
+  dt {
+    color: var(--color-text-secondary);
+  }
+
+  dd {
+    margin: 0;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+}

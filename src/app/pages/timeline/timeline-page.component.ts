@@ -1,5 +1,6 @@
 import {
   Component,
+  OnInit,
   inject
 } from '@angular/core';
 
@@ -16,255 +17,250 @@ import {
 } from '@angular/forms';
 
 import {
+  apiErrorMessage
+} from '../../core/api/api-error';
+
+import {
+  TimelineData,
   TimelineMonth,
-  TimelineResult,
   TimelineRow,
+  TimelineSchedule,
   TimelineView
 } from '../../models/timeline.models';
 
 import {
-  TimelineService
+  TimelineService,
+  formatTimelinePercent
 } from '../../services/timeline.service';
+
+import {
+  TimelineCurveComponent
+} from './timeline-curve/timeline-curve.component';
+
+
+const MAX_DURATION = 120;
+
+/** Folga da soma dos percentuais de um serviço, igual à do backend. */
+const SUM_TOLERANCE = 0.01;
+
+
+/** 100 % divididos igualmente, com 4 casas; o último mês fecha a soma. */
+export function evenPercentages(months: number): number[] {
+  const share = Math.round((100 / months) * 10_000) / 10_000;
+  const values = Array.from({ length: months }, () => share);
+  values[months - 1] = Math.round((100 - share * (months - 1)) * 10_000) / 10_000;
+  return values;
+}
+
+
+function nextMonth(): string {
+  const today = new Date();
+  const next = new Date(today.getFullYear(), today.getMonth() + 1, 1);
+  return `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}`;
+}
 
 
 @Component({
   selector: 'app-timeline-page',
-
   standalone: true,
-
   imports: [
     RouterLink,
-    ReactiveFormsModule
+    ReactiveFormsModule,
+    TimelineCurveComponent
   ],
-
-  templateUrl:
-    './timeline-page.component.html',
-
-  styleUrl:
-    './timeline-page.component.scss'
+  templateUrl: './timeline-page.component.html',
+  styleUrl: './timeline-page.component.scss'
 })
-export class TimelinePageComponent {
+export class TimelinePageComponent implements OnInit {
+
+  private readonly route = inject(ActivatedRoute);
+
+  private readonly timelineService = inject(TimelineService);
 
 
-  private readonly route =
-    inject(ActivatedRoute);
+  readonly budgetId: string | null =
+    this.route.snapshot.paramMap.get('budgetId');
 
-  private readonly TimelineService =
-    inject(TimelineService);
+  readonly formatPercent = formatTimelinePercent;
 
+  data: TimelineData | null = null;
 
-  readonly budgetId:
-    string | null =
-      this.route.snapshot.paramMap
-        .get('budgetId');
+  loading = true;
 
+  notFound = false;
 
-  readonly timeline:
-    TimelineResult | null =
-      this.budgetId
+  loadError = '';
 
-        ? this.TimelineService
-            .getTimeline(this.budgetId)
+  saving = false;
 
-        : null;
+  actionError = '';
 
+  selectedYear = '';
 
-  selectedYear =
-    '2027';
+  view: TimelineView = 'PERCENTUAL';
+
+  /** Percentuais em edição, por serviço; null fora do modo de edição. */
+  draft: Map<number, number[]> | null = null;
 
 
-  view:
-    TimelineView =
-      'PERCENTUAL';
+  readonly configurationForm = new FormGroup({
+    durationMonths: new FormControl(12, {
+      nonNullable: true,
+      validators: [
+        Validators.required,
+        Validators.min(1),
+        Validators.max(MAX_DURATION)
+      ]
+    }),
+    startMonth: new FormControl(nextMonth(), {
+      nonNullable: true,
+      validators: [
+        Validators.required,
+        Validators.pattern(/^\d{4}-\d{2}$/)
+      ]
+    })
+  });
 
 
-  expandedGroups:
-    string[] = [];
-
-
-  configurationForm =
-    new FormGroup({
-
-      contractTermMonths:
-        new FormControl(
-          this.timeline
-            ?.contractTermMonths ?? '24',
-          {
-            nonNullable: true,
-            validators: [
-              Validators.required
-            ]
-          }
-        ),
-
-      startDate:
-        new FormControl(
-          this.timeline
-            ?.startDate ?? '',
-          {
-            nonNullable: true,
-            validators: [
-              Validators.required
-            ]
-          }
-        )
-
-    });
-
-
-  // ==========================================================
-  // MESES
-  // ==========================================================
-
-  get visibleMonths():
-    TimelineMonth[] {
-
-    return (
-      this.timeline?.months
-        .filter(
-          month =>
-            month.year ===
-            this.selectedYear
-        )
-      ?? []
-    );
-
+  ngOnInit(): void {
+    this.load();
   }
 
 
-  get years():
-    string[] {
-
-    const years =
-      this.timeline?.months
-        .map(month => month.year)
-      ?? [];
-
-    return [
-      ...new Set(years)
-    ];
-
-  }
-
-
-  // ==========================================================
-  // LINHAS
-  // ==========================================================
-
-  get visibleRows():
-    TimelineRow[] {
-
-    return (
-      this.timeline?.rows
-      ?? []
-    );
-
-  }
-
-
-  // ==========================================================
-  // ABAS DE ANO
-  // ==========================================================
-
-  selectYear(
-    year: string
-  ): void {
-
-    this.selectedYear =
-      year;
-
-  }
-
-
-  // ==========================================================
-  // VISUALIZAÇÃO
-  // ==========================================================
-
-  selectView(
-    view: TimelineView
-  ): void {
-
-    this.view =
-      view;
-
-  }
-
-
-  isPercentageView(): boolean {
-
-    return (
-      this.view ===
-      'PERCENTUAL'
-    );
-
-  }
-
-
-  // ==========================================================
-  // VALOR MENSAL
-  // ==========================================================
-
-  getMonthValue(
-    row: TimelineRow,
-    month: TimelineMonth
-  ): string {
-
-    const index =
-      Number(month.number) - 1;
-
-    return this.isPercentageView()
-
-      ? (
-          row.monthlyPercentages[index]
-          ?? '—'
-        )
-
-      : (
-          row.monthlyValues[index]
-          ?? '—'
-        );
-
-  }
-
-
-  // ==========================================================
-  // EXPANSÃO
-  // ==========================================================
-
-  toggleGroup(
-    code: string
-  ): void {
-
-    if (
-      this.expandedGroups
-        .includes(code)
-    ) {
-
-      this.expandedGroups =
-        this.expandedGroups
-          .filter(
-            item =>
-              item !== code
-          );
-
+  load(): void {
+    if (!this.budgetId) {
+      this.loading = false;
+      this.notFound = true;
       return;
     }
 
-    this.expandedGroups = [
-      ...this.expandedGroups,
-      code
-    ];
+    this.loading = true;
+    this.loadError = '';
 
+    this.timelineService.getTimeline(this.budgetId).subscribe({
+      next: data => {
+        this.loading = false;
+        if (data === null) {
+          this.notFound = true;
+          return;
+        }
+        this.apply(data);
+      },
+      error: error => {
+        this.loading = false;
+        this.loadError = apiErrorMessage(error);
+      }
+    });
   }
 
 
-  isExpanded(
-    code: string
-  ): boolean {
+  // ==========================================================
+  // ESTADO
+  // ==========================================================
 
-    return this.expandedGroups
-      .includes(code);
+  get schedule(): TimelineSchedule | null {
+    return this.data?.schedule ?? null;
+  }
 
+  get readOnly(): boolean {
+    return this.data?.status === 'FINALIZED';
+  }
+
+  get editing(): boolean {
+    return this.draft !== null;
+  }
+
+  private apply(data: TimelineData): void {
+    this.data = data;
+    this.draft = null;
+
+    const schedule = data.schedule;
+
+    if (schedule) {
+      this.configurationForm.setValue({
+        durationMonths: schedule.durationMonths,
+        startMonth: schedule.startMonth
+      });
+
+      if (!this.years.includes(this.selectedYear)) {
+        this.selectedYear = this.years[0] ?? '';
+      }
+    }
+
+    if (this.readOnly) {
+      this.configurationForm.disable();
+    } else {
+      this.configurationForm.enable();
+    }
+  }
+
+
+  // ==========================================================
+  // MESES E LINHAS
+  // ==========================================================
+
+  get years(): string[] {
+    return [...new Set(this.schedule?.months.map(month => month.year) ?? [])];
+  }
+
+  get visibleMonths(): TimelineMonth[] {
+    return this.schedule?.months.filter(month => month.year === this.selectedYear) ?? [];
+  }
+
+  get hasDefaultRows(): boolean {
+    return this.schedule?.rows.some(row => row.defaultDistribution) ?? false;
+  }
+
+  selectYear(year: string): void {
+    this.selectedYear = year;
+  }
+
+  selectView(view: TimelineView): void {
+    this.view = view;
+  }
+
+  isPercentageView(): boolean {
+    return this.view === 'PERCENTUAL';
+  }
+
+  percentages(row: TimelineRow): number[] {
+    return this.draft?.get(row.serviceId) ?? row.percentages;
+  }
+
+  cellValue(row: TimelineRow, month: TimelineMonth): string {
+    const index = month.number - 1;
+
+    if (this.isPercentageView()) {
+      return formatTimelinePercent(this.percentages(row)[index] ?? 0);
+    }
+
+    return row.values?.[index] ?? '—';
+  }
+
+  monthTotal(month: TimelineMonth): string {
+    const totals = this.schedule?.totals;
+    const index = month.number - 1;
+
+    if (!totals) {
+      return '—';
+    }
+
+    return this.isPercentageView()
+      ? formatTimelinePercent(totals.monthlyPercentages[index])
+      : totals.monthlyValues[index];
+  }
+
+  accumulated(month: TimelineMonth): string {
+    const totals = this.schedule?.totals;
+    const index = month.number - 1;
+
+    if (!totals) {
+      return '—';
+    }
+
+    return this.isPercentageView()
+      ? formatTimelinePercent(totals.accumulatedPercentages[index])
+      : totals.accumulatedValues[index];
   }
 
 
@@ -273,35 +269,135 @@ export class TimelinePageComponent {
   // ==========================================================
 
   saveConfiguration(): void {
-
-    if (
-      this.configurationForm.invalid
-    ) {
-
-      this.configurationForm
-        .markAllAsTouched();
-
+    if (this.configurationForm.invalid || this.readOnly || !this.data) {
+      this.configurationForm.markAllAsTouched();
       return;
     }
 
-    /*
-     * Nesta etapa o formulário apenas representa
-     * os parâmetros que serão enviados futuramente
-     * para a API Python.
-     *
-     * Não fazemos aqui:
-     * - distribuição mensal;
-     * - cálculo financeiro;
-     * - soma de percentuais;
-     * - curva S.
-     */
+    const configuration = this.configurationForm.getRawValue();
+    const current = this.schedule;
 
-    console.info(
-      'Parâmetros do Timeline:',
-      this.configurationForm
-        .getRawValue()
+    if (
+      current &&
+      configuration.durationMonths !== current.durationMonths &&
+      !this.confirmAction(
+        'Mudar o prazo redistribui todos os serviços igualmente pelos meses. Continuar?'
+      )
+    ) {
+      return;
+    }
+
+    this.run(
+      this.timelineService.saveTimeline(this.data.budgetId, configuration)
     );
+  }
 
+  deleteSchedule(): void {
+    if (!this.data || this.readOnly) {
+      return;
+    }
+
+    if (!this.confirmAction('Excluir o cronograma deste orçamento?')) {
+      return;
+    }
+
+    const budgetId = this.data.budgetId;
+
+    this.saving = true;
+    this.actionError = '';
+
+    this.timelineService.deleteTimeline(budgetId).subscribe({
+      next: () => {
+        this.saving = false;
+        this.selectedYear = '';
+        this.configurationForm.reset();
+        this.load();
+      },
+      error: error => {
+        this.saving = false;
+        this.actionError = apiErrorMessage(error);
+      }
+    });
+  }
+
+
+  // ==========================================================
+  // EDIÇÃO DA DISTRIBUIÇÃO
+  // ==========================================================
+
+  startEditing(): void {
+    if (!this.schedule || this.readOnly) {
+      return;
+    }
+
+    this.view = 'PERCENTUAL';
+    this.actionError = '';
+    this.draft = new Map(
+      this.schedule.rows.map(row => [row.serviceId, [...row.percentages]])
+    );
+  }
+
+  cancelEditing(): void {
+    this.draft = null;
+    this.actionError = '';
+  }
+
+  setPercentage(row: TimelineRow, month: TimelineMonth, event: Event): void {
+    const values = this.draft?.get(row.serviceId);
+
+    if (!values) {
+      return;
+    }
+
+    const raw = (event.target as HTMLInputElement).value.replace(',', '.');
+    const value = Number(raw);
+
+    values[month.number - 1] = Number.isFinite(value) ? value : 0;
+  }
+
+  distributeEvenly(row: TimelineRow): void {
+    if (this.draft && this.schedule) {
+      this.draft.set(row.serviceId, evenPercentages(this.schedule.durationMonths));
+    }
+  }
+
+  rowSum(row: TimelineRow): number {
+    return this.percentages(row).reduce((sum, value) => sum + value, 0);
+  }
+
+  rowIsValid(row: TimelineRow): boolean {
+    return (
+      Math.abs(this.rowSum(row) - 100) <= SUM_TOLERANCE &&
+      this.percentages(row).every(value => value >= 0 && value <= 100)
+    );
+  }
+
+  get draftIsValid(): boolean {
+    return this.schedule?.rows.every(row => this.rowIsValid(row)) ?? false;
+  }
+
+  saveDistribution(): void {
+    const schedule = this.schedule;
+
+    if (!this.draft || !schedule || !this.data) {
+      return;
+    }
+
+    if (!this.draftIsValid) {
+      this.actionError = 'Os percentuais de cada serviço precisam somar 100 %.';
+      return;
+    }
+
+    this.run(
+      this.timelineService.saveTimeline(
+        this.data.budgetId,
+        {
+          durationMonths: schedule.durationMonths,
+          startMonth: schedule.startMonth
+        },
+        [...this.draft].map(([serviceId, percentages]) => ({ serviceId, percentages }))
+      )
+    );
   }
 
 
@@ -310,47 +406,31 @@ export class TimelinePageComponent {
   // ==========================================================
 
   printReport(): void {
-
     window.print();
-
-  }
-
-
-  requestPdfReport(): void {
-
-    if (!this.budgetId) {
-      return;
-    }
-
-    this.TimelineService
-      .requestReport(
-        this.budgetId
-      );
-
   }
 
 
   // ==========================================================
-  // TRACK
+  // APOIO
   // ==========================================================
 
-  trackMonth(
-    _index: number,
-    month: TimelineMonth
-  ): string {
-
-    return month.number;
-
+  confirmAction(message: string): boolean {
+    return window.confirm(message);
   }
 
+  private run(request: ReturnType<TimelineService['saveTimeline']>): void {
+    this.saving = true;
+    this.actionError = '';
 
-  trackRow(
-    _index: number,
-    row: TimelineRow
-  ): string {
-
-    return row.code;
-
+    request.subscribe({
+      next: data => {
+        this.saving = false;
+        this.apply(data);
+      },
+      error: error => {
+        this.saving = false;
+        this.actionError = apiErrorMessage(error);
+      }
+    });
   }
-
 }

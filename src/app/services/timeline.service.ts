@@ -1,11 +1,129 @@
 import {
-  Injectable
+  Injectable,
+  inject
 } from '@angular/core';
 
 import {
-  TimelineMonth,
-  TimelineResult
+  HttpErrorResponse
+} from '@angular/common/http';
+
+import {
+  Observable,
+  catchError,
+  map,
+  of,
+  throwError
+} from 'rxjs';
+
+import {
+  ApiBudgetSchedule
+} from '../core/integrations/budget/budget-api.models';
+
+import {
+  BudgetApiService
+} from '../core/integrations/budget/budget-api.service';
+
+import {
+  TimelineConfiguration,
+  TimelineData
 } from '../models/timeline.models';
+
+
+const PT_BR = 'pt-BR';
+
+const ISSUE_ORDER: Record<string, number> = { CRITICAL: 0, WARNING: 1 };
+
+
+export function formatTimelineMoney(value: string): string {
+  return new Intl.NumberFormat(PT_BR, {
+    style: 'currency',
+    currency: 'BRL',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  }).format(Number(value));
+}
+
+
+export function formatTimelinePercent(value: number): string {
+  return `${value.toLocaleString(PT_BR, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  })}%`;
+}
+
+
+/** "2027-01-01" → "01/2027" */
+function monthYear(value: string): string {
+  const [year, month] = value.split('-');
+  return year && month ? `${month}/${year}` : value;
+}
+
+
+function formatQuantity(value: string): string {
+  return Number(value).toLocaleString(PT_BR, {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 4
+  });
+}
+
+
+/** Percentual enviado ao backend: até 4 casas, ponto decimal. */
+function percentText(value: number): string {
+  return (Math.round(value * 10_000) / 10_000).toString();
+}
+
+
+export function toTimelineData(response: ApiBudgetSchedule): TimelineData {
+  const schedule = response.schedule;
+
+  const issues = [...response.issues]
+    .sort((a, b) =>
+      (ISSUE_ORDER[a.severity] ?? 9) - (ISSUE_ORDER[b.severity] ?? 9)
+    )
+    .map(issue => ({ severity: issue.severity, message: issue.message }));
+
+  return {
+    budgetId: response.budget_id,
+    status: response.budget_status,
+    monetaryBaseDate: monthYear(response.monetary_base_date),
+    issues,
+    schedule: schedule
+      ? {
+          durationMonths: schedule.duration_months,
+          startMonth: schedule.start_month.slice(0, 7),
+          startLabel: monthYear(schedule.start_month),
+          months: schedule.months.map(month => ({
+            number: month.number,
+            label: month.label,
+            year: month.date.slice(0, 4)
+          })),
+          rows: schedule.services.map(service => ({
+            serviceId: service.service_id,
+            code: service.code,
+            description: service.description,
+            unit: service.unit,
+            quantity: formatQuantity(service.quantity),
+            totalValue: service.total_value === null
+              ? null
+              : formatTimelineMoney(service.total_value),
+            percentages: service.percentages.map(Number),
+            values: service.values?.map(formatTimelineMoney) ?? null,
+            defaultDistribution: service.default_distribution
+          })),
+          totals: schedule.totals
+            ? {
+                totalValue: formatTimelineMoney(schedule.totals.total_value),
+                monthlyAverage: formatTimelineMoney(schedule.totals.monthly_average),
+                monthlyValues: schedule.totals.monthly_values.map(formatTimelineMoney),
+                monthlyPercentages: schedule.totals.monthly_percentages.map(Number),
+                accumulatedValues: schedule.totals.accumulated_values.map(formatTimelineMoney),
+                accumulatedPercentages: schedule.totals.accumulated_percentages.map(Number)
+              }
+            : null
+        }
+      : null
+  };
+}
 
 
 @Injectable({
@@ -13,374 +131,55 @@ import {
 })
 export class TimelineService {
 
-
-  // ==========================================================
-  // Timeline DE DEMONSTRAÇÃO
-  //
-  // Estes dados representam o contrato da interface.
-  //
-  // Posteriormente serão substituídos pela API Python.
-  // Nenhuma regra de cálculo deve ser adicionada aqui.
-  // ==========================================================
-
-  private readonly Timeline: TimelineResult = {
-
-    budgetId: 'BUD-002',
-
-    referenceDate: '01/06/2026',
-
-    contractTermMonths: '24',
-
-    startDate: '01/01/2027',
-
-    months: this.createMonths(),
-
-    rows: [
-
-      {
-        code: '01',
-        description: 'Conservação rotineira',
-        unit: '—',
-        quantity: '—',
-        totalCost: 'R$ 499.412,17',
-        type: 'GROUP',
-        parentCode: null,
-
-        monthlyPercentages: [
-          '4,1667%', '4,1667%', '4,1667%', '4,1667%',
-          '4,1667%', '4,1667%', '4,1667%', '4,1667%',
-          '4,1667%', '4,1667%', '4,1667%', '4,1667%',
-          '4,1667%', '4,1667%', '4,1667%', '4,1667%',
-          '4,1667%', '4,1667%', '4,1667%', '4,1667%',
-          '4,1667%', '4,1667%', '4,1667%', '4,1667%'
-        ],
-
-        monthlyValues: [
-          'R$ 20.808,84', 'R$ 20.808,84',
-          'R$ 20.808,84', 'R$ 20.808,84',
-          'R$ 20.808,84', 'R$ 20.808,84',
-          'R$ 20.808,84', 'R$ 20.808,84',
-          'R$ 20.808,84', 'R$ 20.808,84',
-          'R$ 20.808,84', 'R$ 20.808,84',
-          'R$ 20.808,84', 'R$ 20.808,84',
-          'R$ 20.808,84', 'R$ 20.808,84',
-          'R$ 20.808,84', 'R$ 20.808,84',
-          'R$ 20.808,84', 'R$ 20.808,84',
-          'R$ 20.808,84', 'R$ 20.808,84',
-          'R$ 20.808,84', 'R$ 20.808,85'
-        ]
-      },
+  private readonly budgetApi = inject(BudgetApiService);
 
 
-      {
-        code: '02',
-        description: 'Conservação periódica',
-        unit: '—',
-        quantity: '—',
-        totalCost: 'R$ 312.132,61',
-        type: 'GROUP',
-        parentCode: null,
+  /** Orçamento inexistente devolve null. */
+  getTimeline(budgetId: string): Observable<TimelineData | null> {
+    const id = Number(budgetId);
 
-        monthlyPercentages: [
-          '4,1667%', '4,1667%', '4,1667%', '4,1667%',
-          '4,1667%', '4,1667%', '4,1667%', '4,1667%',
-          '4,1667%', '4,1667%', '4,1667%', '4,1667%',
-          '4,1667%', '4,1667%', '4,1667%', '4,1667%',
-          '4,1667%', '4,1667%', '4,1667%', '4,1667%',
-          '4,1667%', '4,1667%', '4,1667%', '4,1667%'
-        ],
-
-        monthlyValues: [
-          'R$ 13.005,53', 'R$ 13.005,53',
-          'R$ 13.005,53', 'R$ 13.005,53',
-          'R$ 13.005,53', 'R$ 13.005,53',
-          'R$ 13.005,53', 'R$ 13.005,53',
-          'R$ 13.005,53', 'R$ 13.005,53',
-          'R$ 13.005,53', 'R$ 13.005,53',
-          'R$ 13.005,53', 'R$ 13.005,53',
-          'R$ 13.005,53', 'R$ 13.005,53',
-          'R$ 13.005,53', 'R$ 13.005,53',
-          'R$ 13.005,53', 'R$ 13.005,53',
-          'R$ 13.005,53', 'R$ 13.005,53',
-          'R$ 13.005,53', 'R$ 13.005,42'
-        ]
-      },
-
-
-      {
-        code: '04',
-        description: 'Conservação de emergência',
-        unit: '—',
-        quantity: '—',
-        totalCost: 'R$ 124.853,04',
-        type: 'GROUP',
-        parentCode: null,
-
-        monthlyPercentages: [
-          '4,1667%', '4,1667%', '4,1667%', '4,1667%',
-          '4,1667%', '4,1667%', '4,1667%', '4,1667%',
-          '4,1667%', '4,1667%', '4,1667%', '4,1667%',
-          '4,1667%', '4,1667%', '4,1667%', '4,1667%',
-          '4,1667%', '4,1667%', '4,1667%', '4,1667%',
-          '4,1667%', '4,1667%', '4,1667%', '4,1667%'
-        ],
-
-        monthlyValues: [
-          'R$ 5.202,21', 'R$ 5.202,21',
-          'R$ 5.202,21', 'R$ 5.202,21',
-          'R$ 5.202,21', 'R$ 5.202,21',
-          'R$ 5.202,21', 'R$ 5.202,21',
-          'R$ 5.202,21', 'R$ 5.202,21',
-          'R$ 5.202,21', 'R$ 5.202,21',
-          'R$ 5.202,21', 'R$ 5.202,21',
-          'R$ 5.202,21', 'R$ 5.202,21',
-          'R$ 5.202,21', 'R$ 5.202,21',
-          'R$ 5.202,21', 'R$ 5.202,21',
-          'R$ 5.202,21', 'R$ 5.202,21',
-          'R$ 5.202,21', 'R$ 5.202,21'
-        ]
-      },
-
-
-      {
-        code: '08',
-        description: 'Transportes',
-        unit: '—',
-        quantity: '—',
-        totalCost: 'R$ 312.132,60',
-        type: 'GROUP',
-        parentCode: null,
-
-        monthlyPercentages: [
-          '4,1667%', '4,1667%', '4,1667%', '4,1667%',
-          '4,1667%', '4,1667%', '4,1667%', '4,1667%',
-          '4,1667%', '4,1667%', '4,1667%', '4,1667%',
-          '4,1667%', '4,1667%', '4,1667%', '4,1667%',
-          '4,1667%', '4,1667%', '4,1667%', '4,1667%',
-          '4,1667%', '4,1667%', '4,1667%', '4,1667%'
-        ],
-
-        monthlyValues: [
-          'R$ 13.005,53', 'R$ 13.005,53',
-          'R$ 13.005,53', 'R$ 13.005,53',
-          'R$ 13.005,53', 'R$ 13.005,53',
-          'R$ 13.005,53', 'R$ 13.005,53',
-          'R$ 13.005,53', 'R$ 13.005,53',
-          'R$ 13.005,53', 'R$ 13.005,53',
-          'R$ 13.005,53', 'R$ 13.005,53',
-          'R$ 13.005,53', 'R$ 13.005,53',
-          'R$ 13.005,53', 'R$ 13.005,53',
-          'R$ 13.005,53', 'R$ 13.005,53',
-          'R$ 13.005,53', 'R$ 13.005,53',
-          'R$ 13.005,53', 'R$ 13.005,41'
-        ]
-      }
-
-    ],
-
-    summary: {
-
-      totalCost:
-        'R$ 1.248.530,42',
-
-      contractTermMonths:
-        '24',
-
-      startDate:
-        '01/01/2027',
-
-      monthlyAverage:
-        'R$ 52.022,10'
+    if (!Number.isInteger(id) || id <= 0) {
+      return of(null);
     }
 
-  };
-
-
-  getTimeline(
-    budgetId: string
-  ): TimelineResult | null {
-
-    if (
-      budgetId !== this.Timeline.budgetId
-    ) {
-      return null;
-    }
-
-    return {
-      ...this.Timeline,
-      months: [
-        ...this.Timeline.months
-      ],
-      rows: [
-        ...this.Timeline.rows
-      ]
-    };
-  }
-
-
-  requestReport(
-    budgetId: string
-  ): void {
-
-    console.info(
-      'Solicitação de relatório de Timeline:',
-      budgetId
+    return this.budgetApi.getSchedule(id).pipe(
+      map(toTimelineData),
+      catchError(error => {
+        if (error instanceof HttpErrorResponse && error.status === 404) {
+          return of(null);
+        }
+        return throwError(() => error);
+      })
     );
-
   }
 
 
-  private createMonths():
-    TimelineMonth[] {
-
-    return [
-
-      {
-        number: '1',
-        label: 'JAN/27',
-        year: '2027'
-      },
-
-      {
-        number: '2',
-        label: 'FEV/27',
-        year: '2027'
-      },
-
-      {
-        number: '3',
-        label: 'MAR/27',
-        year: '2027'
-      },
-
-      {
-        number: '4',
-        label: 'ABR/27',
-        year: '2027'
-      },
-
-      {
-        number: '5',
-        label: 'MAI/27',
-        year: '2027'
-      },
-
-      {
-        number: '6',
-        label: 'JUN/27',
-        year: '2027'
-      },
-
-      {
-        number: '7',
-        label: 'JUL/27',
-        year: '2027'
-      },
-
-      {
-        number: '8',
-        label: 'AGO/27',
-        year: '2027'
-      },
-
-      {
-        number: '9',
-        label: 'SET/27',
-        year: '2027'
-      },
-
-      {
-        number: '10',
-        label: 'OUT/27',
-        year: '2027'
-      },
-
-      {
-        number: '11',
-        label: 'NOV/27',
-        year: '2027'
-      },
-
-      {
-        number: '12',
-        label: 'DEZ/27',
-        year: '2027'
-      },
-
-      {
-        number: '13',
-        label: 'JAN/28',
-        year: '2028'
-      },
-
-      {
-        number: '14',
-        label: 'FEV/28',
-        year: '2028'
-      },
-
-      {
-        number: '15',
-        label: 'MAR/28',
-        year: '2028'
-      },
-
-      {
-        number: '16',
-        label: 'ABR/28',
-        year: '2028'
-      },
-
-      {
-        number: '17',
-        label: 'MAI/28',
-        year: '2028'
-      },
-
-      {
-        number: '18',
-        label: 'JUN/28',
-        year: '2028'
-      },
-
-      {
-        number: '19',
-        label: 'JUL/28',
-        year: '2028'
-      },
-
-      {
-        number: '20',
-        label: 'AGO/28',
-        year: '2028'
-      },
-
-      {
-        number: '21',
-        label: 'SET/28',
-        year: '2028'
-      },
-
-      {
-        number: '22',
-        label: 'OUT/28',
-        year: '2028'
-      },
-
-      {
-        number: '23',
-        label: 'NOV/28',
-        year: '2028'
-      },
-
-      {
-        number: '24',
-        label: 'DEZ/28',
-        year: '2028'
-      }
-
-    ];
-
+  /**
+   * Grava prazo e início. Com `distributions`, grava também os percentuais
+   * (um por mês, por serviço); sem eles, o backend mantém a distribuição
+   * de cada serviço se o prazo não mudou, ou aplica a uniforme.
+   */
+  saveTimeline(
+    budgetId: number,
+    configuration: TimelineConfiguration,
+    distributions?: { serviceId: number; percentages: number[] }[]
+  ): Observable<TimelineData> {
+    return this.budgetApi.saveSchedule(budgetId, {
+      duration_months: configuration.durationMonths,
+      start_month: configuration.startMonth,
+      ...(distributions
+        ? {
+            distributions: distributions.map(item => ({
+              service_id: item.serviceId,
+              percentages: item.percentages.map(percentText)
+            }))
+          }
+        : {})
+    }).pipe(map(toTimelineData));
   }
 
+
+  deleteTimeline(budgetId: number): Observable<void> {
+    return this.budgetApi.deleteSchedule(budgetId);
+  }
 }

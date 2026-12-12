@@ -1,0 +1,16 @@
+// Base do gráfico em src/styles/_charts.scss.
+@use 'styles/charts' as *;
+
+:host {
+  @include bar-line-chart;
+
+  padding: var(--space-4) var(--space-5) var(--space-5);
+}
+
+.curve {
+  margin: 0;
+}
+
+.curve-tooltip {
+  @include chart-tooltip;
+}

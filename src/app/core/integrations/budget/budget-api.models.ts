@@ -247,3 +247,50 @@ export interface ApiAbcCompositions {
   } | null;
   issues: ApiBudgetCalculationIssue[];
 }
+
+/** GET/PUT budgets/<id>/schedule (consultar-cronograma, atualizar-cronograma). */
+export interface ApiBudgetScheduleService {
+  service_id: number;
+  code: string;
+  description: string;
+  unit: string;
+  quantity: string;
+  /** Preço com BDI do serviço; null se o cálculo falhou. */
+  total_value: string | null;
+  /** Percentual de 0 a 100, um por mês. */
+  percentages: string[];
+  values: string[] | null;
+  /** Sem distribuição gravada: o backend usa a uniforme. */
+  default_distribution: boolean;
+}
+
+export interface ApiBudgetSchedule {
+  budget_id: number;
+  budget_status: ApiBudgetStatus;
+  calculation_id?: string;
+  monetary_base_date: string;
+  schedule: {
+    duration_months: number;
+    start_month: string;
+    updated_at: string;
+    months: { number: number; date: string; label: string }[];
+    services: ApiBudgetScheduleService[];
+    /** null quando alguma issue é CRITICAL. */
+    totals: {
+      total_value: string;
+      monthly_average: string;
+      monthly_values: string[];
+      monthly_percentages: string[];
+      accumulated_values: string[];
+      accumulated_percentages: string[];
+    } | null;
+  } | null;
+  issues: ApiBudgetCalculationIssue[];
+}
+
+export interface ApiBudgetScheduleInput {
+  duration_months: number;
+  /** AAAA-MM ou AAAA-MM-DD; vale o mês. */
+  start_month: string;
+  distributions?: { service_id: number; percentages: string[] }[];
+}

@@ -1,0 +1,103 @@
+<figure class="curve">
+
+  <figcaption class="chart-legend">
+    <span class="legend-item">
+      <span class="swatch swatch-bar"></span>
+      Executado no mês
+    </span>
+    <span class="legend-item">
+      <span class="swatch swatch-line"></span>
+      Acumulado
+    </span>
+  </figcaption>
+
+  <div class="chart-plot curve-plot" (mouseleave)="hide()">
+
+    <svg
+      [attr.viewBox]="'0 0 ' + width + ' ' + height"
+      preserveAspectRatio="xMidYMid meet"
+      role="img"
+      [attr.aria-label]="summary()"
+    >
+
+      <!-- Grade e eixo y -->
+      @for (line of grid; track line.value) {
+        <line class="grid" [attr.x1]="margin.left" [attr.x2]="plotRight" [attr.y1]="line.y" [attr.y2]="line.y" />
+        <text
+          class="axis-label"
+          [attr.x]="margin.left - 8"
+          [attr.y]="line.y"
+          text-anchor="end"
+          dominant-baseline="middle"
+        >{{ line.label }}</text>
+      }
+
+      <!-- Meses -->
+      @for (point of points(); track point.index) {
+        @if (point.showLabel) {
+          <text
+            class="axis-label month-label"
+            [attr.x]="point.center"
+            [attr.y]="baseline + 18"
+            text-anchor="middle"
+          >{{ point.month.label }}</text>
+        }
+      }
+
+      @if (hoveredPoint(); as point) {
+        <line class="crosshair" [attr.x1]="point.center" [attr.x2]="point.center" [attr.y1]="margin.top" [attr.y2]="baseline" />
+      }
+
+      <!-- Barras: executado no mês -->
+      @for (point of points(); track point.index) {
+        <path class="bar" [class.dimmed]="hovered() !== null && hovered() !== point.index" [attr.d]="point.path" />
+      }
+
+      <!-- Linha: acumulado -->
+      <polyline class="line" [attr.points]="linePoints()" />
+
+      @for (point of points(); track point.index) {
+        @if (showMarkers() || hovered() === point.index) {
+          <circle class="marker" [attr.cx]="point.center" [attr.cy]="point.lineY" [attr.r]="hovered() === point.index ? 5 : 4" />
+        }
+      }
+
+      <line class="axis" [attr.x1]="margin.left" [attr.x2]="plotRight" [attr.y1]="baseline" [attr.y2]="baseline" />
+
+      <!-- Áreas de foco: a coluna inteira de cada mês -->
+      @for (point of points(); track point.index) {
+        <rect
+          class="hit"
+          [attr.x]="point.bandX"
+          [attr.y]="margin.top"
+          [attr.width]="point.bandWidth"
+          [attr.height]="baseline - margin.top"
+          tabindex="0"
+          [attr.aria-label]="
+            point.month.label + ': ' + percent(monthlyPercentages()[point.index]) +
+            ' no mês, ' + percent(accumulatedPercentages()[point.index]) + ' acumulado'
+          "
+          (mouseenter)="show(point.index)"
+          (focus)="show(point.index)"
+          (blur)="hide()"
+        />
+      }
+    </svg>
+
+    @if (hoveredPoint(); as point) {
+      <div class="curve-tooltip" role="status" [class.flip]="tooltipFlip()" [style.left.%]="tooltipLeft()">
+        <strong>Mês {{ point.month.number }} · {{ point.month.label }}</strong>
+        <dl>
+          <dt>No mês</dt>
+          <dd>{{ percent(monthlyPercentages()[point.index]) }}</dd>
+          <dt></dt>
+          <dd>{{ monthlyValues()[point.index] }}</dd>
+          <dt>Acumulado</dt>
+          <dd>{{ percent(accumulatedPercentages()[point.index]) }}</dd>
+          <dt></dt>
+          <dd>{{ accumulatedValues()[point.index] }}</dd>
+        </dl>
+      </div>
+    }
+  </div>
+</figure>

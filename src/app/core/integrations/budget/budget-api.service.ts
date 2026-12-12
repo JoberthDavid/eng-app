@@ -28,6 +28,8 @@ import {
   ApiBudgetDetail,
   ApiBudgetInput,
   ApiBudgetNer,
+  ApiBudgetSchedule,
+  ApiBudgetScheduleInput,
   ApiBudgetService,
   ApiBudgetServiceInput,
   ApiProject,
@@ -265,6 +267,36 @@ export class BudgetApiService {
     return this.http.get<ApiAbcCompositions>(
       operationUrl('curva-abc-composicoes'),
       { params }
+    );
+  }
+
+
+  // ==========================================================
+  // CRONOGRAMA FÍSICO-FINANCEIRO (UC6)
+  // ==========================================================
+
+  getSchedule(budgetId: number): Observable<ApiBudgetSchedule> {
+    return this.http.get<ApiBudgetSchedule>(
+      operationUrl('consultar-cronograma'),
+      { params: new HttpParams().set('budget_id', budgetId) }
+    );
+  }
+
+  /** Cria ou substitui o cronograma; devolve o cronograma recalculado. */
+  saveSchedule(
+    budgetId: number,
+    input: ApiBudgetScheduleInput
+  ): Observable<ApiBudgetSchedule> {
+    return this.http.put<ApiBudgetSchedule>(
+      operationUrl('atualizar-cronograma'),
+      { budget_id: budgetId, ...input }
+    );
+  }
+
+  deleteSchedule(budgetId: number): Observable<void> {
+    return this.http.delete<void>(
+      operationUrl('excluir-cronograma'),
+      { params: new HttpParams().set('budget_id', budgetId) }
     );
   }
 

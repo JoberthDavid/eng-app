@@ -1,6 +1,7 @@
 /* Cronograma físico-financeiro. Layout, cartões, abas, campos e
-   indicadores vêm de src/styles; aqui ficam a tabela com colunas fixas
-   (código, descrição e total), a área da curva S e a impressão. */
+   indicadores vêm de src/styles; a curva S fica em timeline-curve. Aqui
+   ficam a tabela com colunas fixas (código, descrição e total), a edição
+   dos percentuais e a impressão. */
 @use 'styles/mixins' as *;
 
 $code-width: 88px;
@@ -11,14 +12,16 @@ $code-width: 88px;
 }
 
 .table-card,
-.card {
+.card,
+.alert {
   margin-bottom: var(--space-4);
 }
 
-.view-label {
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-sm);
-  text-align: right;
+.timeline-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
 }
 
 /* Configuração contratual */
@@ -91,6 +94,12 @@ $code-width: 88px;
     overflow: hidden;
     text-overflow: ellipsis;
 
+    small {
+      display: block;
+      color: var(--color-text-muted);
+      font-size: var(--font-size-xs);
+    }
+
     @include below($bp-lg) {
       width: 260px;
       min-width: 220px;
@@ -131,95 +140,55 @@ $code-width: 88px;
     font-weight: var(--font-weight-bold);
   }
 
-  /* Grupos e itens; as colunas fixas acompanham o fundo da linha */
-  tbody tr.group-row > td {
-    background: var(--color-surface-secondary);
-    font-weight: var(--font-weight-semibold);
-  }
-
+  /* As colunas fixas acompanham o fundo da linha */
   tbody tr:hover > td {
     background: var(--color-surface-hover);
   }
 
-  .group-description {
-    font-weight: var(--font-weight-bold);
-  }
-}
-
-.expand-button {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--color-text);
-  font: inherit;
-  cursor: pointer;
-
-  span {
-    display: inline-flex;
-    width: 14px;
-    flex-shrink: 0;
-    justify-content: center;
-    color: var(--color-text-muted);
-  }
-
-  strong {
+  tfoot td {
+    background: var(--color-surface-secondary);
     font-weight: var(--font-weight-semibold);
   }
 
-  &:focus-visible {
-    @include focus-ring;
+  /* O fundo de erro é translúcido no tema escuro: fica sobre a superfície,
+     para as colunas fixas continuarem cobrindo o que rola por baixo. */
+  tbody tr.invalid-row > td {
+    background:
+      linear-gradient(var(--color-danger-bg), var(--color-danger-bg)),
+      var(--color-surface);
   }
 }
 
-/* Curva S (reservada) */
-.curve-placeholder {
-  display: flex;
-  min-height: 260px;
-  padding: var(--space-5);
-}
+/* Edição dos percentuais */
+.percent-input {
+  @include control;
 
-.curve-axis {
-  display: flex;
-  width: 42px;
-  flex-shrink: 0;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: var(--space-1) 0;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-xs);
+  width: 84px;
+  min-height: var(--control-height-sm);
+  padding: 0 var(--space-2);
+  font-variant-numeric: tabular-nums;
   text-align: right;
 }
 
-.curve-area {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  justify-content: center;
-  min-width: 0;
-  margin-left: var(--space-3);
-  border-bottom: var(--border-width) solid var(--color-chart-axis);
-  border-left: var(--border-width) solid var(--color-chart-axis);
-  background: linear-gradient(to bottom, var(--color-chart-grid) 1px, transparent 1px) 0 0 / 100% 25%;
+.row-sum {
+  display: block;
+  font-variant-numeric: tabular-nums;
 }
 
-.curve-message {
-  display: flex;
-  max-width: 420px;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-5);
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-sm);
-  text-align: center;
+/* Soma inválida: cor e ícone, nunca só a cor */
+.row-sum--invalid {
+  color: var(--color-danger-text);
 
-  strong {
-    color: var(--color-text);
-    font-size: var(--font-size-md);
+  &::before {
+    content: "⚠ ";
   }
+}
+
+.default-mark {
+  margin-left: var(--space-1);
+  color: var(--color-warning-text);
+  font-weight: var(--font-weight-bold);
+  cursor: help;
 }
 
 @include below(700px) {
@@ -239,7 +208,8 @@ $code-width: 88px;
   .header-actions,
   .configuration-card,
   .toolbar,
-  .report-card {
+  .section-actions,
+  .alert {
     display: none !important;
   }
 

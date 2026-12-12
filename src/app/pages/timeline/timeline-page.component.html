@@ -1,591 +1,353 @@
-@if (timeline && budgetId) {
+@if (loading) {
+
+  <p class="state-message" role="status">Carregando cronograma…</p>
+
+} @else if (loadError) {
+
+  <div class="state-message state-message--error timeline-error" role="alert">
+    <p>{{ loadError }}</p>
+    <button type="button" class="secondary-action" (click)="load()">
+      Tentar novamente
+    </button>
+  </div>
+
+} @else if (data && budgetId) {
 
   <div class="page cronograma-page">
 
-    <!-- ================================================== -->
     <!-- CABEÇALHO -->
-    <!-- ================================================== -->
-
     <header class="page-header">
-
       <div>
-
-        <span class="page-eyebrow">
-          CRONOGRAMA
-        </span>
-
-        <h1>
-          Cronograma físico-financeiro
-        </h1>
-
+        <span class="page-eyebrow">CRONOGRAMA</span>
+        <h1>Cronograma físico-financeiro</h1>
         <p>
-          Orçamento {{ budgetId }}
-          ·
-          Data-base {{ timeline.referenceDate }}
+          Orçamento {{ budgetId }} · Data-base {{ data.monetaryBaseDate }}
+          · Valores com BDI
         </p>
-
       </div>
-
 
       <div class="header-actions">
-
-        <a
-          class="secondary-action"
-          [routerLink]="[
-            '/orcamentos',
-            budgetId
-          ]"
-        >
+        <a class="secondary-action" [routerLink]="['/orcamentos', budgetId]">
           ← Orçamento
         </a>
-
-        <button
-          type="button"
-          class="secondary-action"
-          (click)="printReport()"
-        >
-          Imprimir / PDF
-        </button>
-
+        @if (schedule) {
+          <button type="button" class="secondary-action" (click)="printReport()">
+            Imprimir / PDF
+          </button>
+        }
       </div>
-
     </header>
 
+    @if (readOnly) {
+      <p class="alert alert--info" role="status">
+        Orçamento finalizado: o cronograma está somente para consulta.
+      </p>
+    }
 
-    <!-- ================================================== -->
+    @if (actionError) {
+      <p class="alert alert--danger" role="alert">{{ actionError }}</p>
+    }
+
+    @for (issue of data.issues; track $index) {
+      @if (issue.severity === 'CRITICAL') {
+        <p class="alert alert--danger timeline-issue" role="alert">{{ issue.message }}</p>
+      }
+    }
+
     <!-- CONFIGURAÇÃO -->
-    <!-- ================================================== -->
-
     <section class="table-card configuration-card">
-
       <div class="section-header">
-
         <div>
-
-          <span class="page-eyebrow">
-            CONFIGURAÇÃO
-          </span>
-
-          <h2>
-            Parâmetros contratuais
-          </h2>
-
+          <span class="page-eyebrow">CONFIGURAÇÃO</span>
+          <h2>Parâmetros contratuais</h2>
+          @if (!schedule) {
+            <p>
+              Este orçamento ainda não tem cronograma. Informe o prazo e o mês
+              de início: os serviços começam distribuídos igualmente pelos meses.
+            </p>
+          }
         </div>
-
       </div>
 
-
-      <form
-        [formGroup]="configurationForm"
-        (ngSubmit)="saveConfiguration()"
-      >
-
+      <form [formGroup]="configurationForm" (ngSubmit)="saveConfiguration()">
         <div class="configuration-grid">
-
           <div class="form-field">
-
-            <label for="contract-term">
-              Prazo contratual
-            </label>
-
+            <label for="contract-term">Prazo contratual</label>
             <div class="input-with-suffix">
-
               <input
                 id="contract-term"
-                type="text"
-                formControlName="contractTermMonths"
+                type="number"
+                min="1"
+                max="120"
+                step="1"
+                formControlName="durationMonths"
               />
-
-              <span>
-                meses
-              </span>
-
+              <span>meses</span>
             </div>
-
+            @if (configurationForm.controls.durationMonths.invalid && configurationForm.controls.durationMonths.touched) {
+              <span class="field-error">Informe de 1 a 120 meses.</span>
+            }
           </div>
-
 
           <div class="form-field">
-
-            <label for="start-date">
-              Data de início
-            </label>
-
-            <input
-              id="start-date"
-              type="text"
-              formControlName="startDate"
-              placeholder="DD/MM/AAAA"
-            />
-
+            <label for="start-month">Mês de início</label>
+            <input id="start-month" type="month" formControlName="startMonth" />
+            @if (configurationForm.controls.startMonth.invalid && configurationForm.controls.startMonth.touched) {
+              <span class="field-error">Informe o mês de início.</span>
+            }
           </div>
-
 
           <div class="form-field">
+            <label>Data-base</label>
+            <div class="readonly-field">{{ data.monetaryBaseDate }}</div>
+          </div>
 
-            <label>
-              Data-base
-            </label>
-
-            <div class="readonly-field">
-              {{ timeline.referenceDate }}
+          @if (!readOnly) {
+            <div class="form-actions">
+              @if (schedule) {
+                <button
+                  type="button"
+                  class="danger-action"
+                  [disabled]="saving"
+                  (click)="deleteSchedule()"
+                >
+                  Excluir cronograma
+                </button>
+              }
+              <button type="submit" class="primary-action" [disabled]="saving || editing">
+                {{ schedule ? 'Aplicar configuração' : 'Criar cronograma' }}
+              </button>
             </div>
+          }
+        </div>
+      </form>
+    </section>
 
+    @if (schedule) {
+
+      <!-- RESUMO -->
+      <section class="summary">
+        <div class="summary-card">
+          <span class="label">Valor do orçamento</span>
+          <strong data-testid="timeline-total">{{ schedule.totals?.totalValue ?? '—' }}</strong>
+        </div>
+        <div class="summary-card">
+          <span class="label">Prazo</span>
+          <strong>{{ schedule.durationMonths }} meses</strong>
+        </div>
+        <div class="summary-card">
+          <span class="label">Início</span>
+          <strong>{{ schedule.startLabel }}</strong>
+        </div>
+        <div class="summary-card">
+          <span class="label">Média mensal</span>
+          <strong>{{ schedule.totals?.monthlyAverage ?? '—' }}</strong>
+        </div>
+      </section>
+
+      <!-- CONTROLES -->
+      <section class="toolbar">
+        <div>
+          <span class="page-eyebrow">PERÍODO</span>
+          <div class="tabs year-tabs" role="group" aria-label="Ano">
+            @for (year of years; track year) {
+              <button
+                type="button"
+                [class.active]="selectedYear === year"
+                [attr.aria-pressed]="selectedYear === year"
+                (click)="selectYear(year)"
+              >
+                {{ year }}
+              </button>
+            }
           </div>
-
-
-          <div class="form-actions">
-
-            <button
-              type="submit"
-              class="primary-action"
-            >
-              Aplicar configuração
-            </button>
-
-          </div>
-
         </div>
 
-      </form>
-
-    </section>
-
-
-    <!-- ================================================== -->
-    <!-- RESUMO -->
-    <!-- ================================================== -->
-
-    <section class="summary">
-
-      <div class="summary-card">
-
-        <span class="label">
-          Valor do orçamento
-        </span>
-
-        <strong>
-          {{ timeline.summary.totalCost }}
-        </strong>
-
-      </div>
-
-
-      <div class="summary-card">
-
-        <span class="label">
-          Prazo
-        </span>
-
-        <strong>
-          {{ timeline.summary.contractTermMonths }}
-          meses
-        </strong>
-
-      </div>
-
-
-      <div class="summary-card">
-
-        <span class="label">
-          Início
-        </span>
-
-        <strong>
-          {{ timeline.summary.startDate }}
-        </strong>
-
-      </div>
-
-
-      <div class="summary-card">
-
-        <span class="label">
-          Média mensal
-        </span>
-
-        <strong>
-          {{ timeline.summary.monthlyAverage }}
-        </strong>
-
-      </div>
-
-    </section>
-
-
-    <!-- ================================================== -->
-    <!-- CONTROLES -->
-    <!-- ================================================== -->
-
-    <section class="toolbar">
-
-      <div>
-
-        <span class="page-eyebrow">
-          PERÍODO
-        </span>
-
-        <div class="tabs year-tabs">
-
-          @for (
-            year of years;
-            track year
-          ) {
-
+        <div>
+          <span class="page-eyebrow">VISUALIZAÇÃO</span>
+          <div class="tabs view-tabs" role="group" aria-label="Visualização">
             <button
               type="button"
-              [class.active]="
-                selectedYear === year
-              "
-              (click)="selectYear(year)"
+              [class.active]="view === 'PERCENTUAL'"
+              [attr.aria-pressed]="view === 'PERCENTUAL'"
+              (click)="selectView('PERCENTUAL')"
             >
-              {{ year }}
+              %
             </button>
-
-          }
-
+            <button
+              type="button"
+              [class.active]="view === 'FINANCEIRO'"
+              [attr.aria-pressed]="view === 'FINANCEIRO'"
+              [disabled]="editing"
+              (click)="selectView('FINANCEIRO')"
+            >
+              R$
+            </button>
+          </div>
         </div>
-
-      </div>
-
-
-      <div>
-
-        <span class="page-eyebrow">
-          VISUALIZAÇÃO
-        </span>
-
-        <div class="tabs view-tabs">
-
-          <button
-            type="button"
-            [class.active]="
-              view === 'PERCENTUAL'
-            "
-            (click)="
-              selectView('PERCENTUAL')
-            "
-          >
-            %
-          </button>
-
-          <button
-            type="button"
-            [class.active]="
-              view === 'FINANCEIRO'
-            "
-            (click)="
-              selectView('FINANCEIRO')
-            "
-          >
-            R$
-          </button>
-
-        </div>
-
-      </div>
-
-    </section>
-
-
-    <!-- ================================================== -->
-    <!-- CRONOGRAMA -->
-    <!-- ================================================== -->
-
-    <section class="table-card">
-
-      <header class="section-header">
-
-        <div>
-
-          <span class="page-eyebrow">
-            CRONOGRAMA
-          </span>
-
-          <h2>
-            Distribuição mensal
-          </h2>
-
-        </div>
-
-
-        <span class="view-label">
-
-          @if (view === 'PERCENTUAL') {
-            Percentual de execução
-          } @else {
-            Valor financeiro
-          }
-
-        </span>
-
-      </header>
-
-
-      <div class="table-scroll table-scroll--sticky">
-
-        <table>
-
-          <thead>
-
-            <tr>
-
-              <th class="sticky-code">
-                CÓDIGO
-              </th>
-
-              <th class="sticky-description">
-                DESCRIÇÃO
-              </th>
-
-              @for (
-                month of visibleMonths;
-                track month.number
-              ) {
-
-                <th class="month-header">
-                  {{ month.label }}
-                </th>
-
-              }
-
-              <th class="total-header">
-                TOTAL
-              </th>
-
-            </tr>
-
-          </thead>
-
-
-          <tbody>
-
-            @for (
-              row of visibleRows;
-              track row.code
-            ) {
-
-              <tr
-                [class.group-row]="
-                  row.type === 'GROUP'
-                "
-                [class.item-row]="
-                  row.type === 'ITEM'
-                "
-              >
-
-                <td class="sticky-code">
-
-                  @if (
-                    row.type === 'GROUP'
-                  ) {
-
-                    <button
-                      type="button"
-                      class="expand-button"
-                      (click)="
-                        toggleGroup(row.code)
-                      "
-                    >
-
-                      <span>
-                        {{
-                          isExpanded(row.code)
-                            ? '▾'
-                            : '▸'
-                        }}
-                      </span>
-
-                      <strong>
-                        {{ row.code }}
-                      </strong>
-
-                    </button>
-
-                  } @else {
-
-                    {{ row.code }}
-
-                  }
-
-                </td>
-
-
-                <td
-                  class="sticky-description"
-                  [class.group-description]="
-                    row.type === 'GROUP'
-                  "
-                >
-
-                  {{ row.description }}
-
-                </td>
-
-
-                @for (
-                  month of visibleMonths;
-                  track month.number
-                ) {
-
-                  <td
-                    class="month-value"
-                    [class.group-value]="
-                      row.type === 'GROUP'
-                    "
-                  >
-                    {{ getMonthValue(row, month) }}
-                  </td>
-
-                }
-
-
-                <td class="total-value">
-
-                  {{ row.totalCost }}
-
-                </td>
-
-              </tr>
-
+      </section>
+
+      <!-- CRONOGRAMA -->
+      <section class="table-card">
+        <header class="section-header">
+          <div>
+            <span class="page-eyebrow">CRONOGRAMA</span>
+            <h2>Distribuição mensal</h2>
+            @if (editing) {
+              <p>Os percentuais de cada serviço precisam somar 100 % no prazo inteiro.</p>
+            } @else if (hasDefaultRows) {
+              <p>Serviços marcados com * ainda não têm distribuição gravada e aparecem distribuídos igualmente.</p>
             }
-
-          </tbody>
-
-        </table>
-
-      </div>
-
-    </section>
-
-
-    <!-- ================================================== -->
-    <!-- CURVA S - ESTRUTURA -->
-    <!-- ================================================== -->
-
-    <section class="table-card curve-card">
-
-      <header class="section-header">
-
-        <div>
-
-          <span class="page-eyebrow">
-            CURVA S
-          </span>
-
-          <h2>
-            Evolução acumulada
-          </h2>
-
-        </div>
-
-      </header>
-
-
-      <div class="curve-placeholder">
-
-        <div class="curve-axis">
-
-          <span>
-            100%
-          </span>
-
-          <span>
-            75%
-          </span>
-
-          <span>
-            50%
-          </span>
-
-          <span>
-            25%
-          </span>
-
-          <span>
-            0%
-          </span>
-
-        </div>
-
-
-        <div class="curve-area">
-
-          <div class="curve-message">
-
-            <strong>
-              Curva S
-            </strong>
-
-            <span>
-              O gráfico será alimentado pela distribuição
-              acumulada calculada pela API Python.
-            </span>
-
           </div>
 
+          @if (!readOnly) {
+            <div class="section-actions">
+              @if (editing) {
+                <button type="button" class="secondary-action" [disabled]="saving" (click)="cancelEditing()">
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  class="primary-action"
+                  [disabled]="saving || !draftIsValid"
+                  (click)="saveDistribution()"
+                >
+                  Salvar distribuição
+                </button>
+              } @else {
+                <button type="button" class="secondary-action edit-distribution" (click)="startEditing()">
+                  Editar distribuição
+                </button>
+              }
+            </div>
+          }
+        </header>
+
+        <div class="table-scroll table-scroll--sticky">
+          <table>
+            <thead>
+              <tr>
+                <th class="sticky-code">CÓDIGO</th>
+                <th class="sticky-description">DESCRIÇÃO</th>
+                @for (month of visibleMonths; track month.number) {
+                  <th class="month-header">{{ month.label }}</th>
+                }
+                <th class="total-header">{{ editing ? 'SOMA' : 'TOTAL' }}</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              @for (row of schedule.rows; track row.serviceId) {
+                <tr class="service-row" [class.invalid-row]="editing && !rowIsValid(row)">
+                  <td class="sticky-code">
+                    <strong>{{ row.code }}</strong>
+                    @if (row.defaultDistribution && !editing) {
+                      <span class="default-mark" title="Distribuição uniforme, ainda não gravada">*</span>
+                    }
+                  </td>
+                  <td class="sticky-description">
+                    {{ row.description }}
+                    <small>{{ row.quantity }} {{ row.unit }}</small>
+                  </td>
+
+                  @for (month of visibleMonths; track month.number) {
+                    <td class="month-value">
+                      @if (editing) {
+                        <input
+                          class="percent-input"
+                          type="number"
+                          min="0"
+                          max="100"
+                          step="0.0001"
+                          [value]="percentages(row)[month.number - 1]"
+                          [attr.aria-label]="row.code + ' ' + month.label + ' (%)'"
+                          (change)="setPercentage(row, month, $event)"
+                        />
+                      } @else {
+                        {{ cellValue(row, month) }}
+                      }
+                    </td>
+                  }
+
+                  <td class="total-value">
+                    @if (editing) {
+                      <span class="row-sum" [class.row-sum--invalid]="!rowIsValid(row)">
+                        {{ formatPercent(rowSum(row)) }}
+                      </span>
+                      <button type="button" class="table-action" (click)="distributeEvenly(row)">
+                        Uniforme
+                      </button>
+                    } @else {
+                      {{ isPercentageView() ? '100,00%' : (row.totalValue ?? '—') }}
+                    }
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td [attr.colspan]="visibleMonths.length + 3" class="empty-state">
+                    O orçamento não tem serviços.
+                  </td>
+                </tr>
+              }
+            </tbody>
+
+            @if (schedule.rows.length && !editing) {
+              <tfoot>
+                <tr class="subtotal">
+                  <td class="sticky-code"></td>
+                  <td class="sticky-description">Total do mês</td>
+                  @for (month of visibleMonths; track month.number) {
+                    <td class="month-value">{{ monthTotal(month) }}</td>
+                  }
+                  <td class="total-value">
+                    {{ isPercentageView() ? '100,00%' : (schedule.totals?.totalValue ?? '—') }}
+                  </td>
+                </tr>
+                <tr class="total-row">
+                  <td class="sticky-code"></td>
+                  <td class="sticky-description">Acumulado</td>
+                  @for (month of visibleMonths; track month.number) {
+                    <td class="month-value">{{ accumulated(month) }}</td>
+                  }
+                  <td class="total-value"></td>
+                </tr>
+              </tfoot>
+            }
+          </table>
         </div>
+      </section>
 
-      </div>
+      <!-- CURVA S -->
+      <section class="table-card curve-card">
+        <header class="section-header">
+          <div>
+            <span class="page-eyebrow">CURVA S</span>
+            <h2>Evolução acumulada</h2>
+            <p>Percentual do valor do orçamento executado em cada mês e acumulado até ele.</p>
+          </div>
+        </header>
 
-    </section>
-
-
-    <!-- ================================================== -->
-    <!-- RELATÓRIO -->
-    <!-- ================================================== -->
-
-    <section class="card card--split report-card">
-
-      <div>
-
-        <span class="page-eyebrow">
-          DOCUMENTO TÉCNICO
-        </span>
-
-        <h2>
-          Relatório do cronograma
-        </h2>
-
-        <p>
-          Esta estrutura será posteriormente conectada
-          ao gerador oficial de PDF do sistema.
-        </p>
-
-      </div>
-
-
-      <button
-        type="button"
-        class="primary-action"
-        (click)="requestPdfReport()"
-      >
-        Gerar relatório
-      </button>
-
-    </section>
-
+        @if (schedule.totals) {
+          <app-timeline-curve
+            [months]="schedule.months"
+            [monthlyPercentages]="schedule.totals.monthlyPercentages"
+            [accumulatedPercentages]="schedule.totals.accumulatedPercentages"
+            [monthlyValues]="schedule.totals.monthlyValues"
+            [accumulatedValues]="schedule.totals.accumulatedValues"
+          />
+        } @else {
+          <p class="state-message">Sem o cálculo do orçamento não há curva.</p>
+        }
+      </section>
+    }
   </div>
 
 } @else {
 
   <div class="not-found">
-
-    <h2>
-      Cronograma não encontrado
-    </h2>
-
-    <p>
-      O orçamento informado não possui um cronograma
-      disponível.
-    </p>
-
-    <a
-      [routerLink]="['/orcamentos']"
-    >
-      Voltar para orçamentos
-    </a>
-
+    <h2>Orçamento não encontrado</h2>
+    <p>O orçamento informado não existe.</p>
+    <a [routerLink]="['/orcamentos']">Voltar para orçamentos</a>
   </div>
 
 }

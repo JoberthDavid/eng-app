@@ -1,43 +1,77 @@
+/*
+ * Cronograma físico-financeiro (UC6).
+ *
+ * O budget-engine guarda o prazo, o mês de início e o percentual de cada
+ * serviço por mês, e calcula os valores sobre o preço com BDI. A tela só
+ * formata e edita os percentuais; nenhum valor em reais é calculado aqui.
+ */
+
 export type TimelineView = 'PERCENTUAL' | 'FINANCEIRO';
 
-export type TimelineRowType = 'GROUP' | 'ITEM';
+export type TimelineBudgetStatus = 'DRAFT' | 'ACTIVE' | 'FINALIZED';
 
 export interface TimelineMonth {
-  number: string;
+  /** 1 = mês de início. */
+  number: number;
+  /** "JAN/27" */
   label: string;
   year: string;
 }
 
 export interface TimelineRow {
+  serviceId: number;
   code: string;
   description: string;
   unit: string;
   quantity: string;
-  totalCost: string;
-  type: TimelineRowType;
-  parentCode: string | null;
-  monthlyPercentages: string[];
-  monthlyValues: string[];
+  /** Preço com BDI formatado; null se o cálculo falhou. */
+  totalValue: string | null;
+  /** Percentuais de 0 a 100, um por mês. */
+  percentages: number[];
+  /** Valores mensais formatados; null se o cálculo falhou. */
+  values: string[] | null;
+  defaultDistribution: boolean;
 }
 
-export interface TimelineSummary {
-  totalCost: string;
-  contractTermMonths: string;
-  startDate: string;
+export interface TimelineTotals {
+  totalValue: string;
   monthlyAverage: string;
+  monthlyValues: string[];
+  monthlyPercentages: number[];
+  accumulatedValues: string[];
+  accumulatedPercentages: number[];
 }
 
-export interface TimelineResult {
-  budgetId: string;
-  referenceDate: string;
-  contractTermMonths: string;
-  startDate: string;
+export interface TimelineSchedule {
+  durationMonths: number;
+  /** "AAAA-MM", para o campo de mês. */
+  startMonth: string;
+  /** "MM/AAAA" */
+  startLabel: string;
   months: TimelineMonth[];
   rows: TimelineRow[];
-  summary: TimelineSummary;
+  /** null quando o cálculo do orçamento falhou. */
+  totals: TimelineTotals | null;
 }
 
-export interface TimelineReportRequest {
-  budgetId: string;
-  format: 'PDF';
+export interface TimelineData {
+  budgetId: number;
+  status: TimelineBudgetStatus;
+  /** "MM/AAAA" */
+  monetaryBaseDate: string;
+  /** null quando o orçamento ainda não tem cronograma. */
+  schedule: TimelineSchedule | null;
+  /** Mensagens das issues do cálculo, críticas primeiro. */
+  issues: TimelineIssue[];
+}
+
+export interface TimelineIssue {
+  severity: string;
+  message: string;
+}
+
+export interface TimelineConfiguration {
+  durationMonths: number;
+  /** "AAAA-MM" */
+  startMonth: string;
 }
