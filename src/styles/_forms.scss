@@ -205,3 +205,21 @@
   color: var(--color-success, #067647);
   font-size: var(--font-size-sm);
 }
+
+/* Dica sob um formulário */
+.form-hint {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+/* Campo dentro de uma linha de tabela (edição na linha) */
+.inline-input {
+  width: 100%;
+  min-width: 5rem;
+  box-sizing: border-box;
+  padding: var(--space-1) var(--space-2);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font: inherit;
+}

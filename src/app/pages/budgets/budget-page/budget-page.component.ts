@@ -40,10 +40,13 @@ import {
 } from '@angular/forms';
 
 import {
+  BUDGET_STATUS_LABELS,
   Budget,
   BudgetBdi,
+  BudgetStatus,
   ServiceItem,
-  CompositionCatalogItem
+  CompositionCatalogItem,
+  CompositionItem
 } from '../../../models/budget.model';
 
 import {
@@ -53,6 +56,12 @@ import {
 import {
   ProjectService
 } from '../../../services/project.service';
+import {
+  NOT_CALCULATED
+} from '../../../core/integrations/budget/budget-api.mapper';
+import {
+  ApiBudgetInput
+} from '../../../core/integrations/budget/budget-api.models';
 
 import {
   CompositionCalculationRequest
@@ -194,6 +203,54 @@ export class BudgetPageComponent {
   costErrors: string[] = [];
 
   readonly bdiToLink = new FormControl<number | null>(null);
+
+  readonly statusLabels = BUDGET_STATUS_LABELS;
+
+  /* Edição do orçamento (dados e status). */
+  showEditBudgetForm = false;
+
+  isSavingBudget = false;
+
+  budgetError: string | null = null;
+
+  readonly budgetEditForm = new FormGroup({
+    description: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.maxLength(200)]
+    }),
+    sourceFileUf: new FormControl('', {
+      nonNullable: true,
+      validators: [
+        Validators.required,
+        Validators.pattern(/^[A-Za-z]{2}$/)
+      ]
+    }),
+    monetaryBaseDate: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required]
+    }),
+    methodology: new FormControl<'SC' | 'SN'>('SC', { nonNullable: true }),
+    typeSystem: new FormControl<'ON' | 'DS' | 'NA'>('ON', { nonNullable: true })
+  });
+
+  /** Serviço em edição no formulário de serviço; null = novo serviço. */
+  editingService: ServiceItem | null = null;
+
+  /* Edição de uma composição (fator e BDI), na própria linha. */
+  editingComposition: CompositionItem | null = null;
+
+  readonly compositionEditForm = new FormGroup({
+    factor: new FormControl(1, {
+      nonNullable: true,
+      validators: [Validators.required, Validators.min(0.000001)]
+    }),
+    budgetBdiId: new FormControl('', { nonNullable: true })
+  });
+
+  /** Gravação de serviço ou composição (editar, excluir). */
+  isSavingContent = false;
+
+  contentError: string | null = null;
 
   /*
    * Busca de composição em tempo real (código ou descrição),
@@ -569,6 +626,8 @@ export class BudgetPageComponent {
 
     this.serviceSaveError = null;
 
+    this.editingService = null;
+
     this.showCreateServiceForm = true;
 
   }
@@ -577,6 +636,8 @@ export class BudgetPageComponent {
   cancelCreateService(): void {
 
     this.showCreateServiceForm = false;
+
+    this.editingService = null;
 
   }
 
@@ -599,16 +660,41 @@ export class BudgetPageComponent {
 
     this.serviceSaveError = null;
 
-    this.projectService.addServiceToBudget(
-      this.budget.id,
-      this.serviceForm.getRawValue()
-    ).subscribe({
+    const editing = this.editingService;
 
-      next: () => {
+    const previousCode = editing?.code;
+
+    const request = editing
+      ? this.projectService.updateService(
+        this.budget.id,
+        editing,
+        this.serviceForm.getRawValue()
+      )
+      : this.projectService.addServiceToBudget(
+        this.budget.id,
+        this.serviceForm.getRawValue()
+      );
+
+    request.subscribe({
+
+      next: service => {
 
         this.showCreateServiceForm = false;
 
         this.isSavingService = false;
+
+        this.editingService = null;
+
+        if (editing) {
+
+          if (this.expandedServiceCode === previousCode) {
+            this.expandedServiceCode = service.code;
+          }
+
+          // A quantidade do serviço entra no custo total.
+          this.calculateCosts();
+
+        }
 
       },
 
@@ -621,6 +707,422 @@ export class BudgetPageComponent {
       }
 
     });
+
+  }
+
+
+  openEditService(service: ServiceItem): void {
+
+    this.serviceForm.reset({
+      code: service.code,
+      description: service.description,
+      unit: service.unit,
+      quantity: service.quantity
+    });
+
+    this.serviceSaveError = null;
+
+    this.editingService = service;
+
+    this.showCreateServiceForm = true;
+
+  }
+
+
+  deleteService(service: ServiceItem): void {
+
+    if (!this.budget || this.isSavingContent) {
+      return;
+    }
+
+    const compositions = service.compositions.length;
+
+    const message =
+      `Excluir o serviço ${service.code}` +
+      (compositions > 0
+        ? ` e as suas ${compositions} composição(ões)?`
+        : '?');
+
+    if (!this.confirmAction(message)) {
+      return;
+    }
+
+    this.runContentChange(
+      this.projectService.deleteService(this.budget.id, service),
+      () => {
+        if (this.expandedServiceCode === service.code) {
+          this.expandedServiceCode = null;
+        }
+      }
+    );
+
+  }
+
+
+  openEditComposition(composition: CompositionItem): void {
+
+    this.compositionEditForm.reset({
+      factor: composition.factor,
+      budgetBdiId: composition.budgetBdiId ?? ''
+    });
+
+    this.contentError = null;
+
+    this.editingComposition = composition;
+
+  }
+
+
+  cancelEditComposition(): void {
+
+    this.editingComposition = null;
+
+  }
+
+
+  saveComposition(service: ServiceItem): void {
+
+    const composition = this.editingComposition;
+
+    if (
+      !this.budget ||
+      !composition ||
+      this.compositionEditForm.invalid ||
+      this.isSavingContent
+    ) {
+
+      this.compositionEditForm.markAllAsTouched();
+
+      return;
+
+    }
+
+    const form = this.compositionEditForm.getRawValue();
+
+    this.runContentChange(
+      this.projectService.updateComposition(
+        this.budget.id,
+        service,
+        composition,
+        {
+          factor: Number(form.factor),
+          budgetBdiId: form.budgetBdiId || null
+        }
+      ),
+      () => {
+        this.editingComposition = null;
+      }
+    );
+
+  }
+
+
+  removeComposition(
+    service: ServiceItem,
+    composition: CompositionItem
+  ): void {
+
+    if (!this.budget || this.isSavingContent) {
+      return;
+    }
+
+    if (
+      !this.confirmAction(
+        `Remover a composição ${composition.code} do serviço ${service.code}?`
+      )
+    ) {
+      return;
+    }
+
+    this.runContentChange(
+      this.projectService.removeComposition(
+        this.budget.id,
+        service,
+        composition
+      )
+    );
+
+  }
+
+
+  /**
+   * Grava uma alteração de serviço ou composição e recalcula os
+   * custos: o budget-engine não guarda custos.
+   */
+  private runContentChange(
+    request: Observable<unknown>,
+    onSuccess: () => void = () => undefined
+  ): void {
+
+    this.isSavingContent = true;
+
+    this.contentError = null;
+
+    request.subscribe({
+
+      next: () => {
+
+        this.isSavingContent = false;
+
+        onSuccess();
+
+        this.calculateCosts();
+
+      },
+
+      error: (error: unknown) => {
+
+        this.contentError = apiErrorMessage(error);
+
+        this.isSavingContent = false;
+
+      }
+
+    });
+
+  }
+
+
+  // ==========================================================
+  // ORÇAMENTO: DADOS, STATUS E EXCLUSÃO
+  // ==========================================================
+
+  /** Transições aceitas pelo budget-engine a partir do status atual. */
+  get nextStatuses(): BudgetStatus[] {
+
+    switch (this.budget?.status) {
+      case 'DRAFT':
+        return ['ACTIVE'];
+      case 'ACTIVE':
+        return ['DRAFT', 'FINALIZED'];
+      default:
+        return [];
+    }
+
+  }
+
+
+  statusActionLabel(status: BudgetStatus): string {
+
+    switch (status) {
+      case 'ACTIVE':
+        return 'Ativar orçamento';
+      case 'DRAFT':
+        return 'Voltar para rascunho';
+      default:
+        return 'Finalizar orçamento';
+    }
+
+  }
+
+
+  changeStatus(status: BudgetStatus): void {
+
+    const budget = this.budget;
+
+    if (!budget || this.isSavingBudget) {
+      return;
+    }
+
+    if (
+      status === 'FINALIZED' &&
+      !this.confirmAction(
+        'Finalizar o orçamento? Depois de finalizado, ele não pode mais ' +
+        'ser alterado nem voltar a rascunho.'
+      )
+    ) {
+      return;
+    }
+
+    this.saveBudget({ status });
+
+  }
+
+
+  openEditBudget(): void {
+
+    const budget = this.budget;
+
+    if (!budget) {
+      return;
+    }
+
+    this.budgetEditForm.reset({
+      description: budget.description,
+      sourceFileUf: budget.sourceFileUf,
+      monetaryBaseDate: budget.monetaryBaseDate,
+      methodology: budget.methodology,
+      typeSystem: budget.typeSystem
+    });
+
+    // Com o orçamento ativo, a base de preços fica travada.
+    const priceBase = [
+      'sourceFileUf',
+      'monetaryBaseDate',
+      'methodology',
+      'typeSystem'
+    ] as const;
+
+    priceBase.forEach(name => {
+      const control = this.budgetEditForm.controls[name];
+
+      if (budget.status === 'DRAFT') {
+        control.enable();
+      } else {
+        control.disable();
+      }
+    });
+
+    this.budgetError = null;
+
+    this.showEditBudgetForm = true;
+
+  }
+
+
+  cancelEditBudget(): void {
+
+    this.showEditBudgetForm = false;
+
+  }
+
+
+  updateBudget(): void {
+
+    const budget = this.budget;
+
+    if (!budget || this.budgetEditForm.invalid || this.isSavingBudget) {
+
+      this.budgetEditForm.markAllAsTouched();
+
+      return;
+
+    }
+
+    const form = this.budgetEditForm.getRawValue();
+
+    const changes: ApiBudgetInput = {
+      description: form.description.trim()
+    };
+
+    if (budget.status === 'DRAFT') {
+      changes.source_file_uf = form.sourceFileUf.trim().toUpperCase();
+      changes.monetary_base_date = form.monetaryBaseDate;
+      changes.methodology = form.methodology;
+      changes.type_system = form.typeSystem;
+    }
+
+    this.saveBudget(changes, () => {
+      this.showEditBudgetForm = false;
+    });
+
+  }
+
+
+  private saveBudget(
+    changes: ApiBudgetInput,
+    onSuccess: () => void = () => undefined
+  ): void {
+
+    const budget = this.budget;
+
+    if (!budget) {
+      return;
+    }
+
+    const priceBase = this.priceBaseKey(budget);
+
+    this.isSavingBudget = true;
+
+    this.budgetError = null;
+
+    this.projectService.updateBudget(budget.id, changes).subscribe({
+
+      next: () => {
+
+        this.isSavingBudget = false;
+
+        onSuccess();
+
+        // Outra UF, data-base, metodologia ou sistema: outros preços.
+        if (this.priceBaseKey(budget) !== priceBase) {
+          this.calculateCosts();
+        }
+
+      },
+
+      error: (error: unknown) => {
+
+        this.budgetError = apiErrorMessage(error);
+
+        this.isSavingBudget = false;
+
+      }
+
+    });
+
+  }
+
+
+  private priceBaseKey(budget: Budget): string {
+
+    return [
+      budget.sourceFileUf,
+      budget.monetaryBaseDate,
+      budget.methodology,
+      budget.typeSystem
+    ].join('|');
+
+  }
+
+
+  deleteBudget(): void {
+
+    const budget = this.budget;
+
+    if (!budget || this.isSavingBudget) {
+      return;
+    }
+
+    if (
+      !this.confirmAction(
+        'Excluir este orçamento, com todos os serviços e composições?'
+      )
+    ) {
+      return;
+    }
+
+    this.isSavingBudget = true;
+
+    this.budgetError = null;
+
+    this.projectService.deleteBudget(budget.id).subscribe({
+
+      next: () => {
+
+        this.isSavingBudget = false;
+
+        this.router.navigate(['/projetos', budget.projectId]);
+
+      },
+
+      error: (error: unknown) => {
+
+        this.budgetError = apiErrorMessage(error);
+
+        this.isSavingBudget = false;
+
+      }
+
+    });
+
+  }
+
+
+  /** Confirmação do usuário antes de ações destrutivas. */
+  private confirmAction(message: string): boolean {
+
+    return window.confirm(message);
 
   }
 
@@ -1190,8 +1692,19 @@ export class BudgetPageComponent {
     const hasCompositions =
       budget?.services.some(service => service.compositions.length > 0);
 
-    if (!budget || !hasCompositions) {
+    if (!budget) {
       return;
+    }
+
+    if (!hasCompositions) {
+
+      // Sem composição, não há o que calcular (nem custo antigo a manter).
+      budget.totalCost = NOT_CALCULATED;
+
+      this.costErrors = [];
+
+      return;
+
     }
 
     this.isCalculatingCosts = true;

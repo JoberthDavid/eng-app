@@ -30,14 +30,154 @@
 
       </div>
 
-      <a
-        class="back-link"
-        [routerLink]="['/projetos', budget.projectId]"
-      >
-        ← {{ project?.code ?? 'Projeto' }}
-      </a>
+      <div class="header-side">
+
+        <a
+          class="back-link"
+          [routerLink]="['/projetos', budget.projectId]"
+        >
+          ← {{ project?.code ?? 'Projeto' }}
+        </a>
+
+        <div class="section-actions">
+
+          @if (!isFinalized) {
+            <button
+              type="button"
+              class="secondary-action"
+              [disabled]="isSavingBudget"
+              (click)="openEditBudget()"
+            >
+              Editar dados
+            </button>
+          }
+
+          @for (status of nextStatuses; track status) {
+            <button
+              type="button"
+              [class]="status === 'DRAFT' ? 'secondary-action' : 'primary-action'"
+              [attr.data-status]="status"
+              [disabled]="isSavingBudget"
+              (click)="changeStatus(status)"
+            >
+              {{ statusActionLabel(status) }}
+            </button>
+          }
+
+          @if (budget.status === 'DRAFT') {
+            <button
+              type="button"
+              class="danger-action"
+              [disabled]="isSavingBudget"
+              (click)="deleteBudget()"
+            >
+              Excluir orçamento
+            </button>
+          }
+
+        </div>
+
+      </div>
 
     </header>
+
+
+    @if (budgetError) {
+      <p role="alert" class="form-error">{{ budgetError }}</p>
+    }
+
+
+    @if (showEditBudgetForm) {
+      <section class="form-card">
+
+        <div class="form-card-header">
+          <span class="page-eyebrow">ORÇAMENTO</span>
+          <h2>Editar dados do orçamento</h2>
+        </div>
+
+        <form
+          [formGroup]="budgetEditForm"
+          (ngSubmit)="updateBudget()"
+        >
+
+          <div class="form-grid">
+
+            <div class="form-field form-field-wide">
+              <label for="budget-edit-description">Descrição</label>
+              <input
+                id="budget-edit-description"
+                type="text"
+                formControlName="description"
+              />
+            </div>
+
+            <div class="form-field">
+              <label for="budget-edit-uf">UF</label>
+              <input
+                id="budget-edit-uf"
+                type="text"
+                maxlength="2"
+                formControlName="sourceFileUf"
+              />
+            </div>
+
+            <div class="form-field">
+              <label for="budget-edit-date">Data-base monetária</label>
+              <input
+                id="budget-edit-date"
+                type="date"
+                formControlName="monetaryBaseDate"
+              />
+            </div>
+
+            <div class="form-field">
+              <label for="budget-edit-methodology">Metodologia</label>
+              <select id="budget-edit-methodology" formControlName="methodology">
+                <option value="SC">SC</option>
+                <option value="SN">SN</option>
+              </select>
+            </div>
+
+            <div class="form-field">
+              <label for="budget-edit-type-system">Sistema</label>
+              <select id="budget-edit-type-system" formControlName="typeSystem">
+                <option value="ON">ON (onerado)</option>
+                <option value="DS">DS (desonerado)</option>
+                <option value="NA">NA</option>
+              </select>
+            </div>
+
+          </div>
+
+          @if (budget.status !== 'DRAFT') {
+            <p class="form-hint">
+              Com o orçamento ativo, a UF, a data-base, a metodologia e o
+              sistema não mudam. Volte-o para rascunho para alterá-los.
+            </p>
+          }
+
+          <div class="form-actions">
+            <button
+              type="button"
+              class="secondary-action"
+              (click)="cancelEditBudget()"
+            >
+              Cancelar
+            </button>
+
+            <button
+              type="submit"
+              class="primary-action"
+              [disabled]="isSavingBudget"
+            >
+              Salvar
+            </button>
+          </div>
+
+        </form>
+
+      </section>
+    }
 
 
     <section class="summary">
@@ -114,7 +254,7 @@
         </span>
 
         <strong>
-          {{ budget.status }}
+          {{ statusLabels[budget.status] }}
         </strong>
 
       </div>
@@ -151,8 +291,12 @@
       <section class="form-card">
 
         <div class="form-card-header">
-          <span class="page-eyebrow">NOVO SERVIÇO</span>
-          <h2>Adicionar serviço</h2>
+          <span class="page-eyebrow">
+            {{ editingService ? 'SERVIÇO' : 'NOVO SERVIÇO' }}
+          </span>
+          <h2>
+            {{ editingService ? 'Editar serviço ' + editingService.code : 'Adicionar serviço' }}
+          </h2>
         </div>
 
         <form
@@ -237,7 +381,7 @@
               class="primary-action"
               [disabled]="isSavingService"
             >
-              Criar serviço
+              {{ editingService ? 'Salvar serviço' : 'Criar serviço' }}
             </button>
 
           </div>
@@ -429,17 +573,23 @@
             Cronograma
           </a>
 
-          <button
-            type="button"
-            class="primary-action"
-            (click)="openCreateService()"
-          >
-            + Novo serviço
-          </button>
+          @if (!isFinalized) {
+            <button
+              type="button"
+              class="primary-action"
+              (click)="openCreateService()"
+            >
+              + Novo serviço
+            </button>
+          }
 
         </div>
 
       </div>
+
+      @if (contentError) {
+        <p role="alert" class="form-error">{{ contentError }}</p>
+      }
 
       @if (budget.services.length > 0) {
 
@@ -503,13 +653,34 @@
                 </strong>
               </td>
               <td>
-                <button
-                  type="button"
-                  class="table-action"
-                  (click)="openAddComposition(service)"
-                >
-                  + Composição
-                </button>
+                @if (!isFinalized) {
+                  <button
+                    type="button"
+                    class="table-action"
+                    (click)="openAddComposition(service)"
+                  >
+                    + Composição
+                  </button>
+
+                  <button
+                    type="button"
+                    class="table-action"
+                    [attr.aria-label]="'Editar serviço ' + service.code"
+                    (click)="openEditService(service)"
+                  >
+                    Editar
+                  </button>
+
+                  <button
+                    type="button"
+                    class="table-action danger"
+                    [attr.aria-label]="'Excluir serviço ' + service.code"
+                    [disabled]="isSavingContent"
+                    (click)="deleteService(service)"
+                  >
+                    Excluir
+                  </button>
+                }
               </td>
 
               </tr>
@@ -558,13 +729,43 @@
                     {{ composition.referenceDate }}
                   </td>
 
-                  <td>
-                    {{ composition.factor }}
-                  </td>
+                  @if (editingComposition === composition) {
 
-                  <td>
-                    {{ bdiName(composition.budgetBdiId) }}
-                  </td>
+                    <td [formGroup]="compositionEditForm">
+                      <input
+                        class="inline-input"
+                        type="number"
+                        min="0"
+                        step="any"
+                        aria-label="Fator da composição"
+                        formControlName="factor"
+                      />
+                    </td>
+
+                    <td [formGroup]="compositionEditForm">
+                      <select
+                        class="inline-input"
+                        aria-label="BDI da composição"
+                        formControlName="budgetBdiId"
+                      >
+                        <option value="">Sem BDI</option>
+                        @for (link of budget.bdis; track link.id) {
+                          <option [value]="link.id">{{ link.name }}</option>
+                        }
+                      </select>
+                    </td>
+
+                  } @else {
+
+                    <td>
+                      {{ composition.factor }}
+                    </td>
+
+                    <td>
+                      {{ bdiName(composition.budgetBdiId) }}
+                    </td>
+
+                  }
 
                   <td>
                     {{ composition.quantity }}
@@ -590,6 +791,46 @@
                     >
                       Abrir composição
                     </a>
+
+                    @if (!isFinalized) {
+                      @if (editingComposition === composition) {
+                        <button
+                          type="button"
+                          class="table-action"
+                          [disabled]="isSavingContent"
+                          (click)="saveComposition(service)"
+                        >
+                          Salvar
+                        </button>
+
+                        <button
+                          type="button"
+                          class="table-action"
+                          (click)="cancelEditComposition()"
+                        >
+                          Cancelar
+                        </button>
+                      } @else {
+                        <button
+                          type="button"
+                          class="table-action"
+                          [attr.aria-label]="'Editar composição ' + composition.code"
+                          (click)="openEditComposition(composition)"
+                        >
+                          Editar
+                        </button>
+
+                        <button
+                          type="button"
+                          class="table-action danger"
+                          [attr.aria-label]="'Remover composição ' + composition.code"
+                          [disabled]="isSavingContent"
+                          (click)="removeComposition(service, composition)"
+                        >
+                          Remover
+                        </button>
+                      }
+                    }
                   </td>
                 </tr>
               }

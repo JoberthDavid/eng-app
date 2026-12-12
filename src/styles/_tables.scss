@@ -47,3 +47,29 @@
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
+/* Ações em linha de tabela: lado a lado; as destrutivas em vermelho. */
+td .table-action + .table-action {
+  margin-left: var(--space-2);
+}
+
+.table-action.danger {
+  color: var(--color-danger);
+}
+
+button.table-action.danger {
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Ações da tabela de BDIs (link "Editar" + botão "Desvincular"). */
+.bdis-card {
+  a.table-action {
+    margin-right: var(--space-3);
+    color: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+  }
+}

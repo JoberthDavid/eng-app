@@ -29,6 +29,7 @@ import {
 import {
   ApiBudgetCalculationRequest,
   ApiBudgetCalculationResponse,
+  ApiBudgetCompositionUpdate,
   ApiBudgetInput
 } from '../core/integrations/budget/budget-api.models';
 
@@ -63,6 +64,13 @@ export interface NewService {
   description: string;
   unit: string;
   quantity: number;
+}
+
+/** Campos editáveis de uma composição do orçamento. */
+export interface BudgetCompositionChanges {
+  factor?: number;
+  /** null retira o BDI. */
+  budgetBdiId?: string | null;
 }
 
 export interface BudgetCalculationResult {
@@ -232,6 +240,192 @@ export class ProjectService {
     );
   }
 
+  // ==========================================================
+  // ALTERAÇÃO E EXCLUSÃO
+  // ==========================================================
+  //
+  // O cache é alterado no lugar: as telas guardam referências
+  // aos objetos (orçamento, serviço, composição) já carregados.
+
+  updateProject(projectId: string, input: NewProject): Observable<Project> {
+    return this.api.updateProject(Number(projectId), input).pipe(
+      map(api => {
+        const updated = toProject(api);
+        const cached = this.projects.get(projectId);
+
+        if (!cached) {
+          return this.cacheProject(updated);
+        }
+
+        cached.code = updated.code;
+        cached.description = updated.description;
+
+        return cached;
+      })
+    );
+  }
+
+  /** O budget-engine recusa (409) projeto que ainda tem orçamentos. */
+  deleteProject(projectId: string): Observable<void> {
+    return this.api.deleteProject(Number(projectId)).pipe(
+      tap(() => this.projects.delete(projectId))
+    );
+  }
+
+  /**
+   * Altera dados e status do orçamento. Com o orçamento ativo, a base
+   * de preços (UF, data-base, metodologia, sistema) não muda (400);
+   * finalizado, nada muda (409).
+   */
+  updateBudget(budgetId: string, input: ApiBudgetInput): Observable<Budget> {
+    return this.api.updateBudget(Number(budgetId), input).pipe(
+      map(api => {
+        const updated = toBudget(api);
+
+        for (const budget of this.cachedBudgets(budgetId)) {
+          budget.description = updated.description;
+          budget.sourceFileUf = updated.sourceFileUf;
+          budget.monetaryBaseDate = updated.monetaryBaseDate;
+          budget.methodology = updated.methodology;
+          budget.typeSystem = updated.typeSystem;
+          budget.status = updated.status;
+          budget.domains = updated.domains;
+          budget.highway = updated.highway;
+          budget.SNV = updated.SNV;
+        }
+
+        return this.budgets.get(budgetId) ?? this.cacheBudget(updated);
+      })
+    );
+  }
+
+  /** Só orçamento em rascunho pode ser excluído (senão, 409). */
+  deleteBudget(budgetId: string): Observable<void> {
+    const projectId = this.budgets.get(budgetId)?.projectId;
+
+    return this.api.deleteBudget(Number(budgetId)).pipe(
+      tap(() => {
+        this.budgets.delete(budgetId);
+
+        const project = projectId ? this.projects.get(projectId) : null;
+
+        if (project) {
+          // No lugar: as telas podem ter cópias rasas do projeto.
+          const index = project.budgets.findIndex(item => item.id === budgetId);
+
+          if (index >= 0) {
+            project.budgets.splice(index, 1);
+          }
+
+          project.budgetCount = project.budgets.length;
+        }
+      })
+    );
+  }
+
+  updateService(
+    budgetId: string,
+    service: ServiceItem,
+    input: NewService
+  ): Observable<ServiceItem> {
+    return this.api.updateService(Number(service.id), {
+      code: input.code,
+      description: input.description,
+      unit: input.unit,
+      quantity: String(input.quantity)
+    }).pipe(
+      map(toService),
+      map(updated => {
+        const cached = this.findService(budgetId, service) ?? service;
+
+        cached.code = updated.code;
+        cached.description = updated.description;
+        cached.unit = updated.unit;
+        cached.quantity = updated.quantity;
+        cached.compositions.forEach(composition => {
+          composition.quantity = updated.quantity * composition.factor;
+        });
+
+        return cached;
+      })
+    );
+  }
+
+  /** Exclui o serviço e as suas composições. */
+  deleteService(budgetId: string, service: ServiceItem): Observable<void> {
+    return this.api.deleteService(Number(service.id)).pipe(
+      tap(() => {
+        const budget = this.budgets.get(budgetId);
+
+        if (!budget) {
+          return;
+        }
+
+        service.compositions.forEach(composition =>
+          this.countBdiUse(budgetId, composition.budgetBdiId, -1)
+        );
+
+        budget.services = budget.services.filter(
+          item => item.id !== service.id
+        );
+      })
+    );
+  }
+
+  updateComposition(
+    budgetId: string,
+    service: ServiceItem,
+    composition: CompositionItem,
+    changes: BudgetCompositionChanges
+  ): Observable<CompositionItem> {
+    const body: ApiBudgetCompositionUpdate = {};
+
+    if (changes.factor !== undefined) {
+      body.factor = String(changes.factor);
+    }
+
+    if (changes.budgetBdiId !== undefined) {
+      body.budget_bdi_id =
+        changes.budgetBdiId === null ? null : Number(changes.budgetBdiId);
+    }
+
+    return this.api.updateComposition(Number(composition.id), body).pipe(
+      map(api => {
+        const updated = toComposition(api, service.quantity);
+
+        if (updated.budgetBdiId !== composition.budgetBdiId) {
+          this.countBdiUse(budgetId, composition.budgetBdiId, -1);
+          this.countBdiUse(budgetId, updated.budgetBdiId, 1);
+        }
+
+        composition.factor = updated.factor;
+        composition.quantity = updated.quantity;
+        composition.budgetBdiId = updated.budgetBdiId;
+
+        return composition;
+      })
+    );
+  }
+
+  removeComposition(
+    budgetId: string,
+    service: ServiceItem,
+    composition: CompositionItem
+  ): Observable<void> {
+    return this.api.removeComposition(Number(composition.id)).pipe(
+      tap(() => {
+        const cached = this.findService(budgetId, service) ?? service;
+
+        cached.compositions = cached.compositions.filter(
+          item => item !== composition && item.id !== composition.id
+        );
+
+        this.countBdiUse(budgetId, composition.budgetBdiId, -1);
+      })
+    );
+  }
+
+
   /** Vincula um BDI cadastrado ao orçamento. */
   linkBdiToBudget(budgetId: string, bdiId: number): Observable<BudgetBdi> {
     return this.api.linkBdi(Number(budgetId), bdiId).pipe(
@@ -315,6 +509,27 @@ export class ProjectService {
     this.projects.set(project.id, project);
 
     return project;
+  }
+
+  private findService(
+    budgetId: string,
+    service: ServiceItem
+  ): ServiceItem | undefined {
+    return this.budgets
+      .get(budgetId)
+      ?.services.find(item => item.id === service.id);
+  }
+
+  /** O orçamento no cache e a cópia na lista do projeto. */
+  private cachedBudgets(budgetId: string): Budget[] {
+    const budget = this.budgets.get(budgetId);
+    const project = budget ? this.projects.get(budget.projectId) : null;
+    const listed = project?.budgets.find(item => item.id === budgetId);
+
+    return [budget, listed].filter(
+      (item, index, all): item is Budget =>
+        !!item && all.indexOf(item) === index
+    );
   }
 
   private countBdiUse(

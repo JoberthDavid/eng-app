@@ -21,7 +21,87 @@
         </p>
       </div>
 
+      <div class="section-actions">
+        <button
+          type="button"
+          class="secondary-action"
+          [disabled]="isSavingProject()"
+          (click)="openEditProject()"
+        >
+          Editar projeto
+        </button>
+
+        <button
+          type="button"
+          class="danger-action"
+          [disabled]="isSavingProject() || project.budgets.length > 0"
+          [title]="
+            project.budgets.length > 0
+              ? 'Exclua os orçamentos antes de excluir o projeto'
+              : 'Excluir o projeto'
+          "
+          (click)="deleteProject()"
+        >
+          Excluir projeto
+        </button>
+      </div>
+
     </header>
+
+
+    @if (projectError()) {
+      <p role="alert" class="form-error">{{ projectError() }}</p>
+    }
+
+
+    @if (showEditProjectForm()) {
+      <section class="form-card">
+
+        <div class="form-card-header">
+          <span class="page-eyebrow">PROJETO</span>
+          <h2>Editar projeto</h2>
+        </div>
+
+        <form [formGroup]="projectForm" (ngSubmit)="updateProject()">
+
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="project-edit-code">Código</label>
+              <input id="project-edit-code" type="text" formControlName="code" />
+            </div>
+
+            <div class="form-field form-field-wide">
+              <label for="project-edit-description">Descrição</label>
+              <input
+                id="project-edit-description"
+                type="text"
+                formControlName="description"
+              />
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button
+              type="button"
+              class="secondary-action"
+              (click)="cancelEditProject()"
+            >
+              Cancelar
+            </button>
+
+            <button
+              type="submit"
+              class="primary-action"
+              [disabled]="isSavingProject()"
+            >
+              Salvar
+            </button>
+          </div>
+
+        </form>
+
+      </section>
+    }
 
 
     <section class="summary">
@@ -272,6 +352,18 @@
                   >
                     Abrir
                   </a>
+
+                  @if (budget.status === 'DRAFT') {
+                    <button
+                      type="button"
+                      class="table-action danger"
+                      [attr.aria-label]="'Excluir orçamento ' + budget.id"
+                      [disabled]="isSavingProject()"
+                      (click)="deleteBudget(budget)"
+                    >
+                      Excluir
+                    </button>
+                  }
                 </td>
               </tr>
 

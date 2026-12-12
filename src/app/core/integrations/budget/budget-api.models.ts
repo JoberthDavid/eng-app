@@ -112,6 +112,13 @@ export interface ApiBudgetCompositionInput {
   budget_bdi_id?: number;
 }
 
+/** Alteração de uma composição do orçamento: fator e BDI. */
+export interface ApiBudgetCompositionUpdate {
+  factor?: string;
+  /** null retira o BDI da composição. */
+  budget_bdi_id?: number | null;
+}
+
 
 /*
  * Cálculo do orçamento (calcular-orcamento). O budget-engine não

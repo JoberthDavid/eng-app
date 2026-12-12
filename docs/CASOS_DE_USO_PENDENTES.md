@@ -94,7 +94,7 @@ Legenda: ✅ pronto · 🟡 parcial · ❌ não existe · — não se aplica
 
 | # | Caso de uso | Dificuldade | pricebook | composition | budget | manifold | eng-app |
 |---|---|---|---|---|---|---|---|
-| 1 | Editar e excluir projeto, orçamento, serviço e composição; mudar status | Fácil | — | — | ✅ | ✅ | ❌ |
+| 1 | Editar e excluir projeto, orçamento, serviço e composição; mudar status | Fácil | — | — | ✅ | ✅ | ✅ |
 | 2 | Catálogo de materiais SICRO | Fácil | 🟡 | — | — | 🟡 | ❌ |
 | 3 | Curva ABC de composições | Fácil/médio | — | ✅ | 🟡 | ❌ | 🟡 |
 | 4 | NER vinculado ao orçamento | Médio | — | — | 🟡 | ❌ | 🟡 |
@@ -120,21 +120,22 @@ pricebook → composition → budget → manifold → eng-app.
 
 ### 1. Editar e excluir projeto, orçamento, serviço e composição; mudar status — Fácil
 
-O backend e o gateway já estão prontos; falta só a tela.
+**Feito.** O backend e o gateway já estavam prontos; a tela foi feita no eng-app.
+A mudança de status segue as transições do budget-engine: rascunho → ativo, ativo → rascunho ou finalizado. Com o orçamento ativo, só a descrição muda.
 
-- [ ] **budget-engine:** conferir as regras já existentes: orçamento finalizado é só leitura (409), só rascunho pode ser excluído, BDI em uso não pode ser desvinculado. Nada novo esperado.
-- [ ] **manifold-api:** conferir que as operações existem: `atualizar-projeto`, `excluir-projeto`, `atualizar-orcamento`, `excluir-orcamento`, `atualizar-servico`, `excluir-servico`, `atualizar-composicao-orcamento`, `remover-composicao`.
-- [ ] **eng-app:**
-  - [ ] `BudgetApiService`: chamadas que faltam (serviço, composição, projeto, excluir orçamento).
-  - [ ] Orçamento:
-    - [ ] Editar e excluir serviço.
-    - [ ] Editar o fator e o BDI da composição.
-    - [ ] Remover composição.
-    - [ ] Recalcular depois de cada mudança (`calculateCosts()`).
-  - [ ] Mudar o status do orçamento: rascunho → ativo → finalizado, com confirmação ao finalizar.
-  - [ ] Projeto: editar e excluir; excluir orçamento em rascunho.
-  - [ ] Mensagens de recusa (409) do budget-engine.
-  - [ ] Testes de cada ação.
+- [x] **budget-engine:** conferir as regras já existentes: orçamento finalizado é só leitura (409), só rascunho pode ser excluído, BDI em uso não pode ser desvinculado. Nada novo esperado.
+- [x] **manifold-api:** conferir que as operações existem: `atualizar-projeto`, `excluir-projeto`, `atualizar-orcamento`, `excluir-orcamento`, `atualizar-servico`, `excluir-servico`, `atualizar-composicao-orcamento`, `remover-composicao`.
+- [x] **eng-app:**
+  - [x] `BudgetApiService`: chamadas que faltam (serviço, composição, projeto, excluir orçamento).
+  - [x] Orçamento:
+    - [x] Editar e excluir serviço.
+    - [x] Editar o fator e o BDI da composição.
+    - [x] Remover composição.
+    - [x] Recalcular depois de cada mudança (`calculateCosts()`).
+  - [x] Mudar o status do orçamento: rascunho → ativo → finalizado, com confirmação ao finalizar.
+  - [x] Projeto: editar e excluir; excluir orçamento em rascunho.
+  - [x] Mensagens de recusa (409) do budget-engine.
+  - [x] Testes de cada ação.
 
 ### 2. Catálogo de materiais SICRO — Fácil
 

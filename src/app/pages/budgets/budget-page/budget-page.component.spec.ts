@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import {
   HttpTestingController,
@@ -514,6 +514,242 @@ describe('BudgetPageComponent', () => {
 
       component.onCompositionSearchKeydown(new KeyboardEvent('keydown', { key: 'Enter' }));
       expect(component.compositionForm.controls.code.value).toBe('2');
+    });
+
+  });
+
+  describe('edição do orçamento (UC1)', () => {
+
+    const COMPOSITION = {
+      id: 8,
+      label: 1,
+      composition_id: '1416201',
+      reference_base_date: '2023-07-01',
+      factor: '0.500000',
+      budget_bdi_id: null
+    };
+
+    const WITH_COMPOSITION = () => apiBudgetFixture({
+      bdis: [LINK],
+      services: [{
+        id: 100,
+        label: 1,
+        code: 'S-01',
+        description: 'Roçada manual',
+        unit: 'm²',
+        quantity: '200.0000',
+        compositions: [COMPOSITION]
+      }]
+    });
+
+    /** Abre com uma composição e responde o cálculo inicial. */
+    async function openWithComposition(): Promise<void> {
+      await setUp(WITH_COMPOSITION());
+      http.expectOne(url('calcular-orcamento')).flush(calculated('10', '1000'));
+      fixture.detectChanges();
+    }
+
+    it('edita o serviço e recalcula com a nova quantidade', async () => {
+      await openWithComposition();
+      const service = component.budget!.services[0];
+
+      component.openEditService(service);
+      expect(component.serviceForm.getRawValue().code).toBe('S-01');
+      component.serviceForm.patchValue({ quantity: 300 });
+      component.createService();
+
+      const request = http.expectOne(url('atualizar-servico'));
+      expect(request.request.method).toBe('PATCH');
+      expect(request.request.body).toEqual({
+        service_id: 100,
+        code: 'S-01',
+        description: 'Roçada manual',
+        unit: 'm²',
+        quantity: '300'
+      });
+      request.flush({ ...WITH_COMPOSITION().services[0], quantity: '300.0000' });
+
+      expect(service.quantity).toBe(300);
+      expect(service.compositions[0].quantity).toBe(150);
+      expect(component.showCreateServiceForm).toBeFalse();
+
+      const recalc = http.expectOne(url('calcular-orcamento'));
+      expect(recalc.request.body.services[0].quantity).toBe('300');
+      recalc.flush(calculated('10', '1500'));
+      expect(component.budget!.totalCost).toBe('1500');
+    });
+
+    it('exclui o serviço após confirmação', async () => {
+      await setUp();
+      spyOn(window, 'confirm').and.returnValue(true);
+
+      component.deleteService(component.budget!.services[0]);
+
+      const request = http.expectOne(req => req.url === url('excluir-servico'));
+      expect(request.request.method).toBe('DELETE');
+      expect(request.request.params.get('service_id')).toBe('100');
+      request.flush(null);
+
+      expect(component.budget!.services.length).toBe(0);
+    });
+
+    it('não exclui o serviço sem confirmação', async () => {
+      await setUp();
+      spyOn(window, 'confirm').and.returnValue(false);
+
+      component.deleteService(component.budget!.services[0]);
+
+      http.expectNone(req => req.url === url('excluir-servico'));
+      expect(component.budget!.services.length).toBe(1);
+    });
+
+    it('altera fator e BDI da composição e recalcula', async () => {
+      await openWithComposition();
+      const service = component.budget!.services[0];
+      const composition = service.compositions[0];
+
+      component.openEditComposition(composition);
+      component.compositionEditForm.setValue({ factor: 2, budgetBdiId: '5' });
+      component.saveComposition(service);
+
+      const request = http.expectOne(url('atualizar-composicao-orcamento'));
+      expect(request.request.body).toEqual({
+        composition_id: 8,
+        factor: '2',
+        budget_bdi_id: 5
+      });
+      request.flush({ ...COMPOSITION, factor: '2.000000', budget_bdi_id: 5 });
+
+      expect(composition.factor).toBe(2);
+      expect(composition.quantity).toBe(400);
+      expect(composition.budgetBdiId).toBe('5');
+      expect(component.budget!.bdis[0].compositionCount).toBe(1);
+      expect(component.editingComposition).toBeNull();
+
+      http.expectOne(url('calcular-orcamento')).flush(calculated('10', '4000'));
+    });
+
+    it('remove a composição e limpa o total quando não sobra nenhuma', async () => {
+      await openWithComposition();
+      spyOn(window, 'confirm').and.returnValue(true);
+      const service = component.budget!.services[0];
+
+      component.removeComposition(service, service.compositions[0]);
+
+      const request = http.expectOne(req => req.url === url('remover-composicao'));
+      expect(request.request.params.get('composition_id')).toBe('8');
+      request.flush(null);
+
+      expect(component.budget!.services[0].compositions.length).toBe(0);
+      expect(component.budget!.totalCost).toBe('—');
+      http.expectNone(url('calcular-orcamento'));
+    });
+
+    it('mostra a recusa do budget-engine', async () => {
+      await setUp();
+      spyOn(window, 'confirm').and.returnValue(true);
+
+      component.deleteService(component.budget!.services[0]);
+      http.expectOne(req => req.url === url('excluir-servico')).flush(
+        { detail: 'Orçamento finalizado não pode ser alterado.' },
+        { status: 409, statusText: 'Conflict' }
+      );
+      fixture.detectChanges();
+
+      expect(component.contentError).toContain('finalizado');
+      expect(component.budget!.services.length).toBe(1);
+    });
+
+    it('ativa o orçamento rascunho', async () => {
+      await setUp();
+      expect(component.nextStatuses).toEqual(['ACTIVE']);
+
+      component.changeStatus('ACTIVE');
+
+      const request = http.expectOne(url('atualizar-orcamento'));
+      expect(request.request.body).toEqual({ budget_id: 10, status: 'ACTIVE' });
+      request.flush(apiBudgetFixture({ status: 'ACTIVE' }));
+      fixture.detectChanges();
+
+      expect(component.budget!.status).toBe('ACTIVE');
+      expect(component.nextStatuses).toEqual(['DRAFT', 'FINALIZED']);
+      expect(fixture.nativeElement.textContent).toContain('Ativo');
+    });
+
+    it('pede confirmação antes de finalizar', async () => {
+      await setUp(apiBudgetFixture({ status: 'ACTIVE' }));
+      const confirm = spyOn(window, 'confirm').and.returnValue(false);
+
+      component.changeStatus('FINALIZED');
+      http.expectNone(url('atualizar-orcamento'));
+
+      confirm.and.returnValue(true);
+      component.changeStatus('FINALIZED');
+      http.expectOne(url('atualizar-orcamento')).flush(
+        apiBudgetFixture({ status: 'FINALIZED' })
+      );
+      fixture.detectChanges();
+
+      expect(component.isFinalized).toBeTrue();
+      expect(component.nextStatuses).toEqual([]);
+      expect(fixture.nativeElement.textContent).not.toContain('+ Novo serviço');
+      expect(fixture.nativeElement.textContent).not.toContain('Editar dados');
+    });
+
+    it('edita a base de preços do rascunho e recalcula', async () => {
+      await openWithComposition();
+
+      component.openEditBudget();
+      component.budgetEditForm.patchValue({ monetaryBaseDate: '2026-10-01' });
+      component.updateBudget();
+
+      const request = http.expectOne(url('atualizar-orcamento'));
+      expect(request.request.body).toEqual({
+        budget_id: 10,
+        description: 'Conservação rotineira 2027',
+        source_file_uf: 'GO',
+        monetary_base_date: '2026-10-01',
+        methodology: 'SC',
+        type_system: 'ON'
+      });
+      request.flush({ ...WITH_COMPOSITION(), monetary_base_date: '2026-10-01' });
+
+      expect(component.showEditBudgetForm).toBeFalse();
+      const recalc = http.expectOne(url('calcular-orcamento'));
+      expect(recalc.request.body.monetary_base_date).toBe('2026-10-01');
+      recalc.flush(calculated('12', '1200'));
+    });
+
+    it('com o orçamento ativo, envia só a descrição', async () => {
+      await setUp(apiBudgetFixture({ status: 'ACTIVE' }));
+
+      component.openEditBudget();
+      expect(component.budgetEditForm.controls.sourceFileUf.disabled).toBeTrue();
+      component.budgetEditForm.patchValue({ description: 'Nova descrição' });
+      component.updateBudget();
+
+      const request = http.expectOne(url('atualizar-orcamento'));
+      expect(request.request.body).toEqual({
+        budget_id: 10,
+        description: 'Nova descrição'
+      });
+      request.flush(apiBudgetFixture({ status: 'ACTIVE', description: 'Nova descrição' }));
+
+      expect(component.budget!.description).toBe('Nova descrição');
+    });
+
+    it('exclui o orçamento rascunho e volta ao projeto', async () => {
+      await setUp();
+      spyOn(window, 'confirm').and.returnValue(true);
+      const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+
+      component.deleteBudget();
+
+      const request = http.expectOne(req => req.url === url('excluir-orcamento'));
+      expect(request.request.params.get('budget_id')).toBe('10');
+      request.flush(null);
+
+      expect(navigate).toHaveBeenCalledWith(['/projetos', '1']);
     });
 
   });

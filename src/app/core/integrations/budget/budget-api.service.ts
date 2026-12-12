@@ -23,6 +23,7 @@ import {
   ApiBudgetCalculationResponse,
   ApiBudgetComposition,
   ApiBudgetCompositionInput,
+  ApiBudgetCompositionUpdate,
   ApiBudgetDetail,
   ApiBudgetInput,
   ApiBudgetService,
@@ -77,6 +78,24 @@ export class BudgetApiService {
     );
   }
 
+  updateProject(
+    projectId: number,
+    input: Partial<ApiProjectInput>
+  ): Observable<ApiProject> {
+    return this.http.patch<ApiProject>(
+      operationUrl('atualizar-projeto'),
+      { project_id: projectId, ...input }
+    );
+  }
+
+  /** O budget-engine recusa (409) projeto com orçamentos. */
+  deleteProject(projectId: number): Observable<void> {
+    return this.http.delete<void>(
+      operationUrl('excluir-projeto'),
+      { params: new HttpParams().set('project_id', projectId) }
+    );
+  }
+
 
   // ==========================================================
   // ORÇAMENTOS
@@ -116,6 +135,14 @@ export class BudgetApiService {
     );
   }
 
+  /** Só orçamento em rascunho pode ser excluído (senão, 409). */
+  deleteBudget(budgetId: number): Observable<void> {
+    return this.http.delete<void>(
+      operationUrl('excluir-orcamento'),
+      { params: new HttpParams().set('budget_id', budgetId) }
+    );
+  }
+
 
   // ==========================================================
   // SERVIÇOS E COMPOSIÇÕES DO ORÇAMENTO
@@ -128,6 +155,24 @@ export class BudgetApiService {
     return this.http.post<ApiBudgetService>(
       operationUrl('criar-servico'),
       { budget_id: budgetId, ...input }
+    );
+  }
+
+  updateService(
+    serviceId: number,
+    input: Partial<ApiBudgetServiceInput>
+  ): Observable<ApiBudgetService> {
+    return this.http.patch<ApiBudgetService>(
+      operationUrl('atualizar-servico'),
+      { service_id: serviceId, ...input }
+    );
+  }
+
+  /** Exclui o serviço e as suas composições. */
+  deleteService(serviceId: number): Observable<void> {
+    return this.http.delete<void>(
+      operationUrl('excluir-servico'),
+      { params: new HttpParams().set('service_id', serviceId) }
     );
   }
 
@@ -157,6 +202,23 @@ export class BudgetApiService {
     return this.http.post<ApiBudgetComposition>(
       operationUrl('adicionar-composicao'),
       { service_id: serviceId, ...input }
+    );
+  }
+
+  updateComposition(
+    compositionId: number,
+    input: ApiBudgetCompositionUpdate
+  ): Observable<ApiBudgetComposition> {
+    return this.http.patch<ApiBudgetComposition>(
+      operationUrl('atualizar-composicao-orcamento'),
+      { composition_id: compositionId, ...input }
+    );
+  }
+
+  removeComposition(compositionId: number): Observable<void> {
+    return this.http.delete<void>(
+      operationUrl('remover-composicao'),
+      { params: new HttpParams().set('composition_id', compositionId) }
     );
   }
 

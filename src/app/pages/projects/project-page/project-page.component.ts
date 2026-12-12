@@ -11,19 +11,16 @@ import {
   Validators
 } from '@angular/forms';
 
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { Project } from '../../../models/project.model';
-import { BudgetStatus } from '../../../models/budget.model';
+import { Budget } from '../../../models/budget.model';
+import { BUDGET_STATUS_LABELS } from '../../../models/budget.model';
 import { ProjectService } from '../../../services/project.service';
 import { apiErrorMessage } from '../../../core/api/api-error';
 
 
-export const BUDGET_STATUS_LABELS: Record<BudgetStatus, string> = {
-  DRAFT: 'Rascunho',
-  ACTIVE: 'Ativo',
-  FINALIZED: 'Finalizado'
-};
+export { BUDGET_STATUS_LABELS };
 
 
 @Component({
@@ -40,6 +37,8 @@ export class ProjectPageComponent {
 
   private readonly route = inject(ActivatedRoute);
 
+  private readonly router = inject(Router);
+
   private readonly projectService =
     inject(ProjectService);
 
@@ -52,6 +51,22 @@ export class ProjectPageComponent {
   readonly showCreateBudgetForm = signal(false);
   readonly isSaving = signal(false);
   readonly saveError = signal<string | null>(null);
+
+  /* Edição e exclusão do projeto e dos orçamentos. */
+  readonly showEditProjectForm = signal(false);
+  readonly isSavingProject = signal(false);
+  readonly projectError = signal<string | null>(null);
+
+  readonly projectForm = new FormGroup({
+    code: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.maxLength(50)]
+    }),
+    description: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required]
+    })
+  });
 
   readonly budgetForm = new FormGroup({
     description: new FormControl('', {
@@ -191,5 +206,112 @@ export class ProjectPageComponent {
       final_km: null,
       snv: item
     }));
+  }
+
+  openEditProject(): void {
+    const project = this.project();
+
+    if (!project) {
+      return;
+    }
+
+    this.projectForm.reset({
+      code: project.code,
+      description: project.description
+    });
+
+    this.projectError.set(null);
+    this.showEditProjectForm.set(true);
+  }
+
+  cancelEditProject(): void {
+    this.showEditProjectForm.set(false);
+  }
+
+  updateProject(): void {
+    const project = this.project();
+
+    if (!project || this.projectForm.invalid || this.isSavingProject()) {
+      this.projectForm.markAllAsTouched();
+      return;
+    }
+
+    const form = this.projectForm.getRawValue();
+
+    this.isSavingProject.set(true);
+    this.projectError.set(null);
+
+    this.projectService.updateProject(project.id, {
+      code: form.code.trim(),
+      description: form.description.trim()
+    }).subscribe({
+      next: updated => {
+        this.project.set({ ...updated });
+        this.showEditProjectForm.set(false);
+        this.isSavingProject.set(false);
+      },
+      error: (error: unknown) => {
+        this.projectError.set(apiErrorMessage(error));
+        this.isSavingProject.set(false);
+      }
+    });
+  }
+
+  /** O budget-engine recusa (409) projeto que ainda tem orçamentos. */
+  deleteProject(): void {
+    const project = this.project();
+
+    if (
+      !project ||
+      this.isSavingProject() ||
+      !window.confirm(`Excluir o projeto ${project.code}?`)
+    ) {
+      return;
+    }
+
+    this.isSavingProject.set(true);
+    this.projectError.set(null);
+
+    this.projectService.deleteProject(project.id).subscribe({
+      next: () => {
+        this.isSavingProject.set(false);
+        this.router.navigate(['/projetos']);
+      },
+      error: (error: unknown) => {
+        this.projectError.set(apiErrorMessage(error));
+        this.isSavingProject.set(false);
+      }
+    });
+  }
+
+  /** Só orçamento em rascunho pode ser excluído. */
+  deleteBudget(budget: Budget): void {
+    const project = this.project();
+
+    if (
+      !project ||
+      this.isSavingProject() ||
+      !window.confirm(
+        `Excluir o orçamento ${budget.description || budget.id}, ` +
+        'com todos os serviços e composições?'
+      )
+    ) {
+      return;
+    }
+
+    this.isSavingProject.set(true);
+    this.projectError.set(null);
+
+    this.projectService.deleteBudget(budget.id).subscribe({
+      next: () => {
+        // O serviço já tirou o orçamento do projeto em cache.
+        this.project.set({ ...project });
+        this.isSavingProject.set(false);
+      },
+      error: (error: unknown) => {
+        this.projectError.set(apiErrorMessage(error));
+        this.isSavingProject.set(false);
+      }
+    });
   }
 }

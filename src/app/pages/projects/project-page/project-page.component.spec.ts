@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import {
   HttpTestingController,
@@ -95,5 +95,71 @@ describe('ProjectPageComponent', () => {
     component.createBudget();
 
     http.expectNone(url('criar-orcamento'));
+  });
+
+  it('edita código e descrição do projeto', () => {
+    component.openEditProject();
+    component.projectForm.patchValue({ description: 'Nova descrição' });
+
+    component.updateProject();
+
+    const request = http.expectOne(url('atualizar-projeto'));
+    expect(request.request.method).toBe('PATCH');
+    expect(request.request.body).toEqual({
+      project_id: 1,
+      code: 'PRJ-001',
+      description: 'Nova descrição'
+    });
+    request.flush(apiProjectFixture({ description: 'Nova descrição' }));
+    fixture.detectChanges();
+
+    expect(component.showEditProjectForm()).toBeFalse();
+    expect(fixture.nativeElement.textContent).toContain('Nova descrição');
+  });
+
+  it('exclui o projeto sem orçamentos e volta à lista', () => {
+    spyOn(window, 'confirm').and.returnValue(true);
+    const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+
+    component.deleteProject();
+
+    const request = http.expectOne(req => req.url === url('excluir-projeto'));
+    expect(request.request.params.get('project_id')).toBe('1');
+    request.flush(null);
+
+    expect(navigate).toHaveBeenCalledWith(['/projetos']);
+  });
+
+  it('mostra a recusa ao excluir projeto com orçamentos', () => {
+    spyOn(window, 'confirm').and.returnValue(true);
+
+    component.deleteProject();
+    http.expectOne(req => req.url === url('excluir-projeto')).flush(
+      { detail: 'Projeto com orçamentos não pode ser excluído.' },
+      { status: 409, statusText: 'Conflict' }
+    );
+    fixture.detectChanges();
+
+    expect(component.projectError()).toContain('orçamentos');
+  });
+
+  it('exclui orçamento rascunho da lista', () => {
+    component.openCreateBudget();
+    component.budgetForm.patchValue({
+      sourceFileUf: 'GO',
+      monetaryBaseDate: '2026-07-01',
+      highway: 'BR-060'
+    });
+    component.createBudget();
+    http.expectOne(url('criar-orcamento')).flush(apiBudgetFixture());
+    fixture.detectChanges();
+    spyOn(window, 'confirm').and.returnValue(true);
+
+    component.deleteBudget(component.project()!.budgets[0]);
+    http.expectOne(req => req.url === url('excluir-orcamento')).flush(null);
+    fixture.detectChanges();
+
+    expect(component.project()?.budgets.length).toBe(0);
+    expect(fixture.nativeElement.textContent).toContain('Nenhum orçamento cadastrado');
   });
 });

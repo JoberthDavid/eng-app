@@ -1,5 +1,11 @@
 export type BudgetStatus = 'DRAFT' | 'ACTIVE' | 'FINALIZED';
 
+export const BUDGET_STATUS_LABELS: Record<BudgetStatus, string> = {
+  DRAFT: 'Rascunho',
+  ACTIVE: 'Ativo',
+  FINALIZED: 'Finalizado'
+};
+
 export interface BudgetDomain {
   highway: string;
   initialKm: string | null;
