@@ -795,6 +795,13 @@
             [disabled]="isCalculatingComposition"
           />
 
+          @if (lockedReferenceDate) {
+            <small class="composition-search-hint" role="status">
+              Esta composição já está no orçamento com esta data-base.
+              A mesma composição usa uma só data-base em todos os serviços.
+            </small>
+          }
+
         </div>
 
 

@@ -332,6 +332,60 @@ describe('BudgetPageComponent', () => {
         .toContain('insumo sem preço');
     });
 
+    it('trava a data-base de composição que já está no orçamento', async () => {
+      await setUp(WITH_COMPOSITION());
+      http.expectOne(url('calcular-orcamento')).flush(calculated('0.17', '17.00'));
+
+      compositionServiceMock.calculate.calls.reset();
+      compositionServiceMock.calculate.and.returnValue(of({
+        composition_id: '1416201',
+        reference_base_date: '2023-07-01',
+        unit_cost: '0.17'
+      }));
+
+      component.openAddComposition(component.budget!.services[0]);
+
+      // O catálogo sugere uma data mais recente; vale a do orçamento.
+      component.selectComposition({
+        code: '1416201',
+        description: 'Corte de barras',
+        latestReferenceDate: '2025-01-01'
+      });
+      fixture.detectChanges();
+
+      const control = component.compositionForm.controls.referenceDate;
+      expect(control.value).toBe('2023-07-01');
+      expect(control.disabled).toBeTrue();
+      expect(component.lockedReferenceDate).toBe('2023-07-01');
+      expect(fixture.nativeElement.textContent)
+        .toContain('já está no orçamento com esta data-base');
+
+      component.addComposition();
+
+      expect(compositionServiceMock.calculate).toHaveBeenCalledWith(
+        jasmine.objectContaining({ reference_base_date: '2023-07-01' })
+      );
+      const request = http.expectOne(url('adicionar-composicao'));
+      expect(request.request.body.reference_base_date).toBe('2023-07-01');
+      request.flush({
+        id: 9, label: 2, composition_id: '1416201',
+        reference_base_date: '2023-07-01', factor: '1.000000', budget_bdi_id: null
+      });
+      http.expectOne(url('calcular-orcamento')).flush(calculated('0.17', '17.00'));
+
+      // Composição nova volta a ter a data livre.
+      component.openAddComposition(component.budget!.services[0]);
+      component.selectComposition({
+        code: '4011209',
+        description: 'Tapa buraco',
+        latestReferenceDate: '2025-01-01'
+      });
+
+      expect(control.enabled).toBeTrue();
+      expect(control.value).toBe('2025-01-01');
+      expect(component.lockedReferenceDate).toBeNull();
+    });
+
     it('não calcula orçamento sem composições', async () => {
       await setUp();
 

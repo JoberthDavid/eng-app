@@ -181,6 +181,13 @@ export class BudgetPageComponent {
   /** Aviso exibido ao voltar da tela de BDI com um BDI recém-criado. */
   bdiNotice: string | null = null;
 
+  /**
+   * Data-base de referência que a composição escolhida já usa neste
+   * orçamento. Enquanto definida, o campo fica travado nela: a mesma
+   * composição tem uma só estrutura (e um só custo) no orçamento.
+   */
+  lockedReferenceDate: string | null = null;
+
   /** Cálculo dos custos pelo budget-engine (calcular-orcamento). */
   isCalculatingCosts = false;
 
@@ -772,6 +779,8 @@ export class BudgetPageComponent {
 
     this.compositionForm.controls.code.setValue('');
 
+    this.unlockReferenceDate();
+
   }
 
 
@@ -862,6 +871,8 @@ export class BudgetPageComponent {
 
     this.compositionCalculationError = null;
 
+    this.unlockReferenceDate();
+
     this.compositionSearch.setValue('', { emitEvent: false });
 
     this.compositionSuggestions = [];
@@ -892,6 +903,35 @@ export class BudgetPageComponent {
   }
 
 
+  /** Data-base de referência da composição já gravada no orçamento. */
+  private existingReferenceDate(code: string): string | null {
+
+    for (const service of this.budget?.services ?? []) {
+
+      const composition = service.compositions.find(
+        item => item.code === code
+      );
+
+      if (composition?.referenceDate) {
+        return composition.referenceDate;
+      }
+
+    }
+
+    return null;
+
+  }
+
+
+  private unlockReferenceDate(): void {
+
+    this.lockedReferenceDate = null;
+
+    this.compositionForm.controls.referenceDate.enable();
+
+  }
+
+
   /**
    * Preenche a data-base de referência da composição escolhida.
    *
@@ -901,6 +941,10 @@ export class BudgetPageComponent {
    * campo vazio: com a data conhecida pela tela ou com a
    * data-base do orçamento. O usuário pode alterar depois.
    *
+   * Exceção: se a composição já está no orçamento, usa a data-base
+   * dela e trava o campo, porque o budget-engine recusa a mesma
+   * composição com outra data-base de referência.
+   *
    * O input HTML do tipo date utiliza o formato ISO.
    */
   private fillReferenceDate(
@@ -909,6 +953,18 @@ export class BudgetPageComponent {
 
     const control =
       this.compositionForm.controls.referenceDate;
+
+    const existing =
+      this.existingReferenceDate(composition.code);
+
+    if (existing) {
+      control.setValue(existing);
+      control.disable();
+      this.lockedReferenceDate = existing;
+      return;
+    }
+
+    this.unlockReferenceDate();
 
     if (composition.latestReferenceDate) {
       control.setValue(composition.latestReferenceDate);
