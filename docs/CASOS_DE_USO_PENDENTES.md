@@ -1,7 +1,8 @@
 # Casos de uso pendentes — inventário e checklist
 
 Levantamento feito em 12/12/2026 percorrendo as rotas do eng-app e, para
-cada caso de uso, os cinco sistemas sempre na mesma ordem:
+cada caso de uso, os cinco sistemas sempre na mesma ordem. Atualizado em
+12/12/2026, depois dos casos de uso 1 a 7.
 
 ```
 pricebook-engine → composition-engine → budget-engine → manifold-api → eng-app
@@ -29,15 +30,15 @@ Legenda: ✅ pronto · 🟡 parcial · ❌ não existe · — não se aplica
 | Rota | Tela | Origem dos dados hoje |
 |---|---|---|
 | `/login`, `/2fa` | Login e segundo fator | ✅ manifold-api |
-| `/projetos`, `/projetos/:id` | Projetos e orçamentos do projeto | ✅ budget-engine (criar e listar) |
-| `/orcamentos`, `/orcamentos/:id` | Orçamento: serviços, composições, BDI, custos | ✅ budget-engine, composition-engine, pricebook |
+| `/projetos`, `/projetos/:id` | Projetos e orçamentos do projeto | ✅ budget-engine (criar, listar, editar, excluir) |
+| `/orcamentos`, `/orcamentos/:id` | Orçamento: serviços, composições, BDI, NER, status, custos | ✅ budget-engine, composition-engine, pricebook |
 | `/orcamentos/:budgetId/composicoes/:code` | Detalhe da composição e filhas | ✅ composition-engine, pricebook |
-| `/bdi`, `/bdi/:id` | Cadastro de BDI e método | 🟡 budget-engine grava; **o cálculo do BDI é feito no front** |
-| `/ner` | Nível de esforço de roçada | 🟡 budget-engine calcula; não se liga ao orçamento |
+| `/bdi`, `/bdi/:id` | Cadastro de BDI e método | ✅ budget-engine grava e calcula (UC 5) |
+| `/ner` | Nível de esforço de roçada | ✅ budget-engine calcula e vincula ao orçamento; estações no pricebook (UC 4) |
 | `/ocorrencias` | Mapa de fornecedores e locais | 🟡 budget-engine (só leitura; cadastro pelo admin) |
-| `/materiais` | Catálogo de materiais | ❌ demonstração (`MaterialService`) |
-| `/orcamentos/:budgetId/curva-abc` | Curvas ABC de composições e de materiais | ❌ demonstração (`AbcCompositionService`) |
-| `/orcamentos/:budgetId/cronograma` | Cronograma físico-financeiro | ❌ demonstração (`TimelineService`) |
+| `/materiais` | Catálogo de materiais | ✅ pricebook (UC 2) |
+| `/orcamentos/:budgetId/curva-abc` | Curvas ABC de composições e de insumos (materiais, equipamentos, mão de obra) | ✅ budget-engine, composition-engine, pricebook (UC 3 e 7) |
+| `/orcamentos/:budgetId/cronograma` | Cronograma físico-financeiro e curva S | ✅ budget-engine (UC 6) |
 | `/cotacao-materiais` | Materiais cotados com reajuste e transporte | ❌ demonstração (mock na tela) |
 | `/fit` | Fator de Interferência do Tráfego | ❌ demonstração (dados provisórios na tela) |
 | `/transportes` | Rotas e transportes de materiais (DMT) | ❌ demonstração (`TransportService`) |
@@ -50,28 +51,37 @@ Legenda: ✅ pronto · 🟡 parcial · ❌ não existe · — não se aplica
   - Catálogo SICRO por data-base (itens, descrições, valores monetários).
   - Estrutura das composições, um analítico por data-base, sem misturar meses.
   - Busca de itens por código ou descrição.
-  - Valores monetários sem busca por descrição e sem a descrição na resposta.
+  - Valores monetários com busca por código ou descrição, descrição na
+    resposta e paginação (UC 2).
+  - Estações pluviométricas da DNIT 182/2018, usadas no NER (UC 4).
+  - Sem índices de reajuste, dados de tráfego (VMD) ou preços de asfálticos.
 - **composition-engine:**
-  - Cálculo simples e detalhado e explosão de insumos (só quantidades).
+  - Cálculo simples e detalhado e explosão de insumos.
+  - Valorização dos insumos da composição, com o FIC à parte (UC 7).
   - Usa estrutura e preços com datas-base separadas e ON/DS.
   - **Ignora os transportes com momento** (LN/RP/PV, em tkm), porque não tem distâncias.
-  - Não aceita overrides.
+  - Não aceita FIT nem overrides.
 - **budget-engine:**
-  - Projetos, orçamentos, serviços e composições (CRUD completo).
+  - Projetos, orçamentos, serviços e composições (CRUD completo), com
+    transições de status e orçamento finalizado só leitura (409).
   - Uma data-base de referência por composição no orçamento.
-  - `calcular-orcamento` pelo gateway, **sem BDI**.
-  - BDI (cadastro), NER (cálculo), ocorrências (leitura).
+  - `calcular-orcamento` pelo gateway, **com BDI** (UC 5).
+  - BDI (cadastro e cálculo), NER (cálculo e vínculo ao orçamento),
+    ocorrências (leitura).
+  - Curvas ABC de composições e de insumos (UC 3 e 7).
+  - Cronograma físico-financeiro (UC 6).
   - `quotations` com modelos, mas **sem API**.
-  - `BudgetMowingWorkload` (NER ↔ orçamento) com modelo e admin, **sem API**.
 - **manifold-api:**
-  - 40 operações cadastradas pelo `configurar_ambiente_local.py`, entre elas o
-    CRUD de projetos, orçamentos, serviços e composições, o BDI, o NER, as
-    ocorrências, o cálculo do orçamento e as leituras do pricebook.
-  - Não há operações para materiais asfálticos, cotações, cronograma, ABC,
-    FIT, transportes ou PATO.
+  - 51 operações cadastradas pelo `configurar_ambiente_local.py`, entre elas
+    o CRUD do orçamento, o BDI, o NER, as ocorrências, o cálculo do
+    orçamento, as curvas ABC, o cronograma e as leituras do pricebook.
+  - Não há operações para materiais asfálticos, cotações, FIT, transportes
+    ou PATO.
 - **eng-app:**
-  - Usa só parte das operações: não edita nem exclui projeto, orçamento,
-    serviço ou composição, e não muda o status do orçamento.
+  - Telas de projeto, orçamento, BDI, NER, materiais, curvas ABC e
+    cronograma ligadas às APIs.
+  - Cotação, FIT, transportes, materiais asfálticos e PATO ainda com dados
+    de demonstração.
 
 ## Volta 3: dependências entre os casos de uso
 
@@ -399,6 +409,12 @@ Previsto na especificação conceitual (`budget-engine/composition_engine_especi
 1 → 2 → 3 → 5 → 4 → 6 → 7 → 8 → 10 → 8b → 11 → 9 → 12, com o 13 quando o
 orçamento precisar de cenários próprios.
 
-O 5 (BDI) vem antes do 4 porque o preço com BDI é usado pelo cronograma,
+**Feitos:** 1, 2, 3, 5, 4, 6 e 7. **Próximo:** 8 (cotação de materiais),
+que já tem os modelos no budget-engine e o preço SICRO pelo UC 2.
+
+O 5 (BDI) veio antes do 4 porque o preço com BDI é usado pelo cronograma,
 pelo PATO e pelas curvas. Os transportes (10) destravam a cotação completa
 e os materiais asfálticos.
+
+Pendência que ficou do 7: cache da curva ABC de insumos por cálculo, para
+orçamentos grandes.
