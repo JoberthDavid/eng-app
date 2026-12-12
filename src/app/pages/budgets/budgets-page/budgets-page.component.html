@@ -38,14 +38,14 @@
     </div>
 
     @if (isLoading()) {
-      <div class="message">Carregando orçamentos…</div>
+      <div class="state-message">Carregando orçamentos…</div>
     } @else if (loadError()) {
-      <div class="message">
+      <div class="state-message state-message--error">
         {{ loadError() }}
-        <button type="button" (click)="load()">Tentar novamente</button>
+        <button type="button" class="secondary-action button-small" (click)="load()">Tentar novamente</button>
       </div>
     } @else if (rows().length === 0) {
-      <div class="message">Nenhum orçamento cadastrado.</div>
+      <div class="state-message">Nenhum orçamento cadastrado.</div>
     } @else {
       <div class="table-wrapper">
         <table>

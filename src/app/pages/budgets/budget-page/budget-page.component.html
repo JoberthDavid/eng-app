@@ -6,7 +6,7 @@
 
 } @else if (budget) {
 
-  <div class="budget-page">
+  <div class="page">
 
     <header class="page-header">
 
@@ -302,7 +302,7 @@
 
 
     @if (costWarnings.length > 0) {
-      <div role="status" class="form-hint cost-warnings">
+      <div role="status" class="alert alert--warning cost-warnings">
         <p>Avisos do cálculo:</p>
         <ul>
           @for (message of costWarnings; track $index) {
@@ -430,7 +430,7 @@
     }
 
 
-    <section class="services-card bdis-card">
+    <section class="table-card bdis-card">
 
       <div class="section-header">
 
@@ -573,7 +573,7 @@
     </section>
 
 
-    <section class="services-card bdis-card ner-card">
+    <section class="table-card bdis-card ner-card">
 
       <div class="section-header">
 
@@ -647,7 +647,7 @@
     </section>
 
 
-    <section class="services-card">
+    <section class="table-card services-card">
 
       <div class="section-header">
 
@@ -999,7 +999,7 @@
 
 @if (showAddCompositionForm) {
 
-  <section class="service-form-card">
+  <section class="card service-form-card">
 
     <div class="section-header">
 

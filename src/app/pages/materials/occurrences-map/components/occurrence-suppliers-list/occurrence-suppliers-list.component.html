@@ -60,24 +60,24 @@
 
     <button
       type="button"
-      class="clear-button"
+      class="secondary-action"
       (click)="clearFilters()">
       Limpar filtros
     </button>
 
   </section>
 
-  <div *ngIf="loading" class="feedback">
+  <div *ngIf="loading" class="state-message">
     Carregando fornecedores...
   </div>
 
-  <div *ngIf="!loading && errorMessage" class="feedback error">
+  <div *ngIf="!loading && errorMessage" class="alert alert--danger">
     {{ errorMessage }}
   </div>
 
   <div
     *ngIf="!loading && !errorMessage"
-    class="table-container">
+    class="table-card table-container">
 
     <table>
 
@@ -135,9 +135,8 @@
 
           <td>
             <span
-              class="status"
-              [class.active]="supplier.active"
-              [class.inactive]="!supplier.active">
+              class="badge"
+              [class.badge--success]="supplier.active">
 
               {{ supplier.active ? 'Ativo' : 'Inativo' }}
 

@@ -1,95 +1,54 @@
 /* ============================================================
    ENG-APP — FORMULÁRIOS COMPARTILHADOS
-   Design System: Engineering Slate
+   .form-card > .form-card-header + .form-grid > .form-field
+   + .form-actions. Todos os campos usam o mixin control.
    ============================================================ */
 
-/* Campos da Timeline */
+@use './mixins' as *;
 
-.form-field {
+/* Campo: rótulo em cima, controle embaixo */
+.form-field,
+.field {
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-1);
+
+  > label,
+  > span:first-child {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--line-height-normal);
+  }
+
+  input,
+  select,
+  textarea {
+    @include control;
+  }
+
+  textarea {
+    min-height: 80px;
+    padding-block: var(--space-2);
+    resize: vertical;
+  }
 }
 
-.form-field label {
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
-  line-height: var(--line-height-normal);
+.form-field-wide {
+  grid-column: span 2;
+
+  @include below($bp-sm) {
+    grid-column: auto;
+  }
 }
 
-/* Campos de entrada */
-
-.form-field input,
-.input-with-suffix input,
+/* Campos dos formulários do PATO e da busca de composição */
 .group-form-fields input,
 .service-form-fields input,
 .composition-search-field input {
-  box-sizing: border-box;
-  min-width: 0;
-
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-md);
-
-  background: var(--color-surface);
-  color: var(--color-text);
-
-  font-family: inherit;
-  font-size: var(--font-size-sm);
-
-  transition:
-    border-color var(--transition-fast),
-    box-shadow var(--transition-fast);
+  @include control;
 }
-
-/* Campos convencionais */
-
-.form-field input,
-.group-form-fields input,
-.service-form-fields input,
-.composition-search-field input {
-  width: 100%;
-  height: var(--control-height);
-  padding-inline: var(--space-3);
-}
-
-/* Agrupamento com sufixo */
-
-.input-with-suffix {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  height: var(--control-height);
-
-  overflow: hidden;
-
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-md);
-
-  background: var(--color-surface);
-}
-
-.input-with-suffix span {
-  flex-shrink: 0;
-  padding-inline: var(--space-3);
-
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-}
-
-.input-with-suffix input {
-  width: 100%;
-  height: 100%;
-
-  padding-inline: var(--space-2);
-
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-}
-
-/* Rótulos dos formulários do PATO */
 
 .group-form-fields label,
 .service-form-fields label,
@@ -97,92 +56,97 @@
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-1);
 }
 
 .group-form-fields label > span,
 .service-form-fields label > span,
 .composition-search-field label {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  @include caps-label;
 }
 
-/* Estados de interação */
+/* Campo com sufixo (unidade) */
+.input-with-suffix {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  height: var(--control-height);
+  overflow: hidden;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
 
-.form-field input::placeholder,
-.group-form-fields input::placeholder,
-.service-form-fields input::placeholder,
-.composition-search-field input::placeholder {
-  color: var(--color-text-muted);
+  span {
+    flex-shrink: 0;
+    padding-inline: var(--space-3);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  input {
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    padding-inline: var(--space-2);
+    border: 0;
+    background: transparent;
+    color: var(--color-text);
+    font: inherit;
+    font-size: var(--font-size-sm);
+    outline: none;
+  }
+
+  &:focus-within {
+    border-color: var(--color-focus);
+    box-shadow: 0 0 0 3px var(--color-focus-ring);
+  }
 }
 
-.form-field input:hover,
-.group-form-fields input:hover,
-.service-form-fields input:hover,
-.composition-search-field input:hover {
-  border-color: var(--color-text-muted);
-}
-
-.form-field input:focus,
-.group-form-fields input:focus,
-.service-form-fields input:focus,
-.composition-search-field input:focus {
-  border-color: var(--color-focus);
-  outline: none;
-  box-shadow: 0 0 0 3px var(--color-focus-ring);
-}
-
-/* Campos com sufixo */
-
-.input-with-suffix:focus-within {
-  border-color: var(--color-focus);
-  box-shadow: 0 0 0 3px var(--color-focus-ring);
-}
-
-.input-with-suffix input:focus {
-  border: 0;
-  box-shadow: none;
-}
-
-/* Campo somente para leitura */
-
+/* Campo somente leitura */
 .readonly-field {
   display: flex;
   min-width: 0;
   align-items: center;
-
   box-sizing: border-box;
-  height: var(--control-height);
+  min-height: var(--control-height);
   padding-inline: var(--space-3);
-
   border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-md);
-
   background: var(--color-surface-secondary);
   color: var(--color-text-secondary);
-
   font-size: var(--font-size-sm);
 }
-// ============================================================
-// FORMULÁRIOS EM CARTÃO (criação de projeto, orçamento, ...)
-// ============================================================
 
+/* Cartão de formulário */
 .form-card {
+  @include surface(var(--space-5));
+
   margin-bottom: var(--space-6);
-  padding: var(--space-6);
-  box-sizing: border-box;
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-  color: var(--color-text);
+
+  @include below($bp-sm) {
+    padding: var(--space-4);
+  }
+}
+
+.form-card-header {
+  margin-bottom: var(--space-5);
+
+  h2 {
+    @include section-title;
+
+    font-size: var(--font-size-lg);
+  }
+
+  p {
+    margin: var(--space-1) 0 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+  }
 }
 
 .form-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: var(--space-4) var(--space-5);
 }
 
@@ -190,23 +154,32 @@
   display: flex;
   justify-content: flex-end;
   flex-wrap: wrap;
-  gap: var(--space-3);
-  margin-top: var(--space-6);
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+  border-top: var(--border-width) solid var(--color-divider);
+
+  @include below($bp-sm) {
+    flex-direction: column-reverse;
+
+    > * {
+      width: 100%;
+    }
+  }
 }
 
 .form-error {
   margin: var(--space-4) 0 0;
-  color: var(--color-danger, #b42318);
+  color: var(--color-danger-text);
   font-size: var(--font-size-sm);
 }
 
 .form-success {
   margin: var(--space-4) 0 0;
-  color: var(--color-success, #067647);
+  color: var(--color-success-text);
   font-size: var(--font-size-sm);
 }
 
-/* Dica sob um formulário */
 .form-hint {
   margin: var(--space-2) 0 0;
   color: var(--color-text-secondary);
@@ -215,11 +188,9 @@
 
 /* Campo dentro de uma linha de tabela (edição na linha) */
 .inline-input {
-  width: 100%;
+  @include control;
+
   min-width: 5rem;
-  box-sizing: border-box;
-  padding: var(--space-1) var(--space-2);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-sm);
-  font: inherit;
+  min-height: var(--control-height-sm);
+  padding: 0 var(--space-2);
 }

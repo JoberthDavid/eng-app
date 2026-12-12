@@ -1,78 +1,10 @@
-/* =========================================================
-   ENG-APP — CATÁLOGO DE MATERIAIS
-   Design System v1
-   ========================================================= */
+/* Catálogo de materiais SICRO. Layout, filtros, cartão e paginação vêm
+   de src/styles; aqui fica a grade de colunas compartilhada pelo
+   cabeçalho e pelas linhas. */
+@use 'styles/mixins' as *;
 
 :host {
   display: block;
-  width: 100%;
-  min-width: 0;
-  color: var(--color-text);
-}
-
-.materials-page {
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 1800px;
-  min-width: 0;
-  min-height: calc(100vh - var(--content-header-height));
-  margin: 0 auto;
-  padding: var(--space-6) var(--space-8) var(--space-10);
-  background: var(--color-app-bg);
-  color: var(--color-text);
-}
-
-/* =========================================================
-   CABEÇALHO
-   ========================================================= */
-
-.page-header {
-  margin-bottom: var(--space-6);
-}
-
-.page-eyebrow {
-  display: block;
-  margin-bottom: var(--space-2);
-  color: var(--color-text-muted);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-bold);
-  letter-spacing: 0.08em;
-  line-height: var(--line-height-normal);
-  text-transform: uppercase;
-}
-
-.page-header h1 {
-  margin: 0;
-  color: var(--color-text);
-  font-size: var(--font-size-3xl);
-  font-weight: var(--font-weight-bold);
-  line-height: var(--line-height-tight);
-}
-
-.page-header p {
-  margin: var(--space-2) 0 0;
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-sm);
-  line-height: var(--line-height-relaxed);
-}
-
-/* =========================================================
-   FILTROS
-   ========================================================= */
-
-.toolbar {
-  display: flex;
-  align-items: flex-end;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  margin-bottom: var(--space-4);
-}
-
-.filter {
-  display: flex;
-  flex: 0 1 150px;
-  flex-direction: column;
-  gap: var(--space-2);
   min-width: 0;
 }
 
@@ -80,98 +12,6 @@
   flex: 1 1 320px;
   max-width: 460px;
 }
-
-.filter label {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-bold);
-  line-height: var(--line-height-normal);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
-.filter input,
-.filter select {
-  width: 100%;
-  min-width: 0;
-  height: var(--control-height);
-  padding: 0 var(--space-3);
-  box-sizing: border-box;
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  color: var(--color-text);
-  font-family: inherit;
-  font-size: var(--font-size-sm);
-  transition:
-    border-color var(--transition-fast),
-    background-color var(--transition-fast);
-
-  &:hover {
-    border-color: var(--color-text-muted);
-  }
-
-  &:focus-visible {
-    border-color: var(--color-focus);
-    outline: 2px solid var(--color-focus);
-    outline-offset: 1px;
-  }
-}
-
-.filter input::placeholder {
-  color: var(--color-text-muted);
-  opacity: 1;
-}
-
-.clear-filters {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  min-height: var(--control-height);
-  padding: 0 var(--space-4);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  color: var(--color-text-secondary);
-  font-family: inherit;
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
-  cursor: pointer;
-  transition:
-    border-color var(--transition-fast),
-    background-color var(--transition-fast),
-    color var(--transition-fast);
-
-  &:hover {
-    border-color: var(--brand-accent);
-    background: var(--color-surface-hover);
-    color: var(--color-text);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--color-focus);
-    outline-offset: 2px;
-  }
-}
-
-/* =========================================================
-   CATÁLOGO
-   ========================================================= */
-
-.materials-card {
-  width: 100%;
-  min-width: 0;
-  overflow: hidden;
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-}
-
-/*
- * Cabeçalho e linhas compartilham a mesma estrutura.
- * A rolagem horizontal fica restrita ao catálogo.
- */
 
 .table-header,
 .material-row {
@@ -183,38 +23,30 @@
     minmax(55px, 0.5fr)
     minmax(110px, 0.9fr)
     minmax(110px, 0.9fr);
-  column-gap: var(--space-3);
   align-items: center;
-  box-sizing: border-box;
+  column-gap: var(--space-3);
+  padding: 0 var(--space-4);
+  border-bottom: var(--border-width) solid var(--color-divider);
+
+  @include below(760px) {
+    min-width: 760px;
+  }
 }
 
 .table-header {
   min-height: var(--table-row-height);
-  padding: 0 var(--space-4);
-  border-bottom: var(--border-width) solid var(--color-divider);
+  border-bottom-color: var(--color-border);
   background: var(--color-surface-secondary);
-}
 
-.table-header span {
-  min-width: 0;
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-bold);
-  letter-spacing: 0.04em;
-  line-height: var(--line-height-normal);
-  text-transform: uppercase;
+  span {
+    @include caps-label;
+  }
 }
 
 .material-row {
   min-height: var(--table-row-height-comfortable);
-  padding: 0 var(--space-4);
-  border-bottom: var(--border-width) solid var(--color-divider);
-  background: var(--color-surface);
   color: var(--color-text-secondary);
   font-size: var(--font-size-sm);
-  line-height: var(--line-height-normal);
-  text-decoration: none;
-  transition: background-color var(--transition-fast);
 
   &:last-child {
     border-bottom: 0;
@@ -222,13 +54,6 @@
 
   &:hover {
     background: var(--color-surface-hover);
-  }
-
-  &:focus-visible {
-    position: relative;
-    z-index: 1;
-    outline: 2px solid var(--color-focus);
-    outline-offset: -2px;
   }
 
   > span {
@@ -250,103 +75,20 @@
 
 .material-value {
   color: var(--color-text);
+  font-variant-numeric: tabular-nums;
   font-weight: var(--font-weight-semibold);
   text-align: right;
-  font-variant-numeric: tabular-nums;
 }
 
-/* =========================================================
-   ESTADO VAZIO
-   ========================================================= */
-
-.empty-state {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 140px;
-  padding: var(--space-6);
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-sm);
-  line-height: var(--line-height-relaxed);
-  text-align: center;
-}
-
-/* =========================================================
-   RESPONSIVIDADE
-   ========================================================= */
-
-@media (max-width: 1100px) {
-  .materials-page {
-    padding-right: var(--space-5);
-    padding-left: var(--space-5);
-  }
-
-  .table-header,
-  .material-row {
-    grid-template-columns:
-      minmax(100px, 0.8fr)
-      minmax(200px, 2.5fr)
-      minmax(65px, 0.6fr)
-      minmax(50px, 0.45fr)
-      minmax(105px, 0.85fr)
-      minmax(105px, 0.85fr);
-  }
-}
-
-@media (max-width: 760px) {
-  .materials-page {
-    padding: var(--space-4) var(--space-3) var(--space-8);
-  }
-
-  .page-header h1 {
-    font-size: var(--font-size-2xl);
-  }
-
-  .toolbar {
-    align-items: stretch;
-  }
-
-  .search-filter {
-    flex-basis: 100%;
-    max-width: none;
-  }
-
-  .filter {
-    flex: 1 1 130px;
-  }
-
-  .clear-filters {
-    align-self: flex-end;
-  }
-
-  .materials-card {
+.materials-card {
+  @include below(760px) {
     overflow-x: auto;
   }
-
-  .table-header,
-  .material-row {
-    min-width: 760px;
-  }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .filter input,
-  .filter select,
-  .clear-filters,
-  .material-row {
-    transition: none;
-  }
-}
-/* =========================================================
-   PAGINAÇÃO
-   ========================================================= */
-
+/* Paginação fora do cartão */
 .pagination {
-  display: flex;
-  align-items: center;
   justify-content: flex-end;
-  gap: var(--space-3);
-  margin-top: var(--space-4);
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-sm);
+  padding: var(--space-4) 0 0;
+  border: 0;
 }

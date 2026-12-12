@@ -37,10 +37,10 @@
   <!-- ================================================= -->
 
 
-  <section class="filters-card">
+  <section class="card filters-card">
 
 
-    <div class="search">
+    <div class="form-field search">
 
 
       <label>
@@ -63,22 +63,22 @@
 
 
 
-    <div class="summary">
+    <div class="counts">
 
 
-      <span>
+      <span class="badge">
         {{ materialCount }}
         materiais
       </span>
 
 
-      <span>
+      <span class="badge">
         {{ quotationCount }}
         cotações
       </span>
 
 
-      <span>
+      <span class="badge">
         {{ adoptedCount }}
         adotados
       </span>
@@ -146,10 +146,10 @@
 
 
 
-        <div class="table-scroll">
+        <div class="table-scroll table-scroll--sticky">
 
 
-          <table class="quotation-table">
+          <table class="table--grid quotation-table">
 
 
             <thead>
@@ -377,10 +377,10 @@
 
 
 
-        <div class="table-scroll">
+        <div class="table-scroll table-scroll--sticky">
 
 
-          <table class="quotation-table">
+          <table class="table--grid quotation-table">
 
 
             <thead>
@@ -610,10 +610,10 @@
 
 
 
-        <div class="table-scroll">
+        <div class="table-scroll table-scroll--sticky">
 
 
-          <table class="quotation-table">
+          <table class="table--grid quotation-table">
 
 
             <thead>
@@ -711,7 +711,7 @@
                     @if (cost.adopted) {
 
 
-                      <span class="adopted-badge">
+                      <span class="adopted-badge" aria-label="Fornecedor adotado" title="Adotado">
 
                         ✓
 

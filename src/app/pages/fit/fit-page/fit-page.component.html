@@ -1,4 +1,4 @@
-<div class="fit-page">
+<div class="page">
 
   <!-- CABEÇALHO DA PÁGINA -->
 
@@ -21,9 +21,9 @@
 
     </div>
 
-    <div class="page-header-actions">
+    <div class="page-actions">
 
-      <span class="reference-badge">
+      <span class="badge">
         FIT
       </span>
 
@@ -63,9 +63,9 @@
 
     <!-- GRÁFICO -->
 
-    <article class="card chart-card">
+    <article class="table-card chart-card">
 
-      <div class="card-header">
+      <div class="section-header">
 
         <div>
 
@@ -107,9 +107,9 @@
 
     <!-- INDICADORES -->
 
-    <article class="card indicators-card">
+    <article class="table-card indicators-card">
 
-      <div class="card-header">
+      <div class="section-header">
 
         <div>
 
@@ -173,9 +173,9 @@
 
     <!-- CENTROS URBANOS -->
 
-    <article class="card urban-card">
+    <article class="table-card urban-card">
 
-      <div class="card-header">
+      <div class="section-header">
 
         <div>
 
@@ -198,7 +198,7 @@
 
       <div class="table-container">
 
-        <table class="urban-table">
+        <table class="table--grid urban-table">
 
           <thead>
 
@@ -267,9 +267,9 @@
 
   <!-- TRECHOS -->
 
-  <section class="card stretches-card">
+  <section class="table-card stretches-card">
 
-    <div class="card-header">
+    <div class="section-header">
 
       <div>
 
@@ -292,7 +292,7 @@
 
     <div class="table-container table-scroll">
 
-      <table class="stretch-table">
+      <table class="table--grid stretch-table">
 
         <thead>
 
@@ -371,27 +371,27 @@
                 {{ stretch.end }}
               </td>
 
-              <td class="numeric">
+              <td class="number">
                 {{ stretch.vmd2019 }}
               </td>
 
-              <td class="numeric">
+              <td class="number">
                 {{ stretch.vmd2024 }}
               </td>
 
-              <td class="numeric">
+              <td class="number">
                 {{ stretch.lengthKm }}
               </td>
 
-              <td class="numeric">
+              <td class="number">
                 {{ stretch.stretchProportion }}
               </td>
 
-              <td class="numeric">
+              <td class="number">
                 {{ stretch.stretchFit }}
               </td>
 
-              <td class="numeric highlight-column">
+              <td class="number highlight-column">
                 {{ stretch.weightedFit }}
               </td>
 

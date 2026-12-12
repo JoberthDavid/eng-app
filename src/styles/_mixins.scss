@@ -1,0 +1,181 @@
+/* ============================================================
+   ENG-APP — MIXINS COMPARTILHADOS
+   Padrões que se repetem com nomes de classe diferentes.
+   Uso num componente:  @use 'styles/mixins' as *;
+   ============================================================ */
+
+/* Pontos de quebra */
+$bp-lg: 1100px;
+$bp-md: 900px;
+$bp-sm: 600px;
+
+@mixin below($width) {
+  @media (max-width: $width) {
+    @content;
+  }
+}
+
+/* Cartão: superfície com borda discreta */
+@mixin surface($padding: null) {
+  min-width: 0;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  color: var(--color-text);
+
+  @if $padding {
+    padding: $padding;
+  }
+}
+
+/* Rótulo em caixa alta (eyebrow, cabeçalhos de tabela, rótulos de indicador) */
+@mixin caps-label($color: var(--color-text-muted)) {
+  color: $color;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--letter-spacing-caps);
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+/* Título de seção dentro de um cartão */
+@mixin section-title {
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.4;
+}
+
+/* Anel de foco acessível */
+@mixin focus-ring($offset: 2px) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: $offset;
+}
+
+/* Campo de entrada (input, select, textarea) */
+@mixin control {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--control-height);
+  padding: 0 var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
+
+  &::placeholder {
+    color: var(--color-text-muted);
+    opacity: 1;
+  }
+
+  &:hover:not(:disabled) {
+    border-color: var(--color-border-strong);
+  }
+
+  &:focus,
+  &:focus-visible {
+    border-color: var(--color-focus);
+    outline: none;
+    box-shadow: 0 0 0 3px var(--color-focus-ring);
+  }
+
+  &:disabled {
+    background: var(--color-surface-secondary);
+    color: var(--color-text-muted);
+    cursor: not-allowed;
+  }
+}
+
+/* Selo com tom de status: success | warning | danger | info | neutral */
+@mixin tone($tone) {
+  @if $tone == neutral {
+    border-color: var(--color-border);
+    background: var(--color-surface-secondary);
+    color: var(--color-text-secondary);
+  } @else {
+    border-color: var(--color-#{$tone});
+    background: var(--color-#{$tone}-bg);
+    color: var(--color-#{$tone}-text);
+  }
+}
+
+/* Barra de rolagem fina e discreta */
+@mixin thin-scrollbar {
+  scrollbar-color: var(--color-border-strong) transparent;
+  scrollbar-width: thin;
+
+  &::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    border-radius: var(--radius-full);
+    background: var(--color-border-strong);
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
+/* Tabela de dados */
+@mixin data-table($cell-padding: var(--space-3) var(--space-4)) {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--color-text);
+
+  th,
+  td {
+    padding: $cell-padding;
+    border-bottom: var(--border-width) solid var(--color-divider);
+    text-align: left;
+    vertical-align: middle;
+  }
+
+  thead th {
+    @include caps-label;
+
+    background: var(--color-surface-secondary);
+    border-bottom-color: var(--color-border);
+    white-space: nowrap;
+  }
+
+  td {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+  }
+
+  td strong {
+    color: var(--color-text);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  tbody tr {
+    transition: background-color var(--transition-fast);
+  }
+
+  tbody tr:hover > td {
+    background: var(--color-surface-hover);
+  }
+
+  tbody tr:last-child > td {
+    border-bottom: 0;
+  }
+
+  tfoot td {
+    border-top: var(--border-width) solid var(--color-border);
+    border-bottom: 0;
+    background: var(--color-surface-secondary);
+    color: var(--color-text);
+    font-weight: var(--font-weight-semibold);
+  }
+}

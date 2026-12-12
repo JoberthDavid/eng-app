@@ -34,7 +34,12 @@
             "styles": [
               "src/styles.scss",
               "node_modules/leaflet/dist/leaflet.css"
-            ]
+            ],
+            "stylePreprocessorOptions": {
+              "includePaths": [
+                "src"
+              ]
+            }
           },
           "configurations": {
             "production": {
@@ -102,7 +107,12 @@
             ],
             "scripts": [],
             "browsers": "FirefoxHeadless",
-            "karmaConfig": "karma.conf.js"
+            "karmaConfig": "karma.conf.js",
+            "stylePreprocessorOptions": {
+              "includePaths": [
+                "src"
+              ]
+            }
           }
         },
         "lint": {

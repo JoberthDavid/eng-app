@@ -1,231 +1,105 @@
-// ============================================================
-// TREE NODE
-// ============================================================
-
+/* Nó da árvore de composições (dentro da navegação lateral escura):
+   usa os tokens da navegação. */
 :host {
   display: block;
-
-  width: 100%;
   min-width: 0;
 }
-
-
-// ============================================================
-// CONTAINER
-// ============================================================
 
 .tree-node-container {
   position: relative;
-
-  width: 100%;
   min-width: 0;
 }
-
-
-// ============================================================
-// NÓ
-// ============================================================
 
 .tree-node {
   display: flex;
   align-items: center;
-
   width: 100%;
   min-width: 0;
   height: 28px;
-
-  margin: 0;
-  padding: 0 8px;
-
-  box-sizing: border-box;
-
+  padding: 0 var(--space-2);
   border: 0;
   border-left: 2px solid transparent;
-  border-radius: 4px;
-
+  border-radius: var(--radius-sm);
   background: transparent;
-
-  color: #d5dbe1;
-
-  cursor: pointer;
-
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 400;
+  color: var(--color-sidebar-muted);
+  font: inherit;
+  font-size: var(--font-size-sm);
   line-height: 1;
-
   text-align: left;
-
+  cursor: pointer;
   transition:
-    background-color 120ms ease,
-    border-color 120ms ease,
-    color 120ms ease;
+    background-color var(--transition-fast),
+    color var(--transition-fast);
+
+  &:hover {
+    background: var(--color-sidebar-hover);
+    color: var(--color-sidebar-text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-sidebar-indicator);
+    outline-offset: 1px;
+  }
+
+  &.root-node {
+    height: 30px;
+    color: var(--color-sidebar-text);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  &.selected-node {
+    border-left-color: var(--color-sidebar-indicator);
+    background: var(--color-sidebar-active);
+    color: var(--color-sidebar-text);
+    font-weight: var(--font-weight-semibold);
+  }
 }
-
-
-// ============================================================
-// HOVER
-// ============================================================
-
-.tree-node:hover {
-  background: rgba(255, 255, 255, 0.06);
-
-  color: #ffffff;
-}
-
-
-// ============================================================
-// RAIZ
-// ============================================================
-
-.tree-node.root-node {
-  height: 30px;
-
-  color: #ffffff;
-
-  font-weight: 600;
-}
-
-
-// ============================================================
-// NÓ SELECIONADO
-// ============================================================
-
-.tree-node.selected-node {
-  background: rgba(255, 255, 255, 0.10);
-
-  border-left-color: #aeb9c4;
-
-  color: #ffffff;
-
-  font-weight: 600;
-}
-
-
-// ============================================================
-// CÓDIGO
-// ============================================================
 
 .node-code {
   display: block;
-
-  width: 100%;
   min-width: 0;
-
   overflow: hidden;
-
-  color: inherit;
-
-  font-size: 12px;
-  font-weight: inherit;
-  line-height: 1;
-
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-
-// ============================================================
-// ÁRVORE DOS FILHOS
-// ============================================================
-
+/* Linhas que ligam pai e filhos */
 .tree-children {
   position: relative;
-
   margin-left: 14px;
   padding-left: 12px;
-}
 
-
-// ============================================================
-// LINHA VERTICAL
-// ============================================================
-
-.tree-children::before {
-  content: '';
-
-  position: absolute;
-
-  top: 14px;
-  bottom: 14px;
-  left: 0;
-
-  width: 1px;
-
-  background: #66717c;
-
-  opacity: 0.45;
-}
-
-
-// ============================================================
-// CONECTOR HORIZONTAL
-// ============================================================
-
-.child-container::before {
-  content: '';
-
-  position: absolute;
-
-  top: 50%;
-  left: -12px;
-
-  width: 12px;
-  height: 1px;
-
-  background: #66717c;
-
-  opacity: 0.55;
-
-  transform: translateY(-0.5px);
-}
-
-
-// ============================================================
-// CONECTOR DO NÓ SELECIONADO
-// ============================================================
-
-.selected-container::before {
-  background: #aeb9c4;
-
-  opacity: 0.90;
-}
-
-
-// ============================================================
-// NÍVEIS FILHOS
-// ============================================================
-
-.tree-children .tree-node {
-  height: 27px;
-}
-
-.tree-children .node-code {
-  font-size: 11.5px;
-}
-
-
-// ============================================================
-// ÚLTIMO FILHO
-// ============================================================
-
-.tree-children > app-composition-tree-node:last-child
-  > .tree-node-container {
-  margin-bottom: 0;
-}
-
-
-// ============================================================
-// RESPONSIVIDADE
-// ============================================================
-
-@media (max-width: 1100px) {
-
-  .tree-node {
-    font-size: 11.5px;
+  &::before {
+    position: absolute;
+    top: 14px;
+    bottom: 14px;
+    left: 0;
+    width: 1px;
+    background: var(--color-sidebar-border);
+    content: '';
   }
 
-  .node-code {
-    font-size: 11.5px;
+  .tree-node {
+    height: 27px;
+  }
+}
+
+.child-container::before {
+  position: absolute;
+  top: 50%;
+  left: -12px;
+  width: 12px;
+  height: 1px;
+  background: var(--color-sidebar-border);
+  content: '';
+}
+
+.selected-container::before {
+  background: var(--color-sidebar-indicator);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tree-node {
+    transition: none;
   }
 }

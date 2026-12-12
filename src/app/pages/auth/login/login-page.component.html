@@ -1,14 +1,14 @@
-<div class="login-page">
+<div class="auth-page">
 
-  <div class="login-card">
+  <div class="auth-card">
 
     <!-- ======================================================
          Cabeçalho
          ====================================================== -->
 
-    <div class="login-header">
+    <div class="auth-header">
 
-      <div class="brand">
+      <div class="auth-mark" aria-hidden="true">
         ENG
       </div>
 
@@ -108,7 +108,7 @@
 
       @if (errorMessage) {
 
-        <div class="error-message">
+        <div class="alert alert--danger" role="alert">
           {{ errorMessage }}
         </div>
 
@@ -121,7 +121,7 @@
 
       <button
         type="submit"
-        class="login-button"
+        class="primary-action button-block"
         [disabled]="loading"
       >
 
@@ -140,7 +140,7 @@
          Rodapé
          ====================================================== -->
 
-    <div class="login-footer">
+    <div class="auth-footer">
       ENG App
     </div>
 

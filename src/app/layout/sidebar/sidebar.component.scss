@@ -2,6 +2,9 @@
    SIDEBAR — NAVEGAÇÃO PRINCIPAL
    ============================================================ */
 
+@use 'styles/mixins' as *;
+
+
 :host {
   position: relative;
   z-index: 50;
@@ -56,7 +59,7 @@
 
   place-items: center;
 
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-lg);
 
   background: var(--color-on-brand);
   color: var(--brand-primary);
@@ -115,7 +118,7 @@
 
   padding-inline: var(--space-3);
 
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
 
   color: var(--color-sidebar-muted);
 
@@ -179,13 +182,7 @@
   margin: 0 0 var(--space-2);
   padding-inline: var(--space-2);
 
-  color: var(--color-sidebar-muted);
-
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: 0.06em;
-
-  text-transform: uppercase;
+  @include caps-label(var(--color-sidebar-muted));
 }
 
 

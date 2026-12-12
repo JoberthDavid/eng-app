@@ -1,189 +1,45 @@
-/* =========================================================
-   ENG-APP — NÍVEL DE ESFORÇO DE ROÇADA
-   Design System v1
-   ========================================================= */
+/* NER (nível de esforço de roçada). Layout, cartões, tabela, campos,
+   selos e avisos vêm de src/styles; aqui ficam o mapa, a memória de
+   cálculo e o valor do NER em destaque. */
+@use 'styles/mixins' as *;
 
 :host {
   display: block;
-  width: 100%;
   min-width: 0;
-  color: var(--color-text);
 }
 
-/* =========================================================
-   PÁGINA
-   ========================================================= */
-
-.page {
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 1800px;
-  min-width: 0;
-  min-height: calc(100vh - var(--content-header-height));
-  margin: 0 auto;
-  padding: var(--space-6) var(--space-8) var(--space-10);
-  background: var(--color-app-bg);
-  color: var(--color-text);
-}
-
-/* =========================================================
-   CABEÇALHO
-   ========================================================= */
-
-.page-header {
-  margin-bottom: var(--space-6);
-
-  .eyebrow {
-    margin-bottom: var(--space-2);
-    color: var(--color-text-muted);
-    font-size: var(--font-size-xs);
-    font-weight: var(--font-weight-bold);
-    letter-spacing: 0.08em;
-    line-height: var(--line-height-normal);
-    text-transform: uppercase;
-  }
-
-  h1 {
-    margin: 0;
-    color: var(--color-text);
-    font-size: var(--font-size-3xl);
-    font-weight: var(--font-weight-bold);
-    line-height: var(--line-height-tight);
-  }
-
-  p {
-    margin: var(--space-2) 0 0;
-    color: var(--color-text-secondary);
-    font-size: var(--font-size-sm);
-    line-height: var(--line-height-relaxed);
-  }
-}
-
-/* =========================================================
-   CARTÕES E CABEÇALHOS DE SEÇÃO
-   ========================================================= */
-
-.card,
-.calculation-card,
-.ner-card {
-  min-width: 0;
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-  color: var(--color-text);
-}
-
-.card {
+.table-card,
+.result-grid {
   margin-bottom: var(--space-4);
-  overflow: hidden;
 }
 
-.section-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  min-height: 58px;
-  padding: var(--space-3) var(--space-4);
-  border-bottom: var(--border-width) solid var(--color-divider);
-  background: var(--color-surface);
-
-  h2 {
-    margin: 0;
-    color: var(--color-text);
-    font-size: var(--font-size-md);
-    font-weight: var(--font-weight-bold);
-    line-height: var(--line-height-normal);
-  }
-
-  p {
-    margin: var(--space-1) 0 0;
-    color: var(--color-text-secondary);
-    font-size: var(--font-size-xs);
-    line-height: var(--line-height-relaxed);
-  }
-}
-
-/* =========================================================
-   PONTO DE CÁLCULO
-   ========================================================= */
-
+/* Ponto de cálculo: coordenadas + mapa */
 .point-layout {
   display: grid;
   grid-template-columns: minmax(230px, 0.75fr) minmax(0, 1.7fr);
   gap: var(--space-4);
-  padding: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+
+  @include below(1000px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .coordinates {
   display: flex;
-  min-width: 0;
   flex-direction: column;
   gap: var(--space-4);
-}
-
-/* =========================================================
-   CAMPOS
-   ========================================================= */
-
-.field {
-  display: flex;
   min-width: 0;
-  flex-direction: column;
-  gap: var(--space-2);
 
-  label {
-    color: var(--color-text);
-    font-size: var(--font-size-xs);
-    font-weight: var(--font-weight-semibold);
-    line-height: var(--line-height-normal);
-  }
-
-  input,
-  select {
-    box-sizing: border-box;
-    width: 100%;
-    min-width: 0;
-    min-height: var(--control-height);
-    padding: 0 var(--space-3);
-    border: var(--border-width) solid var(--color-border);
-    border-radius: var(--radius-md);
-    outline: none;
-    background: var(--color-surface);
-    color: var(--color-text);
-    font-family: inherit;
-    font-size: var(--font-size-sm);
-    transition:
-      border-color var(--transition-fast),
-      background-color var(--transition-fast);
-
-    &:hover {
-      border-color: var(--color-text-muted);
-    }
-
-    &:focus-visible {
-      border-color: var(--color-focus);
-      outline: 2px solid var(--color-focus);
-      outline-offset: 1px;
-    }
-
-    &:disabled {
-      background: var(--color-surface-secondary);
-      color: var(--color-text-muted);
-      cursor: not-allowed;
-    }
-  }
-
-  small {
-    color: var(--color-text-secondary);
-    font-size: var(--font-size-xs);
-    line-height: var(--line-height-relaxed);
+  .primary-action {
+    margin-top: auto;
   }
 }
 
-/* =========================================================
-   INSTRUÇÕES DO PONTO
-   ========================================================= */
+.field small {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+}
 
 .coordinate-help {
   display: flex;
@@ -199,165 +55,38 @@
 
   strong {
     color: var(--color-text);
-    font-size: var(--font-size-xs);
-    font-weight: var(--font-weight-semibold);
   }
 }
 
-/* =========================================================
-   BOTÃO DE CÁLCULO
-   ========================================================= */
+.ner-warning {
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-size-xs);
 
-.primary-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 38px;
-  margin-top: auto;
-  padding: 0 var(--space-4);
-  border: var(--border-width) solid var(--brand-primary);
-  border-radius: var(--radius-md);
-  background: var(--brand-primary);
-  color: var(--color-on-brand);
-  cursor: pointer;
-  font-family: inherit;
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
-  text-align: center;
-  transition:
-    background-color var(--transition-fast),
-    border-color var(--transition-fast),
-    opacity var(--transition-fast);
-
-  &:hover:not(:disabled) {
-    background: var(--brand-accent);
-    border-color: var(--brand-accent);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--color-focus);
-    outline-offset: 2px;
-  }
-
-  &:disabled {
-    border-color: var(--color-border);
-    background: var(--color-surface-secondary);
-    color: var(--color-text-muted);
-    cursor: not-allowed;
+  strong {
+    display: block;
   }
 }
-
-/* =========================================================
-   MAPA LEAFLET
-   ========================================================= */
 
 .map {
   position: relative;
   z-index: 0;
-  width: 100%;
-  height: 390px;
   min-width: 0;
-  min-height: 320px;
-  max-height: 520px;
   overflow: hidden;
   border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-surface-secondary);
 }
 
-/* =========================================================
-   PARÂMETROS
-   ========================================================= */
-
+/* Parâmetros */
 .parameters {
   display: grid;
   grid-template-columns: repeat(2, minmax(220px, 360px));
   gap: var(--space-4);
-  padding: var(--space-4);
-}
+  padding: var(--space-4) var(--space-5);
 
-/* =========================================================
-   TABELAS
-   ========================================================= */
-
-.table-wrapper {
-  width: 100%;
-  min-width: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
-  scrollbar-color: var(--color-text-muted) var(--color-surface-secondary);
-  scrollbar-width: thin;
-}
-
-.table-wrapper::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
-}
-
-.table-wrapper::-webkit-scrollbar-thumb {
-  border: 2px solid var(--color-surface-secondary);
-  border-radius: var(--radius-full);
-  background: var(--color-text-muted);
-}
-
-.table-wrapper::-webkit-scrollbar-track {
-  background: var(--color-surface-secondary);
-}
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-  color: var(--color-text);
-  font-size: var(--font-size-sm);
-  font-variant-numeric: tabular-nums;
-}
-
-thead th {
-  padding: var(--space-3);
-  border-bottom: var(--border-width) solid var(--color-border);
-  background: var(--color-surface-secondary);
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-bold);
-  letter-spacing: 0.04em;
-  line-height: var(--line-height-normal);
-  text-align: left;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-tbody td,
-tfoot td {
-  padding: var(--space-3);
-  border-top: var(--border-width) solid var(--color-divider);
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-sm);
-  vertical-align: middle;
-}
-
-tbody tr {
-  background: var(--color-surface);
-  transition: background-color var(--transition-fast);
-}
-
-tbody tr:hover {
-  background: var(--color-surface-hover);
-}
-
-tbody tr:hover td {
-  background: var(--color-surface-hover);
-}
-
-tfoot td {
-  background: var(--color-surface-secondary);
-  color: var(--color-text);
-  font-weight: var(--font-weight-bold);
-}
-
-.number {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  @include below(700px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .code {
@@ -365,49 +94,21 @@ tfoot td {
   font-weight: var(--font-weight-bold);
 }
 
-/* =========================================================
-   INDICADORES
-   ========================================================= */
-
-.result-badge {
-  display: inline-flex;
-  align-items: center;
-  min-height: 26px;
-  padding: 0 var(--space-3);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-full);
-  background: var(--color-surface-secondary);
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-semibold);
-  white-space: nowrap;
-}
-
-/* =========================================================
-   RESULTADO E MEMÓRIA DE CÁLCULO
-   ========================================================= */
-
+/* Resultado e memória de cálculo */
 .result-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.6fr) minmax(260px, 0.7fr);
   gap: var(--space-4);
-  margin-bottom: var(--space-4);
-}
 
-.calculation-card,
-.ner-card {
-  min-height: 230px;
-  padding: var(--space-5);
+  @include below(1000px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .card-title {
+  @include caps-label;
+
   margin-bottom: var(--space-4);
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-bold);
-  letter-spacing: 0.05em;
-  line-height: var(--line-height-normal);
-  text-transform: uppercase;
 }
 
 .formula {
@@ -416,10 +117,8 @@ tfoot td {
   border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-surface-secondary);
-  color: var(--color-text);
   font-family: var(--font-mono);
   font-size: var(--font-size-sm);
-  line-height: var(--line-height-relaxed);
   text-align: center;
   overflow-wrap: anywhere;
 }
@@ -442,23 +141,22 @@ tfoot td {
   }
 
   &.total {
-    margin-top: var(--space-1);
     border-bottom: 0;
     color: var(--color-text);
     font-weight: var(--font-weight-bold);
 
     strong {
-      color: var(--color-text);
       font-size: var(--font-size-lg);
-      font-weight: var(--font-weight-bold);
     }
   }
 }
 
-/* =========================================================
-   CARTÃO DO NER
-   ========================================================= */
+/* Linhas do registro, direto dentro do cartão */
+.table-card > .calculation-line {
+  padding-inline: var(--space-5);
+}
 
+/* NER em destaque */
 .ner-card {
   display: flex;
   flex-direction: column;
@@ -468,25 +166,21 @@ tfoot td {
 }
 
 .ner-value {
-  color: var(--color-text);
   font-size: clamp(3rem, 5vw, 4rem);
   font-weight: var(--font-weight-bold);
-  line-height: 1;
   font-variant-numeric: tabular-nums;
+  line-height: 1;
 }
 
 .ner-label {
+  @include caps-label(var(--color-text-secondary));
+
   margin-top: var(--space-3);
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-bold);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .adjustment {
   margin-top: var(--space-4);
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-1) var(--space-3);
   border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-full);
   background: var(--color-surface-secondary);
@@ -495,199 +189,13 @@ tfoot td {
   font-weight: var(--font-weight-semibold);
 }
 
-/* =========================================================
-   TODAS AS ESTAÇÕES
-   ========================================================= */
-
-.all-stations {
-  summary {
-    display: flex;
-    align-items: center;
-    min-height: 48px;
-    padding: 0 var(--space-4);
-    border-radius: var(--radius-lg);
-    color: var(--color-text);
-    cursor: pointer;
-    font-size: var(--font-size-sm);
-    font-weight: var(--font-weight-semibold);
-    user-select: none;
-    transition: background-color var(--transition-fast);
-
-    &:hover {
-      background: var(--color-surface-hover);
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--color-focus);
-      outline-offset: -2px;
-    }
-  }
-
-  .table-wrapper {
-    border-top: var(--border-width) solid var(--color-divider);
-  }
-}
-
-.not-considered {
-  opacity: 0.65;
-}
-
-.status {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 24px;
-  padding: 0 var(--space-2);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-full);
-  background: var(--color-surface-secondary);
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-semibold);
-
-  &.selected {
-    border-color: var(--color-success);
-    background: var(--color-surface-selected);
-    color: var(--color-success);
-  }
-}
-
-/* =========================================================
-   MARCADOR PERSONALIZADO
-   ========================================================= */
-
-.ner-map-marker {
-  display: grid;
-  width: 18px;
-  height: 18px;
-  place-items: center;
-  border: 3px solid var(--color-on-brand);
-  border-radius: var(--radius-full);
-  background: var(--brand-primary);
-  box-shadow: var(--shadow-floating);
-
-  span {
-    display: block;
-    width: 6px;
-    height: 6px;
-    border-radius: var(--radius-full);
-    background: var(--color-on-brand);
-  }
-}
-
-/* =========================================================
-   RESPONSIVIDADE
-   ========================================================= */
-
-@media (max-width: 1000px) {
-  .point-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .map {
-    height: 360px;
-    min-height: 300px;
-  }
-
-  .parameters {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .result-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-@media (max-width: 700px) {
-  .page {
-    padding: var(--space-5) var(--space-4) var(--space-8);
-  }
-
-  .page-header h1 {
-    font-size: var(--font-size-2xl);
-  }
-
-  .section-header {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .point-layout {
-    padding: var(--space-3);
-  }
-
-  .map {
-    height: 320px;
-    min-height: 280px;
-  }
-
-  .parameters {
-    grid-template-columns: minmax(0, 1fr);
-    padding: var(--space-3);
-  }
-
-  .calculation-card,
-  .ner-card {
-    min-height: 0;
-    padding: var(--space-4);
-  }
-
-  .calculation-line {
-    align-items: flex-start;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .field input,
-  .field select,
-  .primary-button,
-  tbody tr,
-  .all-stations summary {
-    transition: none;
-  }
-}
-
-.ner-warning {
-  margin-top: 10px;
-  padding: 10px 12px;
-  border-radius: 6px;
-  font-size: 12px;
-  line-height: 1.5;
-
-  strong {
-    display: block;
-    margin-bottom: 3px;
-  }
-}
-
-.ner-warning-limit {
-  border: 1px solid #a87932;
-  background: rgba(168, 121, 50, 0.12);
-  color: #e7c58c;
-}
-
-.ner-warning-exploratory {
-  border: 1px solid #bd704b;
-  background: rgba(189, 112, 75, 0.13);
-  color: #f0b49b;
-}
-/* Volta ao orçamento de origem (?orcamento=). */
+/* Volta ao orçamento de origem (?orcamento=) */
 .use-in-budget {
   display: flex;
   justify-content: flex-end;
-  margin-top: var(--space-4);
+  padding: var(--space-4) var(--space-5);
 }
 
-.page-header:has(.back-link) {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: var(--space-4);
-}
-
-.back-link {
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
-  text-decoration: none;
+.table-card > .form-error {
+  padding-inline: var(--space-5);
 }

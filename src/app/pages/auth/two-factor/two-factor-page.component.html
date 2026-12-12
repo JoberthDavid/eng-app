@@ -1,15 +1,15 @@
-<div class="two-factor-page">
+<div class="auth-page">
 
-  <div class="two-factor-card">
+  <div class="auth-card">
 
     <!-- ======================================================
          Cabeçalho
          ====================================================== -->
 
-    <div class="two-factor-header">
+    <div class="auth-header">
 
-      <div class="security-icon">
-        🔐
+      <div class="auth-mark" aria-hidden="true">
+        ENG
       </div>
 
       <h1>Verificação em duas etapas</h1>
@@ -44,6 +44,7 @@
           autocomplete="one-time-code"
           maxlength="6"
           formControlName="code"
+          class="code-input"
           placeholder="000000"
         />
 
@@ -94,7 +95,7 @@
 
       @if (errorMessage) {
 
-        <div class="error-message">
+        <div class="alert alert--danger" role="alert">
           {{ errorMessage }}
         </div>
 
@@ -107,7 +108,7 @@
 
       <button
         type="submit"
-        class="verify-button"
+        class="primary-action button-block"
         [disabled]="loading"
       >
 
@@ -128,7 +129,7 @@
 
     <button
       type="button"
-      class="back-button"
+      class="ghost-button button-block back-button"
       (click)="backToLogin()"
     >
       Voltar para o login
@@ -139,7 +140,7 @@
          Rodapé
          ====================================================== -->
 
-    <div class="two-factor-footer">
+    <div class="auth-footer">
       ENG App
     </div>
 

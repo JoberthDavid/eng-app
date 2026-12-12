@@ -1,0 +1,752 @@
+/* ============================================================
+   ENG-APP — ESTRUTURA DE PÁGINA COMPARTILHADA
+   Classes usadas por todas as telas. Um componente só escreve
+   o que for próprio dele; o resto vem daqui.
+   ============================================================ */
+
+@use './mixins' as *;
+
+/* ------------------------------------------------------------
+   Página
+   ------------------------------------------------------------ */
+
+.page {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--page-max-width);
+  min-width: 0;
+  min-height: calc(100vh - var(--content-header-height));
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-8) var(--space-10);
+  color: var(--color-text);
+
+  @include below($bp-lg) {
+    padding-inline: var(--space-5);
+  }
+
+  @include below($bp-sm) {
+    padding: var(--space-4) var(--space-3) var(--space-8);
+  }
+}
+
+/* Página que ocupa toda a largura (tabelas muito largas) */
+.page--wide {
+  max-width: none;
+}
+
+/* ------------------------------------------------------------
+   Cabeçalho da página
+   ------------------------------------------------------------ */
+
+.page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-6);
+  margin-bottom: var(--space-6);
+
+  > div:first-child {
+    min-width: 0;
+  }
+
+  h1 {
+    margin: 0;
+    color: var(--color-text);
+    font-size: var(--font-size-3xl);
+    font-weight: var(--font-weight-bold);
+    line-height: var(--line-height-tight);
+    overflow-wrap: anywhere;
+  }
+
+  h1 + p,
+  .subtitle {
+    margin: var(--space-2) 0 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+    line-height: 1.5;
+  }
+
+  @include below($bp-sm) {
+    flex-direction: column;
+    gap: var(--space-3);
+
+    h1 {
+      font-size: var(--font-size-2xl);
+    }
+  }
+}
+
+.eyebrow,
+.page-eyebrow {
+  @include caps-label;
+
+  display: block;
+  margin: 0 0 var(--space-1);
+}
+
+.page-header .eyebrow,
+.page-header .page-eyebrow {
+  margin-bottom: var(--space-2);
+}
+
+/* Ações no topo à direita */
+.page-actions,
+.header-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* Link de retorno (← Projeto) */
+.back-link {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--control-height);
+  padding: 0 var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
+
+  &:hover {
+    border-color: var(--color-border-strong);
+    background: var(--color-surface-hover);
+    color: var(--color-text);
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+}
+
+/* ------------------------------------------------------------
+   Cartões e seções
+   ------------------------------------------------------------ */
+
+.card {
+  @include surface(var(--space-5));
+}
+
+/* Cartão cujo conteúdo encosta nas bordas (tabelas) */
+.table-card {
+  @include surface;
+
+  overflow: hidden;
+}
+
+/* Cartões empilhados direto na página (não vale dentro de grades) */
+.page > :is(.card, .table-card) + :is(.card, .table-card) {
+  margin-top: var(--space-6);
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  border-bottom: var(--border-width) solid var(--color-divider);
+
+  > div:first-child {
+    min-width: 0;
+  }
+
+  h2,
+  h3 {
+    @include section-title;
+  }
+
+  p {
+    margin: var(--space-1) 0 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+  }
+
+  @include below($bp-lg) {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+/* Cartão com texto à esquerda e ações à direita (relatório, quantitativos) */
+.card--split {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-5);
+
+  h2 {
+    @include section-title;
+  }
+
+  p {
+    margin: var(--space-1) 0 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+  }
+
+  @include below($bp-lg) {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+/* Dentro de .card o cabeçalho não tem padding próprio */
+.card > .section-header {
+  margin: calc(var(--space-5) * -1) calc(var(--space-5) * -1) var(--space-5);
+}
+
+.section-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* ------------------------------------------------------------
+   Indicadores (cartões de resumo)
+   ------------------------------------------------------------ */
+
+.summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--space-3);
+  margin-bottom: var(--space-6);
+}
+
+.summary-card,
+.summary > .card {
+  @include surface;
+
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 76px;
+  padding: var(--space-4) var(--space-5);
+
+  .label,
+  > span:first-child {
+    @include caps-label;
+
+    display: block;
+  }
+
+  strong {
+    color: var(--color-text);
+    font-size: var(--font-size-xl);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--line-height-tight);
+    overflow-wrap: anywhere;
+  }
+
+  small {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-xs);
+  }
+}
+
+/* Contador ao lado de um título */
+.count,
+.record-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  min-height: 24px;
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--color-surface-secondary);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* ------------------------------------------------------------
+   Tabelas
+   ------------------------------------------------------------ */
+
+.table-wrapper,
+.table-scroll,
+.table-container {
+  @include thin-scrollbar;
+
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.data-table,
+.table-wrapper > table,
+.table-scroll > table,
+.table-container > table,
+.table-card > table {
+  @include data-table;
+}
+
+/* Tabela larga com cabeçalho fixo: .table-scroll.table-scroll--sticky */
+.table-scroll--sticky {
+  overflow: auto;
+
+  > table {
+    width: max-content;
+    min-width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+
+  thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+
+  td {
+    background: var(--color-surface);
+    white-space: nowrap;
+  }
+}
+
+/* Grade com divisórias verticais (tabelas técnicas) */
+.table--grid {
+  th,
+  td {
+    border-right: var(--border-width) solid var(--color-divider);
+
+    &:last-child {
+      border-right: 0;
+    }
+  }
+}
+
+/* Colunas numéricas */
+.number,
+.numeric,
+td.numeric-cell {
+  font-variant-numeric: tabular-nums;
+  text-align: right !important;
+  white-space: nowrap;
+}
+
+/* Valor de destaque numa célula */
+td.strong,
+.strong {
+  color: var(--color-text);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* Links dentro de tabelas */
+.table-wrapper td a,
+.table-scroll td a,
+.table-card td a {
+  color: var(--color-link);
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+/* Linhas de totalização */
+.subtotal td,
+.total-row td,
+.grand-total td {
+  background: var(--color-surface-secondary);
+  color: var(--color-text);
+  font-weight: var(--font-weight-semibold);
+}
+
+.grand-total td {
+  border-top: 2px solid var(--color-border-strong);
+}
+
+/* ------------------------------------------------------------
+   Estados e mensagens
+   ------------------------------------------------------------ */
+
+.state-message {
+  margin: 0;
+  padding: var(--space-6);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  text-align: center;
+}
+
+.state-message--error {
+  color: var(--color-danger-text);
+
+  button {
+    margin-left: var(--space-2);
+  }
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 160px;
+  padding: var(--space-6);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  text-align: center;
+
+  strong,
+  h2,
+  h3 {
+    margin: 0;
+    color: var(--color-text);
+    font-size: var(--font-size-md);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  p {
+    margin: 0;
+    color: var(--color-text-muted);
+    line-height: 1.5;
+  }
+}
+
+/* Página inteira sem dados (orçamento, cronograma... não encontrado) */
+.not-found {
+  @include surface(var(--space-8));
+
+  max-width: 560px;
+  margin: var(--space-10) auto;
+  text-align: center;
+
+  h1,
+  h2 {
+    margin: 0 0 var(--space-2);
+    font-size: var(--font-size-xl);
+  }
+
+  p {
+    margin: 0 0 var(--space-4);
+    color: var(--color-text-secondary);
+  }
+
+  a {
+    color: var(--color-link);
+    font-weight: var(--font-weight-semibold);
+  }
+}
+
+/*
+ * Aviso em faixa: .alert + .alert--success|warning|danger|info.
+ * O texto sempre diz o que aconteceu; a cor só reforça.
+ */
+.alert,
+.message,
+.status-message,
+.feedback {
+  margin: 0 0 var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-width) solid var(--color-border);
+  border-left-width: 4px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
+
+  ul {
+    margin: 0;
+    padding-left: var(--space-5);
+  }
+}
+
+$alert-tones: (
+  success: (success),
+  warning: (warning),
+  danger: (error),
+  info: (info),
+);
+
+@each $tone, $aliases in $alert-tones {
+  .alert--#{$tone},
+  .status-message.#{$aliases},
+  .feedback.#{$aliases} {
+    @include tone($tone);
+
+    border-color: var(--color-border);
+    border-left-color: var(--color-#{$tone});
+  }
+}
+
+/* Erro curto em texto (sob formulário ou seção) */
+.error-message {
+  margin: var(--space-3) 0;
+  color: var(--color-danger-text);
+  font-size: var(--font-size-sm);
+}
+
+.field-error {
+  margin: var(--space-1) 0 0;
+  color: var(--color-danger-text);
+  font-size: var(--font-size-xs);
+}
+
+.field-hint {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+/* ------------------------------------------------------------
+   Selos (status, classe, tag)
+   ------------------------------------------------------------ */
+
+.badge,
+.tag {
+  @include tone(neutral);
+
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 1px var(--space-2);
+  border: var(--border-width) solid;
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.badge--success {
+  @include tone(success);
+}
+
+.badge--warning {
+  @include tone(warning);
+}
+
+.badge--danger {
+  @include tone(danger);
+}
+
+.badge--info {
+  @include tone(info);
+}
+
+/* Linha de contadores (12 materiais · 3 adotados) */
+.counts {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Marca de item adotado (sempre com aria-label ou texto ao lado) */
+.adopted-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-full);
+  background: var(--color-success);
+  color: var(--color-on-brand);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
+}
+
+/* ------------------------------------------------------------
+   Abas segmentadas
+   ------------------------------------------------------------ */
+
+.tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin-bottom: var(--space-5);
+  padding: 3px;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-secondary);
+
+  button {
+    min-height: var(--control-height-sm);
+    padding: 0 var(--space-4);
+    border: var(--border-width) solid transparent;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--color-text-secondary);
+    font: inherit;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+    cursor: pointer;
+    transition:
+      background-color var(--transition-fast),
+      color var(--transition-fast);
+
+    &:hover:not(.active) {
+      color: var(--color-text);
+    }
+
+    &.active {
+      border-color: var(--color-border);
+      background: var(--color-surface);
+      box-shadow: var(--shadow-card);
+      color: var(--color-text);
+    }
+
+    &:focus-visible {
+      @include focus-ring(1px);
+    }
+  }
+}
+
+/* ------------------------------------------------------------
+   Barra de filtros acima de uma tabela
+   ------------------------------------------------------------ */
+
+.toolbar {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+
+  > .form-field {
+    flex: 0 1 160px;
+  }
+}
+
+/* Título de um bloco fora de cartão (lista com filtros) */
+.list-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+
+  h2 {
+    @include section-title;
+
+    font-size: var(--font-size-lg);
+  }
+
+  p {
+    margin: var(--space-1) 0 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+  }
+
+  @include below($bp-sm) {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+/* Painel de filtros em grade: cada filho é rótulo + campo */
+.filters {
+  @include surface(var(--space-4));
+
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  align-items: end;
+  gap: var(--space-3);
+
+  > div {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+
+  label {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  input,
+  select {
+    @include control;
+  }
+}
+
+/* ------------------------------------------------------------
+   Paginação
+   ------------------------------------------------------------ */
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-5);
+  border-top: var(--border-width) solid var(--color-divider);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+
+  select {
+    @include control;
+
+    width: auto;
+    min-height: var(--control-height-sm);
+  }
+
+  button {
+    min-height: var(--control-height-sm);
+    padding: 0 var(--space-3);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font: inherit;
+    font-size: var(--font-size-sm);
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      border-color: var(--color-border-strong);
+      background: var(--color-surface-hover);
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
+}
+
+.pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* ------------------------------------------------------------
+   Movimento reduzido
+   ------------------------------------------------------------ */
+
+@media (prefers-reduced-motion: reduce) {
+  .back-link,
+  .tabs button,
+  .data-table tbody tr,
+  .table-wrapper tbody tr,
+  .table-scroll tbody tr {
+    transition: none;
+  }
+}

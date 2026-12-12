@@ -1,6 +1,16 @@
 /* ============================================================
-   ENG-APP — DESIGN SYSTEM V1
+   ENG-APP — DESIGN SYSTEM V2
    Engineering Slate
+
+   Organização
+   - styles/_tokens     cores, tipografia, espaços (temas claro/escuro)
+   - styles/_mixins     padrões reutilizáveis (@use 'styles/mixins' as *)
+   - styles/_layout     página, cabeçalho, cartões, tabelas, estados
+   - styles/_buttons    botões
+   - styles/_forms      campos e formulários
+   - styles/_autocomplete  busca com sugestões
+   - styles/_auth       telas de login e 2FA
+   O SCSS de cada componente contém só o que é próprio da tela.
    ============================================================ */
 
 /* ------------------------------------------------------------
@@ -8,10 +18,11 @@
    ------------------------------------------------------------ */
 
 @use './styles/tokens';
+@use './styles/layout';
 @use './styles/buttons';
 @use './styles/forms';
-@use './styles/tables';
 @use './styles/autocomplete';
+@use './styles/auth';
 
 
 /* ------------------------------------------------------------

@@ -24,7 +24,7 @@
 
         <button
           type="button"
-          class="button button-secondary"
+          class="secondary-action"
           *ngIf="returnBudgetId"
           (click)="returnToBudget()"
         >
@@ -33,7 +33,7 @@
 
         <button
           type="button"
-          class="button button-primary"
+          class="primary-action"
           (click)="novoBdi()"
         >
           Novo
@@ -41,7 +41,7 @@
 
         <button
           type="button"
-          class="button button-secondary"
+          class="secondary-action"
           *ngIf="selectedBdi"
           (click)="router.navigate(
             ['/bdi', selectedBdi.id],
@@ -59,7 +59,7 @@
 
         <button
           type="button"
-          class="button button-secondary"
+          class="secondary-action"
           [disabled]="isSaving || isDeleting"
           (click)="cancel()"
         >
@@ -68,7 +68,7 @@
 
         <button
           type="button"
-          class="button button-secondary"
+          class="secondary-action"
           (click)="addQuota()"
           [disabled]="isSaving"
         >
@@ -77,7 +77,7 @@
 
         <button
           type="button"
-          class="button button-primary"
+          class="primary-action"
           (click)="saveNewBdi()"
           [disabled]="isSaving"
           *ngIf="isCreating"
@@ -87,7 +87,7 @@
 
         <button
           type="button"
-          class="button button-primary"
+          class="primary-action"
           (click)="updateBdi()"
           [disabled]="isSaving || isDeleting"
           *ngIf="isEditing"
@@ -97,7 +97,7 @@
 
         <button
           type="button"
-          class="button button-danger"
+          class="danger-action"
           (click)="deleteBdi()"
           [disabled]="isSaving || isDeleting"
           *ngIf="isEditing"
@@ -116,7 +116,7 @@
 
   <div
     *ngIf="returnBudgetId"
-    class="return-notice"
+    class="alert alert--info return-notice"
     role="status"
   >
     {{
@@ -129,7 +129,7 @@
 
   <!-- IDENTIFICAÇÃO -->
 
-  <section class="card">
+  <section class="table-card">
 
     <div class="section-header">
 
@@ -256,7 +256,7 @@
 
             <button
               type="button"
-              class="button button-secondary"
+              class="secondary-action"
               (click)="startNewMethod()"
               [disabled]="isSaving"
               title="Cadastrar um novo método de BDI"
@@ -285,7 +285,7 @@
 
               <button
                 type="button"
-                class="button button-primary"
+                class="primary-action"
                 (click)="saveNewMethod()"
                 [disabled]="isSavingMethod || !newMethodName.trim()"
               >
@@ -294,7 +294,7 @@
 
               <button
                 type="button"
-                class="button button-secondary"
+                class="secondary-action"
                 (click)="cancelNewMethod()"
                 [disabled]="isSavingMethod"
               >
@@ -335,7 +335,7 @@
 
     <div
       *ngIf="bdiLoading"
-      class="status-message"
+      class="state-message"
     >
       Carregando dados do BDI...
     </div>
@@ -345,7 +345,7 @@
 
     <div
       *ngIf="bdiError"
-      class="status-message error"
+      class="state-message state-message--error"
       role="alert"
     >
       {{ bdiError }}
@@ -374,7 +374,7 @@
 
   <section
     *ngIf="selectedBdi as bdi"
-    class="card"
+    class="table-card"
   >
 
     <div class="section-header">
@@ -565,7 +565,7 @@
 
               <button
                 type="button"
-                class="button button-danger button-small"
+                class="danger-action button-small"
                 (click)="removeQuota(i)"
                 [disabled]="isSaving"
                 [attr.aria-label]="'Remover parcela ' + row.description"
@@ -672,13 +672,13 @@
 
   <section
     *ngIf="selectedBdi"
-    class="result-grid"
+    class="summary result-grid"
     [attr.aria-busy]="isCalculating"
   >
 
-    <div class="result-card">
+    <div class="summary-card result-card">
 
-      <div class="result-label">
+      <div class="label">
         BDI SOBRE PV
       </div>
 
@@ -694,9 +694,9 @@
     </div>
 
 
-    <div class="result-card">
+    <div class="summary-card result-card">
 
-      <div class="result-label">
+      <div class="label">
         BDI SOBRE CD
       </div>
 
@@ -711,9 +711,9 @@
     </div>
 
 
-    <div class="result-card">
+    <div class="summary-card result-card">
 
-      <div class="result-label">
+      <div class="label">
         PV / CD
       </div>
 
@@ -735,7 +735,7 @@
 
   <section
     *ngIf="selectedBdi"
-    class="note"
+    class="card note"
   >
 
     <div class="field">

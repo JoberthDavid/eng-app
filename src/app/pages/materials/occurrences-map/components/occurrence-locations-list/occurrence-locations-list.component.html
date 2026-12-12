@@ -164,7 +164,7 @@
 
     <button
       type="button"
-      class="clear-button"
+      class="secondary-action"
       (click)="clearFilters()">
       Limpar filtros
     </button>
@@ -173,13 +173,13 @@
 
   <!-- Carregamento -->
 
-  <div *ngIf="loading" class="feedback">
+  <div *ngIf="loading" class="state-message">
     Carregando locais...
   </div>
 
   <!-- Erro -->
 
-  <div *ngIf="!loading && errorMessage" class="feedback error">
+  <div *ngIf="!loading && errorMessage" class="alert alert--danger">
     {{ errorMessage }}
   </div>
 
@@ -187,7 +187,7 @@
 
   <div
     *ngIf="!loading && !errorMessage"
-    class="table-container">
+    class="table-card table-container">
 
     <table>
 
@@ -246,9 +246,8 @@
 
           <td>
             <span
-              class="status"
-              [class.active]="location.active"
-              [class.inactive]="!location.active">
+              class="badge"
+              [class.badge--success]="location.active">
 
               {{ location.active ? 'Ativo' : 'Inativo' }}
 
@@ -258,7 +257,7 @@
           <td>
             <button
               type="button"
-              class="map-button"
+              class="secondary-action button-small"
               [disabled]="!hasCoordinates(location)"
               (click)="selectLocation(location); $event.stopPropagation()"
               title="Localizar no mapa">

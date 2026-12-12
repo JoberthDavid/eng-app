@@ -1,22 +1,26 @@
 /* ============================================================
-   ENG-APP — DESIGN SYSTEM V1
-   Engineering Slate
-   Tokens, temas e variáveis globais
+   ENG-APP — DESIGN SYSTEM V2
+   Engineering Slate (sóbrio, corporativo)
+   Tokens, temas e variáveis globais.
+
+   Regras de cor
+   - Neutros frios e pouco saturados; a marca (azul-marinho) aparece
+     só em ações primárias, navegação e destaques pontuais.
+   - Cores de status escolhidas para continuarem distinguíveis com
+     deuteranopia, protanopia e tritanopia: sucesso azul-petróleo,
+     alerta âmbar, erro carmim, informação índigo (nunca o par
+     vermelho × verde). Validadas com o verificador de paletas
+     (ΔE ≥ 8 entre todos os pares, nos dois temas).
+   - Status nunca depende só da cor: sempre há texto ou ícone.
+   - Cada status tem três tons: base (borda, ícone, marcador),
+     -text (texto sobre a superfície) e -bg (fundo suave).
    ============================================================ */
 
 /* ------------------------------------------------------------
-   1. TOKENS ESTRUTURAIS
+   1. TOKENS ESTRUTURAIS (iguais nos dois temas)
    ------------------------------------------------------------ */
 
 :root {
-  color-scheme: light;
-
-  /* Marca */
-  --brand-primary: #173b57;
-  --brand-accent: #087e8b;
-  --brand-selection: #dce8f0;
-  --color-on-brand: #ffffff;
-
   /* Tipografia */
   --font-sans:
     "Inter",
@@ -37,9 +41,9 @@
   --font-size-sm: 0.8125rem;
   --font-size-md: 0.875rem;
   --font-size-lg: 1rem;
-  --font-size-xl: 1.25rem;
-  --font-size-2xl: 1.5rem;
-  --font-size-3xl: 1.875rem;
+  --font-size-xl: 1.125rem;
+  --font-size-2xl: 1.375rem;
+  --font-size-3xl: 1.625rem;
 
   --font-weight-normal: 400;
   --font-weight-medium: 500;
@@ -49,6 +53,8 @@
   --line-height-tight: 1.25;
   --line-height-normal: 1.45;
   --line-height-relaxed: 1.6;
+
+  --letter-spacing-caps: 0.06em;
 
   /* Espaçamento: escala de 4 px */
   --space-1: 0.25rem;
@@ -60,22 +66,24 @@
   --space-8: 2rem;
   --space-10: 2.5rem;
 
-  /* Geometria */
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
-  --radius-xl: 12px;
+  /* Geometria: cantos discretos */
+  --radius-sm: 3px;
+  --radius-md: 4px;
+  --radius-lg: 6px;
+  --radius-xl: 8px;
   --radius-full: 999px;
 
   --border-width: 1px;
 
   /* Shell */
-  --sidebar-width: 260px;
+  --sidebar-width: 248px;
   --sidebar-width-collapsed: 72px;
-  --content-header-height: 56px;
+  --content-header-height: 52px;
+  --page-max-width: 1600px;
 
   /* Controles e tabelas */
-  --control-height: 36px;
+  --control-height: 34px;
+  --control-height-sm: 28px;
   --table-row-height: 36px;
   --table-row-height-compact: 30px;
   --table-row-height-comfortable: 44px;
@@ -83,13 +91,13 @@
   /* Movimento */
   --transition-fast: 140ms ease;
 
-  /* Identidade visual da navegação */
-  --color-sidebar-indicator: #63c5ce;
-  --color-sidebar-border: rgb(255 255 255 / 18%);
-  --color-sidebar-divider: rgb(255 255 255 / 12%);
+  /* Navegação lateral (fundo escuro nos dois temas) */
+  --color-sidebar-indicator: #8fb4d9;
+  --color-sidebar-border: rgb(255 255 255 / 14%);
+  --color-sidebar-divider: rgb(255 255 255 / 10%);
 
   /* Camadas flutuantes */
-  --color-overlay: rgb(0 0 0 / 45%);
+  --color-overlay: rgb(10 18 26 / 45%);
 }
 
 /* ------------------------------------------------------------
@@ -101,72 +109,139 @@
 :root[data-theme="system"] {
   color-scheme: light;
 
-  --color-app-bg: #f3f6f9;
+  /* Marca */
+  --brand-primary: #1d3a56;
+  --brand-primary-hover: #142c43;
+  --brand-accent: #2a5d8f;
+  --brand-selection: #dbe6f1;
+  --color-on-brand: #ffffff;
+
+  /* Superfícies */
+  --color-app-bg: #f4f6f8;
   --color-surface: #ffffff;
-  --color-surface-secondary: #eaf0f5;
-  --color-surface-hover: #f0f5f8;
-  --color-surface-selected: #dce8f0;
+  --color-surface-secondary: #f1f4f7;
+  --color-surface-hover: #f5f8fb;
+  --color-surface-selected: #e3ecf5;
 
-  --color-text: #172b3a;
-  --color-text-secondary: #526477;
-  --color-text-muted: #64748b;
+  /* Texto */
+  --color-text: #1b2a38;
+  --color-text-secondary: #4a5a6a;
+  --color-text-muted: #5f6f82;
+  --color-link: #2a5d8f;
 
-  --color-border: #d6dee7;
-  --color-divider: #e4eaf0;
+  /* Linhas */
+  --color-border: #d5dce3;
+  --color-border-strong: #b4c0cc;
+  --color-divider: #e5eaef;
 
-  --color-focus: #087e8b;
-  --color-focus-ring: rgb(8 126 139 / 18%);
+  /* Foco */
+  --color-focus: #2a5d8f;
+  --color-focus-ring: rgb(42 93 143 / 20%);
 
-  --color-success: #16805d;
-  --color-warning: #b7791f;
-  --color-danger: #c2414b;
-  --color-info: #2878b5;
+  /* Status (seguros para daltônicos) */
+  --color-success: #0b8494;
+  --color-success-text: #0a6c79;
+  --color-success-bg: #e5f3f5;
 
-  --color-sidebar-bg: #173b57;
-  --color-sidebar-text: #e7eef5;
-  --color-sidebar-muted: #b9cad7;
-  --color-sidebar-hover: rgb(255 255 255 / 8%);
-  --color-sidebar-active: rgb(255 255 255 / 14%);
+  --color-warning: #a06c00;
+  --color-warning-text: #7f5600;
+  --color-warning-bg: #fbf2df;
 
-  --shadow-floating: 0 8px 24px rgb(15 23 32 / 12%);
+  --color-danger: #c22b5e;
+  --color-danger-text: #a3234f;
+  --color-danger-bg: #fbe9ef;
+
+  --color-info: #5052c4;
+  --color-info-text: #4245a8;
+  --color-info-bg: #ecedfa;
+
+  /* Gráficos: séries categóricas e escala sequencial (classes) */
+  --color-chart-1: #257de0;
+  --color-chart-2: #f47230;
+  --color-chart-grid: #e5eaef;
+  --color-chart-axis: #b4c0cc;
+
+  --color-seq-1: #1f4e8c;
+  --color-seq-2: #4f82c2;
+  --color-seq-3: #a9c3e4;
+  --color-on-seq-1: #ffffff;
+
+  /* Navegação lateral */
+  --color-sidebar-bg: #1d3a56;
+  --color-sidebar-text: #e8eef4;
+  --color-sidebar-muted: #b3c3d3;
+  --color-sidebar-hover: rgb(255 255 255 / 7%);
+  --color-sidebar-active: rgb(255 255 255 / 12%);
+
+  /* Sombras: só em elementos flutuantes */
+  --shadow-card: 0 1px 2px rgb(16 32 48 / 5%);
+  --shadow-floating: 0 8px 24px rgb(16 32 48 / 14%);
 }
 
-
 /* ------------------------------------------------------------
-   3. TOKENS COMPARTILHADOS DO TEMA ESCURO
+   3. TOKENS DO TEMA ESCURO
    ------------------------------------------------------------ */
 
 @mixin dark-theme-tokens {
   color-scheme: dark;
 
+  --brand-primary: #2f5b86;
+  --brand-primary-hover: #3a6a98;
+  --brand-accent: #6fa8dc;
+  --brand-selection: #2b4560;
+
   --color-app-bg: #0f1720;
   --color-surface: #17222e;
-  --color-surface-secondary: #202e3b;
-  --color-surface-hover: #263746;
-  --color-surface-selected: #294354;
+  --color-surface-secondary: #1d2a37;
+  --color-surface-hover: #223241;
+  --color-surface-selected: #26405a;
 
   --color-text: #e7eef5;
-  --color-text-secondary: #a5b4c3;
+  --color-text-secondary: #a9b7c5;
   --color-text-muted: #91a2b2;
+  --color-link: #8cbbe6;
 
-  --color-border: #344454;
-  --color-divider: #2a3948;
+  --color-border: #33424f;
+  --color-border-strong: #4a5b6b;
+  --color-divider: #27384a;
 
-  --color-focus: #42b9c3;
-  --color-focus-ring: rgb(66 185 195 / 22%);
+  --color-focus: #6fa8dc;
+  --color-focus-ring: rgb(111 168 220 / 25%);
 
-  --color-success: #42b883;
-  --color-warning: #e6b45c;
-  --color-danger: #f07880;
-  --color-info: #6bb6ee;
+  --color-success: #20a4ae;
+  --color-success-text: #5cc4cc;
+  --color-success-bg: rgb(32 164 174 / 14%);
+
+  --color-warning: #c48a12;
+  --color-warning-text: #e2ae4a;
+  --color-warning-bg: rgb(196 138 18 / 15%);
+
+  --color-danger: #ec6890;
+  --color-danger-text: #f390ae;
+  --color-danger-bg: rgb(236 104 144 / 14%);
+
+  --color-info: #8a8ff0;
+  --color-info-text: #aeb2f6;
+  --color-info-bg: rgb(138 143 240 / 15%);
+
+  --color-chart-1: #338ced;
+  --color-chart-2: #e76624;
+  --color-chart-grid: #27384a;
+  --color-chart-axis: #4a5b6b;
+
+  --color-seq-1: #8fb8ea;
+  --color-seq-2: #5a8fd0;
+  --color-seq-3: #32557f;
+  --color-on-seq-1: #0f1720;
 
   --color-sidebar-bg: #111c27;
   --color-sidebar-text: #e7eef5;
-  --color-sidebar-muted: #a5b4c3;
-  --color-sidebar-hover: rgb(255 255 255 / 7%);
-  --color-sidebar-active: rgb(255 255 255 / 13%);
+  --color-sidebar-muted: #a9b7c5;
+  --color-sidebar-hover: rgb(255 255 255 / 6%);
+  --color-sidebar-active: rgb(255 255 255 / 11%);
 
-  --shadow-floating: 0 8px 24px rgb(0 0 0 / 30%);
+  --shadow-card: none;
+  --shadow-floating: 0 8px 24px rgb(0 0 0 / 35%);
 }
 
 /* ------------------------------------------------------------

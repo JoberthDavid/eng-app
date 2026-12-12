@@ -1,6 +1,6 @@
 @if (timeline && budgetId) {
 
-  <div class="cronograma-page">
+  <div class="page cronograma-page">
 
     <!-- ================================================== -->
     <!-- CABEÇALHO -->
@@ -56,7 +56,7 @@
     <!-- CONFIGURAÇÃO -->
     <!-- ================================================== -->
 
-    <section class="configuration-card">
+    <section class="table-card configuration-card">
 
       <div class="section-header">
 
@@ -225,7 +225,7 @@
           PERÍODO
         </span>
 
-        <div class="year-tabs">
+        <div class="tabs year-tabs">
 
           @for (
             year of years;
@@ -255,7 +255,7 @@
           VISUALIZAÇÃO
         </span>
 
-        <div class="view-tabs">
+        <div class="tabs view-tabs">
 
           <button
             type="button"
@@ -322,7 +322,7 @@
       </header>
 
 
-      <div class="table-scroll">
+      <div class="table-scroll table-scroll--sticky">
 
         <table>
 
@@ -463,7 +463,7 @@
     <!-- CURVA S - ESTRUTURA -->
     <!-- ================================================== -->
 
-    <section class="curve-card">
+    <section class="table-card curve-card">
 
       <header class="section-header">
 
@@ -535,7 +535,7 @@
     <!-- RELATÓRIO -->
     <!-- ================================================== -->
 
-    <section class="report-card">
+    <section class="card card--split report-card">
 
       <div>
 
@@ -569,7 +569,7 @@
 
 } @else {
 
-  <div class="empty-state">
+  <div class="not-found">
 
     <h2>
       Cronograma não encontrado

@@ -1,141 +1,145 @@
 /* ============================================================
    ENG-APP — BOTÕES COMPARTILHADOS
-   Design System: Engineering Slate
+   .primary-action    ação principal da tela (uma por contexto)
+   .secondary-action  ações neutras
+   .ghost-button      ações discretas, sem borda
+   .danger-action     ações destrutivas (contorno; preenche no hover)
+   .button-small      modificador de altura reduzida
+   Os nomes *-button são sinônimos mantidos por compatibilidade.
    ============================================================ */
 
-/* Estrutura comum */
+@use './mixins' as *;
 
 .primary-action,
 .secondary-action,
 .primary-button,
 .secondary-button,
-.ghost-button {
+.ghost-button,
+.danger-action {
   display: inline-flex;
+  flex: 0 0 auto;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-
   box-sizing: border-box;
   min-height: var(--control-height);
-  padding-inline: var(--space-4);
-
+  padding: 0 var(--space-4);
   border: var(--border-width) solid transparent;
   border-radius: var(--radius-md);
-
   font-family: inherit;
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
-  line-height: var(--line-height-normal);
-
+  line-height: 1.3;
+  text-align: center;
   text-decoration: none;
+  white-space: nowrap;
   cursor: pointer;
-
   transition:
     background-color var(--transition-fast),
     border-color var(--transition-fast),
     color var(--transition-fast);
-}
 
-/* Botões primários */
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
 
 .primary-action,
 .primary-button {
   border-color: var(--brand-primary);
   background: var(--brand-primary);
   color: var(--color-on-brand);
-}
 
-.primary-action:hover:not(:disabled),
-.primary-button:hover:not(:disabled) {
-  filter: brightness(1.1);
+  &:hover:not(:disabled) {
+    border-color: var(--brand-primary-hover);
+    background: var(--brand-primary-hover);
+  }
 }
-
-/* Botões secundários */
 
 .secondary-action,
 .secondary-button {
   border-color: var(--color-border);
   background: var(--color-surface);
   color: var(--color-text);
-}
 
-.secondary-action:hover:not(:disabled),
-.secondary-button:hover:not(:disabled) {
-  border-color: var(--color-text-muted);
-  background: var(--color-surface-hover);
+  &:hover:not(:disabled) {
+    border-color: var(--color-border-strong);
+    background: var(--color-surface-hover);
+  }
 }
-
-/* Botões discretos */
 
 .ghost-button {
-  border-color: transparent;
   background: transparent;
   color: var(--color-text-secondary);
+
+  &:hover:not(:disabled) {
+    background: var(--color-surface-hover);
+    color: var(--color-text);
+  }
 }
 
-.ghost-button:hover:not(:disabled) {
-  background: var(--color-surface-hover);
-  color: var(--color-text);
+.danger-action {
+  border-color: var(--color-danger);
+  background: transparent;
+  color: var(--color-danger-text);
+
+  &:hover:not(:disabled) {
+    background: var(--color-danger);
+    color: var(--color-on-brand);
+  }
 }
 
-/* Estados desabilitados */
-
-.primary-action:disabled,
-.secondary-action:disabled,
-.primary-button:disabled,
-.secondary-button:disabled,
-.ghost-button:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
+.button-small {
+  min-height: var(--control-height-sm);
+  padding: 0 var(--space-3);
+  font-size: var(--font-size-xs);
 }
 
-/* Foco acessível */
+/* Ação em linha de tabela: parece link, alinhada lado a lado */
+.table-action {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-link);
+  font: inherit;
+  font-weight: var(--font-weight-semibold);
+  text-decoration: none;
+  cursor: pointer;
 
-.primary-action:focus-visible,
-.secondary-action:focus-visible,
-.primary-button:focus-visible,
-.secondary-button:focus-visible,
-.ghost-button:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
+  &:hover:not(:disabled) {
+    text-decoration: underline;
+  }
+
+  &:disabled {
+    color: var(--color-text-muted);
+    cursor: not-allowed;
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  &.danger {
+    color: var(--color-danger-text);
+  }
+
+  & + & {
+    margin-left: var(--space-3);
+  }
 }
-
-/* Acessibilidade: movimento reduzido */
 
 @media (prefers-reduced-motion: reduce) {
   .primary-action,
   .secondary-action,
   .primary-button,
   .secondary-button,
-  .ghost-button {
+  .ghost-button,
+  .danger-action {
     transition: none;
   }
-}
-/* Ações destrutivas (excluir, remover) */
-
-.danger-action {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  min-height: var(--control-height);
-  padding-inline: var(--space-4);
-  border: var(--border-width) solid var(--color-danger);
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--color-danger);
-  font-family: inherit;
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
-  cursor: pointer;
-}
-
-.danger-action:hover:not(:disabled) {
-  background: var(--color-danger);
-  color: var(--color-on-brand);
-}
-
-.danger-action:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
 }

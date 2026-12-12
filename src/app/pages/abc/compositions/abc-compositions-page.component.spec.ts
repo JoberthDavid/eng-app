@@ -134,7 +134,7 @@ describe('AbcCompositionsPageComponent', () => {
     expect(rows[0].textContent).toContain('Concreto fck 25 MPa');
     expect(rows[0].textContent).toContain('m³');
     expect(rows[0].textContent).toContain('99,49%');
-    expect(rows[0].classList).toContain('abc-a');
+    expect(rows[0].querySelector('.class-badge')?.getAttribute('data-class')).toBe('A');
     expect(rows[1].textContent).toContain('S1, S2');
     expect(rows[1].textContent).toContain('100,00%');
     expect(rows[1].textContent).toContain('C');

@@ -1,6 +1,6 @@
 @if (budgetId && hasResult) {
 
-  <div class="abc-page">
+  <div class="page">
 
 
     <!-- ================================================== -->
@@ -44,7 +44,7 @@
     <!-- ABAS -->
     <!-- ================================================== -->
 
-    <nav class="abc-tabs">
+    <nav class="tabs" aria-label="Tipo de curva">
 
       <button
         type="button"
@@ -299,13 +299,13 @@
 
           @if (compositionsLoading) {
 
-            <p class="abc-status">
+            <p class="state-message abc-status">
               Calculando a curva ABC...
             </p>
 
           } @else if (compositionsError) {
 
-            <div class="abc-status abc-error">
+            <div class="state-message state-message--error abc-error">
 
               <p>
                 {{ compositionsError }}
@@ -313,6 +313,7 @@
 
               <button
                 type="button"
+                class="secondary-action button-small"
                 (click)="loadCompositions()"
               >
                 Tentar novamente
@@ -324,7 +325,7 @@
 
             @if (compositionIssues.length) {
 
-              <ul class="abc-issues">
+              <ul class="alert alert--warning abc-issues">
 
                 @for (issue of compositionIssues; track $index) {
                   <li>{{ issue }}</li>
@@ -337,13 +338,13 @@
 
             @if (!compositions) {
 
-              <p class="abc-status">
+              <p class="state-message abc-status">
                 Sem custo calculado, não há curva ABC.
               </p>
 
             } @else if (!compositions.items.length) {
 
-              <p class="abc-status">
+              <p class="state-message abc-status">
                 O orçamento ainda não tem composições.
               </p>
 
@@ -385,8 +386,6 @@
 
                       <tr
                         class="abc-composition-row"
-                        [class.abc-a]="item.classification === 'A'"
-                        [class.abc-b]="item.classification === 'B'"
                       >
 
                         <td>{{ item.order }}</td>
@@ -415,7 +414,7 @@
                         <td class="number">{{ item.accumulatedParticipation }}</td>
 
                         <td>
-                          <span class="class-badge">{{ item.classification }}</span>
+                          <span class="class-badge" [attr.data-class]="item.classification">{{ item.classification }}</span>
                         </td>
 
                       </tr>
@@ -498,6 +497,10 @@
                     PERCENTUAL ACUMULADO
                   </th>
 
+                  <th>
+                    CLASSE
+                  </th>
+
                 </tr>
 
               </thead>
@@ -510,12 +513,6 @@
                   ) {
 
                     <tr
-                      [class.abc-a]="
-                        item.classification === 'A'
-                      "
-                      [class.abc-b]="
-                        item.classification === 'B'
-                      "
                     >
 
                       <td>
@@ -549,7 +546,7 @@
                       </td>
 
                       <td>
-                        <span class="class-badge">
+                        <span class="class-badge" [attr.data-class]="item.classification">
                           {{ item.classification }}
                         </span>
                       </td>
@@ -638,6 +635,10 @@
                     PERCENTUAL ACUMULADO
                   </th>
 
+                  <th>
+                    CLASSE
+                  </th>
+
                 </tr>
 
               </thead>
@@ -650,12 +651,6 @@
                 ) {
 
                   <tr
-                    [class.abc-a]="
-                      item.classification === 'A'
-                    "
-                    [class.abc-b]="
-                      item.classification === 'B'
-                    "
                   >
 
                     <td>
@@ -697,7 +692,7 @@
                     </td>
 
                     <td>
-                      <span class="class-badge">
+                      <span class="class-badge" [attr.data-class]="item.classification">
                         {{ item.classification }}
                       </span>
                     </td>
@@ -778,6 +773,10 @@
                     PERCENTUAL ACUMULADO
                   </th>
 
+                  <th>
+                    CLASSE
+                  </th>
+
                 </tr>
 
               </thead>
@@ -790,12 +789,6 @@
                 ) {
 
                   <tr
-                    [class.abc-a]="
-                      item.classification === 'A'
-                    "
-                    [class.abc-b]="
-                      item.classification === 'B'
-                    "
                   >
 
                     <td>
@@ -829,7 +822,7 @@
                     </td>
 
                     <td>
-                      <span class="class-badge">
+                      <span class="class-badge" [attr.data-class]="item.classification">
                         {{ item.classification }}
                       </span>
                     </td>
@@ -854,7 +847,7 @@
 
 } @else {
 
-  <div class="empty-state">
+  <div class="not-found">
 
     <h2>
       Orçamento não encontrado

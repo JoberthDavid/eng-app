@@ -1,693 +1,115 @@
+/* Página de orçamento. Layout, cartões, tabelas, botões e
+   formulários vêm de src/styles; aqui fica só o que é desta tela. */
+@use 'styles/mixins' as *;
+
 :host {
   display: block;
   min-width: 0;
-  color: var(--color-text);
 }
 
-.budget-page {
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 1800px;
-  min-width: 0;
-  min-height: calc(100vh - var(--content-header-height));
-  margin: 0 auto;
-  padding: var(--space-6) var(--space-8) var(--space-10);
-  background: var(--color-app-bg);
-  color: var(--color-text);
-}
-
-/* =========================================================
-   CABEÇALHO
-   ========================================================= */
-
-.page-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-6);
-  margin-bottom: var(--space-6);
-
-  > div {
-    min-width: 0;
-  }
-
-  .page-eyebrow {
-    display: block;
-    margin-bottom: var(--space-2);
-    color: var(--color-text-muted);
-    font-size: var(--font-size-xs);
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    line-height: 1.4;
-    text-transform: uppercase;
-  }
-
-  h1 {
-    margin: 0;
-    color: var(--color-text);
-    font-size: var(--font-size-3xl);
-    font-weight: 700;
-    line-height: 1.2;
-    overflow-wrap: anywhere;
-  }
-
-  p {
-    margin: var(--space-2) 0 0;
-    color: var(--color-text-secondary);
-    font-size: var(--font-size-sm);
-    line-height: 1.5;
-  }
-}
-
-.back-link {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  min-height: var(--control-height);
-  padding: 0 var(--space-3);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-md);
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-sm);
-  font-weight: 600;
-  text-decoration: none;
-  transition:
-    background-color var(--transition-fast),
-    border-color var(--transition-fast),
-    color var(--transition-fast);
-
-  &:hover {
-    border-color: var(--brand-accent);
-    background: var(--color-surface-hover);
-    color: var(--color-text);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--color-focus);
-    outline-offset: 2px;
-  }
-}
-
-/* =========================================================
-   INDICADORES DO ORÇAMENTO
-   ========================================================= */
-
-.summary {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-3);
-  margin-bottom: var(--space-6);
-}
-
-.summary-card {
+/* Voltar + ações empilhados à direita do título */
+.header-side {
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  min-width: 0;
-  min-height: 82px;
-  padding: var(--space-4) var(--space-5);
-  box-sizing: border-box;
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-  transition:
-    border-color var(--transition-fast),
-    background-color var(--transition-fast);
+  align-items: flex-end;
+  gap: var(--space-3);
 
-  .label {
-    display: block;
-    margin-bottom: var(--space-2);
-    color: var(--color-text-muted);
-    font-size: var(--font-size-xs);
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    line-height: 1.4;
-    text-transform: uppercase;
-  }
-
-  strong {
-    color: var(--color-text);
-    font-size: var(--font-size-lg);
-    font-weight: 650;
-    line-height: 1.4;
-    overflow-wrap: anywhere;
-  }
-
-  &:hover {
-    border-color: var(--color-border-strong, var(--color-border));
+  @include below($bp-sm) {
+    align-items: flex-start;
   }
 }
 
-/* =========================================================
-   CARTÃO DE SERVIÇOS
-   ========================================================= */
-
-.services-card {
-  min-width: 0;
-  overflow: hidden;
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-}
-
-.section-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  min-height: 76px;
-  padding: var(--space-4) var(--space-5);
-  border-bottom: var(--border-width) solid var(--color-divider);
-  background: var(--color-surface);
-
-  > div:first-child {
-    min-width: 0;
-  }
-
-  .page-eyebrow {
-    display: block;
-    margin-bottom: var(--space-1);
-    color: var(--color-text-muted);
-    font-size: var(--font-size-xs);
-    font-weight: 700;
-    letter-spacing: 0.07em;
-    line-height: 1.4;
-    text-transform: uppercase;
-  }
-
-  h2 {
+.cost-warnings {
+  p {
     margin: 0;
-    color: var(--color-text);
-    font-size: var(--font-size-md, 15px);
-    font-weight: 700;
-    line-height: 1.4;
+    font-weight: var(--font-weight-semibold);
+  }
+
+  ul {
+    margin: var(--space-1) 0 0;
+    padding-left: var(--space-5);
   }
 }
 
-.section-actions {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  gap: var(--space-2);
+.bdis-card .form-field select {
+  min-width: 220px;
 }
 
-.bdis-card {
-  margin-bottom: var(--space-6);
-
-  .form-field select {
-    min-width: 220px;
-  }
-}
-
-/* =========================================================
-   BOTÕES E AÇÕES
-   ========================================================= */
-
-.primary-action,
-.secondary-action {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  min-height: var(--control-height);
-  padding: 0 var(--space-4);
-  box-sizing: border-box;
-  border: var(--border-width) solid transparent;
-  border-radius: var(--radius-md);
-  font-family: inherit;
-  font-size: var(--font-size-sm);
-  font-weight: 600;
-  line-height: 1.3;
-  text-align: center;
-  text-decoration: none;
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    background-color var(--transition-fast),
-    border-color var(--transition-fast),
-    color var(--transition-fast);
-
-  &:focus-visible {
-    outline: 2px solid var(--color-focus);
-    outline-offset: 2px;
-  }
-
-  &:disabled {
-    cursor: not-allowed;
-    opacity: 0.55;
-  }
-}
-
-.primary-action {
-  border-color: var(--brand-primary);
-  background: var(--brand-primary);
-  color: #ffffff;
-
-  &:hover:not(:disabled) {
-    border-color: var(--brand-accent);
-    background: var(--brand-accent);
-  }
-}
-
-.secondary-action {
-  border-color: var(--color-border);
-  background: var(--color-surface);
-  color: var(--color-text);
-
-  &:hover:not(:disabled) {
-    border-color: var(--brand-accent);
-    background: var(--color-surface-hover);
-  }
-}
-
-/* =========================================================
-   TABELA DE SERVIÇOS
-   ========================================================= */
-
-.services-card {
-  > table {
-    width: 100%;
-    border-collapse: collapse;
-  }
-
-  th,
-  td {
-    padding: var(--space-3) var(--space-5);
-    border-bottom: var(--border-width) solid var(--color-divider);
-    text-align: left;
-    vertical-align: middle;
-  }
-
-  th {
-    background: var(--color-surface-secondary);
-    color: var(--color-text-secondary);
-    font-size: var(--font-size-xs);
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    white-space: nowrap;
-  }
-
-  td {
-    color: var(--color-text-secondary);
-    font-size: var(--font-size-sm);
-    line-height: 1.5;
-  }
-
-  tbody tr {
-    background: var(--color-surface);
-    transition: background-color var(--transition-fast);
-
-    &:hover {
-      background: var(--color-surface-hover);
-    }
-
-    &:last-child > td {
-      border-bottom: 0;
-    }
-  }
-
-  td strong {
-    color: var(--color-text);
-    font-weight: 650;
-  }
-}
-
-/* =========================================================
-   EXPANSÃO DE SERVIÇOS
-   ========================================================= */
-
+/* Botão que expande o serviço */
 .expand-service {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: 32px;
+  min-height: var(--control-height-sm);
   padding: 0 var(--space-2);
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--color-text);
-  font-family: inherit;
+  font: inherit;
   font-size: var(--font-size-sm);
   cursor: pointer;
 
   > span {
     color: var(--color-text-muted);
-    font-size: var(--font-size-sm);
   }
 
   &:hover {
-    background: var(--color-surface-hover);
+    background: var(--color-surface-secondary);
   }
 
   &:focus-visible {
-    outline: 2px solid var(--color-focus);
-    outline-offset: 2px;
+    @include focus-ring;
   }
 }
 
-/* =========================================================
-   COMPOSIÇÕES EXPANDIDAS
-   ========================================================= */
-
-.composition-container > td {
-  padding: var(--space-3);
+/* Composições do serviço expandido */
+.composition-detail-row > td {
+  padding: var(--space-3) var(--space-4) var(--space-4);
   background: var(--color-surface-secondary);
 }
 
-.composition-section-title {
-  padding: var(--space-3) var(--space-1) var(--space-2);
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-xs);
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+.composition-detail {
+  @include surface;
+
+  overflow-x: auto;
 }
 
-.composition {
-  margin-bottom: var(--space-2);
-  overflow: hidden;
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-
-  &:last-child {
-    margin-bottom: 0;
-  }
-
-  summary {
-    display: flex;
-    align-items: center;
-    min-height: 42px;
-    padding: 0 var(--space-4);
-    color: var(--color-text);
-    font-size: var(--font-size-sm);
-    font-weight: 650;
-    line-height: 1.4;
-    cursor: pointer;
-    user-select: none;
-
-    &:hover {
-      background: var(--color-surface-hover);
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--color-focus);
-      outline-offset: -2px;
-    }
-  }
-
-  &[open] summary {
-    border-bottom: var(--border-width) solid var(--color-divider);
-    background: var(--color-surface-secondary);
-  }
-}
-
-.composition-table {
-  width: 100%;
-  border-collapse: collapse;
-
-  th,
-  td {
-    padding: var(--space-2) var(--space-3);
-    border-bottom: var(--border-width) solid var(--color-divider);
-    text-align: left;
-    vertical-align: middle;
-  }
-
-  th {
-    background: var(--color-surface-secondary);
-    color: var(--color-text-secondary);
-    font-size: var(--font-size-xs);
-    font-weight: 700;
-  }
-
-  td {
-    color: var(--color-text-secondary);
-    font-size: var(--font-size-sm);
-  }
-
-  th:first-child,
-  td:first-child {
-    width: 40%;
-  }
-
-  tbody tr:hover {
-    background: var(--color-surface-hover);
-  }
-}
-
-/* =========================================================
-   SEÇÕES DE ENTRADAS DAS COMPOSIÇÕES
-   ========================================================= */
-
-.input-section {
-  margin: var(--space-4) var(--space-3) 0;
-  overflow: hidden;
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-
-  &:last-child {
-    margin-bottom: var(--space-3);
-  }
-}
-
-.input-section-title {
-  padding: var(--space-3);
-  border-bottom: var(--border-width) solid var(--color-divider);
-  background: var(--color-surface-secondary);
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-xs);
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
-.input-table {
-  width: 100%;
-  border-collapse: collapse;
-
-  th,
-  td {
-    padding: var(--space-2) var(--space-3);
-    border-bottom: var(--border-width) solid var(--color-divider);
-    text-align: left;
-  }
-
-  th {
-    background: var(--color-surface-secondary);
-    color: var(--color-text-secondary);
-    font-size: var(--font-size-xs);
-    font-weight: 700;
-  }
-
-  td {
-    color: var(--color-text-secondary);
-    font-size: var(--font-size-sm);
-  }
-
-  tbody tr:hover {
-    background: var(--color-surface-hover);
-  }
-}
-
-/* =========================================================
-   FORMULÁRIO DE NOVO SERVIÇO
-   ========================================================= */
-
-.form-card {
-  margin-bottom: var(--space-6);
-  padding: var(--space-5);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-}
-
-.form-card-header {
-  margin-bottom: var(--space-5);
-
-  .page-eyebrow {
-    display: block;
-    margin-bottom: var(--space-1);
-    color: var(--color-text-muted);
-    font-size: var(--font-size-xs);
-    font-weight: 700;
-    letter-spacing: 0.07em;
-    text-transform: uppercase;
-  }
-
-  h2 {
-    margin: 0;
-    color: var(--color-text);
-    font-size: var(--font-size-lg);
-    font-weight: 700;
-  }
-}
-
-.form-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-4);
-}
-
-.form-field {
+.composition-detail-header {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  min-width: 0;
-
-  label {
-    color: var(--color-text-secondary);
-    font-size: var(--font-size-sm);
-    font-weight: 600;
-  }
-
-  input,
-  select {
-    width: 100%;
-    min-width: 0;
-    min-height: var(--control-height);
-    padding: 0 var(--space-3);
-    box-sizing: border-box;
-    border: var(--border-width) solid var(--color-border);
-    border-radius: var(--radius-md);
-    background: var(--color-surface);
-    color: var(--color-text);
-    font: inherit;
-    font-size: var(--font-size-sm);
-    transition:
-      border-color var(--transition-fast),
-      background-color var(--transition-fast);
-
-    &::placeholder {
-      color: var(--color-text-muted);
-      opacity: 1;
-    }
-
-    &:hover {
-      border-color: var(--color-text-muted);
-    }
-
-    &:focus-visible {
-      border-color: var(--color-focus);
-      outline: 2px solid var(--color-focus);
-      outline-offset: 1px;
-    }
-  }
-}
-
-.form-field-wide {
-  grid-column: span 2;
-}
-
-.form-actions {
-  display: flex;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-top: var(--space-5);
-  padding-top: var(--space-4);
-  border-top: var(--border-width) solid var(--color-divider);
-}
-
-/* =========================================================
-   ESTADOS VAZIOS
-   ========================================================= */
-
-.empty-state {
-  display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
   gap: var(--space-2);
-  min-height: 180px;
-  padding: var(--space-6);
-  color: var(--color-text-secondary);
-  text-align: center;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: var(--border-width) solid var(--color-divider);
+
+  span {
+    @include caps-label;
+  }
 
   strong {
     color: var(--color-text);
     font-size: var(--font-size-sm);
-    font-weight: 650;
-  }
-
-  p {
-    margin: 0;
-    color: var(--color-text-muted);
-    font-size: var(--font-size-sm);
-    line-height: 1.5;
   }
 }
 
-/* =========================================================
-   RESPONSIVIDADE
-   ========================================================= */
-
-@media (max-width: 1100px) {
-  .budget-page {
-    padding-right: var(--space-5);
-    padding-left: var(--space-5);
-  }
-
-  .summary {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .section-header {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .section-actions {
-    justify-content: flex-start;
-    width: 100%;
-  }
-
-  .form-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+.composition-table {
+  @include data-table(var(--space-2) var(--space-3));
 }
 
-@media (max-width: 700px) {
-  .budget-page {
-    padding: var(--space-4) var(--space-3) var(--space-8);
-  }
+.composition-empty {
+  padding: var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  text-align: center;
+}
 
-  .page-header {
-    flex-direction: column;
-    gap: var(--space-3);
-
-    h1 {
-      font-size: var(--font-size-2xl);
-    }
-  }
-
-  .summary {
-    grid-template-columns: 1fr;
-  }
-
-  .summary-card {
-    min-height: 72px;
-  }
-
-  .section-header {
-    padding: var(--space-4);
-  }
-
+@include below($bp-sm) {
   .section-actions {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
 
-    .primary-action {
-      grid-column: 1 / -1;
-    }
-
-    .primary-action,
-    .secondary-action {
+    > * {
       width: 100%;
     }
   }
@@ -699,52 +121,4 @@
       min-width: 640px;
     }
   }
-
-  .form-card {
-    padding: var(--space-4);
-  }
-
-  .form-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .form-field-wide {
-    grid-column: auto;
-  }
-
-  .form-actions {
-    flex-direction: column-reverse;
-
-    button {
-      width: 100%;
-    }
-  }
-
-  .composition-container > td {
-    padding: var(--space-2);
-  }
-
-  .input-section {
-    margin-right: var(--space-2);
-    margin-left: var(--space-2);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .back-link,
-  .summary-card,
-  .primary-action,
-  .secondary-action,
-  .services-card tbody tr,
-  .form-field input,
-  .form-field select {
-    transition: none;
-  }
-}
-
-.header-side {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: var(--space-3);
 }

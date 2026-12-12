@@ -1,6 +1,6 @@
 @if (pato) {
 
-  <div class="pato-page">
+  <div class="page pato-page">
 
     <header class="page-header">
 
@@ -50,9 +50,9 @@
 
     <!-- PLANOS ANUAIS -->
 
-    <section class="plans-card">
+    <section class="table-card plans-card">
 
-      <div class="plans-header">
+      <div class="section-header">
 
         <div>
 
@@ -175,7 +175,7 @@
 
     <!-- AÇÕES -->
 
-    <section class="actions-card">
+    <section class="card card--split actions-card">
 
       <div>
 
@@ -221,7 +221,7 @@
 
     <!-- ESTRUTURA -->
 
-    <section class="structure-card">
+    <section class="table-card structure-card">
 
       <div class="section-header">
 
@@ -338,7 +338,7 @@
 
       <!-- TABELA -->
 
-      <section class="table-card">
+      <section class="structure-table">
 
         <div class="section-header">
 
@@ -622,7 +622,7 @@
 
                           <button
                             type="button"
-                            class="secondary-button small-button"
+                            class="secondary-button button-small"
                             (click)="openCompositionForm(service.id)"
                           >
                             + Composição
@@ -982,7 +982,7 @@
 
     <!-- RELATÓRIO -->
 
-    <section class="report-card">
+    <section class="card card--split report-card">
 
       <div>
 
@@ -1016,7 +1016,7 @@
 
 } @else {
 
-  <div class="empty-state">
+  <div class="not-found">
 
     <h2>
       PATO não encontrado

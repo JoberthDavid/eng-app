@@ -1,16 +1,15 @@
-// Cores das séries: paleta validada (daltonismo e contraste). A página da
-// curva ABC ainda não segue o tema escuro (fundo claro fixo); o gráfico usa
-// os valores claros dos tokens para combinar com o cartão onde está. Quando a
-// página seguir o tema, troque estas variáveis pelos tokens e use no escuro
-// #338ced (barras) e #e76624 (linha), validados contra #17222e.
+// Cores vêm dos tokens (src/styles/_tokens.scss): séries categóricas
+// validadas para daltonismo e contraste nos dois temas; as faixas A/B/C
+// usam a escala sequencial de um só matiz.
 :host {
-  --pareto-bar: #257de0;
-  --pareto-line: #f47230;
-  --pareto-surface: #ffffff;
-  --pareto-grid: #d6dee7;
-  --pareto-text: #172b3a;
-  --pareto-text-secondary: #526477;
-  --pareto-text-muted: #64748b;
+  --pareto-bar: var(--color-chart-1);
+  --pareto-line: var(--color-chart-2);
+  --pareto-surface: var(--color-surface);
+  --pareto-grid: var(--color-chart-grid);
+  --pareto-text: var(--color-text);
+  --pareto-text-secondary: var(--color-text-secondary);
+  --pareto-text-muted: var(--color-text-muted);
+
   display: block;
 }
 
@@ -66,7 +65,7 @@ svg {
 }
 
 .axis {
-  stroke: var(--pareto-text-muted);
+  stroke: var(--color-chart-axis);
   stroke-width: 1;
 }
 
@@ -84,16 +83,15 @@ svg {
 }
 
 .segment {
-  fill: var(--pareto-text-muted);
-  opacity: 0.35;
+  fill: var(--color-seq-3);
 }
 
 .segment-a {
-  opacity: 0.9;
+  fill: var(--color-seq-1);
 }
 
 .segment-b {
-  opacity: 0.6;
+  fill: var(--color-seq-2);
 }
 
 .limit {
@@ -147,9 +145,9 @@ svg {
   max-width: 280px;
   padding: 0.6rem 0.75rem;
   border: 1px solid var(--pareto-grid);
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
   background: var(--pareto-surface);
-  box-shadow: 0 4px 16px rgba(15, 30, 45, 0.12);
+  box-shadow: var(--shadow-floating);
   color: var(--pareto-text);
   font-size: 0.8125rem;
   pointer-events: none;

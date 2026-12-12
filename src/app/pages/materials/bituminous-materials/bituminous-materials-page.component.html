@@ -21,7 +21,7 @@
 
   <section class="toolbar">
 
-    <div class="search-box">
+    <div class="form-field search-box">
 
       <label for="material-search">
         Pesquisar
@@ -38,13 +38,13 @@
     </div>
 
 
-    <div class="summary">
+    <div class="counts">
 
-      <span>
+      <span class="badge">
         {{ materialCount() }} materiais
       </span>
 
-      <span>
+      <span class="badge">
         {{ adoptedCount() }} adotados
       </span>
 
@@ -55,9 +55,9 @@
 
   <section class="table-card">
 
-    <div class="table-wrapper">
+    <div class="table-scroll table-scroll--sticky">
 
-      <table class="bituminous-table">
+      <table class="table--grid bituminous-table">
 
         <thead>
 

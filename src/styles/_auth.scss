@@ -1,0 +1,98 @@
+/* ============================================================
+   ENG-APP — TELAS DE AUTENTICAÇÃO (login, 2FA)
+   .auth-page > .auth-card > .auth-header + form + .auth-footer
+   ============================================================ */
+
+@use './mixins' as *;
+
+.auth-page {
+  display: flex;
+  min-height: 100vh;
+  min-height: 100dvh;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: var(--space-6);
+  background: var(--color-app-bg);
+  color: var(--color-text);
+
+  @include below(480px) {
+    padding: var(--space-4);
+  }
+}
+
+.auth-card {
+  @include surface(var(--space-8));
+
+  width: 100%;
+  max-width: 400px;
+  box-shadow: var(--shadow-floating);
+
+  form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .form-field input {
+    min-height: 40px;
+  }
+
+  .alert {
+    margin: 0;
+  }
+
+  @include below(480px) {
+    padding: var(--space-6) var(--space-5);
+  }
+}
+
+.auth-header {
+  margin-bottom: var(--space-6);
+  text-align: center;
+
+  h1 {
+    margin: 0;
+    font-size: var(--font-size-2xl);
+    font-weight: var(--font-weight-bold);
+    line-height: var(--line-height-tight);
+  }
+
+  p {
+    margin: var(--space-2) 0 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+  }
+}
+
+/* Marca no topo do cartão */
+.auth-mark {
+  display: flex;
+  width: 48px;
+  height: 48px;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--brand-primary);
+  color: var(--color-on-brand);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.04em;
+  user-select: none;
+}
+
+.auth-footer {
+  margin-top: var(--space-6);
+  padding-top: var(--space-4);
+  border-top: var(--border-width) solid var(--color-divider);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  text-align: center;
+}
+
+/* Botão que ocupa a largura do cartão */
+.button-block {
+  width: 100%;
+  min-height: 40px;
+}

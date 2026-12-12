@@ -1,4 +1,4 @@
-<div class="materials-page">
+<div class="page">
 
   <header class="page-header">
 
@@ -23,7 +23,7 @@
 
   <section class="toolbar">
 
-    <div class="filter search-filter">
+    <div class="form-field filter search-filter">
 
       <label for="material-search">
         Código / descrição
@@ -40,7 +40,7 @@
     </div>
 
 
-    <div class="filter">
+    <div class="form-field filter">
 
       <label for="material-uf">
         UF
@@ -56,7 +56,7 @@
     </div>
 
 
-    <div class="filter">
+    <div class="form-field filter">
 
       <label for="material-reference-date">
         Data-base
@@ -74,7 +74,7 @@
 
     <button
       type="button"
-      class="clear-filters"
+      class="secondary-action"
       (click)="clearFilters()"
     >
       Limpar
@@ -88,7 +88,7 @@
   }
 
 
-  <section class="materials-card" [attr.aria-busy]="isLoading">
+  <section class="table-card materials-card" [attr.aria-busy]="isLoading">
 
     <div class="table-header">
 
@@ -161,7 +161,7 @@
 
       <button
         type="button"
-        class="clear-filters"
+        class="secondary-action"
         [disabled]="!hasPrevious || isLoading"
         (click)="previousPage()"
       >
@@ -170,7 +170,7 @@
 
       <button
         type="button"
-        class="clear-filters"
+        class="secondary-action"
         [disabled]="!hasNext || isLoading"
         (click)="nextPage()"
       >

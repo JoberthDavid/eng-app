@@ -1,328 +1,98 @@
-/* =========================================================
-   ENG-APP — MATERIAIS BETUMINOSOS
-   Design System v1
-   ========================================================= */
+/* Materiais asfálticos. Layout, filtros, contadores e tabela em grade
+   com cabeçalho fixo vêm de src/styles; aqui ficam as duas colunas
+   fixas à esquerda (código e material) e a linha adotada. */
+@use 'styles/mixins' as *;
+
+$code-width: 78px;
+$material-width: 230px;
 
 :host {
   display: block;
-  width: 100%;
   min-width: 0;
-  color: var(--color-text);
 }
-
-/* =========================================================
-   PÁGINA
-   ========================================================= */
-
-.page {
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 1800px;
-  min-width: 0;
-  min-height: calc(100vh - var(--content-header-height));
-  margin: 0 auto;
-  padding: var(--space-6) var(--space-8) var(--space-10);
-  background: var(--color-app-bg);
-  color: var(--color-text);
-}
-
-/* =========================================================
-   CABEÇALHO
-   ========================================================= */
-
-.page-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-6);
-  margin-bottom: var(--space-6);
-}
-
-.eyebrow {
-  margin-bottom: var(--space-2);
-  color: var(--color-text-muted);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-bold);
-  letter-spacing: 0.08em;
-  line-height: var(--line-height-normal);
-  text-transform: uppercase;
-}
-
-.page-header h1 {
-  margin: 0;
-  color: var(--color-text);
-  font-size: var(--font-size-3xl);
-  font-weight: var(--font-weight-bold);
-  line-height: var(--line-height-tight);
-}
-
-.page-header p {
-  margin: var(--space-2) 0 0;
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-sm);
-  line-height: var(--line-height-relaxed);
-}
-
-/* =========================================================
-   BARRA DE FERRAMENTAS
-   ========================================================= */
 
 .toolbar {
-  display: flex;
-  align-items: flex-end;
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--space-4);
-  margin-bottom: var(--space-4);
+
+  @include below($bp-md) {
+    align-items: stretch;
+    flex-direction: column;
+  }
 }
 
 .search-box {
-  display: flex;
   flex: 1 1 320px;
-  flex-direction: column;
-  gap: var(--space-2);
-  width: 420px;
   max-width: 460px;
-  min-width: 0;
-}
 
-.search-box label {
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-semibold);
-  line-height: var(--line-height-normal);
-}
-
-.search-box input {
-  box-sizing: border-box;
-  width: 100%;
-  min-width: 0;
-  height: var(--control-height);
-  padding: 0 var(--space-3);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  color: var(--color-text);
-  font-family: inherit;
-  font-size: var(--font-size-sm);
-  transition:
-    border-color var(--transition-fast),
-    background-color var(--transition-fast);
-
-  &::placeholder {
-    color: var(--color-text-muted);
-    opacity: 1;
-  }
-
-  &:hover {
-    border-color: var(--color-text-muted);
-  }
-
-  &:focus-visible {
-    border-color: var(--color-focus);
-    outline: 2px solid var(--color-focus);
-    outline-offset: 1px;
+  @include below($bp-md) {
+    max-width: none;
   }
 }
 
-/* =========================================================
-   INDICADORES
-   ========================================================= */
-
-.summary {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-sm);
-}
-
-.summary span {
-  display: inline-flex;
-  align-items: center;
-  min-height: 30px;
-  padding: 0 var(--space-3);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-full);
-  background: var(--color-surface-secondary);
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-semibold);
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-
-/* =========================================================
-   CONTÊINER E ROLAGEM DA TABELA
-   ========================================================= */
-
-.table-card {
-  width: 100%;
-  min-width: 0;
-  overflow: hidden;
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-}
-
-.table-wrapper {
-  width: 100%;
+.table-scroll {
   max-height: calc(100vh - 250px);
-  overflow: auto;
-  overscroll-behavior: contain;
-  scrollbar-color: var(--color-text-muted) var(--color-surface-secondary);
-  scrollbar-width: thin;
 }
-
-.table-wrapper::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
-}
-
-.table-wrapper::-webkit-scrollbar-thumb {
-  border: 2px solid var(--color-surface-secondary);
-  border-radius: var(--radius-full);
-  background: var(--color-text-muted);
-}
-
-.table-wrapper::-webkit-scrollbar-track {
-  background: var(--color-surface-secondary);
-}
-
-/* =========================================================
-   ESTRUTURA DA TABELA
-   ========================================================= */
 
 .bituminous-table {
-  width: max-content;
-  min-width: 100%;
-  border-collapse: separate;
-  border-spacing: 0;
-  color: var(--color-text);
-  font-size: var(--font-size-sm);
-  line-height: var(--line-height-normal);
-  font-variant-numeric: tabular-nums;
-}
+  thead th {
+    z-index: 20;
+  }
 
-.bituminous-table thead th {
-  position: sticky;
-  top: 0;
-  z-index: 20;
-  padding: var(--space-3);
-  border-right: var(--border-width) solid var(--color-divider);
-  border-bottom: var(--border-width) solid var(--color-border);
-  background: var(--color-surface-secondary);
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-bold);
-  letter-spacing: 0.04em;
-  line-height: var(--line-height-normal);
-  text-align: left;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
+  tbody td {
+    height: var(--table-row-height);
+    padding-block: var(--space-2);
+  }
 
-.bituminous-table thead th:last-child {
-  border-right: 0;
-}
+  /* As colunas fixas acompanham o fundo da linha */
+  tbody tr.row-adopted > td {
+    background: var(--color-surface-selected);
+  }
 
-/* =========================================================
-   COLUNAS FIXAS
-   ========================================================= */
+  tbody tr:hover > td {
+    background: var(--color-surface-hover);
+  }
+}
 
 .sticky-code,
 .sticky-material {
   position: sticky;
+  z-index: 21;
   overflow: hidden;
-  box-sizing: border-box;
-  background: var(--color-surface);
   white-space: nowrap;
 }
 
 .sticky-code {
   left: 0;
-  width: 78px;
-  min-width: 78px;
-  max-width: 78px;
-  z-index: 21;
+  width: $code-width;
+  min-width: $code-width;
+  max-width: $code-width;
 }
 
 .sticky-material {
-  left: 78px;
-  width: 230px;
-  min-width: 230px;
-  max-width: 230px;
-  z-index: 20;
+  left: $code-width;
+  width: $material-width;
+  min-width: $material-width;
+  max-width: $material-width;
+  box-shadow: 1px 0 0 var(--color-border);
+  text-overflow: ellipsis;
 }
 
 .bituminous-table thead .sticky-code,
 .bituminous-table thead .sticky-material {
-  background: var(--color-surface-secondary);
   z-index: 40;
 }
 
-/* Divisória visual entre as colunas fixas e as roláveis. */
-
-.sticky-material::after {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: var(--border-width);
-  background: var(--color-border);
-  content: '';
-  pointer-events: none;
+.code-cell,
+.material-cell {
+  color: var(--color-text);
 }
-
-/* =========================================================
-   CÉLULAS
-   ========================================================= */
-
-.bituminous-table tbody td {
-  height: var(--table-row-height);
-  padding: var(--space-2) var(--space-3);
-  border-bottom: var(--border-width) solid var(--color-divider);
-  border-right: var(--border-width) solid var(--color-divider);
-  background: var(--color-surface);
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-sm);
-  vertical-align: middle;
-  white-space: nowrap;
-  box-sizing: border-box;
-}
-
-.bituminous-table tbody td:last-child {
-  border-right: 0;
-}
-
-.bituminous-table tbody tr:last-child td {
-  border-bottom: 0;
-}
-
-.bituminous-table tbody tr:hover td {
-  background: var(--color-surface-hover);
-}
-
-.bituminous-table tbody tr:hover .sticky-code,
-.bituminous-table tbody tr:hover .sticky-material {
-  background: var(--color-surface-hover);
-}
-
-/* =========================================================
-   COLUNAS TÉCNICAS
-   ========================================================= */
 
 .code-cell {
-  color: var(--color-text) !important;
   font-weight: var(--font-weight-bold);
-  text-align: left;
 }
 
 .material-cell {
-  color: var(--color-text) !important;
   font-weight: var(--font-weight-semibold);
-  text-overflow: ellipsis;
 }
 
 .icms,
@@ -344,136 +114,22 @@
   min-width: 330px;
 }
 
-.numeric-cell {
+td.numeric-cell {
   min-width: 100px;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
 }
 
-/* =========================================================
-   ESTADO DE ADOÇÃO
-   ========================================================= */
-
-.adopted-header {
-  min-width: 90px;
-  text-align: center !important;
-}
-
+.adopted-header,
 .adopted-cell {
   min-width: 90px;
-  text-align: center;
-}
-
-/*
- * O estado adotado usa uma superfície semântica,
- * compatível com os temas claro e escuro.
- */
-
-.bituminous-table tbody tr.row-adopted td {
-  background: var(--color-surface-selected);
-}
-
-.bituminous-table tbody tr.row-adopted .sticky-code,
-.bituminous-table tbody tr.row-adopted .sticky-material {
-  background: var(--color-surface-selected);
-}
-
-.bituminous-table tbody tr.row-adopted:hover td {
-  background: var(--color-surface-hover);
-}
-
-.bituminous-table tbody tr.row-adopted:hover .sticky-code,
-.bituminous-table tbody tr.row-adopted:hover .sticky-material {
-  background: var(--color-surface-hover);
-}
-
-.adopted-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
-  border: var(--border-width) solid var(--color-success);
-  border-radius: var(--radius-full);
-  background: var(--color-success);
-  color: var(--color-on-brand);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-bold);
-  line-height: 1;
+  text-align: center !important;
 }
 
 .not-adopted {
   color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
 }
 
-/* =========================================================
-   ESTADO VAZIO
-   ========================================================= */
-
-.empty-state {
+td.empty-state {
+  display: table-cell;
   height: 120px;
-  padding: var(--space-4);
-  box-sizing: border-box;
-  color: var(--color-text-secondary) !important;
-  font-size: var(--font-size-sm) !important;
-  text-align: center !important;
   vertical-align: middle;
-}
-
-/* =========================================================
-   RESPONSIVIDADE
-   ========================================================= */
-
-@media (max-width: 900px) {
-  .page {
-    padding: var(--space-5) var(--space-4) var(--space-8);
-  }
-
-  .page-header {
-    margin-bottom: var(--space-5);
-  }
-
-  .page-header h1 {
-    font-size: var(--font-size-2xl);
-  }
-
-  .toolbar {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
-  .search-box {
-    flex-basis: auto;
-    width: 100%;
-    max-width: none;
-  }
-
-  .summary {
-    padding-bottom: 0;
-  }
-
-  .table-wrapper {
-    max-height: calc(100vh - 220px);
-  }
-}
-
-@media (max-width: 600px) {
-  .page {
-    padding: var(--space-4) var(--space-3) var(--space-6);
-  }
-
-  .page-header h1 {
-    font-size: var(--font-size-xl);
-  }
-
-  .table-wrapper {
-    max-height: 65vh;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .search-box input {
-    transition: none;
-  }
 }
