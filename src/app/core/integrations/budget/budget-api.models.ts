@@ -57,6 +57,8 @@ export interface ApiBudgetService {
   description: string;
   unit: string;
   quantity: string;
+  /** Serviço de transporte gerado pelo UC10 (código do transporte); '' nos do usuário. */
+  generated_transport_code?: string;
   compositions: ApiBudgetComposition[];
 }
 
@@ -185,6 +187,8 @@ export interface ApiCalculatedComposition {
   bdi_percent?: string | null;
   unit_price?: string;
   total_price?: string;
+  /** UC10: transporte por unidade já incluído em unit_cost (modo EMBEDDED). */
+  transport_unit_cost?: string;
 }
 
 export interface ApiCalculatedService {
@@ -349,4 +353,105 @@ export interface ApiAbcInputs {
     misses: number;
     refreshed: boolean;
   };
+}
+
+
+/*
+ * Transportes do orçamento (UC10): relatório auxiliar. Massas em t,
+ * distâncias em km, momentos em t·km; decimais em texto.
+ */
+export type ApiTransportMode = 'EMBEDDED' | 'SERVICES';
+
+export type ApiTransportVia = 'LN' | 'RP' | 'PV' | 'FO';
+
+export interface ApiTransportRoute {
+  origin: string;
+  destination: string;
+  km_ln: string;
+  km_rp: string;
+  km_pv: string;
+  km_fo: string;
+  total_km?: string;
+}
+
+export interface ApiTransportLine {
+  via: ApiTransportVia;
+  transport_code: string;
+  transport_description: string;
+  transport_unit: string;
+  factor: string;
+  mass: string;
+  km: string;
+  momentum: string;
+}
+
+export interface ApiTransportItem {
+  item_code: string;
+  item_description: string;
+  item_unit: string;
+  item_group: string | null;
+  mass_per_unit: string;
+  mass: string;
+  route: ApiTransportRoute | null;
+  momentum: string;
+  dmt: string | null;
+  transports: ApiTransportLine[];
+}
+
+export interface ApiTransportService {
+  service_id: number;
+  label: number;
+  code: string;
+  description: string;
+  unit: string;
+  quantity: string;
+  items: ApiTransportItem[];
+}
+
+export interface ApiTransportMaterial {
+  item_code: string;
+  item_description: string;
+  item_unit: string;
+  item_group: string | null;
+  mass: string;
+  momentum: string;
+  dmt: string | null;
+  services: number;
+  services_without_route: number;
+}
+
+export interface ApiTransportTotal {
+  transport_code: string;
+  transport_description: string;
+  transport_unit: string;
+  via: ApiTransportVia;
+  momentum: string;
+}
+
+export interface ApiGeneratedTransportService {
+  service_id: number;
+  label: number;
+  code: string;
+  description: string;
+  unit: string;
+  quantity: string;
+}
+
+export interface ApiBudgetTransports {
+  budget_id: number;
+  budget_status: string;
+  mode: ApiTransportMode;
+  mass_unit: string;
+  distance_unit: string;
+  complete: boolean;
+  services: ApiTransportService[];
+  materials: ApiTransportMaterial[];
+  transports: ApiTransportTotal[];
+  generated_services: ApiGeneratedTransportService[];
+  issues: ApiBudgetCalculationIssue[];
+}
+
+export interface ApiTransportRouteInput extends ApiTransportRoute {
+  service_id: number;
+  item_code: string;
 }

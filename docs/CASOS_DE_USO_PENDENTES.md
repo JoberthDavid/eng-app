@@ -41,7 +41,8 @@ Legenda: ✅ pronto · 🟡 parcial · ❌ não existe · — não se aplica
 | `/orcamentos/:budgetId/cronograma` | Cronograma físico-financeiro e curva S | ✅ budget-engine (UC 6) |
 | `/cotacao-materiais` | Materiais cotados com reajuste e transporte | ❌ demonstração (mock na tela) |
 | `/fit` | Fator de Interferência do Tráfego | ❌ demonstração (dados provisórios na tela) |
-| `/transportes` | Rotas e transportes de materiais (DMT) | ❌ demonstração (`TransportService`) |
+| `/orcamentos/:budgetId/transportes` | Relatório auxiliar de transportes: rotas por serviço, momento e DMT, forma de orçar | ✅ budget-engine, composition-engine (UC 10) |
+| `/transportes` | Mobilização de equipamentos e rotas antigas | ❌ demonstração (`TransportService`); os transportes de materiais estão na tela do orçamento |
 | `/materiais-asfalticos` | Materiais asfálticos (ICMS, origem, preços) | ❌ demonstração; cliente HTTP pronto, sem backend |
 | `/orcamentos/:budgetId/plano-anual` | Plano Anual de Trabalho e Orçamento (PATO) | ❌ demonstração (`AnnualWorkPlanBudgetService`) |
 
@@ -59,7 +60,7 @@ Legenda: ✅ pronto · 🟡 parcial · ❌ não existe · — não se aplica
   - Cálculo simples e detalhado e explosão de insumos.
   - Valorização dos insumos da composição, com o FIC à parte (UC 7).
   - Usa estrutura e preços com datas-base separadas e ON/DS.
-  - **Ignora os transportes com momento** (LN/RP/PV, em tkm), porque não tem distâncias.
+  - Fatores de transporte (LN/RP/PV/FO) por item transportado, consolidados de todos os níveis da árvore (UC 10). As distâncias ficam no budget-engine.
   - Não aceita FIT nem overrides.
 - **budget-engine:**
   - Projetos, orçamentos, serviços e composições (CRUD completo), com
@@ -116,7 +117,7 @@ Legenda: ✅ pronto · 🟡 parcial · ❌ não existe · — não se aplica
 | 8 | Cotação de materiais (cadastro, reajuste por índice e comparação com o SICRO) | Médio/difícil | ✅ | — | ✅ | ✅ | ✅ |
 | 8b | Cotação: transporte até a obra | Difícil | ✅ | — | ❌ | ❌ | ❌ |
 | 9 | FIT — Fator de Interferência do Tráfego | Difícil | ❌ | ❌ | ❌ | ❌ | 🟡 |
-| 10 | Transportes (DMT e momento de transporte) | Difícil | ✅ | ❌ | ❌ | ❌ | 🟡 |
+| 10 | Transportes (DMT e momento de transporte) | Difícil | ✅ | ✅ | ✅ | ✅ | ✅ |
 | 11 | Materiais asfálticos | Difícil | ❌ | — | ❌ | ❌ | 🟡 |
 | 12 | PATO — Plano Anual de Trabalho e Orçamento | Muito difícil | — | ❌ | ❌ | ❌ | 🟡 |
 | 13 | Overrides e snapshots (cenário do usuário, reprodutibilidade) | Muito difícil | ❌ | ❌ | ❌ | ❌ | ❌ |
@@ -336,30 +337,29 @@ Depende de: 8, 10.
   - [ ] Ligar o FIT ao orçamento.
   - [ ] Testes.
 
-### 10. Transportes (DMT e momento de transporte) — Difícil
+### 10. Transportes (DMT e momento de transporte) — Difícil ✅
 
-Hoje os itens LN, RP e PV (tkm) do analítico ficam fora do custo.
+Decidido com o usuário: as duas formas de orçar (transporte nas composições,
+como no SICRO, ou serviços de transporte no orçamento), rota por serviço e km
+informado à mão (VGeo/mapa fica para depois).
 
-- [ ] **pricebook-engine:** nada novo. `TransportItem` tem grupo, item proprietário e quantidade em tkm. Conferir se o custo das composições de transporte (5914449, 5914464, 5914479 etc.) está completo.
-- [ ] **composition-engine:**
-  - [ ] Aceitar distâncias por item transportado e tipo de via (pavimentada, revestimento primário, leito natural).
-  - [ ] Calcular o momento de transporte: quantidade × distância × custo da composição de transporte.
-  - [ ] Somar ao custo da composição.
-  - [ ] Detalhar no `calculate-detail`.
-  - [ ] Testes.
-- [ ] **budget-engine:**
-  - [ ] Rotas do orçamento (origem, destino, km por tipo de via).
-  - [ ] Atribuição de rota a cada material transportado das composições.
-  - [ ] Envio das distâncias no `calcular-orcamento`.
-  - [ ] Testes.
-- [ ] **manifold-api:**
-  - [ ] Operações de rotas e atribuições.
-  - [ ] Liberar o parâmetro de distâncias no `calcular-composicao`, em JSON no corpo.
-- [ ] **eng-app:**
-  - [ ] Trocar `TransportService` (demonstração) pela API.
-  - [ ] Cadastro de rotas.
-  - [ ] Lista de transportes por composição.
-  - [ ] Testes.
+- [x] **pricebook-engine:** nada novo. `TransportItem` já traz grupo, item transportado (proprietário) e massa em t.
+- [x] **composition-engine:**
+  - [x] `GET /compositions/{codigo}/transports`: resolve a árvore até as folhas e soma os transportes de todos os níveis pela quantidade acumulada — fator em t por unidade da raiz, por item transportado (material ou produto de auxiliar) × transporte.
+  - [x] Ferroviário com o grupo FO do SICRO (FR segue aceito).
+  - [x] Testes (unitários, rota e gravados com 0919013 e 4915757).
+- [x] **budget-engine:**
+  - [x] Rotas por serviço e item: origem, destino e km por tipo de via (LN, RP, PV, FO).
+  - [x] Relatório auxiliar: massa, momento (t·km) e DMT por serviço; DMT por material ponderada pela massa; momento por composição de transporte.
+  - [x] Cache dos fatores por composição e data-base de referência.
+  - [x] Modo EMBEDDED: o cálculo do orçamento soma fator × km × preço do transporte ao custo unitário das composições (`transport_unit_cost`).
+  - [x] Modo SERVICES: gera ou atualiza os serviços de transporte com quantidade = momento; voltar ao EMBEDDED apaga os gerados.
+  - [x] Testes.
+- [x] **manifold-api:** `fatores-transporte-composicao`, `consultar-transportes-orcamento`, `atualizar-modo-transporte`, `gravar-rotas-transporte`, `gerar-servicos-transporte`.
+- [x] **eng-app:**
+  - [x] Tela `orcamentos/:id/transportes` (link "Transportes" no orçamento): forma de orçar, DMT por material, rotas por serviço (só as vias previstas no SICRO ficam abertas, "Copiar para todos"), momento por transporte e serviços gerados.
+  - [x] Testes.
+- [ ] Depois: origem e destino no mapa e distâncias pela API VGeo do DNIT; abrir o transporte na curva ABC de insumos; a tela antiga `/transportes` (mobilização de equipamentos) segue de demonstração.
 
 ### 11. Materiais asfálticos — Difícil
 

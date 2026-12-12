@@ -33,8 +33,11 @@ import {
   ApiBudgetScheduleInput,
   ApiBudgetService,
   ApiBudgetServiceInput,
+  ApiBudgetTransports,
   ApiProject,
-  ApiProjectInput
+  ApiProjectInput,
+  ApiTransportMode,
+  ApiTransportRouteInput
 } from './budget-api.models';
 
 
@@ -310,6 +313,46 @@ export class BudgetApiService {
     return this.http.delete<void>(
       operationUrl('excluir-cronograma'),
       { params: new HttpParams().set('budget_id', budgetId) }
+    );
+  }
+
+
+  // ==========================================================
+  // TRANSPORTES (UC10)
+  // ==========================================================
+
+  getTransports(budgetId: number, refresh = false): Observable<ApiBudgetTransports> {
+    let params = new HttpParams().set('budget_id', budgetId);
+    if (refresh) {
+      params = params.set('refresh', 'true');
+    }
+    return this.http.get<ApiBudgetTransports>(
+      operationUrl('consultar-transportes-orcamento'),
+      { params }
+    );
+  }
+
+  updateTransportMode(budgetId: number, mode: ApiTransportMode): Observable<ApiBudgetTransports> {
+    return this.http.patch<ApiBudgetTransports>(
+      operationUrl('atualizar-modo-transporte'),
+      { budget_id: budgetId, mode }
+    );
+  }
+
+  saveTransportRoutes(
+    budgetId: number,
+    routes: ApiTransportRouteInput[]
+  ): Observable<ApiBudgetTransports> {
+    return this.http.put<ApiBudgetTransports>(
+      operationUrl('gravar-rotas-transporte'),
+      { budget_id: budgetId, routes }
+    );
+  }
+
+  generateTransportServices(budgetId: number): Observable<ApiBudgetTransports> {
+    return this.http.post<ApiBudgetTransports>(
+      operationUrl('gerar-servicos-transporte'),
+      { budget_id: budgetId }
     );
   }
 

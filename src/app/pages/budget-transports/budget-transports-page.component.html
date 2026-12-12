@@ -1,0 +1,380 @@
+@if (loading) {
+
+  <p class="state-message" role="status">Carregando transportes…</p>
+
+} @else if (loadError) {
+
+  <div class="state-message state-message--error transports-error" role="alert">
+    <p>{{ loadError }}</p>
+    <button type="button" class="secondary-action" (click)="load()">Tentar novamente</button>
+  </div>
+
+} @else if (data && budgetId) {
+
+  <div class="page transports-page">
+
+    <!-- CABEÇALHO -->
+    <header class="page-header">
+      <div>
+        <span class="page-eyebrow">TRANSPORTES</span>
+        <h1>Transportes e DMT</h1>
+        <p>
+          Orçamento {{ budgetId }} · Fatores de transporte das composições, consolidados
+          de todos os níveis (auxiliares e tempos fixos), em t por unidade.
+        </p>
+      </div>
+
+      <div class="header-actions">
+        <a class="secondary-action" [routerLink]="['/orcamentos', budgetId]">← Orçamento</a>
+        <button type="button" class="secondary-action" [disabled]="saving" (click)="load(true)">
+          Recalcular fatores
+        </button>
+      </div>
+    </header>
+
+    @if (readOnly) {
+      <p class="alert alert--info" role="status">
+        Orçamento finalizado: os transportes estão somente para consulta.
+      </p>
+    }
+
+    @if (actionError) {
+      <p class="alert alert--danger" role="alert">{{ actionError }}</p>
+    }
+
+    @if (message) {
+      <p class="alert alert--success" role="status" data-testid="transport-message">{{ message }}</p>
+    }
+
+    @for (issue of criticalIssues; track $index) {
+      <p class="alert alert--danger" role="alert">{{ issue.message }}</p>
+    }
+
+    <!-- FORMA DE ORÇAR -->
+    <section class="table-card mode-card">
+      <header class="section-header">
+        <div>
+          <span class="page-eyebrow">FORMA DE ORÇAR</span>
+          <h2>Onde o transporte entra no orçamento</h2>
+        </div>
+      </header>
+
+      <div class="mode-options" role="radiogroup" aria-label="Forma de orçar o transporte">
+        <label class="mode-option" [class.active]="mode === 'EMBEDDED'">
+          <input
+            type="radio"
+            name="transport-mode"
+            value="EMBEDDED"
+            [checked]="mode === 'EMBEDDED'"
+            [disabled]="readOnly || saving"
+            (change)="setMode('EMBEDDED')"
+            data-testid="mode-embedded"
+          />
+          <span>
+            <strong>Nas composições, como no SICRO</strong>
+            <small>
+              O custo do transporte (fator × km × preço do transporte) soma-se ao custo
+              unitário de cada composição no cálculo do orçamento.
+            </small>
+          </span>
+        </label>
+
+        <label class="mode-option" [class.active]="mode === 'SERVICES'">
+          <input
+            type="radio"
+            name="transport-mode"
+            value="SERVICES"
+            [checked]="mode === 'SERVICES'"
+            [disabled]="readOnly || saving"
+            (change)="setMode('SERVICES')"
+            data-testid="mode-services"
+          />
+          <span>
+            <strong>Serviços de transporte no orçamento</strong>
+            <small>
+              As composições ficam sem transporte; o orçamento recebe um serviço por
+              composição de transporte, com quantidade = momento (t·km) deste relatório.
+            </small>
+          </span>
+        </label>
+      </div>
+    </section>
+
+    @if (!hasItems) {
+
+      <p class="state-message">
+        As composições deste orçamento não têm transportes com momento (LN, RP, PV ou FO).
+      </p>
+
+    } @else {
+
+      <!-- DMT POR MATERIAL -->
+      <section class="table-card">
+        <header class="section-header">
+          <div>
+            <span class="page-eyebrow">RESUMO</span>
+            <h2>Distância média de transporte por material</h2>
+            <p>DMT = momento ÷ massa, ponderada pela massa de cada serviço.</p>
+          </div>
+        </header>
+
+        <div class="table-scroll">
+          <table class="data-table" data-testid="materials-table">
+            <thead>
+              <tr>
+                <th>Item transportado</th>
+                <th class="numeric">Massa (t)</th>
+                <th class="numeric">Momento (t·km)</th>
+                <th class="numeric">DMT (km)</th>
+                <th class="numeric">Serviços</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (material of data.materials; track material.item_code) {
+                <tr>
+                  <td>
+                    <span class="code">{{ material.item_code }}</span>
+                    {{ material.item_description || 'Sem descrição no analítico' }}
+                    @if (material.item_group === 'AX') {
+                      <span class="badge">produto de auxiliar</span>
+                    }
+                  </td>
+                  <td class="numeric">{{ format(material.mass, 3) }}</td>
+                  <td class="numeric">{{ format(material.momentum, 2) }}</td>
+                  <td class="numeric">{{ format(material.dmt, 3) }}</td>
+                  <td class="numeric">
+                    {{ material.services }}
+                    @if (material.services_without_route) {
+                      <span class="pending" [title]="material.services_without_route + ' sem distância'">
+                        ({{ material.services_without_route }} sem rota)
+                      </span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ROTAS POR SERVIÇO -->
+      <section class="table-card">
+        <header class="section-header">
+          <div>
+            <span class="page-eyebrow">RELATÓRIO AUXILIAR</span>
+            <h2>Rotas por serviço</h2>
+            <p>
+              Informe a origem, o destino e a distância de cada tipo de via (km). Só os tipos
+              de via que o SICRO prevê para o item ficam abertos.
+            </p>
+          </div>
+          @if (!readOnly) {
+            <div class="section-actions">
+              <button
+                type="button"
+                class="primary-action"
+                [disabled]="saving || dirty.size === 0 || invalidDrafts"
+                (click)="saveRoutes()"
+                data-testid="save-routes"
+              >
+                Salvar rotas{{ dirty.size ? ' (' + dirty.size + ')' : '' }}
+              </button>
+            </div>
+          }
+        </header>
+
+        @for (service of data.services; track service.service_id) {
+          @if (service.items.length) {
+            <div class="service-block">
+              <h3>
+                <span class="code">{{ service.label }} · {{ service.code }}</span>
+                {{ service.description }}
+                <small>{{ format(service.quantity, 2) }} {{ service.unit }}</small>
+              </h3>
+
+              <div class="table-scroll">
+                <table class="data-table routes-table">
+                  <thead>
+                    <tr>
+                      <th>Item</th>
+                      <th class="numeric">t/{{ service.unit }}</th>
+                      <th class="numeric">Massa (t)</th>
+                      <th>Origem</th>
+                      <th>Destino</th>
+                      @for (v of vias; track v.via) {
+                        <th class="numeric km-col" [title]="v.label">{{ v.short }} (km)</th>
+                      }
+                      <th class="numeric">Momento (t·km)</th>
+                      <th class="numeric">DMT (km)</th>
+                      @if (!readOnly) {
+                        <th></th>
+                      }
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (item of service.items; track item.item_code) {
+                      @let route = draft(service, item);
+                      <tr [class.dirty]="dirty.has(key(service, item))">
+                        <td>
+                          <span class="code">{{ item.item_code }}</span>
+                          {{ item.item_description || '—' }}
+                        </td>
+                        <td class="numeric">{{ format(item.mass_per_unit, 4) }}</td>
+                        <td class="numeric">{{ format(item.mass, 3) }}</td>
+                        <td>
+                          <input
+                            type="text"
+                            class="route-input"
+                            [attr.aria-label]="'Origem de ' + item.item_code"
+                            [(ngModel)]="route.origin"
+                            (ngModelChange)="touch(service, item)"
+                            [disabled]="readOnly"
+                            maxlength="200"
+                          />
+                        </td>
+                        <td>
+                          <input
+                            type="text"
+                            class="route-input"
+                            [attr.aria-label]="'Destino de ' + item.item_code"
+                            [(ngModel)]="route.destination"
+                            (ngModelChange)="touch(service, item)"
+                            [disabled]="readOnly"
+                            maxlength="200"
+                          />
+                        </td>
+                        @for (v of vias; track v.via) {
+                          <td class="numeric km-col">
+                            @if (hasVia(item, v.via)) {
+                              <input
+                                type="text"
+                                inputmode="decimal"
+                                class="km-input"
+                                [class.invalid]="kmInvalid(service, item, v.via)"
+                                [attr.aria-label]="v.label + ' (km) de ' + item.item_code"
+                                [attr.data-testid]="'km-' + v.via + '-' + service.service_id + '-' + item.item_code"
+                                [(ngModel)]="route[kmField(v.via)]"
+                                (ngModelChange)="touch(service, item)"
+                                [disabled]="readOnly"
+                              />
+                            } @else {
+                              <span class="muted">—</span>
+                            }
+                          </td>
+                        }
+                        <td class="numeric">{{ format(item.momentum, 2) }}</td>
+                        <td class="numeric">{{ format(item.dmt, 3) }}</td>
+                        @if (!readOnly) {
+                          <td>
+                            @if (servicesWith(item) > 1) {
+                              <button
+                                type="button"
+                                class="table-action"
+                                title="Copiar esta rota para o mesmo item nos outros serviços"
+                                (click)="copyToAll(service, item)"
+                              >
+                                Copiar para todos
+                              </button>
+                            }
+                          </td>
+                        }
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          }
+        }
+      </section>
+
+      <!-- MOMENTO POR TRANSPORTE -->
+      <section class="table-card">
+        <header class="section-header">
+          <div>
+            <span class="page-eyebrow">MOMENTO DE TRANSPORTE</span>
+            <h2>Quantidades por composição de transporte</h2>
+            <p>
+              @if (mode === 'SERVICES') {
+                Quantidades dos serviços de transporte do orçamento.
+              } @else {
+                No modo atual, o custo vai nas composições; estas quantidades são informativas.
+              }
+            </p>
+          </div>
+          @if (mode === 'SERVICES' && !readOnly) {
+            <div class="section-actions">
+              <button
+                type="button"
+                class="primary-action"
+                [disabled]="saving || dirty.size > 0 || !data.complete"
+                [title]="dirty.size ? 'Salve as rotas antes de gerar' : ''"
+                (click)="generateServices()"
+                data-testid="generate-services"
+              >
+                {{ data.generated_services.length ? 'Atualizar' : 'Gerar' }} serviços de transporte
+              </button>
+            </div>
+          }
+        </header>
+
+        <div class="table-scroll">
+          <table class="data-table" data-testid="transports-table">
+            <thead>
+              <tr>
+                <th>Transporte</th>
+                <th>Via</th>
+                <th class="numeric">Momento (t·km)</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (total of data.transports; track total.transport_code) {
+                <tr>
+                  <td><span class="code">{{ total.transport_code }}</span> {{ total.transport_description }}</td>
+                  <td>{{ total.via }}</td>
+                  <td class="numeric">{{ format(total.momentum, 2) }}</td>
+                </tr>
+              }
+            </tbody>
+            <tfoot>
+              <tr>
+                <td colspan="2">Total</td>
+                <td class="numeric">{{ format(totalMomentum, 2) }}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        @if (data.generated_services.length) {
+          <div class="generated">
+            <h3>Serviços de transporte no orçamento</h3>
+            <ul data-testid="generated-services">
+              @for (service of data.generated_services; track service.service_id) {
+                <li>
+                  <span class="code">{{ service.label }} · {{ service.code }}</span>
+                  {{ service.description }} — {{ format(service.quantity, 2) }} {{ service.unit }}
+                </li>
+              }
+            </ul>
+          </div>
+        }
+      </section>
+
+      @if (warnings.length) {
+        <section class="table-card warnings">
+          <header class="section-header">
+            <div>
+              <span class="page-eyebrow">PENDÊNCIAS</span>
+              <h2>Itens sem distância</h2>
+            </div>
+          </header>
+          <ul>
+            @for (issue of warnings; track $index) {
+              <li>{{ issue.message }}</li>
+            }
+          </ul>
+        </section>
+      }
+    }
+  </div>
+}

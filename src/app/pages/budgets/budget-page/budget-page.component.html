@@ -687,6 +687,17 @@
 
           <a
             class="secondary-action"
+            [routerLink]="[
+              '/orcamentos',
+              budget.id,
+              'transportes'
+            ]"
+          >
+            Transportes
+          </a>
+
+          <a
+            class="secondary-action"
             routerLink="/cotacao-materiais"
             [queryParams]="{ orcamento: budget.id }"
           >
