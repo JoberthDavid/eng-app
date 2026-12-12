@@ -1,10 +1,11 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 
-import { finalize } from 'rxjs';
+import { EMPTY, Subject, catchError, debounceTime, finalize, switchMap } from 'rxjs';
 
 import {
   Bdi,
@@ -13,7 +14,8 @@ import {
   BdiRow,
   BdiGroupTotal,
   BdiCreateRequest,
-  BdiQuotaInput
+  BdiQuotaInput,
+  BdiResult
 } from '../../../models/bdi.model';
 
 import { BdiService } from '../../../services/bdi.service';
@@ -42,6 +44,13 @@ export class BdiPageComponent implements OnInit {
   bdiOverPv = 0;
   bdiOverCd = 0;
   pvOverCd = 1;
+
+  /** Cálculo das parcelas pelo budget-engine (calcular-bdi). */
+  isCalculating = false;
+  calculationError: string | null = null;
+
+  private readonly calculationRequests = new Subject<BdiRow[]>();
+  private readonly destroyRef = inject(DestroyRef);
 
   isCreating = false;
   bdiMethods: BdiMethod[] = [];
@@ -114,6 +123,8 @@ export class BdiPageComponent implements OnInit {
   }
 
   ngOnInit(): void {
+
+    this.watchCalculations();
 
     this.loadBdiMethods();
 
@@ -706,311 +717,69 @@ export class BdiPageComponent implements OnInit {
    * exclusivamente das linhas carregadas do backend.
    */
   calculate(): void {
-    this.computeResults();
     this.refreshIdentifier();
-  }
 
-
-  private computeResults(): void {
-    if (
-      !this.selectedBdi ||
-      this.rows.length === 0
-    ) {
+    if (!this.selectedBdi || this.rows.length === 0) {
       this.resetCalculation();
       return;
     }
 
-    /*
-     * Os parâmetros necessários para a fórmula são
-     * localizados pelas propriedades da quota.
-     *
-     * A composição visual, entretanto, continua
-     * completamente genérica.
-     */
-    const profit =
-      this.getParameterByDescription('LUCRO');
-
-    const administration =
-      this.getParameterByDescription(
-        'ADMINISTRAÇÃO CENTRAL'
-      );
-
-    const selicAnnual =
-      this.getParameterByDescription(
-        'DESPESAS FINANCEIRAS'
-      );
-
-    const risks =
-      this.getParameterByDescription('RISCOS');
-
-    const insurance =
-      this.getParameterByDescription(
-        'SEGUROS E GARANTIAS CONTRATUAIS'
-      );
-
-    const cofins =
-      this.getParameterByDescription('COFINS');
-
-    const iss =
-      this.getParameterByDescription('ISS');
-
-    const issMaterialDeduction =
-      this.getParameterByDescription(
-        'DEDUÇÃO DE MATERIAIS NO ISS'
-      );
-
-    const pis =
-      this.getParameterByDescription('PIS');
-
-
-    const profitDecimal =
-      profit / 100;
-
-    const administrationDecimal =
-      administration / 100;
-
-    const riskDecimal =
-      risks / 100;
-
-    const insuranceDecimal =
-      insurance / 100;
-
-
-    const effectiveIss =
-      (iss / 100) *
-      (1 - issMaterialDeduction / 100);
-
-
-    const taxes =
-      (cofins / 100) +
-      effectiveIss +
-      (pis / 100);
-
-
-    const monthlySelic =
-      Math.pow(
-        1 + selicAnnual / 100,
-        1 / 12
-      ) - 1;
-
-
-    const numerator =
-      1 +
-      profitDecimal +
-      administrationDecimal -
-      monthlySelic * profitDecimal;
-
-
-    const denominator =
-      1 -
-      monthlySelic -
-      riskDecimal -
-      insuranceDecimal -
-      taxes;
-
-
-    if (denominator === 0) {
-      this.resetCalculation();
-      return;
-    }
-
-
-    this.pvOverCd =
-      numerator / denominator;
-
-
-    this.bdiOverCd =
-      (this.pvOverCd - 1) * 100;
-
-
-    this.bdiOverPv =
-      (1 - 1 / this.pvOverCd) * 100;
-
-
-    const financeAmountOverCd =
-      monthlySelic *
-      (this.pvOverCd - profitDecimal);
-
-
-    const financePercentPv =
-      financeAmountOverCd /
-      this.pvOverCd *
-      100;
-
-
-    const financePercentCd =
-      financeAmountOverCd *
-      100;
-
-
-    this.updateRowPercentages(
-      profit,
-      administration,
-      risks,
-      insurance,
-      cofins,
-      iss,
-      issMaterialDeduction,
-      pis,
-      financePercentPv,
-      financePercentCd
-    );
+    // Uma digitação nova cancela o cálculo anterior (ver watchCalculations).
+    this.calculationRequests.next(this.rows);
   }
 
 
   /**
-   * Obtém o parâmetro de uma quota pela descrição.
-   *
-   * Essa busca existe somente porque a fórmula atual
-   * possui regras matemáticas específicas para essas
-   * parcelas.
-   *
-   * A apresentação e os totais não dependem dessas
-   * descrições.
+   * O BDI é calculado no budget-engine, com a mesma fórmula que dá o
+   * preço do orçamento. A tela só envia as parcelas e mostra o resultado.
    */
-  private getParameterByDescription(
-    description: string
-  ): number {
-    const row = this.rows.find(
-      item =>
-        item.description === description
-    );
+  private watchCalculations(): void {
+    this.calculationRequests.pipe(
+      debounceTime(250),
+      switchMap(rows => {
+        this.isCalculating = true;
+        this.calculationError = null;
 
-    return row
-      ? Number(row.parameter) || 0
-      : 0;
-  }
-
-
-  /**
-   * Atualiza os percentuais calculados de cada quota.
-   */
-  private updateRowPercentages(
-    profit: number,
-    administration: number,
-    risks: number,
-    insurance: number,
-    cofins: number,
-    iss: number,
-    issMaterialDeduction: number,
-    pis: number,
-    financePercentPv: number,
-    financePercentCd: number
-  ): void {
-    this.rows.forEach(row => {
-      switch (row.description) {
-
-        case 'LUCRO':
-          row.pvPercent =
-            profit / this.pvOverCd;
-
-          row.cdPercent =
-            profit;
-
-          break;
-
-
-        case 'ADMINISTRAÇÃO CENTRAL':
-          row.pvPercent =
-            administration /
-            this.pvOverCd;
-
-          row.cdPercent =
-            administration;
-
-          break;
-
-
-        case 'DESPESAS FINANCEIRAS':
-          row.pvPercent =
-            financePercentPv;
-
-          row.cdPercent =
-            financePercentCd;
-
-          break;
-
-
-        case 'RISCOS':
-          row.pvPercent =
-            risks;
-
-          row.cdPercent =
-            risks *
-            this.pvOverCd;
-
-          break;
-
-
-        case 'SEGUROS E GARANTIAS CONTRATUAIS':
-          row.pvPercent =
-            insurance;
-
-          row.cdPercent =
-            insurance *
-            this.pvOverCd;
-
-          break;
-
-
-        case 'COFINS':
-          row.pvPercent =
-            cofins;
-
-          row.cdPercent =
-            cofins *
-            this.pvOverCd;
-
-          break;
-
-
-        case 'ISS':
-          row.pvPercent =
-            (
-              iss / 100
-            ) *
-            (
-              1 -
-              issMaterialDeduction / 100
-            ) *
-            100;
-
-          row.cdPercent =
-            row.pvPercent *
-            this.pvOverCd;
-
-          break;
-
-
-        case 'DEDUÇÃO DE MATERIAIS NO ISS':
-          row.pvPercent = 0;
-          row.cdPercent = 0;
-          break;
-
-
-        case 'PIS':
-          row.pvPercent =
-            pis;
-
-          row.cdPercent =
-            pis *
-            this.pvOverCd;
-
-          break;
-
-
-        default:
-          /*
-           * Quotas ainda não contempladas pela fórmula
-           * específica permanecem sem percentual calculado.
-           *
-           * Elas continuam sendo exibidas normalmente
-           * porque a apresentação é genérica.
-           */
-          row.pvPercent = 0;
-          row.cdPercent = 0;
-      }
+        return this.bdiService.calculateBdi(
+          rows.map(row => ({
+            id: row.id ?? null,
+            group: row.group ?? '',
+            description: row.description ?? '',
+            percentage: String(Number(row.parameter) || 0)
+          }))
+        ).pipe(
+          catchError((error: HttpErrorResponse) => {
+            this.isCalculating = false;
+            this.calculationError = this.getApiErrorMessage(
+              error,
+              'Não foi possível calcular o BDI.'
+            );
+            return EMPTY;
+          })
+        );
+      }),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(result => {
+      this.isCalculating = false;
+      this.applyResult(result);
     });
+  }
+
+
+  /** Escreve o resultado do backend nas linhas (mesma ordem enviada). */
+  private applyResult(result: BdiResult): void {
+    this.pvOverCd = Number(result.pv_over_cd);
+    this.bdiOverCd = Number(result.bdi_over_cd);
+    this.bdiOverPv = Number(result.bdi_over_pv);
+
+    this.rows.forEach((row, index) => {
+      const quota = result.quotas[index];
+
+      row.pvPercent = quota ? Number(quota.pv_percent) : 0;
+      row.cdPercent = quota ? Number(quota.cd_percent) : 0;
+    });
+
+    this.refreshIdentifier();
   }
 
 

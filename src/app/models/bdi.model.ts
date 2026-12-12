@@ -19,6 +19,39 @@ export interface Bdi {
   method: BdiMethod;
   observation: string;
   quotas: BdiQuota[];
+  /** Calculado pelo budget-engine; null se as parcelas não formam um BDI. */
+  result?: BdiResult | null;
+  result_error?: string | null;
+}
+
+/**
+ * Resultado do cálculo do BDI (budget-engine). Decimais em texto;
+ * percentuais em % (8 = 8 %).
+ */
+export interface BdiResult {
+  /** Preço de venda / custo direto: preço com BDI = custo × fator. */
+  pv_over_cd: string;
+  bdi_over_cd: string;
+  bdi_over_pv: string;
+  quotas: {
+    id: number | null;
+    group: string;
+    description: string;
+    parameter: string;
+    pv_percent: string;
+    cd_percent: string;
+  }[];
+  groups: { group: string; pv_percent: string; cd_percent: string }[];
+  total_pv_percent: string;
+  total_cd_percent: string;
+}
+
+/** Parcela enviada ao cálculo sem gravar (calcular-bdi). */
+export interface BdiCalculationQuota {
+  id?: number | null;
+  group: string;
+  description: string;
+  percentage: string;
 }
 
 export interface BdiRow {

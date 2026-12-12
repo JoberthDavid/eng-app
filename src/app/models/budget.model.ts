@@ -29,6 +29,9 @@ export interface Budget {
   SNV: string[];
   /** Vem do cálculo do orçamento (UC-02); até lá, '—'. */
   totalCost: string;
+  /** Total com BDI e o BDI em reais (calcular-orcamento); até lá, '—'. */
+  totalPrice?: string;
+  totalBdi?: string;
   services: ServiceItem[];
   /** BDIs cadastrados vinculados ao orçamento. */
   bdis: BudgetBdi[];
@@ -77,6 +80,10 @@ export interface CompositionItem extends CompositionCatalogItem {
   /** Id do vínculo de BDI do orçamento; null quando não definido. */
   budgetBdiId?: string | null;
   quantity: number;
+  /** Do cálculo do orçamento: BDI (%) e preços com BDI; '—' até lá. */
+  bdiPercent?: string | null;
+  unitPrice?: string;
+  totalPrice?: string;
 }
 
 export interface CompositionReference {

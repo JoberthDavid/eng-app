@@ -75,8 +75,10 @@ export interface BudgetCompositionChanges {
 
 export interface BudgetCalculationResult {
   calculated: boolean;
-  /** Mensagens das issues do cálculo (vazio quando deu certo). */
+  /** Mensagens das issues que impediram o cálculo (CRITICAL). */
   issues: string[];
+  /** Avisos que não impedem o cálculo (ex.: composição sem BDI). */
+  warnings: string[];
 }
 
 export interface NewBudgetComposition {
@@ -571,7 +573,8 @@ function toCalculationRequest(budget: Budget): ApiBudgetCalculationRequest {
       compositions: service.compositions.map(composition => ({
         composition_id: composition.code,
         reference_base_date: composition.referenceDate,
-        factor: String(composition.factor)
+        factor: String(composition.factor),
+        budget_bdi_id: composition.budgetBdiId ?? null
       }))
     }))
   };
@@ -582,20 +585,38 @@ function applyCalculation(
   budget: Budget,
   response: ApiBudgetCalculationResponse
 ): BudgetCalculationResult {
-  const issues = response.issues.map(issue => issue.message);
+  const warnings = response.issues
+    .filter(issue => issue.severity !== 'CRITICAL')
+    .map(issue => issue.message);
 
   if (!response.budget) {
     budget.totalCost = NOT_CALCULATED;
+    budget.totalPrice = NOT_CALCULATED;
+    budget.totalBdi = NOT_CALCULATED;
     budget.services.forEach(service =>
       service.compositions.forEach(composition => {
         composition.unitCost = NOT_CALCULATED;
         composition.totalCost = NOT_CALCULATED;
+        composition.unitPrice = NOT_CALCULATED;
+        composition.totalPrice = NOT_CALCULATED;
+        composition.bdiPercent = null;
       })
     );
-    return { calculated: false, issues };
+
+    const critical = response.issues
+      .filter(issue => issue.severity === 'CRITICAL')
+      .map(issue => issue.message);
+
+    return {
+      calculated: false,
+      issues: critical.length > 0 ? critical : warnings,
+      warnings: []
+    };
   }
 
   budget.totalCost = response.budget.total_cost;
+  budget.totalPrice = response.budget.total_price ?? response.budget.total_cost;
+  budget.totalBdi = response.budget.total_bdi ?? '0';
 
   // Sem issue CRITICAL, cada serviço volta com todas as composições,
   // na ordem do pedido.
@@ -610,9 +631,12 @@ function applyCalculation(
       if (result) {
         composition.unitCost = result.unit_cost;
         composition.totalCost = result.total_cost;
+        composition.unitPrice = result.unit_price ?? result.unit_cost;
+        composition.totalPrice = result.total_price ?? result.total_cost;
+        composition.bdiPercent = result.bdi_percent ?? null;
       }
     });
   });
 
-  return { calculated: true, issues };
+  return { calculated: true, issues: [], warnings };
 }

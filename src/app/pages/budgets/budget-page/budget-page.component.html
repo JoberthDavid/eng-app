@@ -263,7 +263,7 @@
       <div class="summary-card">
 
         <span class="label">
-          Total
+          Custo direto
         </span>
 
         <strong>
@@ -272,7 +272,45 @@
 
       </div>
 
+
+      <div class="summary-card">
+
+        <span class="label">
+          BDI
+        </span>
+
+        <strong>
+          {{ isCalculatingCosts ? 'Calculando...' : formatMoney(budget.totalBdi ?? '—') }}
+        </strong>
+
+      </div>
+
+
+      <div class="summary-card">
+
+        <span class="label">
+          Total com BDI
+        </span>
+
+        <strong data-testid="total-price">
+          {{ isCalculatingCosts ? 'Calculando...' : formatMoney(budget.totalPrice ?? '—') }}
+        </strong>
+
+      </div>
+
     </section>
+
+
+    @if (costWarnings.length > 0) {
+      <div role="status" class="form-hint cost-warnings">
+        <p>Avisos do cálculo:</p>
+        <ul>
+          @for (message of costWarnings; track $index) {
+            <li>{{ message }}</li>
+          }
+        </ul>
+      </div>
+    }
 
 
     @if (costErrors.length > 0) {
@@ -708,6 +746,7 @@
                 <th>QUANTIDADE</th>
                 <th>CUSTO UNITÁRIO</th>
                 <th>CUSTO TOTAL</th>
+                <th>PREÇO C/ BDI</th>
                 <th>AÇÃO</th>
               </tr>
             </thead>
@@ -763,6 +802,9 @@
 
                     <td>
                       {{ bdiName(composition.budgetBdiId) }}
+                      @if (composition.bdiPercent) {
+                        <small>({{ formatPercent(composition.bdiPercent) }})</small>
+                      }
                     </td>
 
                   }
@@ -777,6 +819,10 @@
 
                   <td>
                     {{ formatMoney(composition.totalCost) }}
+                  </td>
+
+                  <td>
+                    {{ formatMoney(composition.totalPrice ?? '—') }}
                   </td>
 
                   <td>

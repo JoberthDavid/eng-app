@@ -75,6 +75,8 @@ export function toBudget(
     highway: uniqueValues(domains.map(domain => domain.highway)).join(', '),
     SNV: uniqueValues(domains.map(domain => domain.snv)),
     totalCost: NOT_CALCULATED,
+    totalPrice: NOT_CALCULATED,
+    totalBdi: NOT_CALCULATED,
     services,
     bdis
   };
@@ -117,6 +119,9 @@ export function toComposition(
     quantity: serviceQuantity * factor,
     unitCost: NOT_CALCULATED,
     totalCost: NOT_CALCULATED,
+    unitPrice: NOT_CALCULATED,
+    totalPrice: NOT_CALCULATED,
+    bdiPercent: null,
     auxiliaryCompositions: [],
     fixedTimeCompositions: [],
     inputs: []

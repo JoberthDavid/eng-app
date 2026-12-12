@@ -202,6 +202,9 @@ export class BudgetPageComponent {
 
   costErrors: string[] = [];
 
+  /** Avisos do cálculo que não o impedem (ex.: composição sem BDI). */
+  costWarnings: string[] = [];
+
   readonly bdiToLink = new FormControl<number | null>(null);
 
   readonly statusLabels = BUDGET_STATUS_LABELS;
@@ -405,6 +408,23 @@ export class BudgetPageComponent {
     );
 
     return this.bdiCatalog.filter(bdi => !linked.has(bdi.id));
+
+  }
+
+
+  /** Percentual em pt-BR (ex.: 22,45 %); '—' sem valor. */
+  formatPercent(value: string | null | undefined): string {
+
+    const amount = Number(value);
+
+    if (value === null || value === undefined || !Number.isFinite(amount)) {
+      return '—';
+    }
+
+    return `${amount.toLocaleString('pt-BR', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    })} %`;
 
   }
 
@@ -1701,7 +1721,13 @@ export class BudgetPageComponent {
       // Sem composição, não há o que calcular (nem custo antigo a manter).
       budget.totalCost = NOT_CALCULATED;
 
+      budget.totalPrice = NOT_CALCULATED;
+
+      budget.totalBdi = NOT_CALCULATED;
+
       this.costErrors = [];
+
+      this.costWarnings = [];
 
       return;
 
@@ -1716,6 +1742,8 @@ export class BudgetPageComponent {
       next: result => {
 
         this.costErrors = result.calculated ? [] : result.issues;
+
+        this.costWarnings = result.warnings;
 
         this.isCalculatingCosts = false;
 

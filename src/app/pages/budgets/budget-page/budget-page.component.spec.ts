@@ -288,7 +288,8 @@ describe('BudgetPageComponent', () => {
           compositions: [{
             composition_id: '1416201',
             reference_base_date: '2023-07-01',
-            factor: '0.5'
+            factor: '0.5',
+            budget_bdi_id: null
           }]
         }]
       });
@@ -306,6 +307,75 @@ describe('BudgetPageComponent', () => {
       const text = fixture.nativeElement.textContent.replace(/\s+/g, ' ');
       expect(text).toContain('R$ 0,17');
       expect(text).toContain('R$ 17,00');
+    });
+
+    it('envia o BDI de cada composição e mostra o preço com BDI', async () => {
+      const budget = WITH_COMPOSITION();
+      budget.bdis = [LINK];
+      budget.services[0].compositions[0].budget_bdi_id = 5;
+      await setUp(budget);
+
+      const request = http.expectOne(url('calcular-orcamento'));
+      expect(request.request.body.services[0].compositions[0].budget_bdi_id).toBe('5');
+
+      request.flush({
+        calculation_id: 'c-1',
+        budget: {
+          total_cost: '1000.00',
+          total_price: '1224.52',
+          total_bdi: '224.52',
+          services: [{
+            id: '100',
+            code: 'S-01',
+            unit_cost: '5.00',
+            total_cost: '1000.00',
+            unit_price: '6.12',
+            total_price: '1224.52',
+            compositions: [{
+              composition_id: '1416201',
+              reference_base_date: '2023-07-01',
+              factor: '0.5',
+              unit_cost: '10.00',
+              total_cost: '1000.00',
+              budget_bdi_id: '5',
+              bdi_percent: '22.4524',
+              unit_price: '12.25',
+              total_price: '1224.52'
+            }]
+          }]
+        },
+        issues: []
+      });
+      component.toggleService(component.budget!.services[0]);
+      fixture.detectChanges();
+
+      expect(component.budget!.totalPrice).toBe('1224.52');
+      const text = fixture.nativeElement.textContent.replace(/\s+/g, ' ');
+      expect(text).toContain('Total com BDI');
+      expect(text).toContain('R$ 1.224,52');
+      expect(text).toContain('R$ 224,52');
+      expect(text).toContain('22,45 %');
+    });
+
+    it('mostra o aviso de composição sem BDI sem bloquear os custos', async () => {
+      await setUp(WITH_COMPOSITION());
+
+      const response = calculated('0.17', '17.00') as Record<string, unknown>;
+      response['issues'] = [{
+        code: 'COMPOSITION_WITHOUT_BDI',
+        severity: 'WARNING',
+        entity: 'CompositionItem',
+        entity_id: '1416201',
+        message: 'A composição 1416201 do serviço S-01 está sem BDI: o preço é o custo direto.'
+      }];
+      http.expectOne(url('calcular-orcamento')).flush(response);
+      fixture.detectChanges();
+
+      expect(component.costErrors).toEqual([]);
+      expect(component.costWarnings.length).toBe(1);
+      expect(component.budget!.totalCost).toBe('17.00');
+      expect(component.budget!.totalPrice).toBe('17.00');
+      expect(fixture.nativeElement.textContent).toContain('está sem BDI');
     });
 
     it('mostra as falhas do cálculo e mantém os custos em branco', async () => {

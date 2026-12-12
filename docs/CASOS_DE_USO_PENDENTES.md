@@ -98,7 +98,7 @@ Legenda: ✅ pronto · 🟡 parcial · ❌ não existe · — não se aplica
 | 2 | Catálogo de materiais SICRO | Fácil | ✅ | — | — | ✅ | ✅ |
 | 3 | Curva ABC de composições | Fácil/médio | — | ✅ | 🟡 | ❌ | 🟡 |
 | 4 | NER vinculado ao orçamento | Médio | — | — | 🟡 | ❌ | 🟡 |
-| 5 | BDI calculado no backend e aplicado ao preço | Médio | — | — | 🟡 | 🟡 | 🟡 |
+| 5 | BDI calculado no backend e aplicado ao preço | Médio | — | — | ✅ | ✅ | ✅ |
 | 6 | Cronograma físico-financeiro | Médio | — | — | ❌ | ❌ | 🟡 |
 | 7 | Curva ABC de insumos (materiais, mão de obra, equipamentos) | Médio/difícil | ✅ | 🟡 | ❌ | ❌ | 🟡 |
 | 8 | Cotação de materiais (cadastro e comparação com o SICRO) | Médio/difícil | ✅ | — | 🟡 | ❌ | 🟡 |
@@ -190,21 +190,23 @@ A mudança de status segue as transições do budget-engine: rascunho → ativo,
 
 ### 5. BDI calculado no backend e aplicado ao preço — Médio
 
-Hoje o BDI é calculado no front (`bdi-page.component.ts`, `computeResults()`), e o `calcular-orcamento` devolve só custo direto.
+**Feito.** O BDI é calculado no budget-engine (`bdi/services/bdi_calculation.py`), com a fórmula que a tela usava. Os resultados são iguais aos do front até a 4ª casa.
+- A tela de BDI envia as parcelas para `calcular-bdi`, com pausa de 250 ms.
+- O `calcular-orcamento` recebe o `budget_bdi_id` de cada composição e devolve `unit_price`/`total_price`, `total_price` e `total_bdi`.
 
-- [ ] **budget-engine:**
-  - [ ] Serviço de cálculo do BDI a partir das parcelas (`BDIQuota`: grupo, percentual, variável, base), com a mesma fórmula do front. Testes com os exemplos do front.
-  - [ ] `GET bdi/<id>` devolvendo também o resultado (BDI sobre CD etc.).
-  - [ ] `calcular-orcamento`:
-    - [ ] Aplicar o BDI do vínculo (`budget_bdi`) de cada composição.
-    - [ ] Devolver custo direto, BDI e preço com BDI por composição, serviço e orçamento.
-    - [ ] Composição sem BDI gera issue de aviso.
-  - [ ] Atualizar `openapi.yaml` e `CONTRACT_DECISIONS.md`.
-- [ ] **manifold-api:** nada novo, se só os campos da resposta mudarem.
-- [ ] **eng-app:**
-  - [ ] Tela de BDI exibe o resultado do backend (remover o cálculo do front).
-  - [ ] Orçamento com colunas e total com BDI.
-  - [ ] Testes.
+- [x] **budget-engine:**
+  - [x] Serviço de cálculo do BDI a partir das parcelas (`BDIQuota`: grupo, percentual, variável, base), com a mesma fórmula do front. Testes com os exemplos do front.
+  - [x] `GET bdi/<id>` devolvendo também o resultado (BDI sobre CD etc.).
+  - [x] `calcular-orcamento`:
+    - [x] Aplicar o BDI do vínculo (`budget_bdi`) de cada composição.
+    - [x] Devolver custo direto, BDI e preço com BDI por composição, serviço e orçamento.
+    - [x] Composição sem BDI gera issue de aviso.
+  - [x] Atualizar `openapi.yaml` e `CONTRACT_DECISIONS.md`.
+- [x] **manifold-api:** nova operação `calcular-bdi` (POST /bdi/calculate). A resposta do `calcular-orcamento` só ganhou campos.
+- [x] **eng-app:**
+  - [x] Tela de BDI exibe o resultado do backend (remover o cálculo do front).
+  - [x] Orçamento com colunas e total com BDI.
+  - [x] Testes.
 
 ### 6. Cronograma físico-financeiro — Médio
 

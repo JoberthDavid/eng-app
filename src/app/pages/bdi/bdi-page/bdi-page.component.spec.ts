@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 
@@ -25,6 +25,7 @@ describe('BdiPageComponent', () => {
     getBdis: jasmine.createSpy('getBdis').and.returnValue(of([])),
     getBdi: jasmine.createSpy('getBdi'),
     getBdiMethods: jasmine.createSpy('getBdiMethods').and.returnValue(of([])),
+    calculateBdi: jasmine.createSpy('calculateBdi'),
   };
 
   beforeEach(async () => {
@@ -86,6 +87,75 @@ describe('BdiPageComponent', () => {
 
     expect(component.selectedBdi.slug).toBe('bdi-padrao');
 
+  });
+
+
+  describe('cálculo pelo budget-engine', () => {
+
+    const ROWS = [
+      { id: 1, group: 'A', description: 'ADMINISTRAÇÃO CENTRAL', variable: 'AC', base: 'CD' as const, parameter: 3, pvPercent: 0, cdPercent: 0 },
+      { id: 2, group: 'D', description: 'LUCRO', variable: 'L', base: 'CD' as const, parameter: 8, pvPercent: 0, cdPercent: 0 }
+    ];
+
+    const RESULT = {
+      pv_over_cd: '1.110000',
+      bdi_over_cd: '11.0000',
+      bdi_over_pv: '9.9099',
+      quotas: [
+        { id: 1, group: 'A', description: 'ADMINISTRAÇÃO CENTRAL', parameter: '3', pv_percent: '2.7027', cd_percent: '3.0000' },
+        { id: 2, group: 'D', description: 'LUCRO', parameter: '8', pv_percent: '7.2072', cd_percent: '8.0000' }
+      ],
+      groups: [],
+      total_pv_percent: '9.9099',
+      total_cd_percent: '11.0000'
+    };
+
+    beforeEach(() => {
+      bdiServiceMock.calculateBdi.calls.reset();
+      component.selectedBdi = structuredClone(BDI);
+      component.rows = structuredClone(ROWS);
+    });
+
+    it('envia as parcelas e mostra o resultado do backend', fakeAsync(() => {
+      bdiServiceMock.calculateBdi.and.returnValue(of(RESULT));
+
+      component.calculate();
+      component.calculate();
+      tick(250);
+
+      // Digitações seguidas viram um só pedido.
+      expect(bdiServiceMock.calculateBdi).toHaveBeenCalledTimes(1);
+      expect(bdiServiceMock.calculateBdi).toHaveBeenCalledWith([
+        { id: 1, group: 'A', description: 'ADMINISTRAÇÃO CENTRAL', percentage: '3' },
+        { id: 2, group: 'D', description: 'LUCRO', percentage: '8' }
+      ]);
+      expect(component.bdiOverCd).toBe(11);
+      expect(component.pvOverCd).toBe(1.11);
+      expect(component.rows[1].pvPercent).toBeCloseTo(7.2072, 4);
+      expect(component.totalCd).toBeCloseTo(11, 4);
+    }));
+
+    it('mostra o erro do cálculo', fakeAsync(() => {
+      bdiServiceMock.calculateBdi.and.returnValue(
+        throwError(() => ({ status: 400, error: { detail: 'As parcelas do BDI somam 100 % ou mais.' } }))
+      );
+
+      component.calculate();
+      tick(250);
+      fixture.detectChanges();
+
+      expect(component.calculationError).toContain('100 %');
+    }));
+
+    it('não chama o backend sem parcelas', fakeAsync(() => {
+      component.rows = [];
+
+      component.calculate();
+      tick(250);
+
+      expect(bdiServiceMock.calculateBdi).not.toHaveBeenCalled();
+      expect(component.bdiOverCd).toBe(0);
+    }));
   });
 
 

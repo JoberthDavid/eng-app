@@ -14,8 +14,10 @@ import {
 
 import {
   Bdi,
+  BdiCalculationQuota,
   BdiMethod,
   BdiCreateRequest,
+  BdiResult,
   BdiUpdateRequest
 } from '../models/bdi.model';
 import {
@@ -84,6 +86,22 @@ export class BdiService {
     return this.http.post<BdiMethod>(
       budgetEngineUrl('criar-metodo-bdi'),
       { method }
+    );
+
+  }
+
+
+  /**
+   * Calcula o BDI das parcelas sem gravar (budget-engine,
+   * mesma fórmula do preço do orçamento).
+   */
+  calculateBdi(
+    quotas: BdiCalculationQuota[]
+  ): Observable<BdiResult> {
+
+    return this.http.post<BdiResult>(
+      budgetEngineUrl('calcular-bdi'),
+      { quotas }
     );
 
   }

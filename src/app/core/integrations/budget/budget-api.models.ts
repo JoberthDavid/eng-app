@@ -141,6 +141,8 @@ export interface ApiBudgetCalculationRequest {
       composition_id: string;
       reference_base_date: string;
       factor: string;
+      /** Vínculo de BDI do orçamento; null = sem BDI (preço = custo). */
+      budget_bdi_id: string | null;
     }[];
   }[];
 }
@@ -159,6 +161,11 @@ export interface ApiCalculatedComposition {
   factor: string;
   unit_cost: string;
   total_cost: string;
+  budget_bdi_id?: string | null;
+  /** BDI sobre o custo direto, em %; null sem BDI. */
+  bdi_percent?: string | null;
+  unit_price?: string;
+  total_price?: string;
 }
 
 export interface ApiCalculatedService {
@@ -166,6 +173,8 @@ export interface ApiCalculatedService {
   code: string;
   unit_cost: string;
   total_cost: string;
+  unit_price?: string;
+  total_price?: string;
   compositions: ApiCalculatedComposition[];
 }
 
@@ -174,6 +183,9 @@ export interface ApiBudgetCalculationResponse {
   /** null quando alguma issue é CRITICAL. */
   budget: {
     total_cost: string;
+    /** Soma dos preços com BDI. */
+    total_price?: string;
+    total_bdi?: string;
     services: ApiCalculatedService[];
   } | null;
   issues: ApiBudgetCalculationIssue[];

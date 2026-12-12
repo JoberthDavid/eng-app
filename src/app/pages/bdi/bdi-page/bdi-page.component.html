@@ -660,11 +660,20 @@
   </section>
 
 
-  <!-- RESULTADOS -->
+  <!-- RESULTADOS (calculados pelo budget-engine) -->
+
+  <p
+    *ngIf="selectedBdi && calculationError"
+    role="alert"
+    class="form-error"
+  >
+    {{ calculationError }}
+  </p>
 
   <section
     *ngIf="selectedBdi"
     class="result-grid"
+    [attr.aria-busy]="isCalculating"
   >
 
     <div class="result-card">
