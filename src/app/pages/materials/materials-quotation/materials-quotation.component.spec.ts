@@ -134,7 +134,8 @@ describe('MaterialsQuotationPageComponent', () => {
         supplier_name: 'Areal Lemos', supplier_cnpj: '', location_name: 'Porto de areia',
         municipality: 'Goiânia', state: 'GO', quoted_at: '2024-05-10', valid_until: null,
         unit_price: '110.0000', unit: 'm³', source_document: '', notes: '',
-        associated_at: '2026-12-12T10:00:00Z', adjustment_index: null, adjustment: null, sicro: null
+        associated_at: '2026-12-12T10:00:00Z', adjustment_index: null, unit_conversion: null,
+        adjustment: null, sicro: null
       }]
     });
     tick();
@@ -195,7 +196,8 @@ describe('MaterialsQuotationPageComponent', () => {
       quoted_at: '2024-05-10',
       unit_price: '110.50',
       unit: 'm³',
-      adjustment_index_id: 6
+      adjustment_index_id: 6,
+      unit_conversion_factor: null
     }));
     create.flush(apiQuotation());
     tick();
@@ -203,6 +205,41 @@ describe('MaterialsQuotationPageComponent', () => {
     expect(component.formOpen).toBeFalse();
     http.expectOne(r => r.url === budgetUrl('listar-cotacoes')).flush({
       compare: BUDGET.compare, sicro_error: null, adjustment_error: null, results: [apiQuotation()]
+    });
+  }));
+
+
+  it('envia a conversão de unidades e avisa quando falta', fakeAsync(() => {
+    const { fixture, component, http } = setup({ orcamento: '5' });
+    fixture.detectChanges();
+    http.expectOne(r => r.url === budgetUrl('listar-cotacoes-orcamento')).flush(BUDGET);
+    tick();
+    http.expectOne(r => r.url === budgetUrl('listar-cotacoes')).flush({
+      compare: BUDGET.compare, sicro_error: null, adjustment_error: null, results: []
+    });
+
+    component.openForm();
+    http.expectOne(budgetUrl('listar-locais')).flush([]);
+    http.expectOne(budgetUrl('listar-fornecedores')).flush([]);
+    http.expectOne(r => r.url === pricebookUrl('listar-indices-reajustamento')).flush({ results: [] });
+
+    component.selectMaterial({ code: 'M0084', description: 'Areia média', unit: 'm³' });
+    component.form.patchValue({ unit: 't' });
+    fixture.detectChanges();
+    expect(component.needsConversion).toBeTrue();
+    expect(fixture.nativeElement.textContent).toContain('Quantos t há em 1 m³');
+
+    component.form.patchValue({ locationId: 3, unitPrice: '110', conversionFactor: '1,5' });
+    expect(component.needsConversion).toBeFalse();
+    component.submit();
+
+    const create = http.expectOne(budgetUrl('criar-cotacao'));
+    expect(create.request.body.unit).toBe('t');
+    expect(create.request.body.unit_conversion_factor).toBe('1.5');
+    create.flush(apiQuotation());
+    tick();
+    http.expectOne(r => r.url === budgetUrl('listar-cotacoes')).flush({
+      compare: BUDGET.compare, sicro_error: null, adjustment_error: null, results: []
     });
   }));
 });

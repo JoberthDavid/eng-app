@@ -34,6 +34,18 @@ export interface ApiIndexRef {
 }
 
 
+/**
+ * Conversão de unidades: a base é a unidade do SICRO. converted_unit_price
+ * = unit_price × factor (unidades cotadas por unidade do SICRO).
+ */
+export interface ApiUnitConversion {
+  factor: string;
+  from_unit: string;
+  to_unit: string;
+  converted_unit_price: string;
+}
+
+
 /** Reajuste do preço cotado até a data-base: preço × I(data-base) / I(cotação). */
 export interface ApiAdjustment {
   index_id: number;
@@ -64,6 +76,7 @@ export interface ApiQuotation {
   notes: string;
   in_use: boolean;
   adjustment_index: ApiIndexRef | null;
+  unit_conversion: ApiUnitConversion | null;
   adjustment: ApiAdjustment | null;
   sicro: ApiSicroComparison | null;
 }
@@ -95,6 +108,7 @@ export interface ApiBudgetQuotation {
   notes: string;
   associated_at: string;
   adjustment_index: ApiIndexRef | null;
+  unit_conversion: ApiUnitConversion | null;
   adjustment: ApiAdjustment | null;
   sicro: ApiSicroComparison | null;
 }
@@ -121,6 +135,8 @@ export interface QuotationInput {
   notes: string;
   /** Série do reajuste; sem ela, o backend usa o IGP-DI. */
   adjustment_index_id?: number | null;
+  /** Unidades cotadas por unidade do SICRO; sem ele, 1. */
+  unit_conversion_factor?: string | null;
 }
 
 
@@ -148,6 +164,17 @@ export interface SicroComparisonView {
   difference: string;
   /** above: reajustado acima do SICRO; below: abaixo; equal. */
   direction: 'above' | 'below' | 'equal' | null;
+}
+
+
+export interface UnitConversionView {
+  /** Ex.: "1,500000". */
+  factor: string;
+  /** Ex.: "1 m³ = 1,5 t". */
+  equivalence: string;
+  /** Ex.: "R$ 165,00 /m³". */
+  convertedPrice: string;
+  toUnit: string;
 }
 
 
@@ -182,6 +209,7 @@ export interface QuotationRow {
   inUse: boolean;
   /** Ex.: "IGP-DI (08/1994 = 100)". */
   indexName: string;
+  conversion: UnitConversionView | null;
   adjustment: AdjustmentView | null;
   sicro: SicroComparisonView | null;
 }
@@ -209,6 +237,7 @@ export interface BudgetQuotationRow {
   sourceDocument: string;
   notes: string;
   indexName: string;
+  conversion: UnitConversionView | null;
   adjustment: AdjustmentView | null;
   sicro: SicroComparisonView | null;
 }

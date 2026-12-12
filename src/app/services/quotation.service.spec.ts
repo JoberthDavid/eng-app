@@ -34,6 +34,7 @@ export const apiQuotation = (overrides: Partial<ApiQuotation> = {}): ApiQuotatio
   notes: '',
   in_use: false,
   adjustment_index: { id: 6, name: 'IGP-DI (08/1994 = 100)' },
+  unit_conversion: null,
   adjustment: {
     index_id: 6,
     index_name: 'IGP-DI (08/1994 = 100)',
@@ -104,6 +105,32 @@ describe('QuotationService', () => {
     expect(row.adjustment?.adjustedPrice).toContain('100,00');
     expect(row.sicro?.direction).toBe('above');
     expect(row.sicro?.percent).toBe('+25,00%');
+  });
+
+
+  it('formata a conversão de unidades (base SICRO)', () => {
+    let result: QuotationList | undefined;
+    service.list().subscribe(list => (result = list));
+    http.expectOne(r => r.url === budgetUrl('listar-cotacoes')).flush({
+      compare: null,
+      sicro_error: null,
+      adjustment_error: null,
+      results: [
+        apiQuotation({
+          unit: 't',
+          unit_conversion: {
+            factor: '1.500000', from_unit: 't', to_unit: 'm³', converted_unit_price: '165.0000'
+          }
+        }),
+        apiQuotation({ id: 2 })
+      ]
+    });
+
+    const conversion = result!.rows[0].conversion;
+    expect(conversion?.factor).toBe('1,500000');
+    expect(conversion?.equivalence).toBe('1 m³ = 1,5 t');
+    expect(conversion?.convertedPrice).toContain('165,00');
+    expect(result!.rows[1].conversion).toBeNull();
   });
 
 

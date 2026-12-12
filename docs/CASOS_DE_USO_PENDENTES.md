@@ -94,7 +94,7 @@ Legenda: ✅ pronto · 🟡 parcial · ❌ não existe · — não se aplica
 4 NER no orçamento├─────────────────────────────► 12 PATO
 5 BDI no backend ─┴─► 6 Cronograma, 7 ABC insumos, 12 PATO
 7 ABC insumos
-8 Cotação + reajuste ──► 8b unidade e transporte ◄── 10 Transportes
+8 Cotação + reajuste + conversão ──► 8b transporte ◄── 10 Transportes
 9 FIT ─────────────────────────────────────────► 12 PATO (produção)
 10 Transportes ──► 11 Materiais asfálticos, 8b
 13 Overrides e snapshots (transversal)
@@ -114,7 +114,7 @@ Legenda: ✅ pronto · 🟡 parcial · ❌ não existe · — não se aplica
 | 6 | Cronograma físico-financeiro | Médio | — | — | ✅ | ✅ | ✅ |
 | 7 | Curva ABC de insumos (materiais, mão de obra, equipamentos) | Médio/difícil | ✅ | ✅ | ✅ | ✅ | ✅ |
 | 8 | Cotação de materiais (cadastro, reajuste por índice e comparação com o SICRO) | Médio/difícil | ✅ | — | ✅ | ✅ | ✅ |
-| 8b | Cotação: conversão de unidade e transporte até a obra | Difícil | ✅ | — | ❌ | ❌ | ❌ |
+| 8b | Cotação: transporte até a obra (e densidades sugeridas) | Difícil | ✅ | — | 🟡 | ❌ | ❌ |
 | 9 | FIT — Fator de Interferência do Tráfego | Difícil | ❌ | ❌ | ❌ | ❌ | 🟡 |
 | 10 | Transportes (DMT e momento de transporte) | Difícil | ✅ | ❌ | ❌ | ❌ | 🟡 |
 | 11 | Materiais asfálticos | Difícil | ❌ | — | ❌ | ❌ | 🟡 |
@@ -296,18 +296,20 @@ usuário, com o **IGP-DI como série padrão**.
   - [x] Tela `/cotacao-materiais` com a API, sem mock; com `?orcamento=<id>` usa a base do orçamento e mostra a pesquisa de preços dele. Link "Cotações" na tela do orçamento.
   - [x] Formulário: busca do material no SICRO, local do fornecedor, série (IGP-DI padrão), datas, preço e documento.
   - [x] Colunas de reajuste (meses, índices, fator), preço reajustado, SICRO e diferença (▲/▼ + percentual).
+  - [x] Coluna "Conversão de unidades (base SICRO)": fator informado pelo usuário (unidades cotadas por unidade do SICRO, ex.: 1,5 t/m³). Preço final = preço × conversão × reajuste; com o fator, a cotação em outra unidade passa a ser comparada.
   - [x] Testes.
 
 Fora do escopo: o vínculo não altera o custo do orçamento (isso depende dos
 overrides do UC 13). Fornecedores e locais seguem cadastrados no admin.
 
-### 8b. Cotação: conversão de unidade e transporte até a obra — Difícil
+### 8b. Cotação: transporte até a obra (e densidades sugeridas) — Difícil
 
 Depende de: 8, 10.
 
 - [x] **pricebook-engine:** índices de reajuste (feito no UC 8).
 - [ ] **budget-engine:**
-  - [ ] Conversor de unidade (por exemplo, t ↔ m³ pela densidade), para comparar cotações em outra unidade.
+  - [x] Conversão de unidade por fator informado na cotação (feito no UC 8).
+  - [ ] Sugerir o fator a partir de uma tabela de densidades (hoje é digitado).
   - [ ] Transporte até o destino usando as distâncias do UC 10.
 - [ ] **manifold-api:** operações do cálculo da cotação posta na obra.
 - [ ] **eng-app:** colunas "Destino", "Pavimentada km" e preço posto na obra.

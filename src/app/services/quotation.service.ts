@@ -26,6 +26,7 @@ import {
   ApiQuotation,
   ApiQuotationList,
   ApiSicroComparison,
+  ApiUnitConversion,
   BudgetQuotationList,
   AdjustmentView,
   BudgetQuotationRow,
@@ -35,7 +36,8 @@ import {
   QuotationLocationOption,
   QuotationRow,
   QuotationStatus,
-  SicroComparisonView
+  SicroComparisonView,
+  UnitConversionView
 } from '../models/quotation.models';
 
 import {
@@ -123,6 +125,20 @@ function toComparison(value: ApiSicroComparison | null): SicroComparisonView | n
 }
 
 
+function toConversion(value: ApiUnitConversion | null): UnitConversionView | null {
+  if (!value) {
+    return null;
+  }
+  const factor = Number(value.factor);
+  return {
+    factor: factor.toLocaleString(PT_BR, { minimumFractionDigits: 6, maximumFractionDigits: 6 }),
+    equivalence: `1 ${value.to_unit} = ${factor.toLocaleString(PT_BR, { maximumFractionDigits: 6 })} ${value.from_unit}`,
+    convertedPrice: formatQuotationMoney(value.converted_unit_price),
+    toUnit: value.to_unit
+  };
+}
+
+
 function formatIndex(value: string): string {
   return Number(value).toLocaleString(PT_BR, {
     minimumFractionDigits: 3,
@@ -175,6 +191,7 @@ function toRow(item: ApiQuotation): QuotationRow {
     notes: item.notes,
     inUse: item.in_use,
     indexName: item.adjustment_index?.name ?? '',
+    conversion: toConversion(item.unit_conversion),
     adjustment: toAdjustment(item.adjustment),
     sicro: toComparison(item.sicro)
   };
@@ -195,6 +212,7 @@ function toBudgetRow(item: ApiBudgetQuotation): BudgetQuotationRow {
     sourceDocument: item.source_document,
     notes: item.notes,
     indexName: item.adjustment_index?.name ?? '',
+    conversion: toConversion(item.unit_conversion),
     adjustment: toAdjustment(item.adjustment),
     sicro: toComparison(item.sicro)
   };

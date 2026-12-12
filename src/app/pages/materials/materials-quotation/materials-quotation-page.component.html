@@ -6,8 +6,9 @@
       <span class="page-eyebrow">MATERIAIS</span>
       <h1>Cotação de materiais</h1>
       <p>
-        Preços de fornecedores reajustados até a data-base por índice
-        (IGP-DI por padrão) e comparados com o SICRO.
+        Preços de fornecedores convertidos para a unidade do SICRO,
+        reajustados até a data-base por índice (IGP-DI por padrão) e
+        comparados com o SICRO.
       </p>
     </div>
 
@@ -193,6 +194,26 @@
         </div>
 
         <div class="form-field form-field-wide">
+          <label for="quotation-conversion">
+            Conversão de unidades (base {{ material?.unit || 'SICRO' }})
+          </label>
+          <input id="quotation-conversion" type="text" inputmode="decimal" placeholder="1"
+                 formControlName="conversionFactor" />
+          @if (form.controls.conversionFactor.touched && form.controls.conversionFactor.invalid) {
+            <span class="field-error">Informe um número maior que zero.</span>
+          }
+          <small class="field-hint">
+            Quantos {{ form.controls.unit.value || 'unidades cotadas' }} há em 1 {{ material?.unit || 'unidade do SICRO' }}
+            (ex.: 1,5 t por m³). Vazio = 1.
+          </small>
+          @if (needsConversion) {
+            <small class="field-error">
+              A unidade cotada difere da do SICRO: sem a conversão, a cotação não é comparada.
+            </small>
+          }
+        </div>
+
+        <div class="form-field form-field-wide">
           <label for="quotation-index">Índice de reajuste</label>
           <select id="quotation-index" formControlName="indexId">
             @for (option of indexOptions; track option.id) {
@@ -200,7 +221,7 @@
             }
           </select>
           <small class="field-hint">
-            Preço reajustado = preço × I(data-base) ÷ I(mês da cotação).
+            Preço final = preço × conversão × I(data-base) ÷ I(mês da cotação).
           </small>
         </div>
 
@@ -259,8 +280,9 @@
               <th>Fornecedor</th>
               <th>Cotação</th>
               <th class="numeric">Preço cotado</th>
+              <th title="Unidade base: a do SICRO">Conversão de unidades<br />(base SICRO)</th>
               <th>Reajuste</th>
-              <th class="numeric">Reajustado</th>
+              <th class="numeric" title="Preço × conversão × reajuste, na unidade do SICRO">Preço final</th>
               <th class="numeric">SICRO</th>
               <th class="numeric">Diferença</th>
               <th></th>
@@ -279,6 +301,9 @@
                 </td>
                 <td>{{ link.quotedAt }}</td>
                 <td class="numeric">{{ link.price }} <small>/{{ link.unit }}</small></td>
+                <td>
+                  <ng-container *ngTemplateOutlet="conversionCell; context: { $implicit: link.conversion }" />
+                </td>
                 <td>
                   <ng-container *ngTemplateOutlet="adjustmentCell; context: { $implicit: link.adjustment, name: link.indexName }" />
                 </td>
@@ -299,7 +324,7 @@
               </tr>
             } @empty {
               <tr>
-                <td colspan="9" class="state-message">
+                <td colspan="10" class="state-message">
                   Nenhuma cotação vinculada. Use “Usar no orçamento” na lista abaixo.
                 </td>
               </tr>
@@ -348,8 +373,9 @@
             <th>Cotação</th>
             <th>Validade</th>
             <th class="numeric">Preço cotado</th>
+            <th title="Unidade base: a do SICRO">Conversão de unidades<br />(base SICRO)</th>
             <th>Reajuste</th>
-            <th class="numeric">Reajustado</th>
+            <th class="numeric" title="Preço × conversão × reajuste, na unidade do SICRO">Preço final</th>
             <th class="numeric">SICRO</th>
             <th class="numeric">Diferença</th>
             <th>Situação</th>
@@ -378,6 +404,9 @@
                 }
               </td>
               <td class="numeric">{{ row.price }} <small>/{{ row.unit }}</small></td>
+              <td>
+                <ng-container *ngTemplateOutlet="conversionCell; context: { $implicit: row.conversion }" />
+              </td>
               <td>
                 <ng-container *ngTemplateOutlet="adjustmentCell; context: { $implicit: row.adjustment, name: row.indexName }" />
               </td>
@@ -422,7 +451,7 @@
             </tr>
           } @empty {
             <tr>
-              <td colspan="11" class="state-message">
+              <td colspan="12" class="state-message">
                 {{ listLoading ? 'Carregando…' : 'Nenhuma cotação encontrada.' }}
               </td>
             </tr>
@@ -433,6 +462,20 @@
   </section>
 
 </div>
+
+
+<!-- Conversão para a unidade do SICRO: fator, equivalência e preço convertido. -->
+<ng-template #conversionCell let-conversion>
+  @if (conversion) {
+    <div class="adjustment">
+      <strong>fator {{ conversion.factor }}</strong>
+      <span>{{ conversion.equivalence }}</span>
+      <span>{{ conversion.convertedPrice }} /{{ conversion.toUnit }}</span>
+    </div>
+  } @else {
+    <span class="cell-detail">sem conversão</span>
+  }
+</ng-template>
 
 
 <!-- Reajuste: série, meses, índices e fator (ou o erro). -->

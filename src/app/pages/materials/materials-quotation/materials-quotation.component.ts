@@ -201,6 +201,11 @@ export class MaterialsQuotationPageComponent implements OnInit {
       validators: [Validators.required, Validators.pattern(/^\s*\d[\d.]*(,\d+)?\s*$|^\s*\d+(\.\d+)?\s*$/)]
     }),
     unit: new FormControl('', { nonNullable: true }),
+    // Conversão de unidades: unidades cotadas por unidade do SICRO.
+    conversionFactor: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.pattern(/^\s*$|^\s*\d[\d.]*(,\d+)?\s*$|^\s*\d+(\.\d+)?\s*$/)]
+    }),
     indexId: new FormControl<number | null>(null),
     sourceDocument: new FormControl('', { nonNullable: true }),
     notes: new FormControl('', { nonNullable: true })
@@ -396,6 +401,7 @@ export class MaterialsQuotationPageComponent implements OnInit {
       validUntil: '',
       unitPrice: '',
       unit: '',
+      conversionFactor: '',
       indexId,
       sourceDocument: '',
       notes: ''
@@ -471,7 +477,10 @@ export class MaterialsQuotationPageComponent implements OnInit {
         unit: value.unit.trim() || undefined,
         source_document: value.sourceDocument.trim(),
         notes: value.notes.trim(),
-        adjustment_index_id: value.indexId ?? undefined
+        adjustment_index_id: value.indexId ?? undefined,
+        unit_conversion_factor: value.conversionFactor.trim()
+          ? normalizePrice(value.conversionFactor)
+          : null
       })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
@@ -551,6 +560,13 @@ export class MaterialsQuotationPageComponent implements OnInit {
   // ==========================================================
   // EXIBIÇÃO
   // ==========================================================
+
+  /** Unidade cotada ≠ unidade do SICRO: pede a conversão. */
+  get needsConversion(): boolean {
+    const unit = this.form.controls.unit.value.trim().toLowerCase().replace('3', '³').replace('2', '²');
+    const base = (this.material?.unit ?? '').trim().toLowerCase();
+    return !!this.material && !!unit && unit !== base && !this.form.controls.conversionFactor.value.trim();
+  }
 
   get rows(): QuotationRow[] {
     return this.list?.rows ?? [];
