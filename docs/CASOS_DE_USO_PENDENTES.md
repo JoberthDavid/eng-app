@@ -1,0 +1,384 @@
+# Casos de uso pendentes — inventário e checklist
+
+Levantamento feito em 12/12/2026 percorrendo as rotas do eng-app e, para
+cada caso de uso, os cinco sistemas sempre na mesma ordem:
+
+```
+pricebook-engine → composition-engine → budget-engine → manifold-api → eng-app
+```
+
+A análise foi feita em espiral: cada volta passa pelos cinco sistemas, mas
+num nível mais fundo que a anterior.
+
+1. **Volta 1, rotas:** o que cada tela do eng-app mostra e de onde vêm os
+   dados (API real, dados de demonstração no front, cálculo no front).
+2. **Volta 2, suporte:** o que cada sistema já tem para aquele caso de uso
+   (modelo, endpoint, operação no gateway, chamada no front).
+3. **Volta 3, dependências:** que caso de uso precisa de outro antes, para
+   a ordem de implementação.
+
+Os casos de uso estão numerados **do mais fácil para o mais difícil**. Ao
+implementar um, marque os itens e atualize a tabela de situação.
+
+Legenda: ✅ pronto · 🟡 parcial · ❌ não existe · — não se aplica
+
+---
+
+## Volta 1: rotas do eng-app
+
+| Rota | Tela | Origem dos dados hoje |
+|---|---|---|
+| `/login`, `/2fa` | Login e segundo fator | ✅ manifold-api |
+| `/projetos`, `/projetos/:id` | Projetos e orçamentos do projeto | ✅ budget-engine (criar e listar) |
+| `/orcamentos`, `/orcamentos/:id` | Orçamento: serviços, composições, BDI, custos | ✅ budget-engine, composition-engine, pricebook |
+| `/orcamentos/:budgetId/composicoes/:code` | Detalhe da composição e filhas | ✅ composition-engine, pricebook |
+| `/bdi`, `/bdi/:id` | Cadastro de BDI e método | 🟡 budget-engine grava; **o cálculo do BDI é feito no front** |
+| `/ner` | Nível de esforço de roçada | 🟡 budget-engine calcula; não se liga ao orçamento |
+| `/ocorrencias` | Mapa de fornecedores e locais | 🟡 budget-engine (só leitura; cadastro pelo admin) |
+| `/materiais` | Catálogo de materiais | ❌ demonstração (`MaterialService`) |
+| `/orcamentos/:budgetId/curva-abc` | Curvas ABC de composições e de materiais | ❌ demonstração (`AbcCompositionService`) |
+| `/orcamentos/:budgetId/cronograma` | Cronograma físico-financeiro | ❌ demonstração (`TimelineService`) |
+| `/cotacao-materiais` | Materiais cotados com reajuste e transporte | ❌ demonstração (mock na tela) |
+| `/fit` | Fator de Interferência do Tráfego | ❌ demonstração (dados provisórios na tela) |
+| `/transportes` | Rotas e transportes de materiais (DMT) | ❌ demonstração (`TransportService`) |
+| `/materiais-asfalticos` | Materiais asfálticos (ICMS, origem, preços) | ❌ demonstração; cliente HTTP pronto, sem backend |
+| `/orcamentos/:budgetId/plano-anual` | Plano Anual de Trabalho e Orçamento (PATO) | ❌ demonstração (`AnnualWorkPlanBudgetService`) |
+
+## Volta 2: o que cada sistema já tem
+
+- **pricebook-engine:**
+  - Catálogo SICRO por data-base (itens, descrições, valores monetários).
+  - Estrutura das composições, um analítico por data-base, sem misturar meses.
+  - Busca de itens por código ou descrição.
+  - Valores monetários sem busca por descrição e sem a descrição na resposta.
+- **composition-engine:**
+  - Cálculo simples e detalhado e explosão de insumos (só quantidades).
+  - Usa estrutura e preços com datas-base separadas e ON/DS.
+  - **Ignora os transportes com momento** (LN/RP/PV, em tkm), porque não tem distâncias.
+  - Não aceita overrides.
+- **budget-engine:**
+  - Projetos, orçamentos, serviços e composições (CRUD completo).
+  - Uma data-base de referência por composição no orçamento.
+  - `calcular-orcamento` pelo gateway, **sem BDI**.
+  - BDI (cadastro), NER (cálculo), ocorrências (leitura).
+  - `quotations` com modelos, mas **sem API**.
+  - `BudgetMowingWorkload` (NER ↔ orçamento) com modelo e admin, **sem API**.
+- **manifold-api:**
+  - 40 operações cadastradas pelo `configurar_ambiente_local.py`, entre elas o
+    CRUD de projetos, orçamentos, serviços e composições, o BDI, o NER, as
+    ocorrências, o cálculo do orçamento e as leituras do pricebook.
+  - Não há operações para materiais asfálticos, cotações, cronograma, ABC,
+    FIT, transportes ou PATO.
+- **eng-app:**
+  - Usa só parte das operações: não edita nem exclui projeto, orçamento,
+    serviço ou composição, e não muda o status do orçamento.
+
+## Volta 3: dependências entre os casos de uso
+
+```
+1 Editar/excluir ─┐
+2 Materiais       │
+3 ABC composições ┼─► 6 Cronograma
+4 NER no orçamento├─────────────────────────────► 12 PATO
+5 BDI no backend ─┴─► 6 Cronograma, 7 ABC insumos, 12 PATO
+7 ABC insumos
+8 Cotação (CRUD) ──► 8b reajuste e transporte ◄── 10 Transportes
+9 FIT ─────────────────────────────────────────► 12 PATO (produção)
+10 Transportes ──► 11 Materiais asfálticos, 8b
+13 Overrides e snapshots (transversal)
+```
+
+---
+
+## Situação por caso de uso
+
+| # | Caso de uso | Dificuldade | pricebook | composition | budget | manifold | eng-app |
+|---|---|---|---|---|---|---|---|
+| 1 | Editar e excluir projeto, orçamento, serviço e composição; mudar status | Fácil | — | — | ✅ | ✅ | ❌ |
+| 2 | Catálogo de materiais SICRO | Fácil | 🟡 | — | — | 🟡 | ❌ |
+| 3 | Curva ABC de composições | Fácil/médio | — | ✅ | 🟡 | ❌ | 🟡 |
+| 4 | NER vinculado ao orçamento | Médio | — | — | 🟡 | ❌ | 🟡 |
+| 5 | BDI calculado no backend e aplicado ao preço | Médio | — | — | 🟡 | 🟡 | 🟡 |
+| 6 | Cronograma físico-financeiro | Médio | — | — | ❌ | ❌ | 🟡 |
+| 7 | Curva ABC de insumos (materiais, mão de obra, equipamentos) | Médio/difícil | ✅ | 🟡 | ❌ | ❌ | 🟡 |
+| 8 | Cotação de materiais (cadastro e comparação com o SICRO) | Médio/difícil | ✅ | — | 🟡 | ❌ | 🟡 |
+| 8b | Cotação: reajuste por índice e transporte até a obra | Difícil | ❌ | — | ❌ | ❌ | 🟡 |
+| 9 | FIT — Fator de Interferência do Tráfego | Difícil | ❌ | ❌ | ❌ | ❌ | 🟡 |
+| 10 | Transportes (DMT e momento de transporte) | Difícil | ✅ | ❌ | ❌ | ❌ | 🟡 |
+| 11 | Materiais asfálticos | Difícil | ❌ | — | ❌ | ❌ | 🟡 |
+| 12 | PATO — Plano Anual de Trabalho e Orçamento | Muito difícil | — | ❌ | ❌ | ❌ | 🟡 |
+| 13 | Overrides e snapshots (cenário do usuário, reprodutibilidade) | Muito difícil | ❌ | ❌ | ❌ | ❌ | ❌ |
+
+"🟡 no eng-app" quer dizer que a tela existe, mas com dados de demonstração.
+
+---
+
+## Checklists
+
+Em cada caso de uso, os itens seguem a espiral:
+pricebook → composition → budget → manifold → eng-app.
+
+### 1. Editar e excluir projeto, orçamento, serviço e composição; mudar status — Fácil
+
+O backend e o gateway já estão prontos; falta só a tela.
+
+- [ ] **budget-engine:** conferir as regras já existentes: orçamento finalizado é só leitura (409), só rascunho pode ser excluído, BDI em uso não pode ser desvinculado. Nada novo esperado.
+- [ ] **manifold-api:** conferir que as operações existem: `atualizar-projeto`, `excluir-projeto`, `atualizar-orcamento`, `excluir-orcamento`, `atualizar-servico`, `excluir-servico`, `atualizar-composicao-orcamento`, `remover-composicao`.
+- [ ] **eng-app:**
+  - [ ] `BudgetApiService`: chamadas que faltam (serviço, composição, projeto, excluir orçamento).
+  - [ ] Orçamento:
+    - [ ] Editar e excluir serviço.
+    - [ ] Editar o fator e o BDI da composição.
+    - [ ] Remover composição.
+    - [ ] Recalcular depois de cada mudança (`calculateCosts()`).
+  - [ ] Mudar o status do orçamento: rascunho → ativo → finalizado, com confirmação ao finalizar.
+  - [ ] Projeto: editar e excluir; excluir orçamento em rascunho.
+  - [ ] Mensagens de recusa (409) do budget-engine.
+  - [ ] Testes de cada ação.
+
+### 2. Catálogo de materiais SICRO — Fácil
+
+- [ ] **pricebook-engine:**
+  - [ ] `/valores-monetarios/`:
+    - [ ] Busca por código ou descrição (`search`).
+    - [ ] Filtro por grupo `MA` (já existe `group`).
+    - [ ] Descrição do item na data-base dentro da resposta.
+  - [ ] Paginação adequada para a tela (limit/offset).
+  - [ ] Testes.
+- [ ] **manifold-api:**
+  - [ ] Liberar em `buscar-valores-monetarios` os parâmetros `search`, `limit` e `offset`. `source_file` (data-base) e `source_file_uf` já estão liberados.
+  - [ ] Ou criar a operação `listar-materiais`.
+  - [ ] Teste do script.
+- [ ] **eng-app:**
+  - [ ] Trocar a demonstração do `MaterialService` pela chamada real.
+  - [ ] Filtros de UF e data-base com as opções vindas do pricebook (arquivos carregados).
+  - [ ] Busca com debounce, como na busca de composições.
+  - [ ] Testes.
+
+### 3. Curva ABC de composições — Fácil/médio
+
+- [ ] **composition-engine:** nada novo (o custo já vem pelo `calcular-orcamento`).
+- [ ] **budget-engine:**
+  - [ ] Endpoint `GET budgets/<id>/abc/compositions`:
+    - [ ] Calcula o orçamento.
+    - [ ] Agrupa pela mesma composição (uma data-base por composição no orçamento).
+    - [ ] Soma quantidade e custo total.
+    - [ ] Ordena e calcula participação, acumulado e classe A/B/C (limites configuráveis, por exemplo 80/95).
+  - [ ] Issues do cálculo repassadas (sem custo não há curva).
+  - [ ] Testes.
+- [ ] **manifold-api:** operação `curva-abc-composicoes` (escopo `budgets:budgets:read`), mais o teste do script.
+- [ ] **eng-app:**
+  - [ ] Trocar `AbcCompositionService` (demonstração) pela chamada real.
+  - [ ] A tela já espera ordem, participação, acumulado e classe.
+  - [ ] Testes.
+
+### 4. NER vinculado ao orçamento — Médio
+
+- [ ] **budget-engine:**
+  - [ ] API para `BudgetMowingWorkload` (o modelo e o admin já existem): `GET/PUT budgets/<id>/ner` e desvincular.
+  - [ ] Regra de orçamento finalizado (409).
+  - [ ] Decidir como o NER entra no orçamento: quantidade do serviço de roçada, ou só referência para o PATO (ver UC 12).
+  - [ ] Testes.
+- [ ] **manifold-api:** operações `consultar-ner-orcamento`, `vincular-ner-orcamento` e `desvincular-ner-orcamento`.
+- [ ] **eng-app:**
+  - [ ] Na tela do NER, botão "usar no orçamento" com retorno à tela do orçamento, como no BDI.
+  - [ ] No orçamento, card do NER vinculado.
+  - [ ] Testes.
+
+### 5. BDI calculado no backend e aplicado ao preço — Médio
+
+Hoje o BDI é calculado no front (`bdi-page.component.ts`, `computeResults()`), e o `calcular-orcamento` devolve só custo direto.
+
+- [ ] **budget-engine:**
+  - [ ] Serviço de cálculo do BDI a partir das parcelas (`BDIQuota`: grupo, percentual, variável, base), com a mesma fórmula do front. Testes com os exemplos do front.
+  - [ ] `GET bdi/<id>` devolvendo também o resultado (BDI sobre CD etc.).
+  - [ ] `calcular-orcamento`:
+    - [ ] Aplicar o BDI do vínculo (`budget_bdi`) de cada composição.
+    - [ ] Devolver custo direto, BDI e preço com BDI por composição, serviço e orçamento.
+    - [ ] Composição sem BDI gera issue de aviso.
+  - [ ] Atualizar `openapi.yaml` e `CONTRACT_DECISIONS.md`.
+- [ ] **manifold-api:** nada novo, se só os campos da resposta mudarem.
+- [ ] **eng-app:**
+  - [ ] Tela de BDI exibe o resultado do backend (remover o cálculo do front).
+  - [ ] Orçamento com colunas e total com BDI.
+  - [ ] Testes.
+
+### 6. Cronograma físico-financeiro — Médio
+
+Depende de: 1 (editar), 5 (preço com BDI).
+
+- [ ] **budget-engine:**
+  - [ ] Modelo `BudgetSchedule`: prazo contratual em meses e data de início.
+  - [ ] Distribuição mensal por serviço (percentual ou quantidade por mês).
+  - [ ] Validação: soma de 100% por serviço.
+  - [ ] Endpoint que devolve valores mensais e acumulados a partir do cálculo do orçamento.
+  - [ ] Regra de orçamento finalizado.
+  - [ ] Testes.
+- [ ] **manifold-api:** operações `consultar-cronograma` e `atualizar-cronograma`.
+- [ ] **eng-app:**
+  - [ ] Trocar `TimelineService` (demonstração) pela API.
+  - [ ] Edição da distribuição mensal.
+  - [ ] Gráfico de evolução acumulada com dados reais.
+  - [ ] Testes.
+
+### 7. Curva ABC de insumos — Médio/difícil
+
+Depende de: 3 (mesmo formato de curva).
+
+- [ ] **pricebook-engine:** nada novo (preços por UF, sistema e data-base já existem).
+- [ ] **composition-engine:**
+  - [ ] Endpoint que explode e **valoriza** os insumos de uma composição: quantidade por unidade da composição × preço da data-base monetária, incluindo as filhas.
+  - [ ] Ou valorizar a explosão existente.
+  - [ ] Contexto completo: UF, sistema, data-bases de referência e monetária.
+  - [ ] Testes.
+- [ ] **budget-engine:**
+  - [ ] Endpoint `GET budgets/<id>/abc/inputs?group=MA|MO|EQ`:
+    - [ ] Para cada composição, explosão × quantidade da composição no orçamento.
+    - [ ] Soma por insumo, ordena e classifica A/B/C.
+  - [ ] Cache por cálculo, porque são muitas chamadas.
+  - [ ] Testes.
+- [ ] **manifold-api:**
+  - [ ] Operação `curva-abc-insumos`.
+  - [ ] Liberar o budget-engine (serviço) para chamar a operação nova do composition-engine.
+  - [ ] Teste do script.
+- [ ] **eng-app:** aba "Curva ABC de materiais" com dados reais, mais testes.
+
+### 8. Cotação de materiais (cadastro e comparação com o SICRO) — Médio/difícil
+
+- [ ] **pricebook-engine:** nada novo. O preço SICRO do material vem de `buscar-valores-monetarios` (UC 2).
+- [ ] **budget-engine:**
+  - [ ] API para `SupplierQuotation`: cadastrar, listar e invalidar cotações por fornecedor, local e material (o modelo já existe).
+  - [ ] API para `BudgetQuotation`: usar a cotação no orçamento, com snapshot (o modelo já existe).
+  - [ ] Comparação com o preço SICRO da UF e data-base do orçamento, pelo gateway.
+  - [ ] Testes.
+- [ ] **manifold-api:** operações de cotação, mais permissão do budget-engine para ler valores monetários no pricebook.
+- [ ] **eng-app:**
+  - [ ] Trocar o mock de `materials-quotation` pela API.
+  - [ ] Formulário de cotação.
+  - [ ] Coluna "Preço SICRO" real.
+  - [ ] Testes.
+
+### 8b. Cotação: reajuste por índice e transporte até a obra — Difícil
+
+Depende de: 8, 10.
+
+- [ ] **pricebook-engine:**
+  - [ ] Fonte e carga de **índices de reajuste** por mês (por exemplo, os índices do DNIT).
+  - [ ] Modelo, ingestão e endpoint.
+- [ ] **budget-engine:**
+  - [ ] Reajuste da cotação do mês da cotação para a data-base do orçamento (índice mês / índice base).
+  - [ ] Conversor de unidade.
+  - [ ] Transporte até o destino usando as distâncias do UC 10.
+- [ ] **manifold-api:** operações de índices e do cálculo da cotação reajustada.
+- [ ] **eng-app:** colunas "Índice", "Reajuste", "Preço reajustado", "Destino" e "Pavimentada km" com dados reais.
+
+### 9. FIT — Fator de Interferência do Tráfego — Difícil
+
+- [ ] **pricebook-engine:**
+  - [ ] Origem dos dados de tráfego, VMD por segmento SNV.
+  - [ ] Origem dos perímetros urbanos.
+  - [ ] Novas tabelas e carga, ou cadastro manual no budget-engine.
+- [ ] **composition-engine:**
+  - [ ] Aceitar o FIT no contexto do cálculo e aplicá-lo à produção das equipes, conforme o manual do SICRO.
+  - [ ] Testes com casos do manual.
+- [ ] **budget-engine:**
+  - [ ] Trechos do orçamento (SNV, início, fim, VMD).
+  - [ ] Cidades e perímetros.
+  - [ ] Cálculo do FIT de cada trecho e do FIT ponderado.
+  - [ ] Envio do FIT no `calcular-orcamento`.
+  - [ ] Testes.
+- [ ] **manifold-api:** operações do FIT e repasse do parâmetro no `calcular-composicao`.
+- [ ] **eng-app:**
+  - [ ] Trocar os dados provisórios da tela pela API.
+  - [ ] Ligar o FIT ao orçamento.
+  - [ ] Testes.
+
+### 10. Transportes (DMT e momento de transporte) — Difícil
+
+Hoje os itens LN, RP e PV (tkm) do analítico ficam fora do custo.
+
+- [ ] **pricebook-engine:** nada novo. `TransportItem` tem grupo, item proprietário e quantidade em tkm. Conferir se o custo das composições de transporte (5914449, 5914464, 5914479 etc.) está completo.
+- [ ] **composition-engine:**
+  - [ ] Aceitar distâncias por item transportado e tipo de via (pavimentada, revestimento primário, leito natural).
+  - [ ] Calcular o momento de transporte: quantidade × distância × custo da composição de transporte.
+  - [ ] Somar ao custo da composição.
+  - [ ] Detalhar no `calculate-detail`.
+  - [ ] Testes.
+- [ ] **budget-engine:**
+  - [ ] Rotas do orçamento (origem, destino, km por tipo de via).
+  - [ ] Atribuição de rota a cada material transportado das composições.
+  - [ ] Envio das distâncias no `calcular-orcamento`.
+  - [ ] Testes.
+- [ ] **manifold-api:**
+  - [ ] Operações de rotas e atribuições.
+  - [ ] Liberar o parâmetro de distâncias no `calcular-composicao`, em JSON no corpo.
+- [ ] **eng-app:**
+  - [ ] Trocar `TransportService` (demonstração) pela API.
+  - [ ] Cadastro de rotas.
+  - [ ] Lista de transportes por composição.
+  - [ ] Testes.
+
+### 11. Materiais asfálticos — Difícil
+
+Depende de: 10 (transporte da refinaria ou base até a obra).
+
+- [ ] **pricebook-engine:**
+  - [ ] Fonte e carga dos preços de materiais asfálticos (tabela ANP ou equivalente) por origem.
+  - [ ] Alíquotas de ICMS por estado.
+- [ ] **budget-engine:**
+  - [ ] App novo com materiais, origens e cálculo do preço posto na obra (preço + ICMS + transporte).
+  - [ ] Implementar as operações que o eng-app já espera: `listar-materiais-asfalticos`, `consultar-material-asfaltico`, `calcular-material-asfaltico`.
+  - [ ] Testes.
+- [ ] **manifold-api:** cadastrar essas três operações.
+- [ ] **eng-app:**
+  - [ ] Ligar a tela ao `BituminousMaterialCalculatorService`, que já existe.
+  - [ ] Renomear as "COLUNA 01…09" para os nomes reais.
+  - [ ] Testes.
+
+### 12. PATO — Plano Anual de Trabalho e Orçamento — Muito difícil
+
+Depende de: 1, 4 (NER), 5 (BDI), 9 (FIT) e, de preferência, 6.
+
+- [ ] **composition-engine:** produção ajustada por FIT, vinda do UC 9.
+- [ ] **budget-engine:**
+  - [ ] Modelo do plano:
+    - [ ] Contrato e planos anuais.
+    - [ ] Grupos e serviços.
+    - [ ] Inventário (extensões, áreas).
+    - [ ] Nível de esforço e unidade de esforço.
+  - [ ] Cálculo das quantidades a partir de inventário × nível de esforço (o NER para roçada).
+  - [ ] Geração ou atualização do orçamento.
+  - [ ] Relatório.
+  - [ ] Testes.
+- [ ] **manifold-api:** operações do plano (consultar, salvar, calcular quantidades, atualizar orçamento, relatório).
+- [ ] **eng-app:**
+  - [ ] Trocar `AnnualWorkPlanBudgetService` (demonstração) pela API.
+  - [ ] Ações "calcular quantidades", "atualizar orçamento" e "relatório".
+  - [ ] Testes.
+
+### 13. Overrides e snapshots — Muito difícil (transversal, sem rota própria)
+
+Previsto na especificação conceitual (`budget-engine/composition_engine_especificacao_conceitual_v1.1.md`, seções 5, 6, 8 e 9). Hoje o adapter do budget-engine recusa overrides.
+
+- [ ] **pricebook-engine:** snapshots imutáveis de composição, insumo e valor monetário, com deduplicação (seção 6).
+- [ ] **composition-engine:**
+  - [ ] Aplicar overrides de composição, insumo e valor monetário (seção 8).
+  - [ ] Objeto efetivo (seção 9).
+  - [ ] Resolver (seção 10).
+- [ ] **budget-engine:**
+  - [ ] Guardar os overrides do cenário do usuário.
+  - [ ] Congelar snapshots ao finalizar o orçamento, para reprodutibilidade.
+  - [ ] Enviar os overrides no cálculo.
+- [ ] **manifold-api:** repassar os overrides no corpo das operações de cálculo.
+- [ ] **eng-app:** editar quantidade, preço ou insumo da composição dentro do orçamento, mostrando o que difere do oficial.
+
+---
+
+## Ordem sugerida
+
+1 → 2 → 3 → 5 → 4 → 6 → 7 → 8 → 10 → 8b → 11 → 9 → 12, com o 13 quando o
+orçamento precisar de cenários próprios.
+
+O 5 (BDI) vem antes do 4 porque o preço com BDI é usado pelo cronograma,
+pelo PATO e pelas curvas. Os transportes (10) destravam a cotação completa
+e os materiais asfálticos.
