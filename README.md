@@ -14,6 +14,13 @@ Run `ng generate component component-name` to generate a new component. You can 
 
 Run `ng build` to build the project. The build artifacts will be stored in the `dist/` directory.
 
+### Produção (Cloudflare Pages)
+
+- Comando de build: `npm run build:cloudflare`; diretório de saída: `dist/eng-app/browser` (o `wrangler.toml` já diz isso). A versão do Node vem do `.nvmrc` (22).
+- O endereço do manifold-api vai no bundle: o build grava em `src/environments/environment.ts` o valor da variável de build `MANIFOLD_API_URL` (por exemplo `https://manifold-api-production.up.railway.app`) e recusa endereços que não sejam `https` (`scripts/set-manifold-url.mjs`). Sem a variável, usa o que estiver gravado no `environment.ts`.
+- O domínio do Pages (`https://eng-app.pages.dev`, ou um domínio próprio) precisa estar em `DJANGO_CORS_ALLOWED_ORIGINS` do manifold-api.
+- Passo a passo da estrutura toda: `docs/deploy.md` do manifold-api.
+
 ## Running unit tests
 
 Run `ng test` to execute the unit tests via [Karma](https://karma-runner.github.io).

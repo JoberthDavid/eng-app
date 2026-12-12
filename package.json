@@ -6,6 +6,7 @@
     "start": "node scripts/start.mjs",
     "start:full": "ng serve",
     "build": "ng build",
+    "build:cloudflare": "node scripts/set-manifold-url.mjs && ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "lint": "ng lint"
