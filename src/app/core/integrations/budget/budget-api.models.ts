@@ -343,4 +343,10 @@ export interface ApiAbcInputs {
     groups: ApiAbcInputGroup[];
   } | null;
   issues: ApiBudgetCalculationIssue[];
+  /** Composições distintas lidas do cache (hits) e calculadas agora (misses). */
+  cache?: {
+    hits: number;
+    misses: number;
+    refreshed: boolean;
+  };
 }

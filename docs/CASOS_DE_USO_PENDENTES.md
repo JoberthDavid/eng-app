@@ -262,7 +262,8 @@ O FIC não é insumo, então sai à parte. A conciliação fecha assim: insumos 
   - [x] Endpoint `GET budgets/<id>/abc/inputs?group=MA|MO|EQ`. Sem `group`, devolve os três grupos:
     - [x] Para cada composição, explosão × quantidade da composição no orçamento.
     - [x] Soma por insumo, ordena e classifica A/B/C.
-  - [ ] Cache por cálculo. Ficou de fora: as composições são valorizadas em paralelo (4 de cada vez), e o orçamento de exemplo responde em ~0,6 s. Volta a ser necessário em orçamentos com centenas de composições.
+  - [x] Cache da valorização de cada composição (tabela `composition_inputs_cache`). A chave é a composição no seu contexto (UF, metodologia, sistema, data-bases), não o orçamento: mudar quantidades só refaz a soma, e a mesma composição em outro orçamento não é recalculada. Vale 30 dias (`ABC_INPUTS_CACHE_TTL_DAYS`; 0 desliga). O orçamento de exemplo caiu de ~0,65 s para ~0,03 s.
+  - [x] `refresh=true` recalcula tudo; `manage.py limpar_cache_insumos` apaga o cache depois de recarregar uma data-base no pricebook.
   - [x] Testes.
 - [x] **manifold-api:**
   - [x] Operação `curva-abc-insumos`.
@@ -271,6 +272,7 @@ O FIC não é insumo, então sai à parte. A conciliação fecha assim: insumos 
 - [x] **eng-app:**
   - [x] Abas de materiais, equipamentos e mão de obra com dados reais. A consulta é feita uma vez, quando a primeira aba de insumos é aberta.
   - [x] Pareto, tabela (equipamento com horas e CHP/CHI) e linha de conciliação.
+  - [x] Botão "Recalcular" (ignora o cache) e quantas composições vieram do cache.
   - [x] Testes.
 
 ### 8. Cotação de materiais (cadastro e comparação com o SICRO) — Médio/difícil
@@ -415,6 +417,3 @@ que já tem os modelos no budget-engine e o preço SICRO pelo UC 2.
 O 5 (BDI) veio antes do 4 porque o preço com BDI é usado pelo cronograma,
 pelo PATO e pelas curvas. Os transportes (10) destravam a cotação completa
 e os materiais asfálticos.
-
-Pendência que ficou do 7: cache da curva ABC de insumos por cálculo, para
-orçamentos grandes.

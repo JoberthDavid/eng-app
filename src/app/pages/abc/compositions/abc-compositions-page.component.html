@@ -173,6 +173,17 @@
               </p>
             }
           </div>
+
+          @if (inputsLoaded && !inputsLoading) {
+            <button
+              type="button"
+              class="secondary-action button-small abc-recalculate"
+              title="Recalcula todas as composições no composition-engine, sem usar o cache"
+              (click)="loadInputs(true)"
+            >
+              Recalcular
+            </button>
+          }
         </header>
 
         @if (inputsLoading) {
@@ -267,6 +278,9 @@
               Insumos dos três grupos {{ inputs.inputsCost }} + FIC {{ inputs.ficCost }}
               + arredondamentos {{ inputs.rounding }} = custo direto do orçamento
               {{ inputs.compositionsCost }}.
+              @if (inputCacheText) {
+                <span class="abc-cache" data-testid="abc-cache">{{ inputCacheText }}</span>
+              }
             </p>
           }
         }

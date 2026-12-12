@@ -77,6 +77,14 @@
   text-overflow: ellipsis;
 }
 
+/* Origem da valorização (cache ou cálculo), ao fim da conciliação */
+.abc-cache {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
 /* Conciliação dos insumos com o custo direto */
 .abc-reconciliation {
   margin: 0;

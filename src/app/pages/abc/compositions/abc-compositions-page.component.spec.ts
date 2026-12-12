@@ -152,7 +152,8 @@ const INPUTS: ApiAbcInputs = {
       }
     ]
   },
-  issues: []
+  issues: [],
+  cache: { hits: 2, misses: 1, refreshed: false }
 };
 
 const catalogItem = (code: string, description: string, unit: string) => ({
@@ -301,10 +302,11 @@ describe('AbcCompositionsPageComponent', () => {
       fixture.detectChanges();
     };
 
-    const flushInputs = (body: ApiAbcInputs = INPUTS) => {
+    const flushInputs = (body: ApiAbcInputs = INPUTS, refresh: string | null = null) => {
       const request = http.expectOne(req => req.url === INPUTS_URL);
       expect(request.request.method).toBe('GET');
       expect(request.request.params.get('budget_id')).toBe('1');
+      expect(request.request.params.get('refresh')).toBe(refresh);
       request.flush(body);
       fixture.detectChanges();
     };
@@ -396,6 +398,29 @@ describe('AbcCompositionsPageComponent', () => {
       (fixture.nativeElement.querySelector('.abc-error button') as HTMLButtonElement).click();
       flushInputs();
 
+      expect(fixture.nativeElement.querySelectorAll('.abc-input-row').length).toBe(2);
+    });
+
+    it('informa quantas composições vieram do cache', () => {
+      openTab('Materiais');
+      flushInputs();
+
+      expect(fixture.nativeElement.querySelector('[data-testid="abc-cache"]').textContent)
+        .toContain('Valorização: 2 composições do cache, 1 calculada agora.');
+    });
+
+    it('recalcular pede ao backend para ignorar o cache', () => {
+      openTab('Materiais');
+      flushInputs();
+
+      (fixture.nativeElement.querySelector('.abc-recalculate') as HTMLButtonElement).click();
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.abc-recalculate')).toBeNull();
+
+      flushInputs({ ...INPUTS, cache: { hits: 0, misses: 3, refreshed: true } }, 'true');
+
+      expect(fixture.nativeElement.querySelector('[data-testid="abc-cache"]').textContent)
+        .toContain('3 composições recalculadas agora.');
       expect(fixture.nativeElement.querySelectorAll('.abc-input-row').length).toBe(2);
     });
   });

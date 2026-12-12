@@ -206,11 +206,27 @@ export interface AbcInputsResult {
 
 
 /** Resposta da tela: sem curva, as mensagens do cálculo dizem por quê. */
+/** De onde veio a valorização das composições do orçamento. */
+export interface AbcInputsCache {
+
+  /** Composições lidas do cache. */
+  hits: number;
+
+  /** Composições calculadas agora no composition-engine. */
+  misses: number;
+
+  /** O usuário pediu para recalcular tudo. */
+  refreshed: boolean;
+}
+
+
 export interface AbcInputsLoad {
 
   result: AbcInputsResult | null;
 
   issues: string[];
+
+  cache: AbcInputsCache | null;
 }
 
 

@@ -244,7 +244,7 @@ function toInputsLoad(response: ApiAbcInputs): AbcInputsLoad {
   const curve = response.curve;
 
   if (!curve) {
-    return { result: null, issues };
+    return { result: null, issues, cache: response.cache ?? null };
   }
 
   const toGroup = (group: ApiAbcInputGroup): AbcInputGroupResult => {
@@ -298,6 +298,7 @@ function toInputsLoad(response: ApiAbcInputs): AbcInputsLoad {
 
   return {
     issues,
+    cache: response.cache ?? null,
     result: {
       referenceDate: formatDate(response.monetary_base_date),
       aLimit: Number(curve.a_limit),
@@ -338,16 +339,17 @@ export class AbcService {
   /**
    * Curvas dos insumos (UC7): os três grupos numa só chamada, porque a
    * explosão de todas as composições serve às três abas. Orçamento
-   * inexistente devolve null.
+   * inexistente devolve null. Com refresh, o budget-engine recalcula todas
+   * as composições em vez de ler o cache.
    */
-  getInputs(budgetId: string): Observable<AbcInputsLoad | null> {
+  getInputs(budgetId: string, refresh = false): Observable<AbcInputsLoad | null> {
     const id = Number(budgetId);
 
     if (!Number.isInteger(id) || id <= 0) {
       return of(null);
     }
 
-    return this.budgetApi.abcInputs(id).pipe(
+    return this.budgetApi.abcInputs(id, refresh).pipe(
       map(toInputsLoad),
       catchError(error => {
         if (error instanceof HttpErrorResponse && error.status === 404) {

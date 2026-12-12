@@ -21,6 +21,7 @@ import {
   AbcCompositionResult,
   AbcInputGroup,
   AbcInputGroupResult,
+  AbcInputsCache,
   AbcInputsResult,
   AbcSummary,
   AbcTab
@@ -116,6 +117,9 @@ export class AbcCompositionsPageComponent {
 
   inputIssues: string[] = [];
 
+  /** De onde veio a valorização das composições (cache ou cálculo). */
+  inputCache: AbcInputsCache | null = null;
+
 
   constructor() {
     this.loadCompositions();
@@ -151,7 +155,8 @@ export class AbcCompositionsPageComponent {
   }
 
 
-  loadInputs(): void {
+  /** refresh: recalcula todas as composições, sem o cache do budget-engine. */
+  loadInputs(refresh = false): void {
     if (!this.budgetId) {
       return;
     }
@@ -160,7 +165,7 @@ export class AbcCompositionsPageComponent {
     this.inputsError = '';
 
     this.abcService
-      .getInputs(this.budgetId)
+      .getInputs(this.budgetId, refresh)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: load => {
@@ -168,6 +173,7 @@ export class AbcCompositionsPageComponent {
           this.inputsLoaded = true;
           this.inputs = load?.result ?? null;
           this.inputIssues = load?.issues ?? [];
+          this.inputCache = load?.cache ?? null;
         },
         error: () => {
           this.inputsLoading = false;
@@ -176,6 +182,29 @@ export class AbcCompositionsPageComponent {
             'Não foi possível calcular a curva ABC dos insumos. Tente novamente.';
         }
       });
+  }
+
+
+  /** Texto sobre a origem da valorização, sob a conciliação. */
+  get inputCacheText(): string {
+    const cache = this.inputCache;
+
+    if (!cache || cache.hits + cache.misses === 0) {
+      return '';
+    }
+
+    if (cache.refreshed) {
+      return `${plural(cache.misses, 'composição recalculada', 'composições recalculadas')} agora.`;
+    }
+
+    const parts = [];
+    if (cache.hits) {
+      parts.push(`${plural(cache.hits, 'composição', 'composições')} do cache`);
+    }
+    if (cache.misses) {
+      parts.push(`${plural(cache.misses, 'calculada', 'calculadas')} agora`);
+    }
+    return `Valorização: ${parts.join(', ')}.`;
   }
 
 
@@ -250,4 +279,9 @@ export class AbcCompositionsPageComponent {
       classCParticipation: this.compositions.classCParticipation
     };
   }
+}
+
+
+function plural(count: number, one: string, many: string): string {
+  return `${count} ${count === 1 ? one : many}`;
 }

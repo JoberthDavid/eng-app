@@ -272,11 +272,15 @@ export class BudgetApiService {
   }
 
   /** Os três grupos de insumos (MA, MO, EQ) de uma vez. */
-  abcInputs(budgetId: number): Observable<ApiAbcInputs> {
-    return this.http.get<ApiAbcInputs>(
-      operationUrl('curva-abc-insumos'),
-      { params: new HttpParams().set('budget_id', budgetId) }
-    );
+  /** refresh: recalcula todas as composições, sem o cache do budget-engine. */
+  abcInputs(budgetId: number, refresh = false): Observable<ApiAbcInputs> {
+    let params = new HttpParams().set('budget_id', budgetId);
+
+    if (refresh) {
+      params = params.set('refresh', 'true');
+    }
+
+    return this.http.get<ApiAbcInputs>(operationUrl('curva-abc-insumos'), { params });
   }
 
 
