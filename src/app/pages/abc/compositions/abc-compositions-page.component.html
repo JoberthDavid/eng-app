@@ -1,868 +1,285 @@
-@if (budgetId && hasResult) {
+@if (budgetId && !compositionsNotFound) {
 
   <div class="page">
 
-
-    <!-- ================================================== -->
     <!-- CABEÇALHO -->
-    <!-- ================================================== -->
-
     <header class="page-header">
-
       <div>
-
-        <span class="page-eyebrow">
-          ANÁLISE ABC
-        </span>
-
-        <h1>
-          Curvas ABC
-        </h1>
-
-        <p>
-          Análise de {{ tabLabel }}
-          do orçamento {{ budgetId }}.
-        </p>
-
+        <span class="page-eyebrow">ANÁLISE ABC</span>
+        <h1>Curvas ABC</h1>
+        <p>Análise de {{ groupNoun }} do orçamento {{ budgetId }}.</p>
       </div>
 
-
-      <a
-        class="back-link"
-        [routerLink]="[
-          '/orcamentos',
-          budgetId
-        ]"
-      >
-        ← Orçamento
-      </a>
-
+      <a class="back-link" [routerLink]="['/orcamentos', budgetId]">← Orçamento</a>
     </header>
 
-
-    <!-- ================================================== -->
     <!-- ABAS -->
-    <!-- ================================================== -->
-
     <nav class="tabs" aria-label="Tipo de curva">
-
-      <button
-        type="button"
-        [class.active]="
-          isTab('COMPOSITIONS')
-        "
-        (click)="
-          selectTab('COMPOSITIONS')
-        "
-      >
-        Composições
-      </button>
-
-
-      <button
-        type="button"
-        [class.active]="
-          isTab('MATERIALS')
-        "
-        (click)="
-          selectTab('MATERIALS')
-        "
-      >
-        Materiais
-      </button>
-
-
-      <button
-        type="button"
-        [class.active]="
-          isTab('EQUIPMENT')
-        "
-        (click)="
-          selectTab('EQUIPMENT')
-        "
-      >
-        Equipamentos
-      </button>
-
-
-      <button
-        type="button"
-        [class.active]="
-          isTab('LABOR')
-        "
-        (click)="
-          selectTab('LABOR')
-        "
-      >
-        Mão de obra
-      </button>
-
+      @for (tab of tabs; track tab) {
+        <button
+          type="button"
+          [class.active]="isTab(tab)"
+          [attr.aria-pressed]="isTab(tab)"
+          (click)="selectTab(tab)"
+        >
+          {{ labelOf(tab) }}
+        </button>
+      }
     </nav>
 
-
-    <!-- ================================================== -->
     <!-- RESUMO -->
-    <!-- ================================================== -->
-
-    @if (currentSummary) {
-
+    @if (currentSummary; as summary) {
       <section class="summary">
-
         <div class="summary-card">
-
-          <span class="label">
-            Orçamento
-          </span>
-
-          <strong>
-            {{ budgetId }}
-          </strong>
-
+          <span class="label">Orçamento</span>
+          <strong>{{ budgetId }}</strong>
         </div>
-
-
         <div class="summary-card">
-
-          <span class="label">
-            Data-base
-          </span>
-
-          @switch (selectedTab) {
-
-            @case ('COMPOSITIONS') {
-
-              <strong>
-                {{ compositions?.referenceDate }}
-              </strong>
-
-            }
-
-            @case ('MATERIALS') {
-
-              <strong>
-                {{ materials?.referenceDate }}
-              </strong>
-
-            }
-
-            @case ('EQUIPMENT') {
-
-              <strong>
-                {{ equipment?.referenceDate }}
-              </strong>
-
-            }
-
-            @case ('LABOR') {
-
-              <strong>
-                {{ labor?.referenceDate }}
-              </strong>
-
-            }
-
-          }
-
+          <span class="label">Data-base</span>
+          <strong>{{ referenceDate }}</strong>
         </div>
-
-
         <div class="summary-card">
-
-          <span class="label">
-            Valor total
-          </span>
-
-          <strong>
-            {{ currentSummary.totalCost }}
-          </strong>
-
+          <span class="label">Valor total</span>
+          <strong data-testid="abc-total">{{ summary.totalCost }}</strong>
         </div>
-
-
         <div class="summary-card">
-
-          <span class="label">
-            Itens
-          </span>
-
-          <strong>
-            {{ currentSummary.itemCount }}
-          </strong>
-
+          <span class="label">Itens</span>
+          <strong>{{ summary.itemCount }}</strong>
         </div>
-
       </section>
 
-    }
-
-
-    <!-- ================================================== -->
-    <!-- CLASSES -->
-    <!-- ================================================== -->
-
-    @if (showClassSummary && currentSummary) {
-
+      <!-- CLASSES -->
       <section class="classification-summary">
-
         <div class="class-card class-a">
-
-          <span>
-            Classe A
-          </span>
-
-          <strong>
-            {{ currentSummary.classACount }}
-          </strong>
-
-          <small>
-            {{ currentSummary.classAParticipation }}
-          </small>
-
+          <span>Classe A</span>
+          <strong>{{ summary.classACount }}</strong>
+          <small>{{ summary.classAParticipation }}</small>
         </div>
-
-
         <div class="class-card class-b">
-
-          <span>
-            Classe B
-          </span>
-
-          <strong>
-            {{ currentSummary.classBCount }}
-          </strong>
-
-          <small>
-            {{ currentSummary.classBParticipation }}
-          </small>
-
+          <span>Classe B</span>
+          <strong>{{ summary.classBCount }}</strong>
+          <small>{{ summary.classBParticipation }}</small>
         </div>
-
-
         <div class="class-card class-c">
-
-          <span>
-            Classe C
-          </span>
-
-          <strong>
-            {{ currentSummary.classCCount }}
-          </strong>
-
-          <small>
-            {{ currentSummary.classCParticipation }}
-          </small>
-
+          <span>Classe C</span>
+          <strong>{{ summary.classCCount }}</strong>
+          <small>{{ summary.classCParticipation }}</small>
         </div>
-
       </section>
-
     }
 
+    @if (!isInputTab) {
 
-    <!-- ================================================== -->
-    <!-- TABELA -->
-    <!-- ================================================== -->
-
-    @switch (selectedTab) {
-
-
-      <!-- ================================================ -->
       <!-- COMPOSIÇÕES -->
-      <!-- ================================================ -->
+      <section class="table-card">
+        <header class="section-header">
+          <div>
+            <span class="page-eyebrow">COMPOSIÇÕES</span>
+            <h2>Detalhamento da Curva ABC</h2>
+            @if (compositions) {
+              <p class="abc-limits">Custo direto, sem BDI. Classes: {{ compositions.limits }}.</p>
+            }
+          </div>
+        </header>
 
-      @case ('COMPOSITIONS') {
-
-        <section class="table-card">
-
-          <header class="section-header">
-
-            <div>
-
-              <span class="page-eyebrow">
-                COMPOSIÇÕES
-              </span>
-
-              <h2>
-                Detalhamento da Curva ABC
-              </h2>
-
-              @if (compositions) {
-                <p class="abc-limits">
-                  Custo direto, sem BDI. Classes: {{ compositions.limits }}.
-                </p>
+        @if (compositionsLoading) {
+          <p class="state-message abc-status">Calculando a curva ABC...</p>
+        } @else if (compositionsError) {
+          <div class="state-message state-message--error abc-error">
+            <p>{{ compositionsError }}</p>
+            <button type="button" class="secondary-action button-small" (click)="loadCompositions()">
+              Tentar novamente
+            </button>
+          </div>
+        } @else {
+          @if (compositionIssues.length) {
+            <ul class="alert alert--warning abc-issues">
+              @for (issue of compositionIssues; track $index) {
+                <li>{{ issue }}</li>
               }
-
-            </div>
-
-          </header>
-
-
-          @if (compositionsLoading) {
-
-            <p class="state-message abc-status">
-              Calculando a curva ABC...
-            </p>
-
-          } @else if (compositionsError) {
-
-            <div class="state-message state-message--error abc-error">
-
-              <p>
-                {{ compositionsError }}
-              </p>
-
-              <button
-                type="button"
-                class="secondary-action button-small"
-                (click)="loadCompositions()"
-              >
-                Tentar novamente
-              </button>
-
-            </div>
-
-          } @else {
-
-            @if (compositionIssues.length) {
-
-              <ul class="alert alert--warning abc-issues">
-
-                @for (issue of compositionIssues; track $index) {
-                  <li>{{ issue }}</li>
-                }
-
-              </ul>
-
-            }
-
-
-            @if (!compositions) {
-
-              <p class="state-message abc-status">
-                Sem custo calculado, não há curva ABC.
-              </p>
-
-            } @else if (!compositions.items.length) {
-
-              <p class="state-message abc-status">
-                O orçamento ainda não tem composições.
-              </p>
-
-            } @else {
-
-              <app-abc-pareto-chart
-                [items]="compositions.items"
-                [aLimit]="compositions.aLimit"
-                [bLimit]="compositions.bLimit"
-              />
-
-              <div class="table-scroll">
-
-                <table>
-
-                  <thead>
-
-                    <tr>
-                      <th>ORDEM</th>
-                      <th>CÓDIGO</th>
-                      <th>COMPOSIÇÃO</th>
-                      <th>UN.</th>
-                      <th>SERVIÇOS</th>
-                      <th>QUANTIDADE</th>
-                      <th>CUSTO UNITÁRIO</th>
-                      <th>CUSTO TOTAL</th>
-                      <th>PREÇO C/ BDI</th>
-                      <th>PARTICIPAÇÃO</th>
-                      <th>ACUMULADO</th>
-                      <th>CLASSE</th>
-                    </tr>
-
-                  </thead>
-
-
-                  <tbody>
-
-                    @for (item of compositions.items; track item.code) {
-
-                      <tr
-                        class="abc-composition-row"
-                      >
-
-                        <td>{{ item.order }}</td>
-
-                        <td>
-                          <strong>{{ item.code }}</strong>
-                          <small class="abc-date">{{ item.referenceDate }}</small>
-                        </td>
-
-                        <td>{{ item.description }}</td>
-
-                        <td>{{ item.unit }}</td>
-
-                        <td>{{ item.services }}</td>
-
-                        <td class="number">{{ item.quantity }}</td>
-
-                        <td class="number">{{ item.unitCost }}</td>
-
-                        <td class="number strong">{{ item.totalCost }}</td>
-
-                        <td class="number">{{ item.totalPrice }}</td>
-
-                        <td class="number">{{ item.participation }}</td>
-
-                        <td class="number">{{ item.accumulatedParticipation }}</td>
-
-                        <td>
-                          <span class="class-badge" [attr.data-class]="item.classification">{{ item.classification }}</span>
-                        </td>
-
-                      </tr>
-
-                    }
-
-                  </tbody>
-
-                </table>
-
-              </div>
-
-            }
-
+            </ul>
           }
 
-        </section>
+          @if (!compositions) {
+            <p class="state-message abc-status">Sem custo calculado, não há curva ABC.</p>
+          } @else if (!compositions.items.length) {
+            <p class="state-message abc-status">O orçamento ainda não tem composições.</p>
+          } @else {
+            <app-abc-pareto-chart
+              [items]="compositions.items"
+              [aLimit]="compositions.aLimit"
+              [bLimit]="compositions.bLimit"
+            />
 
-      }
-
-
-      <!-- ================================================ -->
-      <!-- MATERIAIS -->
-      <!-- ================================================ -->
-
-      @case ('MATERIALS') {
-
-        <section class="table-card">
-
-          <header class="section-header">
-
-            <div>
-
-              <span class="page-eyebrow">
-                MATERIAIS
-              </span>
-
-              <h2>
-                Curva ABC de materiais
-              </h2>
-
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ORDEM</th>
+                    <th>CÓDIGO</th>
+                    <th>COMPOSIÇÃO</th>
+                    <th>UN.</th>
+                    <th>SERVIÇOS</th>
+                    <th>QUANTIDADE</th>
+                    <th>CUSTO UNITÁRIO</th>
+                    <th>CUSTO TOTAL</th>
+                    <th>PREÇO C/ BDI</th>
+                    <th>PARTICIPAÇÃO</th>
+                    <th>ACUMULADO</th>
+                    <th>CLASSE</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (item of compositions.items; track item.code) {
+                    <tr class="abc-composition-row">
+                      <td>{{ item.order }}</td>
+                      <td>
+                        <strong>{{ item.code }}</strong>
+                        <small class="abc-date">{{ item.referenceDate }}</small>
+                      </td>
+                      <td>{{ item.description }}</td>
+                      <td>{{ item.unit }}</td>
+                      <td>{{ item.services }}</td>
+                      <td class="number">{{ item.quantity }}</td>
+                      <td class="number">{{ item.unitCost }}</td>
+                      <td class="number strong">{{ item.totalCost }}</td>
+                      <td class="number">{{ item.totalPrice }}</td>
+                      <td class="number">{{ item.participation }}</td>
+                      <td class="number">{{ item.accumulatedParticipation }}</td>
+                      <td>
+                        <span class="class-badge" [attr.data-class]="item.classification">{{ item.classification }}</span>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
             </div>
+          }
+        }
+      </section>
 
-          </header>
+    } @else {
 
+      <!-- INSUMOS: materiais, equipamentos e mão de obra -->
+      <section class="table-card">
+        <header class="section-header">
+          <div>
+            <span class="page-eyebrow">{{ tabLabel | uppercase }}</span>
+            <h2>Curva ABC de {{ groupNoun }}</h2>
+            @if (inputs) {
+              <p class="abc-limits">
+                Insumos explodidos das composições, por custo direto, sem BDI e sem FIC.
+                Classes: {{ inputs.limits }}.
+              </p>
+            }
+          </div>
+        </header>
 
-          <div class="table-scroll">
+        @if (inputsLoading) {
+          <p class="state-message abc-status">Explodindo as composições e calculando os insumos...</p>
+        } @else if (inputsError) {
+          <div class="state-message state-message--error abc-error">
+            <p>{{ inputsError }}</p>
+            <button type="button" class="secondary-action button-small" (click)="loadInputs()">
+              Tentar novamente
+            </button>
+          </div>
+        } @else {
+          @if (inputIssues.length) {
+            <ul class="alert alert--warning abc-issues">
+              @for (issue of inputIssues; track $index) {
+                <li>{{ issue }}</li>
+              }
+            </ul>
+          }
 
-            <table>
+          @if (!inputs || !inputGroup) {
+            <p class="state-message abc-status">Sem custo calculado, não há curva ABC.</p>
+          } @else if (!inputGroup.items.length) {
+            <p class="state-message abc-status">As composições do orçamento não têm {{ groupNoun }}.</p>
+          } @else {
+            <app-abc-pareto-chart
+              [items]="inputGroup.items"
+              [aLimit]="inputs.aLimit"
+              [bLimit]="inputs.bLimit"
+              [itemLabel]="groupNoun"
+            />
 
-              <thead>
-
-                <tr>
-
-                  <th>
-                    ITEM
-                  </th>
-
-                  <th>
-                    CÓDIGO
-                  </th>
-
-                  <th>
-                    DESCRIÇÃO
-                  </th>
-
-                  <th>
-                    QUANTIDADE
-                  </th>
-
-                  <th>
-                    CUSTO TOTAL
-                  </th>
-
-                  <th>
-                    PERCENTUAL DO TOTAL
-                  </th>
-
-                  <th>
-                    PERCENTUAL ACUMULADO
-                  </th>
-
-                  <th>
-                    CLASSE
-                  </th>
-
-                </tr>
-
-              </thead>
-
-
-              <tbody>
-
-                @for ( item of materials?.items ?? [];
-                    track item.code
-                  ) {
-
-                    <tr
-                    >
-
-                      <td>
-                        {{ item.item }}
-                      </td>
-
-                      <td>
-                        <strong>
-                          {{ item.code }}
-                        </strong>
-                      </td>
-
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ORDEM</th>
+                    <th>CÓDIGO</th>
+                    <th>DESCRIÇÃO</th>
+                    <th>UN.</th>
+                    @if (isEquipment) {
+                      <th>H. PRODUTIVAS</th>
+                      <th>H. IMPRODUTIVAS</th>
+                      <th>CHP</th>
+                      <th>CHI</th>
+                    } @else {
+                      <th>QUANTIDADE</th>
+                      <th>PREÇO UNITÁRIO</th>
+                    }
+                    <th>CUSTO TOTAL</th>
+                    <th>PARTICIPAÇÃO</th>
+                    <th>ACUMULADO</th>
+                    <th>CLASSE</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (item of inputGroup.items; track item.code) {
+                    <tr class="abc-input-row">
+                      <td>{{ item.order }}</td>
+                      <td><strong>{{ item.code }}</strong></td>
                       <td>
                         {{ item.description }}
+                        <small class="abc-compositions" [title]="'Composições: ' + item.compositions">
+                          {{ item.compositions }}
+                        </small>
                       </td>
-
-                      <td class="number">
-                        {{ item.quantity }}
-                      </td>
-
-                      <td class="number strong">
-                        {{ item.totalCost }}
-                      </td>
-
-                      <td class="number">
-                        {{ item.participation }}
-                      </td>
-
-                      <td class="number">
-                        {{ item.accumulatedParticipation }}
-                      </td>
-
+                      <td>{{ item.unit }}</td>
+                      @if (isEquipment) {
+                        <td class="number">{{ item.productiveQuantity }}</td>
+                        <td class="number">{{ item.unproductiveQuantity }}</td>
+                        <td class="number">{{ item.productivePrice }}</td>
+                        <td class="number">{{ item.unproductivePrice }}</td>
+                      } @else {
+                        <td class="number">{{ item.quantity }}</td>
+                        <td class="number">{{ item.unitPrice }}</td>
+                      }
+                      <td class="number strong">{{ item.totalCost }}</td>
+                      <td class="number">{{ item.participation }}</td>
+                      <td class="number">{{ item.accumulatedParticipation }}</td>
                       <td>
-                        <span class="class-badge" [attr.data-class]="item.classification">
-                          {{ item.classification }}
-                        </span>
+                        <span class="class-badge" [attr.data-class]="item.classification">{{ item.classification }}</span>
                       </td>
-
                     </tr>
-
                   }
-
-              </tbody>
-
-            </table>
-
-          </div>
-
-        </section>
-
-      }
-
-
-      <!-- ================================================ -->
-      <!-- EQUIPAMENTOS -->
-      <!-- ================================================ -->
-
-      @case ('EQUIPMENT') {
-
-        <section class="table-card">
-
-          <header class="section-header">
-
-            <div>
-
-              <span class="page-eyebrow">
-                EQUIPAMENTOS
-              </span>
-
-              <h2>
-                Curva ABC de equipamentos
-              </h2>
-
+                </tbody>
+              </table>
             </div>
-
-          </header>
-
-
-          <div class="table-scroll">
-
-            <table class="equipment-table">
-
-              <thead>
-
-                <tr>
-
-                  <th>
-                    ITEM
-                  </th>
-
-                  <th>
-                    CÓDIGO
-                  </th>
-
-                  <th>
-                    DESCRIÇÃO
-                  </th>
-
-                  <th>
-                    QUANTIDADE PRODUTIVA
-                  </th>
-
-                  <th>
-                    QUANTIDADE IMPRODUTIVA
-                  </th>
-
-                  <th>
-                    QUANTIDADE HORA TOTAL
-                  </th>
-
-                  <th>
-                    CUSTO TOTAL
-                  </th>
-
-                  <th>
-                    PERCENTUAL DO TOTAL
-                  </th>
-
-                  <th>
-                    PERCENTUAL ACUMULADO
-                  </th>
-
-                  <th>
-                    CLASSE
-                  </th>
-
-                </tr>
-
-              </thead>
-
-
-              <tbody>
-
-                @for ( item of equipment?.items ?? [];
-                  track item.code
-                ) {
-
-                  <tr
-                  >
-
-                    <td>
-                      {{ item.item }}
-                    </td>
-
-                    <td>
-                      <strong>
-                        {{ item.code }}
-                      </strong>
-                    </td>
-
-                    <td>
-                      {{ item.description }}
-                    </td>
-
-                    <td class="number">
-                      {{ item.productiveQuantity }}
-                    </td>
-
-                    <td class="number">
-                      {{ item.unproductiveQuantity }}
-                    </td>
-
-                    <td class="number">
-                      {{ item.totalHours }}
-                    </td>
-
-                    <td class="number strong">
-                      {{ item.totalCost }}
-                    </td>
-
-                    <td class="number">
-                      {{ item.participation }}
-                    </td>
-
-                    <td class="number">
-                      {{ item.accumulatedParticipation }}
-                    </td>
-
-                    <td>
-                      <span class="class-badge" [attr.data-class]="item.classification">
-                        {{ item.classification }}
-                      </span>
-                    </td>
-
-                  </tr>
-
-                }
-
-              </tbody>
-
-            </table>
-
-          </div>
-
-        </section>
-
-      }
-
-
-      <!-- ================================================ -->
-      <!-- MÃO DE OBRA -->
-      <!-- ================================================ -->
-
-      @case ('LABOR') {
-
-        <section class="table-card">
-
-          <header class="section-header">
-
-            <div>
-
-              <span class="page-eyebrow">
-                MÃO DE OBRA
-              </span>
-
-              <h2>
-                Curva ABC de mão de obra
-              </h2>
-
-            </div>
-
-          </header>
-
-
-          <div class="table-scroll">
-
-            <table>
-
-              <thead>
-
-                <tr>
-
-                  <th>
-                    ITEM
-                  </th>
-
-                  <th>
-                    CÓDIGO
-                  </th>
-
-                  <th>
-                    DESCRIÇÃO
-                  </th>
-
-                  <th>
-                    QUANTIDADE
-                  </th>
-
-                  <th>
-                    CUSTO TOTAL
-                  </th>
-
-                  <th>
-                    PERCENTUAL DO TOTAL
-                  </th>
-
-                  <th>
-                    PERCENTUAL ACUMULADO
-                  </th>
-
-                  <th>
-                    CLASSE
-                  </th>
-
-                </tr>
-
-              </thead>
-
-
-              <tbody>
-
-                @for ( item of labor?.items ?? [];
-                  track item.code
-                ) {
-
-                  <tr
-                  >
-
-                    <td>
-                      {{ item.item }}
-                    </td>
-
-                    <td>
-                      <strong>
-                        {{ item.code }}
-                      </strong>
-                    </td>
-
-                    <td>
-                      {{ item.description }}
-                    </td>
-
-                    <td class="number">
-                      {{ item.quantity }}
-                    </td>
-
-                    <td class="number strong">
-                      {{ item.totalCost }}
-                    </td>
-
-                    <td class="number">
-                      {{ item.participation }}
-                    </td>
-
-                    <td class="number">
-                      {{ item.accumulatedParticipation }}
-                    </td>
-
-                    <td>
-                      <span class="class-badge" [attr.data-class]="item.classification">
-                        {{ item.classification }}
-                      </span>
-                    </td>
-
-                  </tr>
-
-                }
-
-              </tbody>
-
-            </table>
-
-          </div>
-
-        </section>
-
-      }
-
+          }
+
+          @if (inputs) {
+            <p class="abc-reconciliation" data-testid="abc-reconciliation">
+              Insumos dos três grupos {{ inputs.inputsCost }} + FIC {{ inputs.ficCost }}
+              + arredondamentos {{ inputs.rounding }} = custo direto do orçamento
+              {{ inputs.compositionsCost }}.
+            </p>
+          }
+        }
+      </section>
     }
-
   </div>
 
 } @else {
 
   <div class="not-found">
-
-    <h2>
-      Orçamento não encontrado
-    </h2>
-
-    <p>
-      Não foi possível carregar as curvas ABC.
-    </p>
-
-    <a
-      [routerLink]="['/orcamentos']"
-    >
-      Voltar para orçamentos
-    </a>
-
+    <h2>Orçamento não encontrado</h2>
+    <p>Não foi possível carregar as curvas ABC.</p>
+    <a [routerLink]="['/orcamentos']">Voltar para orçamentos</a>
   </div>
 
 }

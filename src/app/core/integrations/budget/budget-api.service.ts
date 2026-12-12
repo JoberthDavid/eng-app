@@ -18,6 +18,7 @@ import {
 
 import {
   ApiAbcCompositions,
+  ApiAbcInputs,
   ApiBudget,
   ApiBudgetBdi,
   ApiBudgetCalculationRequest,
@@ -267,6 +268,14 @@ export class BudgetApiService {
     return this.http.get<ApiAbcCompositions>(
       operationUrl('curva-abc-composicoes'),
       { params }
+    );
+  }
+
+  /** Os três grupos de insumos (MA, MO, EQ) de uma vez. */
+  abcInputs(budgetId: number): Observable<ApiAbcInputs> {
+    return this.http.get<ApiAbcInputs>(
+      operationUrl('curva-abc-insumos'),
+      { params: new HttpParams().set('budget_id', budgetId) }
     );
   }
 

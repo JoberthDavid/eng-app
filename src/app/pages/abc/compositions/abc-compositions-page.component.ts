@@ -5,29 +5,26 @@ import {
 } from '@angular/core';
 
 import {
+  UpperCasePipe
+} from '@angular/common';
+
+import {
   takeUntilDestroyed
 } from '@angular/core/rxjs-interop';
-
 
 import {
   ActivatedRoute,
   RouterLink
 } from '@angular/router';
 
-
 import {
-  AbcCompositionItem,
   AbcCompositionResult,
-  AbcEquipmentItem,
-  AbcEquipmentResult,
-  AbcLaborItem,
-  AbcLaborResult,
-  AbcMaterialItem,
-  AbcMaterialResult,
+  AbcInputGroup,
+  AbcInputGroupResult,
+  AbcInputsResult,
   AbcSummary,
   AbcTab
 } from '../../../models/abc.models';
-
 
 import {
   AbcService
@@ -38,141 +35,94 @@ import {
 } from './abc-pareto-chart/abc-pareto-chart.component';
 
 
+const INPUT_GROUP: Partial<Record<AbcTab, AbcInputGroup>> = {
+  MATERIALS: 'MA',
+  EQUIPMENT: 'EQ',
+  LABOR: 'MO'
+};
+
+const TAB_LABEL: Record<AbcTab, string> = {
+  COMPOSITIONS: 'Composições',
+  MATERIALS: 'Materiais',
+  EQUIPMENT: 'Equipamentos',
+  LABOR: 'Mão de obra'
+};
+
+/** Nome dos itens de cada grupo, para títulos e descrições. */
+const GROUP_NOUN: Record<AbcInputGroup, string> = {
+  MA: 'materiais',
+  EQ: 'equipamentos',
+  MO: 'mão de obra'
+};
+
+
 @Component({
-  selector:
-    'app-abc-compositions-page',
-
-  standalone:
-    true,
-
+  selector: 'app-abc-compositions-page',
+  standalone: true,
   imports: [
     AbcParetoChartComponent,
-    RouterLink
+    RouterLink,
+    UpperCasePipe
   ],
-
-  templateUrl:
-    './abc-compositions-page.component.html',
-
-  styleUrl:
-    './abc-compositions-page.component.scss'
+  templateUrl: './abc-compositions-page.component.html',
+  styleUrl: './abc-compositions-page.component.scss'
 })
 export class AbcCompositionsPageComponent {
 
+  private readonly route = inject(ActivatedRoute);
 
-  private readonly route =
-    inject(ActivatedRoute);
+  private readonly abcService = inject(AbcService);
 
-
-  private readonly abcService =
-    inject(AbcService);
+  private readonly destroyRef = inject(DestroyRef);
 
 
-  private readonly destroyRef =
-    inject(DestroyRef);
+  readonly budgetId: string | null =
+    this.route.snapshot.paramMap.get('budgetId');
 
+  readonly tabs: AbcTab[] = ['COMPOSITIONS', 'MATERIALS', 'EQUIPMENT', 'LABOR'];
 
-  // ==========================================================
-  // ESTADO
-  // ==========================================================
-
-  selectedTab:
-    AbcTab =
-      'COMPOSITIONS';
-
-
-  readonly budgetId:
-    string | null;
+  selectedTab: AbcTab = 'COMPOSITIONS';
 
 
   // ==========================================================
-  // RESULTADOS
+  // COMPOSIÇÕES (UC3)
   // ==========================================================
 
-  compositions:
-    AbcCompositionResult | null = null;
+  compositions: AbcCompositionResult | null = null;
 
-
-  compositionsLoading =
-    false;
-
+  compositionsLoading = false;
 
   /** Orçamento inexistente no budget-engine. */
-  compositionsNotFound =
-    false;
+  compositionsNotFound = false;
 
-
-  compositionsError =
-    '';
-
+  compositionsError = '';
 
   /** Mensagens do cálculo (sem custo não há curva). */
-  compositionIssues:
-    string[] = [];
+  compositionIssues: string[] = [];
 
 
-  readonly materials:
-    AbcMaterialResult | null;
+  // ==========================================================
+  // INSUMOS (UC7): carregados na primeira vez que uma aba de
+  // insumos é aberta; a mesma resposta serve às três abas.
+  // ==========================================================
 
+  inputs: AbcInputsResult | null = null;
 
-  readonly equipment:
-    AbcEquipmentResult | null;
+  inputsLoaded = false;
 
+  inputsLoading = false;
 
-  readonly labor:
-    AbcLaborResult | null;
+  inputsError = '';
+
+  inputIssues: string[] = [];
 
 
   constructor() {
-
-    this.budgetId =
-      this.route.snapshot.paramMap
-        .get('budgetId');
-
-
     this.loadCompositions();
-
-
-    this.materials =
-      this.budgetId
-
-        ? this.abcService
-            .getMaterials(
-              this.budgetId
-            )
-
-        : null;
-
-
-    this.equipment =
-      this.budgetId
-
-        ? this.abcService
-            .getEquipment(
-              this.budgetId
-            )
-
-        : null;
-
-
-    this.labor =
-      this.budgetId
-
-        ? this.abcService
-            .getLabor(
-              this.budgetId
-            )
-
-        : null;
-
   }
 
 
-  // ==========================================================
-  // COMPOSIÇÕES (budget-engine)
-  // ==========================================================
-
   loadCompositions(): void {
-
     if (!this.budgetId) {
       this.compositionsNotFound = true;
       return;
@@ -201,50 +151,74 @@ export class AbcCompositionsPageComponent {
   }
 
 
+  loadInputs(): void {
+    if (!this.budgetId) {
+      return;
+    }
+
+    this.inputsLoading = true;
+    this.inputsError = '';
+
+    this.abcService
+      .getInputs(this.budgetId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: load => {
+          this.inputsLoading = false;
+          this.inputsLoaded = true;
+          this.inputs = load?.result ?? null;
+          this.inputIssues = load?.issues ?? [];
+        },
+        error: () => {
+          this.inputsLoading = false;
+          this.inputs = null;
+          this.inputsError =
+            'Não foi possível calcular a curva ABC dos insumos. Tente novamente.';
+        }
+      });
+  }
+
+
   // ==========================================================
   // ABAS
   // ==========================================================
 
-  selectTab(
-    tab: AbcTab
-  ): void {
-
+  selectTab(tab: AbcTab): void {
     this.selectedTab = tab;
 
+    if (this.isInputTab && !this.inputsLoaded && !this.inputsLoading) {
+      this.loadInputs();
+    }
   }
 
-
-  isTab(
-    tab: AbcTab
-  ): boolean {
-
-    return (
-      this.selectedTab === tab
-    );
-
+  isTab(tab: AbcTab): boolean {
+    return this.selectedTab === tab;
   }
 
+  labelOf(tab: AbcTab): string {
+    return TAB_LABEL[tab];
+  }
 
   get tabLabel(): string {
+    return TAB_LABEL[this.selectedTab];
+  }
 
-    switch (
-      this.selectedTab
-    ) {
+  get isInputTab(): boolean {
+    return this.selectedTab !== 'COMPOSITIONS';
+  }
 
-      case 'COMPOSITIONS':
-        return 'Composições';
+  get inputGroup(): AbcInputGroupResult | null {
+    const group = INPUT_GROUP[this.selectedTab];
+    return group && this.inputs ? this.inputs.groups[group] : null;
+  }
 
-      case 'MATERIALS':
-        return 'Materiais';
+  get isEquipment(): boolean {
+    return this.selectedTab === 'EQUIPMENT';
+  }
 
-      case 'EQUIPMENT':
-        return 'Equipamentos';
-
-      case 'LABOR':
-        return 'Mão de obra';
-
-    }
-
+  get groupNoun(): string {
+    const group = INPUT_GROUP[this.selectedTab];
+    return group ? GROUP_NOUN[group] : 'composições';
   }
 
 
@@ -252,148 +226,28 @@ export class AbcCompositionsPageComponent {
   // RESUMO
   // ==========================================================
 
-  get currentSummary():
-    AbcSummary | null {
+  get referenceDate(): string {
+    return (this.isInputTab ? this.inputs?.referenceDate : this.compositions?.referenceDate) ?? '—';
+  }
 
-    switch (
-      this.selectedTab
-    ) {
-
-      case 'COMPOSITIONS':
-
-        if (!this.compositions) {
-          return null;
-        }
-
-        return {
-
-          totalCost:
-            this.compositions.totalCost,
-
-          itemCount:
-            this.compositions.compositionCount,
-
-          classACount:
-            this.compositions.classACount,
-
-          classBCount:
-            this.compositions.classBCount,
-
-          classCCount:
-            this.compositions.classCCount,
-
-          classAParticipation:
-            this.compositions.classAParticipation,
-
-          classBParticipation:
-            this.compositions.classBParticipation,
-
-          classCParticipation:
-            this.compositions.classCParticipation
-
-        };
-
-
-      case 'MATERIALS':
-
-        return this.materials?.summary
-          ?? null;
-
-
-      case 'EQUIPMENT':
-
-        return this.equipment?.summary
-          ?? null;
-
-
-      case 'LABOR':
-
-        return this.labor?.summary
-          ?? null;
-
+  get currentSummary(): Required<AbcSummary> | null {
+    if (this.isInputTab) {
+      return this.inputGroup?.summary ?? null;
     }
 
-  }
-
-
-  get showClassSummary(): boolean {
-
-    return (
-      this.currentSummary?.classACount
-      !== undefined
-    );
-
-  }
-
-
-  // ==========================================================
-  // VALIDAÇÃO
-  // ==========================================================
-
-  get hasResult(): boolean {
-
-    switch (
-      this.selectedTab
-    ) {
-
-      case 'COMPOSITIONS':
-        return !this.compositionsNotFound;
-
-      case 'MATERIALS':
-        return this.materials !== null;
-
-      case 'EQUIPMENT':
-        return this.equipment !== null;
-
-      case 'LABOR':
-        return this.labor !== null;
-
+    if (!this.compositions) {
+      return null;
     }
 
+    return {
+      totalCost: this.compositions.totalCost,
+      itemCount: this.compositions.compositionCount,
+      classACount: this.compositions.classACount,
+      classBCount: this.compositions.classBCount,
+      classCCount: this.compositions.classCCount,
+      classAParticipation: this.compositions.classAParticipation,
+      classBParticipation: this.compositions.classBParticipation,
+      classCParticipation: this.compositions.classCParticipation
+    };
   }
-
-
-  // ==========================================================
-  // TRACK
-  // ==========================================================
-
-  trackComposition(
-    _index: number,
-    item: AbcCompositionItem
-  ): string {
-
-    return item.code;
-
-  }
-
-
-  trackMaterial(
-    _index: number,
-    item: AbcMaterialItem
-  ): string {
-
-    return item.code;
-
-  }
-
-
-  trackEquipment(
-    _index: number,
-    item: AbcEquipmentItem
-  ): string {
-
-    return item.code;
-
-  }
-
-
-  trackLabor(
-    _index: number,
-    item: AbcLaborItem
-  ): string {
-
-    return item.code;
-
-  }
-
 }

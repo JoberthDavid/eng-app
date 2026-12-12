@@ -67,8 +67,24 @@
   }
 }
 
-.table-scroll > .equipment-table {
-  min-width: 1250px;
+/* Composições que usam o insumo, sob a descrição */
+.abc-compositions {
+  display: block;
+  max-width: 420px;
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  text-overflow: ellipsis;
+}
+
+/* Conciliação dos insumos com o custo direto */
+.abc-reconciliation {
+  margin: 0;
+  padding: var(--space-3) var(--space-5);
+  border-top: var(--border-width) solid var(--color-border);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
 }
 
 .abc-date {

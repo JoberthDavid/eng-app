@@ -294,3 +294,53 @@ export interface ApiBudgetScheduleInput {
   start_month: string;
   distributions?: { service_id: number; percentages: string[] }[];
 }
+
+/** GET budgets/<id>/abc/inputs (curva-abc-insumos). */
+export interface ApiAbcInputItem {
+  order: number;
+  code: string;
+  description: string;
+  unit: string;
+  quantity: string;
+  unit_price: string | null;
+  productive_quantity: string | null;
+  unproductive_quantity: string | null;
+  productive_price: string | null;
+  unproductive_price: string | null;
+  total_cost: string;
+  /** Percentual de 0 a 100, dentro do grupo. */
+  participation: string;
+  accumulated_participation: string;
+  classification: 'A' | 'B' | 'C';
+  composition_codes: string[];
+}
+
+export interface ApiAbcInputGroup {
+  group: 'MA' | 'MO' | 'EQ';
+  total_cost: string;
+  input_count: number;
+  classes: {
+    classification: 'A' | 'B' | 'C';
+    count: number;
+    total_cost: string;
+    participation: string;
+  }[];
+  items: ApiAbcInputItem[];
+}
+
+export interface ApiAbcInputs {
+  budget_id: number;
+  monetary_base_date: string;
+  /** null quando alguma composição não se calcula. */
+  curve: {
+    a_limit: string;
+    b_limit: string;
+    compositions_cost: string;
+    inputs_cost: string;
+    fic_cost: string;
+    rounding: string;
+    group_totals: Record<string, string>;
+    groups: ApiAbcInputGroup[];
+  } | null;
+  issues: ApiBudgetCalculationIssue[];
+}

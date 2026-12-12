@@ -7,7 +7,7 @@ import {
 
 import {
   AbcClass,
-  AbcCompositionItem
+  AbcCurveItem
 } from '../../../../models/abc.models';
 
 
@@ -28,7 +28,7 @@ const MAX_TICKS = 25;
 
 interface ParetoBar {
   index: number;
-  item: AbcCompositionItem;
+  item: AbcCurveItem;
   path: string;
   center: number;
   bandX: number;
@@ -85,7 +85,7 @@ const PERCENT = new Intl.NumberFormat('pt-BR', {
 
 
 /**
- * Curva ABC (gráfico de Pareto): a participação de cada composição em
+ * Curva ABC (gráfico de Pareto): a participação de cada item em
  * barras e o acumulado em linha, no mesmo eixo de 0 a 100 %, com os
  * limites das classes. Os valores vêm do budget-engine; o componente
  * só desenha.
@@ -98,7 +98,10 @@ const PERCENT = new Intl.NumberFormat('pt-BR', {
 })
 export class AbcParetoChartComponent {
 
-  readonly items = input.required<AbcCompositionItem[]>();
+  readonly items = input.required<AbcCurveItem[]>();
+
+  /** Nome dos itens na descrição acessível: "composições", "materiais"… */
+  readonly itemLabel = input('composições');
 
   readonly aLimit = input.required<number>();
 
@@ -215,7 +218,7 @@ export class AbcParetoChartComponent {
     const count = (classification: AbcClass) =>
       items.filter(item => item.classification === classification).length;
     return (
-      `Curva ABC de ${items.length} composições: ` +
+      `Curva ABC de ${items.length} ${this.itemLabel()}: ` +
       `${count('A')} na classe A, ${count('B')} na B e ${count('C')} na C. ` +
       'Os valores estão na tabela abaixo.'
     );

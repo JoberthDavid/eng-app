@@ -100,7 +100,7 @@ Legenda: ✅ pronto · 🟡 parcial · ❌ não existe · — não se aplica
 | 4 | NER vinculado ao orçamento | Médio | — | — | ✅ | ✅ | ✅ |
 | 5 | BDI calculado no backend e aplicado ao preço | Médio | — | — | ✅ | ✅ | ✅ |
 | 6 | Cronograma físico-financeiro | Médio | — | — | ✅ | ✅ | ✅ |
-| 7 | Curva ABC de insumos (materiais, mão de obra, equipamentos) | Médio/difícil | ✅ | 🟡 | ❌ | ❌ | 🟡 |
+| 7 | Curva ABC de insumos (materiais, mão de obra, equipamentos) | Médio/difícil | ✅ | ✅ | ✅ | ✅ | ✅ |
 | 8 | Cotação de materiais (cadastro e comparação com o SICRO) | Médio/difícil | ✅ | — | 🟡 | ❌ | 🟡 |
 | 8b | Cotação: reajuste por índice e transporte até a obra | Difícil | ❌ | — | ❌ | ❌ | 🟡 |
 | 9 | FIT — Fator de Interferência do Tráfego | Difícil | ❌ | ❌ | ❌ | ❌ | 🟡 |
@@ -238,23 +238,30 @@ Depende de: 1 (editar), 5 (preço com BDI).
 
 Depende de: 3 (mesmo formato de curva).
 
-- [ ] **pricebook-engine:** nada novo (preços por UF, sistema e data-base já existem).
-- [ ] **composition-engine:**
-  - [ ] Endpoint que explode e **valoriza** os insumos de uma composição: quantidade por unidade da composição × preço da data-base monetária, incluindo as filhas.
-  - [ ] Ou valorizar a explosão existente.
-  - [ ] Contexto completo: UF, sistema, data-bases de referência e monetária.
-  - [ ] Testes.
-- [ ] **budget-engine:**
-  - [ ] Endpoint `GET budgets/<id>/abc/inputs?group=MA|MO|EQ`:
-    - [ ] Para cada composição, explosão × quantidade da composição no orçamento.
-    - [ ] Soma por insumo, ordena e classifica A/B/C.
-  - [ ] Cache por cálculo, porque são muitas chamadas.
-  - [ ] Testes.
-- [ ] **manifold-api:**
-  - [ ] Operação `curva-abc-insumos`.
-  - [ ] Liberar o budget-engine (serviço) para chamar a operação nova do composition-engine.
-  - [ ] Teste do script.
-- [ ] **eng-app:** aba "Curva ABC de materiais" com dados reais, mais testes.
+**Feito.** Cada composição do orçamento é explodida e valorizada no composition-engine. O budget-engine multiplica pela quantidade no orçamento, soma por insumo e classifica cada grupo (MA, MO, EQ) com a mesma regra da curva de composições. Uma chamada devolve os três grupos.
+
+O FIC não é insumo, então sai à parte. A conciliação fecha assim: insumos + FIC + arredondamentos = custo direto do orçamento.
+
+- [x] **pricebook-engine:** nada novo (preços por UF, sistema e data-base já existem).
+- [x] **composition-engine:**
+  - [x] `POST compositions/<código>/inputs`: explode e **valoriza** os insumos por unidade da composição, filhas incluídas. Equipamento sai com horas produtivas e improdutivas, CHP e CHI.
+  - [x] Contexto completo: UF, sistema, data-bases de referência e monetária.
+  - [x] Devolve o custo unitário, o custo dos insumos e o FIC, para conciliar.
+  - [x] Testes.
+- [x] **budget-engine:**
+  - [x] Endpoint `GET budgets/<id>/abc/inputs?group=MA|MO|EQ`. Sem `group`, devolve os três grupos:
+    - [x] Para cada composição, explosão × quantidade da composição no orçamento.
+    - [x] Soma por insumo, ordena e classifica A/B/C.
+  - [ ] Cache por cálculo. Ficou de fora: as composições são valorizadas em paralelo (4 de cada vez), e o orçamento de exemplo responde em ~0,6 s. Volta a ser necessário em orçamentos com centenas de composições.
+  - [x] Testes.
+- [x] **manifold-api:**
+  - [x] Operação `curva-abc-insumos`.
+  - [x] Liberar o budget-engine (serviço) para chamar `valorizar-insumos-composicao` do composition-engine.
+  - [x] Teste do script.
+- [x] **eng-app:**
+  - [x] Abas de materiais, equipamentos e mão de obra com dados reais. A consulta é feita uma vez, quando a primeira aba de insumos é aberta.
+  - [x] Pareto, tabela (equipamento com horas e CHP/CHI) e linha de conciliação.
+  - [x] Testes.
 
 ### 8. Cotação de materiais (cadastro e comparação com o SICRO) — Médio/difícil
 

@@ -122,59 +122,36 @@ export interface AbcCompositionLoad {
 
 
 // ============================================================
-// MATERIAIS
+// INSUMOS (materiais, equipamentos e mão de obra)
 // ============================================================
 
-export interface AbcMaterialItem {
+export type AbcInputGroup = 'MA' | 'MO' | 'EQ';
 
-  item: string;
+
+export interface AbcInputItem {
+
+  order: number;
 
   code: string;
 
   description: string;
 
+  unit: string;
+
+  /** Soma no orçamento; equipamento: horas produtivas + improdutivas. */
   quantity: string;
 
-  totalCost: string;
+  /** Preço de material e mão de obra; '—' no equipamento. */
+  unitPrice: string;
 
-  participation: string;
-
-  accumulatedParticipation: string;
-
-  classification: AbcClass;
-  
-}
-
-
-export interface AbcMaterialResult {
-
-  budgetId: string;
-
-  referenceDate: string;
-
-  summary: AbcSummary;
-
-  items: AbcMaterialItem[];
-}
-
-
-// ============================================================
-// EQUIPAMENTOS
-// ============================================================
-
-export interface AbcEquipmentItem {
-
-  item: string;
-
-  code: string;
-
-  description: string;
-
+  /** Só equipamento. */
   productiveQuantity: string;
 
   unproductiveQuantity: string;
 
-  totalHours: string;
+  productivePrice: string;
+
+  unproductivePrice: string;
 
   totalCost: string;
 
@@ -183,35 +160,69 @@ export interface AbcEquipmentItem {
   accumulatedParticipation: string;
 
   classification: AbcClass;
+
+  /** Composições do orçamento onde o insumo aparece. */
+  compositions: string;
+
+  /** Valores numéricos (0 a 100) para o gráfico. */
+  participationValue: number;
+
+  accumulatedValue: number;
 }
 
 
-export interface AbcEquipmentResult {
+export interface AbcInputGroupResult {
 
-  budgetId: string;
+  group: AbcInputGroup;
+
+  summary: Required<AbcSummary>;
+
+  items: AbcInputItem[];
+}
+
+
+export interface AbcInputsResult {
 
   referenceDate: string;
 
-  summary: AbcSummary;
+  /** Ex.: "A até 80 %, B até 95 % do custo acumulado". */
+  limits: string;
 
-  items: AbcEquipmentItem[];
+  aLimit: number;
+
+  bLimit: number;
+
+  /** Conciliação com o custo direto do orçamento. */
+  compositionsCost: string;
+
+  inputsCost: string;
+
+  ficCost: string;
+
+  rounding: string;
+
+  groups: Record<AbcInputGroup, AbcInputGroupResult>;
 }
 
 
-// ============================================================
-// MÃO DE OBRA
-// ============================================================
+/** Resposta da tela: sem curva, as mensagens do cálculo dizem por quê. */
+export interface AbcInputsLoad {
 
-export interface AbcLaborItem {
+  result: AbcInputsResult | null;
 
-  item: string;
+  issues: string[];
+}
+
+
+/** O que o gráfico de Pareto precisa de cada item (composição ou insumo). */
+export interface AbcCurveItem {
+
+  order: number;
 
   code: string;
 
   description: string;
 
-  quantity: string;
-
   totalCost: string;
 
   participation: string;
@@ -219,16 +230,8 @@ export interface AbcLaborItem {
   accumulatedParticipation: string;
 
   classification: AbcClass;
-}
 
+  participationValue: number;
 
-export interface AbcLaborResult {
-
-  budgetId: string;
-
-  referenceDate: string;
-
-  summary: AbcSummary;
-
-  items: AbcLaborItem[];
+  accumulatedValue: number;
 }
