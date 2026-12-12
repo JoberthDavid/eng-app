@@ -4,7 +4,7 @@ This project was generated with [Angular CLI](https://github.com/angular/angular
 
 ## Development server
 
-Run `ng serve` for a dev server. Navigate to `http://localhost:4200/`. The application will automatically reload if you change any of the source files.
+Run `npm start` for a dev server. Navigate to `http://localhost:4200/`. To use less CPU and memory, `npm start` limits the build to one worker and Node to about 2 GB, and turns off live reload (refresh the page with F5 after saving); see `scripts/start.mjs`. Extra options go to `ng serve` (`npm start -- --port 4300`). `npm run start:full` runs plain `ng serve` with automatic reload.
 
 ## Code scaffolding
 
