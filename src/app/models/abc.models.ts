@@ -39,17 +39,6 @@ export interface AbcSummary {
 }
 
 
-export interface AbcCurvePoint {
-
-  code: string;
-
-  description: string;
-
-  accumulatedParticipation: string;
-
-}
-
-
 // ============================================================
 // COMPOSIÇÕES
 // ============================================================
@@ -82,6 +71,11 @@ export interface AbcCompositionItem {
   classification: AbcClass;
 
   services: string;
+
+  /** Valores numéricos (0 a 100) para o gráfico. */
+  participationValue: number;
+
+  accumulatedValue: number;
 }
 
 
@@ -109,6 +103,10 @@ export interface AbcCompositionResult {
 
   /** Ex.: "A até 80 %, B até 95 %". */
   limits: string;
+
+  aLimit: number;
+
+  bLimit: number;
 
   items: AbcCompositionItem[];
 }

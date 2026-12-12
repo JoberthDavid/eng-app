@@ -1,0 +1,192 @@
+<figure class="pareto">
+
+  <figcaption class="pareto-legend">
+
+    <span class="legend-item">
+      <span class="swatch swatch-bar"></span>
+      Participação no custo
+    </span>
+
+    <span class="legend-item">
+      <span class="swatch swatch-line"></span>
+      Acumulado
+    </span>
+
+  </figcaption>
+
+
+  <div class="pareto-plot" (mouseleave)="hide()">
+
+    <svg
+      [attr.viewBox]="'0 0 ' + width + ' ' + height"
+      preserveAspectRatio="xMidYMid meet"
+      role="img"
+      [attr.aria-label]="summary()"
+    >
+
+      <!-- Grade e eixo y -->
+      @for (line of grid; track line.value) {
+        <line
+          class="grid"
+          [attr.x1]="margin.left"
+          [attr.x2]="plotRight"
+          [attr.y1]="line.y"
+          [attr.y2]="line.y"
+        />
+        <text
+          class="axis-label"
+          [attr.x]="margin.left - 8"
+          [attr.y]="line.y"
+          text-anchor="end"
+          dominant-baseline="middle"
+        >{{ line.label }}</text>
+      }
+
+
+      <!-- Faixas das classes, abaixo do eixo x -->
+      @for (segment of segments(); track segment.x1) {
+        <rect
+          class="segment"
+          [class.segment-a]="segment.classification === 'A'"
+          [class.segment-b]="segment.classification === 'B'"
+          [attr.x]="segment.x1 + 1"
+          [attr.y]="baseline + 22"
+          [attr.width]="segmentWidth(segment)"
+          height="4"
+          rx="2"
+        />
+        <text
+          class="segment-label"
+          [attr.x]="segment.center"
+          [attr.y]="baseline + 40"
+          text-anchor="middle"
+        >{{ segment.classification }}</text>
+      }
+
+
+      <!-- Ordem dos itens -->
+      @if (showTicks()) {
+        @for (bar of bars(); track bar.index) {
+          <text
+            class="axis-label"
+            [attr.x]="bar.center"
+            [attr.y]="baseline + 14"
+            text-anchor="middle"
+          >{{ bar.item.order }}</text>
+        }
+      }
+
+
+      <!-- Crosshair -->
+      @if (hoveredBar(); as bar) {
+        <line
+          class="crosshair"
+          [attr.x1]="bar.center"
+          [attr.x2]="bar.center"
+          [attr.y1]="margin.top"
+          [attr.y2]="baseline"
+        />
+      }
+
+
+      <!-- Barras: participação -->
+      @for (bar of bars(); track bar.index) {
+        <path
+          class="bar"
+          [class.dimmed]="hovered() !== null && hovered() !== bar.index"
+          [attr.d]="bar.path"
+        />
+      }
+
+
+      <!-- Limites das classes -->
+      @for (limit of limits(); track limit.label) {
+        <line
+          class="limit"
+          [attr.x1]="margin.left"
+          [attr.x2]="plotRight"
+          [attr.y1]="limit.y"
+          [attr.y2]="limit.y"
+        />
+        <text
+          class="limit-label"
+          [attr.x]="plotRight + 6"
+          [attr.y]="limit.y"
+          dominant-baseline="middle"
+        >{{ limit.label }}</text>
+      }
+
+
+      <!-- Linha: acumulado -->
+      <polyline class="line" [attr.points]="linePoints()" />
+
+      @for (bar of bars(); track bar.index) {
+        @if (showMarkers() || hovered() === bar.index) {
+          <circle
+            class="marker"
+            [attr.cx]="bar.center"
+            [attr.cy]="bar.lineY"
+            [attr.r]="hovered() === bar.index ? 5 : 4"
+          />
+        }
+      }
+
+
+      <!-- Eixo x -->
+      <line
+        class="axis"
+        [attr.x1]="margin.left"
+        [attr.x2]="plotRight"
+        [attr.y1]="baseline"
+        [attr.y2]="baseline"
+      />
+
+
+      <!-- Áreas de foco: a coluna inteira de cada item -->
+      @for (bar of bars(); track bar.index) {
+        <rect
+          class="hit"
+          [attr.x]="bar.bandX"
+          [attr.y]="margin.top"
+          [attr.width]="bar.bandWidth"
+          [attr.height]="baseline - margin.top"
+          tabindex="0"
+          [attr.aria-label]="
+            bar.item.order + 'º ' + bar.item.code + ': ' +
+            bar.item.participation + ', acumulado ' +
+            bar.item.accumulatedParticipation + ', classe ' + bar.item.classification
+          "
+          (mouseenter)="show(bar.index)"
+          (focus)="show(bar.index)"
+          (blur)="hide()"
+        />
+      }
+
+    </svg>
+
+
+    @if (hoveredBar(); as bar) {
+      <div
+        class="pareto-tooltip"
+        role="status"
+        [class.flip]="tooltipFlip()"
+        [style.left.%]="tooltipLeft()"
+      >
+        <strong>{{ bar.item.order }}º · {{ bar.item.code }}</strong>
+        <span class="tooltip-description">{{ bar.item.description }}</span>
+        <dl>
+          <dt>Participação</dt>
+          <dd>{{ bar.item.participation }}</dd>
+          <dt>Acumulado</dt>
+          <dd>{{ bar.item.accumulatedParticipation }}</dd>
+          <dt>Custo total</dt>
+          <dd>{{ bar.item.totalCost }}</dd>
+          <dt>Classe</dt>
+          <dd>{{ bar.item.classification }}</dd>
+        </dl>
+      </div>
+    }
+
+  </div>
+
+</figure>

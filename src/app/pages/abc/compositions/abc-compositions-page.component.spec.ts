@@ -138,6 +138,7 @@ describe('AbcCompositionsPageComponent', () => {
     expect(rows[1].textContent).toContain('S1, S2');
     expect(rows[1].textContent).toContain('100,00%');
     expect(rows[1].textContent).toContain('C');
+    expect(fixture.nativeElement.querySelectorAll('app-abc-pareto-chart path.bar').length).toBe(2);
 
     expect(component.compositions?.totalCost).toContain('4.020,40');
     expect(component.compositions?.classACount).toBe('1');

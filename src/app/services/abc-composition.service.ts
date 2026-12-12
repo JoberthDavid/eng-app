@@ -197,6 +197,8 @@ function toLoad(
       classAParticipation: formatAbcPercent(classOf('A')?.participation ?? '0'),
       classBParticipation: formatAbcPercent(classOf('B')?.participation ?? '0'),
       classCParticipation: formatAbcPercent(classOf('C')?.participation ?? '0'),
+      aLimit: Number(curve.a_limit),
+      bLimit: Number(curve.b_limit),
       limits:
         `A até ${formatLimit(curve.a_limit)}%, ` +
         `B até ${formatLimit(curve.b_limit)}% do custo acumulado`,
@@ -215,7 +217,9 @@ function toLoad(
           participation: formatAbcPercent(item.participation),
           accumulatedParticipation: formatAbcPercent(item.accumulated_participation),
           classification: item.classification,
-          services: item.service_codes.join(', ')
+          services: item.service_codes.join(', '),
+          participationValue: Number(item.participation),
+          accumulatedValue: Number(item.accumulated_participation)
         };
       })
     }

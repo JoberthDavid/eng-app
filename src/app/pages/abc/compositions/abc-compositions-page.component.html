@@ -349,6 +349,12 @@
 
             } @else {
 
+              <app-abc-pareto-chart
+                [items]="compositions.items"
+                [aLimit]="compositions.aLimit"
+                [bLimit]="compositions.bLimit"
+              />
+
               <div class="table-scroll">
 
                 <table>

@@ -18,7 +18,6 @@ import {
 import {
   AbcCompositionItem,
   AbcCompositionResult,
-  AbcCurvePoint,
   AbcEquipmentItem,
   AbcEquipmentResult,
   AbcLaborItem,
@@ -34,6 +33,10 @@ import {
   AbcService
 } from '../../../services/abc-composition.service';
 
+import {
+  AbcParetoChartComponent
+} from './abc-pareto-chart/abc-pareto-chart.component';
+
 
 @Component({
   selector:
@@ -43,6 +46,7 @@ import {
     true,
 
   imports: [
+    AbcParetoChartComponent,
     RouterLink
   ],
 
@@ -318,101 +322,6 @@ export class AbcCompositionsPageComponent {
       this.currentSummary?.classACount
       !== undefined
     );
-
-  }
-
-
-  // ==========================================================
-  // CURVA
-  // ==========================================================
-
-  get curvePoints():
-    AbcCurvePoint[] {
-
-    switch (
-      this.selectedTab
-    ) {
-
-      case 'COMPOSITIONS':
-
-        return (
-          this.compositions?.items
-            .map(
-              item => ({
-                code:
-                  item.code,
-
-                description:
-                  item.description,
-
-                accumulatedParticipation:
-                  item.accumulatedParticipation
-              })
-            )
-          ?? []
-        );
-
-
-      case 'MATERIALS':
-
-        return (
-          this.materials?.items
-            .map(
-              item => ({
-                code:
-                  item.code,
-
-                description:
-                  item.description,
-
-                accumulatedParticipation:
-                  item.accumulatedParticipation
-              })
-            )
-          ?? []
-        );
-
-
-      case 'EQUIPMENT':
-
-        return (
-          this.equipment?.items
-            .map(
-              item => ({
-                code:
-                  item.code,
-
-                description:
-                  item.description,
-
-                accumulatedParticipation:
-                  item.accumulatedParticipation
-              })
-            )
-          ?? []
-        );
-
-
-      case 'LABOR':
-
-        return (
-          this.labor?.items
-            .map(
-              item => ({
-                code:
-                  item.code,
-
-                description:
-                  item.description,
-
-                accumulatedParticipation:
-                  item.accumulatedParticipation
-              })
-            )
-          ?? []
-        );
-
-    }
 
   }
 
