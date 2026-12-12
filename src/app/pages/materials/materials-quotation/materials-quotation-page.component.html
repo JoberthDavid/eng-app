@@ -1,757 +1,476 @@
 <div class="page">
 
-
-  <!-- ================================================= -->
   <!-- CABEÇALHO -->
-  <!-- ================================================= -->
-
   <header class="page-header">
-
     <div>
-
-      <div class="eyebrow">
-        ORÇAMENTO
-      </div>
-
-
-      <h1>
-        Materiais cotados
-      </h1>
-
-
+      <span class="page-eyebrow">MATERIAIS</span>
+      <h1>Cotação de materiais</h1>
       <p>
-        Pesquisa de aquisição, transporte e definição
-        do custo adotado.
+        Preços de fornecedores reajustados até a data-base por índice
+        (IGP-DI por padrão) e comparados com o SICRO.
       </p>
-
     </div>
 
+    <div class="header-actions">
+      @if (budgetId) {
+        <a class="back-link" [routerLink]="['/orcamentos', budgetId]">← Orçamento {{ budgetId }}</a>
+      }
+      @if (!formOpen) {
+        <button type="button" class="primary-action" (click)="openForm()">Nova cotação</button>
+      }
+    </div>
   </header>
 
 
-
-
-
-  <!-- ================================================= -->
-  <!-- FILTROS -->
-  <!-- ================================================= -->
-
-
-  <section class="card filters-card">
-
-
-    <div class="form-field search">
-
-
-      <label>
-        Pesquisar
-      </label>
-
-
+  <!-- BASE DA COMPARAÇÃO E FILTROS -->
+  <section class="filters" aria-label="Filtros e base da comparação">
+    <div>
+      <label for="quotation-search">Pesquisar</label>
       <input
-
+        id="quotation-search"
         type="search"
-
-        [(ngModel)]="search"
-
         placeholder="Código, material ou fornecedor..."
-
+        [formControl]="search"
       />
-
-
     </div>
 
-
-
-    <div class="counts">
-
-
-      <span class="badge">
-        {{ materialCount }}
-        materiais
-      </span>
-
-
-      <span class="badge">
-        {{ quotationCount }}
-        cotações
-      </span>
-
-
-      <span class="badge">
-        {{ adoptedCount }}
-        adotados
-      </span>
-
-
+    <div>
+      <label for="quotation-status">Situação</label>
+      <select id="quotation-status" [formControl]="statusFilter">
+        <option value="">Todas</option>
+        @for (status of statuses; track status) {
+          <option [value]="status">{{ statusLabel[status] }}</option>
+        }
+      </select>
     </div>
 
+    @if (budgetId) {
+      <div>
+        <span class="filter-label">Base da comparação</span>
+        <strong class="fixed-base" data-testid="compare-base">
+          {{ budget?.reference || '…' }} (orçamento)
+        </strong>
+      </div>
+    } @else {
+      <div>
+        <label for="compare-uf">UF do SICRO</label>
+        <select id="compare-uf" [formControl]="compareUf" (change)="changeComparison()">
+          <option value="">Sem comparação</option>
+          @for (uf of ufs; track uf) {
+            <option [value]="uf">{{ uf }}</option>
+          }
+        </select>
+      </div>
 
+      <div>
+        <label for="compare-data-base">Data-base</label>
+        <select id="compare-data-base" [formControl]="compareDataBase" (change)="changeComparison()">
+          <option value="">Sem comparação</option>
+          @for (dataBase of dataBases; track dataBase) {
+            <option [value]="dataBase">{{ monthLabel(dataBase) }}</option>
+          }
+        </select>
+      </div>
+    }
   </section>
 
 
-
-
-
-
-  <!-- ================================================= -->
-  <!-- LOOP DOS MATERIAIS -->
-  <!-- ================================================= -->
-
-
-  @for (
-      material of filteredMaterials;
-      track material.code
-  ) {
-
-
-
-    <section class="material-section">
-
-
-      <div class="material-title">
-
-
-        <strong>
-          {{ material.code }}
-        </strong>
-
-
-        <span>
-          {{ material.material }}
-        </span>
-
-
-      </div>
-
-
-
-
-
-
-
-      <!-- ================================================= -->
-      <!-- TABELA 1 - AQUISIÇÃO -->
-      <!-- ================================================= -->
-
-
-      <section class="table-card">
-
-
-        <header class="table-title">
-
-          Aquisição do material
-
-        </header>
-
-
-
-        <div class="table-scroll table-scroll--sticky">
-
-
-          <table class="table--grid quotation-table">
-
-
-            <thead>
-
-              <tr>
-
-                <th>
-                  Fornecedor
-                </th>
-
-
-                <th>
-                  Origem
-                </th>
-
-
-                <th>
-                  Preço cotado
-                </th>
-
-
-                <th>
-                  Unidade
-                </th>
-
-
-                <th>
-                  Mês cotação
-                </th>
-
-
-                <th>
-                  Índice
-                </th>
-
-
-                <th>
-                  Conversor
-                </th>
-
-
-                <th>
-                  Preço SICRO
-                </th>
-
-
-                <th>
-                  Índice mês
-                </th>
-
-
-                <th>
-                  Índice base
-                </th>
-
-
-                <th>
-                  Reajuste
-                </th>
-
-
-                <th>
-                  Preço reajustado
-                </th>
-
-
-              </tr>
-
-
-            </thead>
-
-
-
-
-            <tbody>
-
-
-              @for (
-                quotation of material.quotations;
-                track quotation.supplier
-              ) {
-
-
-                <tr>
-
-
-                  <td class="supplier">
-
-                    {{ quotation.supplier }}
-
-                  </td>
-
-
-
-                  <td>
-
-                    {{ quotation.originCity }}
-
-                    /
-
-                    {{ quotation.originState }}
-
-                  </td>
-
-
-
-                  <td class="number">
-
-                    {{ quotation.unitPrice }}
-
-                  </td>
-
-
-
-                  <td>
-
-                    {{ quotation.unit }}
-
-                  </td>
-
-
-
-                  <td>
-
-                    {{ quotation.quotationMonth }}
-
-                  </td>
-
-
-
-                  <td>
-
-                    {{ quotation.adjustmentIndex }}
-
-                  </td>
-
-
-
-                  <td class="number">
-
-                    {{ quotation.unitConverter }}
-
-                  </td>
-
-
-
-                  <td class="number">
-
-                    {{ quotation.sicroUnitPrice }}
-
-                  </td>
-
-
-
-                  <td class="number">
-
-                    {{ quotation.quotationMonthIndex }}
-
-                  </td>
-
-
-
-                  <td class="number">
-
-                    {{ quotation.baseDateIndex }}
-
-                  </td>
-
-
-
-                  <td class="number">
-
-                    {{ quotation.adjustment }}
-
-                  </td>
-
-
-
-                  <td class="number strong">
-
-                    {{ quotation.adjustedSicroUnitPrice }}
-
-                  </td>
-
-
-
-                </tr>
-
-
-              }
-
-
-            </tbody>
-
-
-          </table>
-
-
-        </div>
-
-
-      </section>
-
-
-
-
-
-
-
-
-
-      <!-- ================================================= -->
-      <!-- TABELA 2 - TRANSPORTE -->
-      <!-- ================================================= -->
-
-
-      <section class="table-card">
-
-
-        <header class="table-title">
-
-          Transporte associado ao fornecedor
-
-        </header>
-
-
-
-        <div class="table-scroll table-scroll--sticky">
-
-
-          <table class="table--grid quotation-table">
-
-
-            <thead>
-
-
-              <tr>
-
-
-                <th>
-                  Fornecedor
-                </th>
-
-
-                <th>
-                  Origem
-                </th>
-
-
-                <th>
-                  Destino
-                </th>
-
-
-                <th>
-                  Pavimentada km
-                </th>
-
-
-                <th>
-                  Primária km
-                </th>
-
-
-                <th>
-                  Natural km
-                </th>
-
-
-                <th>
-                  Código LN
-                </th>
-
-
-                <th>
-                  Código RP
-                </th>
-
-
-                <th>
-                  Código PV
-                </th>
-
-
-                <th>
-                  Custo LN
-                </th>
-
-
-                <th>
-                  Custo RP
-                </th>
-
-
-                <th>
-                  Custo PV
-                </th>
-
-
-                <th>
-                  Transporte total
-                </th>
-
-
-              </tr>
-
-
-            </thead>
-
-
-
-
-            <tbody>
-
-
-              @for (
-
-                transport of material.transports;
-
-                track transport.supplier
-
-              ) {
-
-
-                <tr>
-
-
-                  <td>
-
-                    {{ transport.supplier }}
-
-                  </td>
-
-
-                  <td>
-
-                    {{ transport.originCity }}
-
-                  </td>
-
-
-                  <td>
-
-                    {{ transport.destination }}
-
-                  </td>
-
-
-                  <td class="number">
-
-                    {{ transport.pavedDistanceKm }}
-
-                  </td>
-
-
-                  <td class="number">
-
-                    {{ transport.primaryDistanceKm }}
-
-                  </td>
-
-
-                  <td class="number">
-
-                    {{ transport.naturalDistanceKm }}
-
-                  </td>
-
-
-                  <td>
-
-                    {{ transport.transportLnCode }}
-
-                  </td>
-
-
-                  <td>
-
-                    {{ transport.transportRpCode }}
-
-                  </td>
-
-
-                  <td>
-
-                    {{ transport.transportPvCode }}
-
-                  </td>
-
-
-                  <td class="number">
-
-                    {{ transport.costLn }}
-
-                  </td>
-
-
-                  <td class="number">
-
-                    {{ transport.costRp }}
-
-                  </td>
-
-
-                  <td class="number">
-
-                    {{ transport.costPv }}
-
-                  </td>
-
-
-                  <td class="number strong">
-
-                    {{ transport.totalTransport }}
-
-                  </td>
-
-
-                </tr>
-
-
-              }
-
-
-            </tbody>
-
-
-          </table>
-
-
-        </div>
-
-
-      </section>
-
-
-
-
-
-
-
-
-
-      <!-- ================================================= -->
-      <!-- TABELA 3 - CONSOLIDAÇÃO -->
-      <!-- ================================================= -->
-
-
-      <section class="table-card">
-
-
-        <header class="table-title">
-
-          Custo final e fornecedor adotado
-
-        </header>
-
-
-
-
-        <div class="table-scroll table-scroll--sticky">
-
-
-          <table class="table--grid quotation-table">
-
-
-            <thead>
-
-
-              <tr>
-
-
-                <th>
-                  Fornecedor
-                </th>
-
-
-                <th>
-                  Aquisição
-                </th>
-
-
-                <th>
-                  Transporte
-                </th>
-
-
-                <th>
-                  Custo final
-                </th>
-
-
-                <th>
-                  Adotado
-                </th>
-
-
-              </tr>
-
-
-            </thead>
-
-
-
-
-            <tbody>
-
-
-              @for (
-
-                cost of material.adoptedCosts;
-
-                track cost.supplier
-
-              ) {
-
-
-
-                <tr
-                  [class.adopted]="cost.adopted"
-                >
-
-
-                  <td>
-
-                    {{ cost.supplier }}
-
-                  </td>
-
-
-
-                  <td class="number">
-
-                    {{ cost.acquisitionCost }}
-
-                  </td>
-
-
-
-                  <td class="number">
-
-                    {{ cost.transportCost }}
-
-                  </td>
-
-
-
-                  <td class="number strong">
-
-                    {{ cost.totalCost }}
-
-                  </td>
-
-
-
-                  <td class="adopted-cell">
-
-
-                    @if (cost.adopted) {
-
-
-                      <span class="adopted-badge" aria-label="Fornecedor adotado" title="Adotado">
-
-                        ✓
-
-                      </span>
-
-
-                    }
-
-
-                  </td>
-
-
-
-                </tr>
-
-
-
-              }
-
-
-            </tbody>
-
-
-
-          </table>
-
-
-        </div>
-
-
-      </section>
-
-
-
-    </section>
-
-
-
+  @if (budgetError) {
+    <div class="alert alert--danger" role="alert">{{ budgetError }}</div>
+  }
+  @if (actionError) {
+    <div class="alert alert--danger" role="alert">{{ actionError }}</div>
   }
 
 
+  <!-- NOVA COTAÇÃO -->
+  @if (formOpen) {
+    <form class="form-card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <header class="form-card-header">
+        <div>
+          <span class="page-eyebrow">NOVA COTAÇÃO</span>
+          <h2>Preço de fornecedor</h2>
+        </div>
+      </header>
+
+      @if (optionsError) {
+        <div class="alert alert--danger" role="alert">{{ optionsError }}</div>
+      }
+
+      <div class="form-grid">
+
+        <div class="form-field form-field-wide">
+          <label for="quotation-material">Material (catálogo SICRO)</label>
+          <div class="composition-search">
+            <input
+              id="quotation-material"
+              type="search"
+              autocomplete="off"
+              role="combobox"
+              aria-autocomplete="list"
+              aria-controls="material-suggestions"
+              [attr.aria-expanded]="showSuggestions"
+              [attr.aria-activedescendant]="activeSuggestion >= 0 ? 'material-suggestion-' + activeSuggestion : null"
+              placeholder="Digite o código ou a descrição (ex.: M0084 ou areia)"
+              [formControl]="materialSearch"
+              (keydown)="onMaterialKeydown($event)"
+              (focus)="onMaterialFocus()"
+              (blur)="onMaterialBlur()"
+            />
+
+            @if (showSuggestions && materialSearch.value.trim().length >= 2 && !material) {
+              <ul id="material-suggestions" class="composition-suggestions" role="listbox">
+                @if (materialSearching) {
+                  <li class="composition-suggestion-status">Buscando...</li>
+                } @else {
+                  @for (suggestion of materialSuggestions; track suggestion.code; let index = $index) {
+                    <li
+                      [id]="'material-suggestion-' + index"
+                      role="option"
+                      class="composition-suggestion"
+                      [class.active]="index === activeSuggestion"
+                      [attr.aria-selected]="index === activeSuggestion"
+                      (mousedown)="$event.preventDefault()"
+                      (click)="selectMaterial(suggestion)"
+                      (mouseenter)="activeSuggestion = index"
+                    >
+                      <strong>{{ suggestion.code }}</strong>
+                      <span>{{ suggestion.description }}</span>
+                      <small class="composition-suggestion-date">{{ suggestion.unit }}</small>
+                    </li>
+                  } @empty {
+                    <li class="composition-suggestion-status">Nenhum material encontrado.</li>
+                  }
+                }
+              </ul>
+            }
+          </div>
+          @if (material) {
+            <button type="button" class="secondary-action button-small change-material"
+                    (click)="material = null; materialSearch.setValue('')">
+              Trocar material
+            </button>
+          }
+        </div>
+
+        <div class="form-field form-field-wide">
+          <label for="quotation-location">Fornecedor e local</label>
+          <select id="quotation-location" formControlName="locationId">
+            <option [ngValue]="null">Selecione…</option>
+            @for (location of locations; track location.id) {
+              <option [ngValue]="location.id">{{ location.label }}</option>
+            }
+          </select>
+          @if (form.controls.locationId.touched && form.controls.locationId.invalid) {
+            <span class="field-error">Escolha o local de fornecimento.</span>
+          }
+          @if (!locations.length && !optionsError) {
+            <small class="field-hint">Os fornecedores e locais são cadastrados no admin do budget-engine.</small>
+          }
+        </div>
+
+        <div class="form-field">
+          <label for="quotation-quoted-at">Data da cotação</label>
+          <input id="quotation-quoted-at" type="date" formControlName="quotedAt" />
+        </div>
+
+        <div class="form-field">
+          <label for="quotation-valid-until">Validade</label>
+          <input id="quotation-valid-until" type="date" formControlName="validUntil" />
+        </div>
+
+        <div class="form-field">
+          <label for="quotation-price">Preço unitário (R$)</label>
+          <input id="quotation-price" type="text" inputmode="decimal" placeholder="0,00" formControlName="unitPrice" />
+          @if (form.controls.unitPrice.touched && form.controls.unitPrice.invalid) {
+            <span class="field-error">Informe um preço válido.</span>
+          }
+        </div>
+
+        <div class="form-field">
+          <label for="quotation-unit">Unidade</label>
+          <input id="quotation-unit" type="text" placeholder="unidade do SICRO" formControlName="unit" />
+        </div>
+
+        <div class="form-field form-field-wide">
+          <label for="quotation-index">Índice de reajuste</label>
+          <select id="quotation-index" formControlName="indexId">
+            @for (option of indexOptions; track option.id) {
+              <option [ngValue]="option.id">{{ option.label }}{{ option.isDefault ? ' — padrão' : '' }}</option>
+            }
+          </select>
+          <small class="field-hint">
+            Preço reajustado = preço × I(data-base) ÷ I(mês da cotação).
+          </small>
+        </div>
+
+        <div class="form-field">
+          <label for="quotation-source">Documento de origem</label>
+          <input id="quotation-source" type="text" placeholder="Ex.: proposta 123/2026" formControlName="sourceDocument" />
+        </div>
+
+        <div class="form-field">
+          <label for="quotation-notes">Observações</label>
+          <input id="quotation-notes" type="text" formControlName="notes" />
+        </div>
+
+      </div>
+
+      @if (formError) {
+        <div class="alert alert--danger" role="alert">{{ formError }}</div>
+      }
+
+      <div class="form-actions">
+        <button type="button" class="secondary-action" (click)="closeForm()">Cancelar</button>
+        <button type="submit" class="primary-action" [disabled]="saving">
+          {{ saving ? 'Salvando…' : 'Salvar cotação' }}
+        </button>
+      </div>
+    </form>
+  }
+
+
+  <!-- PESQUISA DE PREÇOS DO ORÇAMENTO -->
+  @if (budget; as current) {
+    <section class="table-card">
+      <header class="section-header">
+        <div>
+          <span class="page-eyebrow">ORÇAMENTO {{ current.budgetId }}</span>
+          <h2>Pesquisa de preços do orçamento</h2>
+          <p class="section-note">
+            Cotações vinculadas, reajustadas e comparadas em {{ current.reference }}.
+            @if (current.finalized) { Orçamento finalizado: a pesquisa não pode mais ser alterada. }
+          </p>
+        </div>
+      </header>
+
+      @if (current.adjustmentError) {
+        <div class="alert alert--warning" role="alert">Reajuste indisponível: {{ current.adjustmentError }}</div>
+      }
+      @if (current.sicroError) {
+        <div class="alert alert--warning" role="alert">SICRO indisponível: {{ current.sicroError }}</div>
+      }
+
+      <div class="table-scroll">
+        <table data-testid="budget-quotations">
+          <thead>
+            <tr>
+              <th>Material</th>
+              <th>Fornecedor</th>
+              <th>Cotação</th>
+              <th class="numeric">Preço cotado</th>
+              <th>Reajuste</th>
+              <th class="numeric">Reajustado</th>
+              <th class="numeric">SICRO</th>
+              <th class="numeric">Diferença</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (link of current.rows; track link.id) {
+              <tr>
+                <td>
+                  <strong>{{ link.materialCode }}</strong>
+                  <div class="cell-detail">{{ link.materialDescription }}</div>
+                </td>
+                <td>
+                  <span class="supplier">{{ link.supplier }}</span>
+                  <div class="cell-detail">{{ link.location }}</div>
+                </td>
+                <td>{{ link.quotedAt }}</td>
+                <td class="numeric">{{ link.price }} <small>/{{ link.unit }}</small></td>
+                <td>
+                  <ng-container *ngTemplateOutlet="adjustmentCell; context: { $implicit: link.adjustment, name: link.indexName }" />
+                </td>
+                <td class="numeric">{{ link.adjustment?.adjustedPrice || '—' }}</td>
+                <td class="numeric">
+                  @if (link.sicro) { {{ link.sicro.price }} <small>/{{ link.sicro.unit }}</small> } @else { — }
+                </td>
+                <td class="numeric">
+                  <ng-container *ngTemplateOutlet="differenceCell; context: { $implicit: link.sicro }" />
+                </td>
+                <td class="row-actions">
+                  @if (!current.finalized) {
+                    <button type="button" class="secondary-action button-small" (click)="removeFromBudget(link.id)">
+                      Remover
+                    </button>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="9" class="state-message">
+                  Nenhuma cotação vinculada. Use “Usar no orçamento” na lista abaixo.
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  } @else if (budgetLoading) {
+    <p class="state-message">Carregando a pesquisa do orçamento…</p>
+  }
+
+
+  <!-- COTAÇÕES -->
+  <section class="table-card">
+    <header class="section-header">
+      <div>
+        <span class="page-eyebrow">COTAÇÕES</span>
+        <h2>Cotações de fornecedores</h2>
+        <p class="section-note">
+          @if (compareLabel) {
+            Reajuste e comparação com o SICRO em {{ compareLabel }}.
+          } @else {
+            Escolha a UF e a data-base para reajustar e comparar com o SICRO.
+          }
+        </p>
+      </div>
+    </header>
+
+    @if (list?.adjustmentError) {
+      <div class="alert alert--warning" role="alert">Reajuste indisponível: {{ list?.adjustmentError }}</div>
+    }
+    @if (list?.sicroError) {
+      <div class="alert alert--warning" role="alert">SICRO indisponível: {{ list?.sicroError }}</div>
+    }
+    @if (listError) {
+      <div class="alert alert--danger" role="alert">{{ listError }}</div>
+    }
+
+    <div class="table-scroll">
+      <table data-testid="quotations">
+        <thead>
+          <tr>
+            <th>Material</th>
+            <th>Fornecedor</th>
+            <th>Cotação</th>
+            <th>Validade</th>
+            <th class="numeric">Preço cotado</th>
+            <th>Reajuste</th>
+            <th class="numeric">Reajustado</th>
+            <th class="numeric">SICRO</th>
+            <th class="numeric">Diferença</th>
+            <th>Situação</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of rows; track row.id) {
+            <tr [class.muted-row]="row.status === 'CANCELLED'">
+              <td>
+                <strong>{{ row.materialCode }}</strong>
+                <div class="cell-detail">{{ row.materialDescription }}</div>
+              </td>
+              <td>
+                <span class="supplier">{{ row.supplier }}</span>
+                <div class="cell-detail">{{ row.location }}</div>
+                @if (row.sourceDocument) {
+                  <div class="cell-detail">Doc.: {{ row.sourceDocument }}</div>
+                }
+              </td>
+              <td>{{ row.quotedAt }}</td>
+              <td>
+                {{ row.validUntil }}
+                @if (row.expired) {
+                  <span class="badge badge--warning">Vencida</span>
+                }
+              </td>
+              <td class="numeric">{{ row.price }} <small>/{{ row.unit }}</small></td>
+              <td>
+                <ng-container *ngTemplateOutlet="adjustmentCell; context: { $implicit: row.adjustment, name: row.indexName }" />
+              </td>
+              <td class="numeric">{{ row.adjustment?.adjustedPrice || '—' }}</td>
+              <td class="numeric">
+                @if (row.sicro) { {{ row.sicro.price }} <small>/{{ row.sicro.unit }}</small> } @else { — }
+              </td>
+              <td class="numeric">
+                <ng-container *ngTemplateOutlet="differenceCell; context: { $implicit: row.sicro }" />
+              </td>
+              <td>
+                <span
+                  class="badge"
+                  [class.badge--success]="row.status === 'VALID'"
+                  [class.badge--info]="row.status === 'DRAFT'"
+                  [class.badge--warning]="row.status === 'EXPIRED'"
+                  [class.badge--danger]="row.status === 'CANCELLED'"
+                >{{ row.statusLabel }}</span>
+                @if (row.inUse) {
+                  <div class="cell-detail">Em uso em orçamento</div>
+                }
+              </td>
+              <td class="row-actions">
+                @if (canAddToBudget(row)) {
+                  <button type="button" class="primary-action button-small" (click)="addToBudget(row)">
+                    Usar no orçamento
+                  </button>
+                } @else if (budget && isInBudget(row)) {
+                  <span class="badge badge--info">No orçamento</span>
+                }
+                @if (row.status !== 'CANCELLED') {
+                  <button type="button" class="secondary-action button-small" (click)="invalidate(row)">
+                    Cancelar
+                  </button>
+                }
+                @if (!row.inUse) {
+                  <button type="button" class="danger-action button-small" (click)="remove(row)">
+                    Excluir
+                  </button>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="11" class="state-message">
+                {{ listLoading ? 'Carregando…' : 'Nenhuma cotação encontrada.' }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
 
 </div>
+
+
+<!-- Reajuste: série, meses, índices e fator (ou o erro). -->
+<ng-template #adjustmentCell let-adjustment let-name="name">
+  @if (adjustment) {
+    <div class="adjustment">
+      <strong>{{ adjustment.index }}</strong>
+      <span>{{ adjustment.months }}</span>
+      @if (adjustment.error) {
+        <span class="adjustment-error">{{ adjustment.error }}</span>
+      } @else {
+        <span>{{ adjustment.indexes }}</span>
+        <span>fator {{ adjustment.factor }}</span>
+      }
+    </div>
+  } @else {
+    <span class="cell-detail">{{ name || '—' }}</span>
+  }
+</ng-template>
+
+
+<!-- Diferença do preço reajustado para o SICRO: glifo + texto, não só cor. -->
+<ng-template #differenceCell let-sicro>
+  @if (!sicro) {
+    —
+  } @else if (!sicro.comparable) {
+    <span class="cell-detail" title="A unidade cotada difere da unidade do SICRO">unidade diferente</span>
+  } @else if (sicro.direction) {
+    <span
+      class="difference"
+      [class.difference--above]="sicro.direction === 'above'"
+      [class.difference--below]="sicro.direction === 'below'"
+      [title]="sicro.difference + ' ' + directionLabel(sicro.direction)"
+    >
+      {{ sicro.direction === 'above' ? '▲' : sicro.direction === 'below' ? '▼' : '=' }}
+      {{ sicro.percent }}
+    </span>
+  } @else {
+    —
+  }
+</ng-template>

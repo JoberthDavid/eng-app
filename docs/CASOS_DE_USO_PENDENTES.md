@@ -70,17 +70,19 @@ Legenda: ✅ pronto · 🟡 parcial · ❌ não existe · — não se aplica
     ocorrências (leitura).
   - Curvas ABC de composições e de insumos (UC 3 e 7).
   - Cronograma físico-financeiro (UC 6).
-  - `quotations` com modelos, mas **sem API**.
+  - Cotações de materiais com API (UC 8): CRUD, reajuste por índice
+    (IGP-DI por padrão), comparação com o SICRO e pesquisa de preços do
+    orçamento.
 - **manifold-api:**
-  - 51 operações cadastradas pelo `configurar_ambiente_local.py`, entre elas
+  - 61 operações cadastradas pelo `configurar_ambiente_local.py`, entre elas
     o CRUD do orçamento, o BDI, o NER, as ocorrências, o cálculo do
-    orçamento, as curvas ABC, o cronograma e as leituras do pricebook.
-  - Não há operações para materiais asfálticos, cotações, FIT, transportes
-    ou PATO.
+    orçamento, as curvas ABC, o cronograma, as cotações, os índices de
+    reajustamento e as leituras do pricebook.
+  - Não há operações para materiais asfálticos, FIT, transportes ou PATO.
 - **eng-app:**
   - Telas de projeto, orçamento, BDI, NER, materiais, curvas ABC e
-    cronograma ligadas às APIs.
-  - Cotação, FIT, transportes, materiais asfálticos e PATO ainda com dados
+    cronograma e cotação de materiais ligadas às APIs.
+  - FIT, transportes, materiais asfálticos e PATO ainda com dados
     de demonstração.
 
 ## Volta 3: dependências entre os casos de uso
@@ -92,7 +94,7 @@ Legenda: ✅ pronto · 🟡 parcial · ❌ não existe · — não se aplica
 4 NER no orçamento├─────────────────────────────► 12 PATO
 5 BDI no backend ─┴─► 6 Cronograma, 7 ABC insumos, 12 PATO
 7 ABC insumos
-8 Cotação (CRUD) ──► 8b reajuste e transporte ◄── 10 Transportes
+8 Cotação + reajuste ──► 8b unidade e transporte ◄── 10 Transportes
 9 FIT ─────────────────────────────────────────► 12 PATO (produção)
 10 Transportes ──► 11 Materiais asfálticos, 8b
 13 Overrides e snapshots (transversal)
@@ -111,8 +113,8 @@ Legenda: ✅ pronto · 🟡 parcial · ❌ não existe · — não se aplica
 | 5 | BDI calculado no backend e aplicado ao preço | Médio | — | — | ✅ | ✅ | ✅ |
 | 6 | Cronograma físico-financeiro | Médio | — | — | ✅ | ✅ | ✅ |
 | 7 | Curva ABC de insumos (materiais, mão de obra, equipamentos) | Médio/difícil | ✅ | ✅ | ✅ | ✅ | ✅ |
-| 8 | Cotação de materiais (cadastro e comparação com o SICRO) | Médio/difícil | ✅ | — | 🟡 | ❌ | 🟡 |
-| 8b | Cotação: reajuste por índice e transporte até a obra | Difícil | ❌ | — | ❌ | ❌ | 🟡 |
+| 8 | Cotação de materiais (cadastro, reajuste por índice e comparação com o SICRO) | Médio/difícil | ✅ | — | ✅ | ✅ | ✅ |
+| 8b | Cotação: conversão de unidade e transporte até a obra | Difícil | ✅ | — | ❌ | ❌ | ❌ |
 | 9 | FIT — Fator de Interferência do Tráfego | Difícil | ❌ | ❌ | ❌ | ❌ | 🟡 |
 | 10 | Transportes (DMT e momento de transporte) | Difícil | ✅ | ❌ | ❌ | ❌ | 🟡 |
 | 11 | Materiais asfálticos | Difícil | ❌ | — | ❌ | ❌ | 🟡 |
@@ -275,34 +277,40 @@ O FIC não é insumo, então sai à parte. A conciliação fecha assim: insumos 
   - [x] Botão "Recalcular" (ignora o cache) e quantas composições vieram do cache.
   - [x] Testes.
 
-### 8. Cotação de materiais (cadastro e comparação com o SICRO) — Médio/difícil
+### 8. Cotação de materiais (cadastro, reajuste e comparação com o SICRO) — Médio/difícil
 
-- [ ] **pricebook-engine:** nada novo. O preço SICRO do material vem de `buscar-valores-monetarios` (UC 2).
-- [ ] **budget-engine:**
-  - [ ] API para `SupplierQuotation`: cadastrar, listar e invalidar cotações por fornecedor, local e material (o modelo já existe).
-  - [ ] API para `BudgetQuotation`: usar a cotação no orçamento, com snapshot (o modelo já existe).
-  - [ ] Comparação com o preço SICRO da UF e data-base do orçamento, pelo gateway.
-  - [ ] Testes.
-- [ ] **manifold-api:** operações de cotação, mais permissão do budget-engine para ler valores monetários no pricebook.
-- [ ] **eng-app:**
-  - [ ] Trocar o mock de `materials-quotation` pela API.
-  - [ ] Formulário de cotação.
-  - [ ] Coluna "Preço SICRO" real.
-  - [ ] Testes.
+O reajuste por índice, antes previsto no 8b, entrou no 8 por decisão do
+usuário, com o **IGP-DI como série padrão**.
 
-### 8b. Cotação: reajuste por índice e transporte até a obra — Difícil
+- [x] **pricebook-engine:**
+  - [x] Preço SICRO do material por `buscar-valores-monetarios` (UC 2).
+  - [x] Índices de reajustamento do DNIT (app `indices`, 33 séries) com o filtro `month__in` para buscar os dois meses de uma vez.
+- [x] **budget-engine:**
+  - [x] API de `SupplierQuotation`: cadastrar, listar, alterar situação, excluir (só se não estiver em uso). O material é o código SICRO, conferido no pricebook.
+  - [x] API de `BudgetQuotation`: vincular a cotação ao orçamento com snapshot (inclusive da série) e desvincular; bloqueado com o orçamento finalizado.
+  - [x] Reajuste: preço × I(mês da data-base) ÷ I(mês da cotação), na série escolhida na cotação (IGP-DI por padrão). O mês-base da série vale 100. Erros explicados: mês antes da base, índice não publicado, série descontinuada.
+  - [x] Comparação do preço reajustado com o SICRO da UF e data-base (as do orçamento, na pesquisa dele). Unidade diferente: "não comparável".
+  - [x] Testes (adaptadores e API).
+- [x] **manifold-api:** 8 operações de cotação, 2 de índices, e permissão do budget-engine para ler valores monetários e índices no pricebook.
+- [x] **eng-app:**
+  - [x] Tela `/cotacao-materiais` com a API, sem mock; com `?orcamento=<id>` usa a base do orçamento e mostra a pesquisa de preços dele. Link "Cotações" na tela do orçamento.
+  - [x] Formulário: busca do material no SICRO, local do fornecedor, série (IGP-DI padrão), datas, preço e documento.
+  - [x] Colunas de reajuste (meses, índices, fator), preço reajustado, SICRO e diferença (▲/▼ + percentual).
+  - [x] Testes.
+
+Fora do escopo: o vínculo não altera o custo do orçamento (isso depende dos
+overrides do UC 13). Fornecedores e locais seguem cadastrados no admin.
+
+### 8b. Cotação: conversão de unidade e transporte até a obra — Difícil
 
 Depende de: 8, 10.
 
-- [ ] **pricebook-engine:**
-  - [ ] Fonte e carga de **índices de reajuste** por mês (por exemplo, os índices do DNIT).
-  - [ ] Modelo, ingestão e endpoint.
+- [x] **pricebook-engine:** índices de reajuste (feito no UC 8).
 - [ ] **budget-engine:**
-  - [ ] Reajuste da cotação do mês da cotação para a data-base do orçamento (índice mês / índice base).
-  - [ ] Conversor de unidade.
+  - [ ] Conversor de unidade (por exemplo, t ↔ m³ pela densidade), para comparar cotações em outra unidade.
   - [ ] Transporte até o destino usando as distâncias do UC 10.
-- [ ] **manifold-api:** operações de índices e do cálculo da cotação reajustada.
-- [ ] **eng-app:** colunas "Índice", "Reajuste", "Preço reajustado", "Destino" e "Pavimentada km" com dados reais.
+- [ ] **manifold-api:** operações do cálculo da cotação posta na obra.
+- [ ] **eng-app:** colunas "Destino", "Pavimentada km" e preço posto na obra.
 
 ### 9. FIT — Fator de Interferência do Tráfego — Difícil
 
@@ -411,8 +419,8 @@ Previsto na especificação conceitual (`budget-engine/composition_engine_especi
 1 → 2 → 3 → 5 → 4 → 6 → 7 → 8 → 10 → 8b → 11 → 9 → 12, com o 13 quando o
 orçamento precisar de cenários próprios.
 
-**Feitos:** 1, 2, 3, 5, 4, 6 e 7. **Próximo:** 8 (cotação de materiais),
-que já tem os modelos no budget-engine e o preço SICRO pelo UC 2.
+**Feitos:** 1, 2, 3, 5, 4, 6, 7 e 8 (com o reajuste por índice). **Próximo:**
+10 (transportes), que destrava o 8b e os materiais asfálticos.
 
 O 5 (BDI) veio antes do 4 porque o preço com BDI é usado pelo cronograma,
 pelo PATO e pelas curvas. Os transportes (10) destravam a cotação completa

@@ -1,285 +1,244 @@
 /*
- * Modelos relacionados ao orçamento de materiais.
+ * Cotação de materiais (UC8).
  *
- * Premissas:
- *
- * - Valores monetários permanecem como string.
- * - Angular não realiza cálculos.
- * - Backend futuro utilizará Decimal.
- *
- * Estrutura:
- *
- * 1) MaterialSupplierQuotation
- *    -> Tabela 1
- *    -> Cotação e atualização do preço de aquisição
- *
- * 2) MaterialTransportQuotation
- *    -> Tabela 2
- *    -> Transporte associado ao fornecedor
- *
- * 3) AdoptedMaterialCost
- *    -> Tabela 3
- *    -> Consolidação aquisição + transporte
+ * O budget-engine guarda as cotações dos fornecedores e a pesquisa de
+ * preços de cada orçamento, e compara o preço cotado com o preço SICRO
+ * (pricebook). A tela só formata: nenhum cálculo é feito aqui.
  */
 
 
-
 // ============================================================
-// TABELA 1
-// COTAÇÃO DE AQUISIÇÃO DO MATERIAL
+// API (budget-engine, pelo gateway)
 // ============================================================
 
-
-export interface MaterialSupplierQuotation {
-
-
-  /*
-   * Identificação fornecedor
-   */
-
-  supplier: string;
+export type QuotationStatus = 'DRAFT' | 'VALID' | 'EXPIRED' | 'CANCELLED';
 
 
-  originState: string;
-
-
-  originCity: string;
-
-
-
-  /*
-   * Dados da cotação original
-   */
-
-  unitPrice: string;
-
-
+export interface ApiSicroComparison {
+  uf: string;
+  data_base: string;
   unit: string;
-
-
-  sicroUnit: string;
-
-
-
-  /*
-   * Atualização monetária
-   */
-
-  quotationMonth: string;
-
-
-  adjustmentIndex: string;
-
-
-
-  /*
-   * Conversão para unidade SICRO
-   */
-
-  unitConverter: string;
-
-
-  sicroUnitPrice: string;
-
-
-
-  /*
-   * Índices econômicos
-   */
-
-  quotationMonthIndex: string;
-
-
-  baseDateIndex: string;
-
-
-
-  /*
-   * Fator de atualização
-   */
-
-  adjustment: string;
-
-
-
-  /*
-   * Valor corrigido para data-base
-   */
-
-  adjustedSicroUnitPrice: string;
-
+  unit_price: string;
+  /** false quando a unidade da cotação difere da unidade SICRO. */
+  comparable: boolean;
+  /** Preço reajustado − SICRO; nulo sem reajuste. */
+  difference: string | null;
+  difference_percent: string | null;
 }
 
 
+export interface ApiIndexRef {
+  id: number;
+  /** Ex.: "IGP-DI (08/1994 = 100)". */
+  name: string;
+}
 
+
+/** Reajuste do preço cotado até a data-base: preço × I(data-base) / I(cotação). */
+export interface ApiAdjustment {
+  index_id: number;
+  index_name: string;
+  quotation_month: string;
+  target_month: string;
+  quotation_index: string | null;
+  target_index: string | null;
+  factor: string | null;
+  adjusted_unit_price: string | null;
+  /** Por que não houve reajuste (índice não publicado etc.). */
+  error: string | null;
+}
+
+
+export interface ApiQuotation {
+  id: number;
+  material: { id: number; code: string; description: string; unit: string };
+  supplier: { id: number; name: string; cnpj: string };
+  supplier_location: { id: number; name: string; municipality: string; state: string };
+  quoted_at: string;
+  valid_until: string | null;
+  is_expired: boolean;
+  unit_price: string;
+  unit: string;
+  status: QuotationStatus;
+  source_document: string;
+  notes: string;
+  in_use: boolean;
+  adjustment_index: ApiIndexRef | null;
+  adjustment: ApiAdjustment | null;
+  sicro: ApiSicroComparison | null;
+}
+
+
+export interface ApiQuotationList {
+  compare: { uf: string; data_base: string } | null;
+  sicro_error: string | null;
+  adjustment_error: string | null;
+  results: ApiQuotation[];
+}
+
+
+export interface ApiBudgetQuotation {
+  id: number;
+  quotation_id: number;
+  material_code: string;
+  material_description: string;
+  supplier_name: string;
+  supplier_cnpj: string;
+  location_name: string;
+  municipality: string;
+  state: string;
+  quoted_at: string;
+  valid_until: string | null;
+  unit_price: string;
+  unit: string;
+  source_document: string;
+  notes: string;
+  associated_at: string;
+  adjustment_index: ApiIndexRef | null;
+  adjustment: ApiAdjustment | null;
+  sicro: ApiSicroComparison | null;
+}
+
+
+export interface ApiBudgetQuotationList {
+  budget_id: number;
+  budget_status: string;
+  compare: { uf: string; data_base: string };
+  sicro_error: string | null;
+  adjustment_error: string | null;
+  results: ApiBudgetQuotation[];
+}
+
+
+export interface QuotationInput {
+  supplier_location_id: number;
+  material_code: string;
+  quoted_at: string;
+  valid_until: string | null;
+  unit_price: string;
+  unit?: string;
+  source_document: string;
+  notes: string;
+  /** Série do reajuste; sem ela, o backend usa o IGP-DI. */
+  adjustment_index_id?: number | null;
+}
+
+
+/** Série dos índices de reajustamento (pricebook-engine). */
+export interface ApiIndexSeries {
+  id: number;
+  name: string;
+  base_date: string;
+  discontinued_after: string | null;
+}
 
 
 // ============================================================
-// TABELA 2
-// TRANSPORTE ASSOCIADO AO FORNECEDOR
+// TELA
 // ============================================================
 
+export interface SicroComparisonView {
+  /** Ex.: "DF · 07/2023". */
+  reference: string;
+  price: string;
+  unit: string;
+  comparable: boolean;
+  /** Ex.: "+10,00%"; vazio quando não comparável. */
+  percent: string;
+  difference: string;
+  /** above: reajustado acima do SICRO; below: abaixo; equal. */
+  direction: 'above' | 'below' | 'equal' | null;
+}
 
-export interface MaterialTransportQuotation {
+
+export interface AdjustmentView {
+  /** Ex.: "IGP-DI". */
+  index: string;
+  /** Ex.: "05/2024 → 07/2023". */
+  months: string;
+  /** Ex.: "1.112,260 → 1.082,105"; vazio sem os dois índices. */
+  indexes: string;
+  factor: string;
+  adjustedPrice: string;
+  error: string;
+}
 
 
-  /*
-   * Relacionamento
-   *
-   * O transporte pertence ao fornecedor
-   * da cotação de aquisição.
-   */
-
+export interface QuotationRow {
+  id: number;
+  materialCode: string;
+  materialDescription: string;
   supplier: string;
-
-
-  originCity: string;
-
-
-  destination: string;
-
-
-
-  /*
-   * Distâncias utilizadas no transporte SICRO
-   */
-
-  pavedDistanceKm: string;
-
-
-  primaryDistanceKm: string;
-
-
-  naturalDistanceKm: string;
-
-
-
-  /*
-   * Composições de transporte
-   */
-
-  transportLnCode: string;
-
-
-  transportRpCode: string;
-
-
-  transportPvCode: string;
-
-
-
-  /*
-   * Custos separados
-   */
-
-  costLn: string;
-
-
-  costRp: string;
-
-
-  costPv: string;
-
-
-
-  /*
-   * Custo total transporte
-   */
-
-  totalTransport: string;
-
+  location: string;
+  quotedAt: string;
+  validUntil: string;
+  expired: boolean;
+  price: string;
+  unit: string;
+  status: QuotationStatus;
+  statusLabel: string;
+  sourceDocument: string;
+  notes: string;
+  inUse: boolean;
+  /** Ex.: "IGP-DI (08/1994 = 100)". */
+  indexName: string;
+  adjustment: AdjustmentView | null;
+  sicro: SicroComparisonView | null;
 }
 
 
+export interface QuotationList {
+  /** Ex.: "DF · 07/2023", ou vazio sem comparação. */
+  reference: string;
+  sicroError: string;
+  adjustmentError: string;
+  rows: QuotationRow[];
+}
 
 
-
-// ============================================================
-// TABELA 3
-// CONSOLIDAÇÃO DO CUSTO FINAL
-// ============================================================
-
-
-export interface AdoptedMaterialCost {
-
-
-  /*
-   * Fornecedor analisado
-   */
-
+export interface BudgetQuotationRow {
+  id: number;
+  quotationId: number;
+  materialCode: string;
+  materialDescription: string;
   supplier: string;
-
-
-
-  /*
-   * Valores provenientes das tabelas anteriores
-   */
-
-  acquisitionCost: string;
-
-
-  transportCost: string;
-
-
-
-  /*
-   * Custo final entregue
-   */
-
-  totalCost: string;
-
-
-
-  /*
-   * Indicador visual.
-   *
-   * O cálculo da escolha será feito na API.
-   */
-
-  adopted: boolean;
-
+  location: string;
+  quotedAt: string;
+  price: string;
+  unit: string;
+  sourceDocument: string;
+  notes: string;
+  indexName: string;
+  adjustment: AdjustmentView | null;
+  sicro: SicroComparisonView | null;
 }
 
 
+export interface BudgetQuotationList {
+  budgetId: number;
+  finalized: boolean;
+  uf: string;
+  /** AAAA-MM-DD. */
+  dataBase: string;
+  reference: string;
+  sicroError: string;
+  adjustmentError: string;
+  rows: BudgetQuotationRow[];
+}
 
 
-
-// ============================================================
-// MATERIAL
-// Entidade principal da tela
-// ============================================================
-
-
-export interface MaterialQuotation {
-
-
-  code: string;
+/** Série para o formulário. */
+export interface IndexSeriesOption {
+  id: number;
+  /** Ex.: "IGP-DI (08/1994 = 100)". */
+  label: string;
+  isDefault: boolean;
+}
 
 
-  material: string;
-
-
-
-  /*
-   * Tabela 1
-   */
-
-  quotations: MaterialSupplierQuotation[];
-
-
-
-  /*
-   * Tabela 2
-   */
-
-  transports: MaterialTransportQuotation[];
-
-
-
-  /*
-   * Tabela 3
-   */
-
-  adoptedCosts: AdoptedMaterialCost[];
-
+/** Local de fornecimento para o formulário. */
+export interface QuotationLocationOption {
+  id: number;
+  /** Ex.: "Areal Lemos — Porto de areia (Goiânia/GO)". */
+  label: string;
 }

@@ -1,0 +1,208 @@
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import {
+  HttpTestingController,
+  provideHttpClientTesting
+} from '@angular/common/http/testing';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+
+import { integrationUrl } from '../../../core/api/api-url';
+import { ApiBudgetQuotationList } from '../../../models/quotation.models';
+import { apiQuotation } from '../../../services/quotation.service.spec';
+import {
+  MaterialsQuotationPageComponent,
+  normalizePrice
+} from './materials-quotation.component';
+
+
+const budgetUrl = (operation: string) => integrationUrl('budget-engine', operation);
+const pricebookUrl = (operation: string) => integrationUrl('pricebook-engine', operation);
+
+
+function setup(query: Record<string, string> = {}) {
+  TestBed.configureTestingModule({
+    imports: [MaterialsQuotationPageComponent],
+    providers: [
+      provideHttpClient(),
+      provideHttpClientTesting(),
+      provideRouter([]),
+      {
+        provide: ActivatedRoute,
+        useValue: { snapshot: { queryParamMap: convertToParamMap(query) } }
+      }
+    ]
+  });
+
+  const fixture: ComponentFixture<MaterialsQuotationPageComponent> =
+    TestBed.createComponent(MaterialsQuotationPageComponent);
+  const http = TestBed.inject(HttpTestingController);
+  return { fixture, component: fixture.componentInstance, http };
+}
+
+
+const BUDGET: ApiBudgetQuotationList = {
+  budget_id: 5,
+  budget_status: 'DRAFT',
+  compare: { uf: 'GO', data_base: '2023-07-01' },
+  sicro_error: null,
+  adjustment_error: null,
+  results: []
+};
+
+
+describe('normalizePrice', () => {
+  it('aceita vírgula ou ponto decimal', () => {
+    expect(normalizePrice('1.234,56')).toBe('1234.56');
+    expect(normalizePrice(' 110.5 ')).toBe('110.5');
+  });
+});
+
+
+describe('MaterialsQuotationPageComponent', () => {
+
+  afterEach(() => TestBed.inject(HttpTestingController).verify());
+
+
+  it('sem orçamento compara com a UF e a data-base mais recentes', fakeAsync(() => {
+    const { fixture, http } = setup();
+    fixture.detectChanges();
+
+    http.expectOne(r => r.url === pricebookUrl('listar-arquivos-base')).flush({
+      count: 2,
+      results: [
+        { id: 1, uf: 'GO', data_base: '2023-07-01' },
+        { id: 2, uf: 'DF', data_base: '2017-01-01' }
+      ]
+    });
+    tick();
+
+    const list = http.expectOne(r => r.url === budgetUrl('listar-cotacoes'));
+    expect(list.request.params.get('compare_uf')).toBe('DF');
+    expect(list.request.params.get('compare_data_base')).toBe('2023-07-01');
+    list.flush({
+      compare: { uf: 'DF', data_base: '2023-07-01' },
+      sicro_error: null,
+      adjustment_error: 'Índice IGP-DI de 05/2024 ainda não publicado.',
+      results: [apiQuotation()]
+    });
+    fixture.detectChanges();
+
+    const text: string = fixture.nativeElement.textContent;
+    expect(text).toContain('Reajuste indisponível');
+    expect(text).toContain('M0084');
+    expect(text).toContain('fator 0,909091');
+    expect(text).toContain('▲');
+    expect(text).toContain('+25,00%');
+    expect(text).toContain('Vencida');
+    // Sem orçamento, não oferece o vínculo.
+    expect(text).not.toContain('Usar no orçamento');
+  }));
+
+
+  it('com orçamento usa a base dele e vincula a cotação', fakeAsync(() => {
+    const { fixture, component, http } = setup({ orcamento: '5' });
+    fixture.detectChanges();
+
+    http.expectOne(r => r.url === budgetUrl('listar-cotacoes-orcamento')).flush(BUDGET);
+    tick();
+    const list = http.expectOne(r => r.url === budgetUrl('listar-cotacoes'));
+    expect(list.request.params.get('compare_uf')).toBe('GO');
+    list.flush({
+      compare: BUDGET.compare,
+      sicro_error: null,
+      adjustment_error: null,
+      results: [apiQuotation()]
+    });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[data-testid="compare-base"]').textContent)
+      .toContain('GO · 07/2023');
+
+    const button = [...fixture.nativeElement.querySelectorAll('button')]
+      .find((item: HTMLButtonElement) => item.textContent?.includes('Usar no orçamento')) as HTMLButtonElement;
+    expect(button).toBeTruthy();
+    button.click();
+
+    const add = http.expectOne(r => r.url === budgetUrl('vincular-cotacao-orcamento'));
+    expect(add.request.body).toEqual({ budget_id: 5, quotation_id: 1 });
+    add.flush({});
+
+    http.expectOne(r => r.url === budgetUrl('listar-cotacoes-orcamento')).flush({
+      ...BUDGET,
+      results: [{
+        id: 9, quotation_id: 1, material_code: 'M0084', material_description: 'Areia média',
+        supplier_name: 'Areal Lemos', supplier_cnpj: '', location_name: 'Porto de areia',
+        municipality: 'Goiânia', state: 'GO', quoted_at: '2024-05-10', valid_until: null,
+        unit_price: '110.0000', unit: 'm³', source_document: '', notes: '',
+        associated_at: '2026-12-12T10:00:00Z', adjustment_index: null, adjustment: null, sicro: null
+      }]
+    });
+    tick();
+    http.expectOne(r => r.url === budgetUrl('listar-cotacoes')).flush({
+      compare: BUDGET.compare, sicro_error: null, adjustment_error: null,
+      results: [apiQuotation({ in_use: true })]
+    });
+    fixture.detectChanges();
+
+    expect(component.isInBudget(component.rows[0])).toBeTrue();
+    const text: string = fixture.nativeElement.textContent;
+    expect(text).toContain('No orçamento');
+    expect(text).not.toContain('Usar no orçamento');
+    // Em uso: não pode ser excluída.
+    expect(text).not.toContain('Excluir');
+  }));
+
+
+  it('cria a cotação com a série padrão (IGP-DI)', fakeAsync(() => {
+    const { fixture, component, http } = setup({ orcamento: '5' });
+    fixture.detectChanges();
+    http.expectOne(r => r.url === budgetUrl('listar-cotacoes-orcamento')).flush(BUDGET);
+    tick();
+    http.expectOne(r => r.url === budgetUrl('listar-cotacoes')).flush({
+      compare: BUDGET.compare, sicro_error: null, adjustment_error: null, results: []
+    });
+
+    component.openForm();
+    http.expectOne(budgetUrl('listar-locais')).flush([
+      { id: 3, supplier: 2, name: 'Porto de areia', municipality: 'Goiânia', state: 'GO', active: true }
+    ]);
+    http.expectOne(budgetUrl('listar-fornecedores')).flush([
+      { id: 2, legal_name: 'Areal Lemos Ltda', trade_name: 'Areal Lemos' }
+    ]);
+    http.expectOne(r => r.url === pricebookUrl('listar-indices-reajustamento')).flush({
+      results: [
+        { id: 7, name: 'INCC', base_date: '1994-08-01', discontinued_after: null },
+        { id: 6, name: 'IGP-DI', base_date: '1994-08-01', discontinued_after: null }
+      ]
+    });
+    fixture.detectChanges();
+
+    expect(component.locations[0].label).toBe('Areal Lemos — Porto de areia (Goiânia/GO)');
+    expect(component.form.controls.indexId.value).toBe(6);
+
+    // Sem material, não envia.
+    component.submit();
+    expect(component.formError).toContain('material');
+
+    component.selectMaterial({ code: 'M0084', description: 'Areia média', unit: 'm³' });
+    component.form.patchValue({ locationId: 3, quotedAt: '2024-05-10', unitPrice: '110,50' });
+    component.submit();
+
+    const create = http.expectOne(budgetUrl('criar-cotacao'));
+    expect(create.request.body).toEqual(jasmine.objectContaining({
+      supplier_location_id: 3,
+      material_code: 'M0084',
+      quoted_at: '2024-05-10',
+      unit_price: '110.50',
+      unit: 'm³',
+      adjustment_index_id: 6
+    }));
+    create.flush(apiQuotation());
+    tick();
+
+    expect(component.formOpen).toBeFalse();
+    http.expectOne(r => r.url === budgetUrl('listar-cotacoes')).flush({
+      compare: BUDGET.compare, sicro_error: null, adjustment_error: null, results: [apiQuotation()]
+    });
+  }));
+});

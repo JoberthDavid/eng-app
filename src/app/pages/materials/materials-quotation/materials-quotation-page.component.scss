@@ -1,6 +1,6 @@
-/* Cotação de materiais. Layout, filtros, contadores e tabelas em grade
-   com cabeçalho fixo vêm de src/styles; aqui ficam o título de cada
-   material e o destaque do fornecedor adotado. */
+/* Cotação de materiais (UC8). Layout, filtros, formulário, tabelas e
+   combobox vêm de src/styles; aqui ficam os detalhes das células de
+   reajuste e diferença para o SICRO. */
 @use 'styles/mixins' as *;
 
 :host {
@@ -8,83 +8,106 @@
   min-width: 0;
 }
 
-.filters-card {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--space-4);
+.filters {
   margin-bottom: var(--space-6);
-
-  @include below($bp-lg) {
-    align-items: stretch;
-    flex-direction: column;
-  }
 }
 
-.search {
-  flex: 1 1 320px;
-  max-width: 460px;
-
-  @include below($bp-lg) {
-    flex-basis: auto;
-    max-width: none;
-  }
-}
-
-/* Um bloco por material: título + tabelas */
-.material-section {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  margin-bottom: var(--space-8);
-}
-
-.material-title {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  padding-bottom: var(--space-2);
-  border-bottom: 2px solid var(--color-border-strong);
-
-  strong {
-    font-size: var(--font-size-md);
-    font-variant-numeric: tabular-nums;
-  }
-
-  span {
-    color: var(--color-text-secondary);
-    font-size: var(--font-size-sm);
-  }
-}
-
-.table-title {
-  @include caps-label(var(--color-text-secondary));
-
-  padding: var(--space-3) var(--space-4);
-  border-bottom: var(--border-width) solid var(--color-divider);
-  background: var(--color-surface-secondary);
-}
-
-.table-scroll {
-  max-height: 420px;
-}
-
-.quotation-table thead th {
-  z-index: 5;
-}
-
-.supplier {
-  color: var(--color-text);
+.filter-label {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
 }
 
-.quotation-table tbody tr.adopted > td {
-  background: var(--color-surface-selected);
-  color: var(--color-text);
+.fixed-base {
+  padding: var(--space-2) 0;
+  font-variant-numeric: tabular-nums;
 }
 
-.adopted-cell {
-  text-align: center;
+.form-card,
+.table-card,
+.alert {
+  margin-bottom: var(--space-6);
+}
+
+.field-hint {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.change-material {
+  align-self: flex-start;
+  margin-top: var(--space-2);
+}
+
+.section-note {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.table-scroll {
+  max-height: 560px;
+}
+
+.supplier {
+  font-weight: var(--font-weight-semibold);
+}
+
+.cell-detail {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+}
+
+td small {
+  color: var(--color-text-muted);
+}
+
+.adjustment {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--font-size-xs);
+  max-width: 210px;
+  font-variant-numeric: tabular-nums;
+
+  strong {
+    line-height: var(--line-height-tight, 1.25);
+  }
+
+  span {
+    white-space: nowrap;
+    color: var(--color-text-secondary);
+  }
+}
+
+.adjustment .adjustment-error {
+  color: var(--color-danger-text);
+  white-space: normal;
+}
+
+/* Glifo ▲/▼ + percentual: a cor só reforça (paleta segura para daltônicos). */
+.difference {
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
+}
+
+.difference--above {
+  color: var(--color-danger-text);
+}
+
+.difference--below {
+  color: var(--color-success-text);
+}
+
+.row-actions {
+  min-width: 150px;
+  text-align: right;
+
+  > * {
+    margin: 2px 0 2px var(--space-2);
+  }
+}
+
+tr.muted-row > td {
+  color: var(--color-text-muted);
 }

@@ -685,6 +685,14 @@
             Cronograma
           </a>
 
+          <a
+            class="secondary-action"
+            routerLink="/cotacao-materiais"
+            [queryParams]="{ orcamento: budget.id }"
+          >
+            Cotações
+          </a>
+
           @if (!isFinalized) {
             <button
               type="button"

@@ -1,591 +1,586 @@
 import {
-  Component
+  Component,
+  DestroyRef,
+  OnInit,
+  inject
 } from '@angular/core';
 
 import {
-  CommonModule
+  NgTemplateOutlet
 } from '@angular/common';
 
 import {
-  FormsModule
+  takeUntilDestroyed
+} from '@angular/core/rxjs-interop';
+
+import {
+  FormControl,
+  FormGroup,
+  ReactiveFormsModule,
+  Validators
 } from '@angular/forms';
 
 import {
-  MaterialQuotation
+  ActivatedRoute,
+  RouterLink
+} from '@angular/router';
+
+import {
+  Observable,
+  Subject,
+  debounceTime,
+  distinctUntilChanged,
+  of,
+  switchMap,
+  catchError,
+  map
+} from 'rxjs';
+
+import {
+  apiErrorMessage
+} from '../../../core/api/api-error';
+
+import {
+  BudgetQuotationList,
+  IndexSeriesOption,
+  QuotationList,
+  QuotationLocationOption,
+  QuotationRow,
+  QuotationStatus
 } from '../../../models/quotation.models';
 
+import {
+  Material
+} from '../../../models/material.model';
+
+import {
+  MaterialService
+} from '../../../services/material.service';
+
+import {
+  QUOTATION_STATUS_LABEL,
+  QuotationService
+} from '../../../services/quotation.service';
 
 
+/** Material escolhido no formulário (catálogo SICRO do pricebook). */
+interface MaterialChoice {
+  code: string;
+  description: string;
+  unit: string;
+}
+
+
+function today(): string {
+  const now = new Date();
+  return [
+    now.getFullYear(),
+    String(now.getMonth() + 1).padStart(2, '0'),
+    String(now.getDate()).padStart(2, '0')
+  ].join('-');
+}
+
+
+/** Preço digitado com vírgula ou ponto → "123.45". */
+export function normalizePrice(value: string): string {
+  const text = value.trim().replace(/\s/g, '');
+  const normalized = text.includes(',')
+    ? text.replace(/\./g, '').replace(',', '.')
+    : text;
+  return normalized;
+}
+
+
+/*
+ * Cotação de materiais (UC8).
+ *
+ * As cotações dos fornecedores ficam no budget-engine. O preço cotado é
+ * reajustado até a data-base pela série de índices da cotação (IGP-DI
+ * por padrão) e comparado com o preço SICRO; tudo é calculado no
+ * backend. Com ?orcamento=<id>, a comparação usa a UF e a data-base do
+ * orçamento e a tela mostra a pesquisa de preços dele.
+ */
 @Component({
-
   selector: 'app-materials-quotation-page',
-
   standalone: true,
-
   imports: [
-    CommonModule,
-    FormsModule
+    NgTemplateOutlet,
+    ReactiveFormsModule,
+    RouterLink
   ],
-
-  templateUrl:
-    './materials-quotation-page.component.html',
-
-  styleUrl:
-    './materials-quotation-page.component.scss'
-
+  templateUrl: './materials-quotation-page.component.html',
+  styleUrl: './materials-quotation-page.component.scss'
 })
-export class MaterialsQuotationPageComponent {
+export class MaterialsQuotationPageComponent implements OnInit {
 
+  private readonly route = inject(ActivatedRoute);
 
+  private readonly quotationService = inject(QuotationService);
 
-  /*
-   * MOCK TEMPORÁRIO
-   *
-   * Posteriormente será substituído
-   * pelos dados vindos da API.
-   *
-   * Nenhum cálculo ocorre aqui.
-   */
+  private readonly materialService = inject(MaterialService);
 
+  private readonly destroyRef = inject(DestroyRef);
 
-  materials: MaterialQuotation[] = [
+  readonly statusLabel = QUOTATION_STATUS_LABEL;
 
+  readonly statuses: QuotationStatus[] = ['VALID', 'DRAFT', 'EXPIRED', 'CANCELLED'];
 
-    {
 
-      code: 'M0028',
+  // ==========================================================
+  // CONTEXTO: orçamento (opcional) e base da comparação
+  // ==========================================================
 
-      material: 'Areia média',
+  budgetId: number | null = null;
 
+  budget: BudgetQuotationList | null = null;
 
+  budgetLoading = false;
 
-      // =====================================================
-      // TABELA 1
-      // COTAÇÃO DE AQUISIÇÃO
-      // =====================================================
+  budgetError = '';
 
-      quotations: [
+  ufs: string[] = [];
 
-        {
+  dataBases: string[] = [];
 
-          supplier: 'PEDREIRA CIPLAN',
+  readonly compareUf = new FormControl('', { nonNullable: true });
 
-          originState: 'GO',
+  readonly compareDataBase = new FormControl('', { nonNullable: true });
 
-          originCity: 'Goiânia',
 
+  // ==========================================================
+  // LISTA
+  // ==========================================================
 
-          unitPrice: '100.0700',
+  list: QuotationList | null = null;
 
-          unit: 't',
+  listLoading = false;
 
-          sicroUnit: 'm³',
+  listError = '';
 
+  actionError = '';
 
-          quotationMonth: 'maio-24',
+  readonly search = new FormControl('', { nonNullable: true });
 
-          adjustmentIndex: 'IGP-DI',
+  readonly statusFilter = new FormControl<QuotationStatus | ''>('', { nonNullable: true });
 
 
-          unitConverter: '1.50',
+  // ==========================================================
+  // FORMULÁRIO
+  // ==========================================================
 
-          sicroUnitPrice: '150.1050',
+  formOpen = false;
 
+  saving = false;
 
-          quotationMonthIndex: '1112.26',
+  formError = '';
 
-          baseDateIndex: '1102.57',
+  locations: QuotationLocationOption[] = [];
 
+  indexOptions: IndexSeriesOption[] = [];
 
-          adjustment: '0.99120',
+  optionsError = '';
 
+  material: MaterialChoice | null = null;
 
-          adjustedSicroUnitPrice: '148.7800'
+  readonly materialSearch = new FormControl('', { nonNullable: true });
 
-        },
+  materialSuggestions: MaterialChoice[] = [];
 
+  materialSearching = false;
 
-        {
+  showSuggestions = false;
 
-          supplier: 'EXTRAÇÃO PIRINEUS',
+  activeSuggestion = -1;
 
-          originState: 'GO',
+  readonly form = new FormGroup({
+    locationId: new FormControl<number | null>(null, Validators.required),
+    quotedAt: new FormControl(today(), { nonNullable: true, validators: Validators.required }),
+    validUntil: new FormControl('', { nonNullable: true }),
+    unitPrice: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.pattern(/^\s*\d[\d.]*(,\d+)?\s*$|^\s*\d+(\.\d+)?\s*$/)]
+    }),
+    unit: new FormControl('', { nonNullable: true }),
+    indexId: new FormControl<number | null>(null),
+    sourceDocument: new FormControl('', { nonNullable: true }),
+    notes: new FormControl('', { nonNullable: true })
+  });
 
-          originCity: 'Pirineus',
+  private readonly reload$ = new Subject<void>();
 
 
-          unitPrice: '34.0000',
-
-          unit: 't',
-
-          sicroUnit: 'm³',
-
-
-          quotationMonth: 'junho-24',
-
-          adjustmentIndex: 'IGP-DI',
-
-
-          unitConverter: '1.50',
-
-          sicroUnitPrice: '51.0000',
-
-
-          quotationMonthIndex: '1117.79',
-
-          baseDateIndex: '1102.57',
-
-
-          adjustment: '0.98610',
-
-
-          adjustedSicroUnitPrice: '50.2900'
-
-        },
-
-
-        {
-
-          supplier: 'AREAL LEMOS',
-
-          originState: 'GO',
-
-          originCity: 'Goiânia',
-
-
-          unitPrice: '148.0000',
-
-          unit: 't',
-
-          sicroUnit: 'm³',
-
-
-          quotationMonth: 'junho-24',
-
-          adjustmentIndex: 'IGP-DI',
-
-
-          unitConverter: '1.50',
-
-          sicroUnitPrice: '222.0000',
-
-
-          quotationMonthIndex: '1117.79',
-
-          baseDateIndex: '1102.57',
-
-
-          adjustment: '0.98610',
-
-
-          adjustedSicroUnitPrice: '220.0500'
-
+  ngOnInit(): void {
+    const budgetParam = Number(this.route.snapshot.queryParamMap.get('orcamento'));
+    this.budgetId = Number.isInteger(budgetParam) && budgetParam > 0 ? budgetParam : null;
+
+    this.reload$
+      .pipe(
+        debounceTime(0),
+        switchMap(() => {
+          this.listLoading = true;
+          this.listError = '';
+          return this.quotationService.list({
+            search: this.search.value,
+            status: this.statusFilter.value,
+            uf: this.compareUf.value,
+            dataBase: this.compareDataBase.value
+          }).pipe(
+            catchError(error => {
+              this.listError = apiErrorMessage(error);
+              return of(null);
+            })
+          );
+        }),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(list => {
+        this.listLoading = false;
+        if (list) {
+          this.list = list;
         }
-
-      ],
-
-
-
-
-      // =====================================================
-      // TABELA 2
-      // TRANSPORTE
-      // =====================================================
-
-      transports: [
-
-
-        {
-
-          supplier: 'PEDREIRA CIPLAN',
-
-          originCity: 'Goiânia',
-
-          destination: 'Obra',
-
-
-          pavedDistanceKm: '25.00',
-
-          primaryDistanceKm: '0.00',
-
-          naturalDistanceKm: '0.00',
-
-
-          transportLnCode: '5914359',
-
-          transportRpCode: '5914374',
-
-          transportPvCode: '5914389',
-
-
-          costLn: '0.00',
-
-          costRp: '0.00',
-
-          costPv: '168.63',
-
-
-          totalTransport: '168.63'
-
-        },
-
-
-        {
-
-          supplier: 'EXTRAÇÃO PIRINEUS',
-
-          originCity: 'Pirineus',
-
-          destination: 'Obra',
-
-
-          pavedDistanceKm: '80.00',
-
-          primaryDistanceKm: '10.00',
-
-          naturalDistanceKm: '0.00',
-
-
-          transportLnCode: '5914359',
-
-          transportRpCode: '5914374',
-
-          transportPvCode: '5914389',
-
-
-          costLn: '0.00',
-
-          costRp: '9.98',
-
-          costPv: '301.46',
-
-
-          totalTransport: '311.44'
-
-        },
-
-
-        {
-
-          supplier: 'AREAL LEMOS',
-
-          originCity: 'Goiânia',
-
-          destination: 'Obra',
-
-
-          pavedDistanceKm: '35.00',
-
-          primaryDistanceKm: '5.00',
-
-          naturalDistanceKm: '0.00',
-
-
-          transportLnCode: '5914359',
-
-          transportRpCode: '5914374',
-
-          transportPvCode: '5914389',
-
-
-          costLn: '0.00',
-
-          costRp: '6.70',
-
-          costPv: '184.80',
-
-
-          totalTransport: '191.50'
-
-        }
-
-      ],
-
-
-
-
-      // =====================================================
-      // TABELA 3
-      // CONSOLIDAÇÃO
-      // =====================================================
-
-      adoptedCosts: [
-
-
-        {
-
-          supplier: 'PEDREIRA CIPLAN',
-
-          acquisitionCost: '148.7800',
-
-          transportCost: '168.63',
-
-          totalCost: '317.41',
-
-          adopted: true
-
-        },
-
-
-        {
-
-          supplier: 'EXTRAÇÃO PIRINEUS',
-
-          acquisitionCost: '50.2900',
-
-          transportCost: '311.44',
-
-          totalCost: '361.73',
-
-          adopted: false
-
-        },
-
-
-        {
-
-          supplier: 'AREAL LEMOS',
-
-          acquisitionCost: '220.0500',
-
-          transportCost: '191.50',
-
-          totalCost: '411.55',
-
-          adopted: false
-
-        }
-
-
-      ]
-
-    },
-
-
-
-    {
-      code: 'M0082',
-      material: 'Areia média lavada',
-      quotations: [],
-      transports: [],
-      adoptedCosts: []
-    },
-
-
-    {
-      code: 'M0080',
-      material: 'Areia fina',
-      quotations: [],
-      transports: [],
-      adoptedCosts: []
-    },
-
-
-    {
-      code: 'M1103',
-      material: 'Pedrisco',
-      quotations: [],
-      transports: [],
-      adoptedCosts: []
-    },
-
-
-    {
-      code: 'M0005',
-      material: 'Brita 0',
-      quotations: [],
-      transports: [],
-      adoptedCosts: []
-    },
-
-
-    {
-      code: 'M0191',
-      material: 'Brita 1',
-      quotations: [],
-      transports: [],
-      adoptedCosts: []
-    },
-
-
-    {
-      code: 'M0192',
-      material: 'Brita 2',
-      quotations: [],
-      transports: [],
-      adoptedCosts: []
-    },
-
-
-    {
-      code: 'M1135',
-      material: 'Areia artificial',
-      quotations: [],
-      transports: [],
-      adoptedCosts: []
-    },
-
-
-    {
-      code: 'M1097',
-      material: 'Pedra de mão',
-      quotations: [],
-      transports: [],
-      adoptedCosts: []
-    },
-
-
-    {
-      code: 'M8888350',
-      material: 'BGU',
-      quotations: [],
-      transports: [],
-      adoptedCosts: []
+      });
+
+    this.search.valueChanges
+      .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.reload());
+
+    this.statusFilter.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.reload());
+
+    this.materialSearch.valueChanges
+      .pipe(
+        debounceTime(300),
+        map(term => term.trim()),
+        distinctUntilChanged(),
+        switchMap(term => this.searchMaterials(term)),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(suggestions => {
+        this.materialSearching = false;
+        this.materialSuggestions = suggestions;
+        this.activeSuggestion = suggestions.length ? 0 : -1;
+      });
+
+    if (this.budgetId) {
+      this.loadBudget();
+    } else {
+      this.loadCompareOptions();
+    }
+  }
+
+
+  // ==========================================================
+  // CARGAS
+  // ==========================================================
+
+  reload(): void {
+    this.reload$.next();
+  }
+
+
+  /** Pesquisa do orçamento; define a UF e a data-base da comparação. */
+  loadBudget(): void {
+    if (!this.budgetId) {
+      return;
     }
 
+    this.budgetLoading = true;
+    this.budgetError = '';
 
-  ];
+    this.quotationService
+      .budgetQuotations(this.budgetId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: budget => {
+          const first = this.budget === null;
+          this.budgetLoading = false;
+          this.budget = budget;
+          if (first) {
+            this.compareUf.setValue(budget.uf);
+            this.compareDataBase.setValue(budget.dataBase);
+            this.reload();
+          }
+        },
+        error: error => {
+          this.budgetLoading = false;
+          this.budgetError = apiErrorMessage(error);
+        }
+      });
+  }
 
 
+  /** Sem orçamento: UFs e datas-base dos preços de materiais carregados. */
+  private loadCompareOptions(): void {
+    this.materialService
+      .loadFilterOptions()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: options => {
+          this.ufs = options.ufs;
+          this.dataBases = options.referenceDates;
+          this.compareUf.setValue(options.ufs[0] ?? '');
+          this.compareDataBase.setValue(options.referenceDates[0] ?? '');
+          this.reload();
+        },
+        error: () => this.reload()
+      });
+  }
 
 
-
-  search = '';
-
-
-
-
-  /*
-   * Pesquisa geral
-   */
-
-  get filteredMaterials(): MaterialQuotation[] {
+  changeComparison(): void {
+    this.reload();
+  }
 
 
-    const term =
-      this.search
-        .trim()
-        .toLowerCase();
-
-
-
-    if (!term) {
-
-      return this.materials;
-
+  private searchMaterials(term: string): Observable<MaterialChoice[]> {
+    if (term.length < 2) {
+      this.materialSearching = false;
+      return of([]);
     }
 
-
-
-    return this.materials.filter(
-
-      material =>
-
-
-        material.code
-          .toLowerCase()
-          .includes(term)
-
-
-
-        ||
-
-        material.material
-          .toLowerCase()
-          .includes(term)
-
-
-
-        ||
-
-        material.quotations.some(
-
-          quotation =>
-
-            quotation.supplier
-              .toLowerCase()
-              .includes(term)
-
-        )
-
-    );
-
-
+    this.materialSearching = true;
+    return this.materialService
+      .search({ searchTerm: term, uf: '', referenceDate: '' }, 0, 30)
+      .pipe(
+        map(page => uniqueMaterials(page.items).slice(0, 10)),
+        catchError(() => of([]))
+      );
   }
 
 
+  // ==========================================================
+  // FORMULÁRIO
+  // ==========================================================
 
+  openForm(): void {
+    this.formOpen = true;
+    this.formError = '';
 
-
-  /*
-   * Formatação visual.
-   *
-   * Mantém string original.
-   */
-
-  formatDecimal(
-    value:string
-  ):string {
-
-    return value;
-
+    if (!this.locations.length || !this.indexOptions.length) {
+      this.optionsError = '';
+      this.quotationService
+        .locationOptions()
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: locations => (this.locations = locations),
+          error: error => (this.optionsError = apiErrorMessage(error))
+        });
+      this.quotationService
+        .indexOptions()
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: options => {
+            this.indexOptions = options;
+            if (this.form.controls.indexId.value === null) {
+              this.form.controls.indexId.setValue(options.find(item => item.isDefault)?.id ?? null);
+            }
+          },
+          error: error => (this.optionsError = apiErrorMessage(error))
+        });
+    }
   }
 
 
-
-
-
-  /*
-   * Contadores da interface
-   */
-
-  get materialCount():number {
-
-    return this.filteredMaterials.length;
-
+  closeForm(): void {
+    this.formOpen = false;
+    this.resetForm();
   }
 
 
-
-
-  get quotationCount():number {
-
-
-    return this.materials.reduce(
-
-      (total, material) =>
-
-        total + material.quotations.length,
-
-      0
-
-    );
-
+  private resetForm(): void {
+    const indexId = this.indexOptions.find(item => item.isDefault)?.id ?? null;
+    this.form.reset({
+      locationId: null,
+      quotedAt: today(),
+      validUntil: '',
+      unitPrice: '',
+      unit: '',
+      indexId,
+      sourceDocument: '',
+      notes: ''
+    });
+    this.material = null;
+    this.materialSearch.setValue('', { emitEvent: false });
+    this.materialSuggestions = [];
+    this.formError = '';
   }
 
 
-
-
-  get adoptedCount():number {
-
-
-    return this.materials.reduce(
-
-      (total, material) =>
-
-        total +
-
-        material.adoptedCosts.filter(
-          item => item.adopted
-        ).length,
-
-
-      0
-
-    );
-
+  onMaterialFocus(): void {
+    this.showSuggestions = true;
   }
 
 
+  onMaterialBlur(): void {
+    this.showSuggestions = false;
+  }
 
+
+  onMaterialKeydown(event: KeyboardEvent): void {
+    if (!this.materialSuggestions.length) {
+      return;
+    }
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      this.activeSuggestion = (this.activeSuggestion + 1) % this.materialSuggestions.length;
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      this.activeSuggestion =
+        (this.activeSuggestion - 1 + this.materialSuggestions.length) % this.materialSuggestions.length;
+    } else if (event.key === 'Enter' && this.activeSuggestion >= 0) {
+      event.preventDefault();
+      this.selectMaterial(this.materialSuggestions[this.activeSuggestion]);
+    }
+  }
+
+
+  selectMaterial(material: MaterialChoice): void {
+    this.material = material;
+    this.materialSearch.setValue(`${material.code} — ${material.description}`, { emitEvent: false });
+    this.showSuggestions = false;
+    if (!this.form.controls.unit.value) {
+      this.form.controls.unit.setValue(material.unit);
+    }
+  }
+
+
+  submit(): void {
+    this.form.markAllAsTouched();
+
+    if (!this.material) {
+      this.formError = 'Busque e escolha o material no catálogo SICRO.';
+      return;
+    }
+    if (this.form.invalid) {
+      this.formError = 'Confira os campos destacados.';
+      return;
+    }
+
+    const value = this.form.getRawValue();
+    this.saving = true;
+    this.formError = '';
+
+    this.quotationService
+      .create({
+        supplier_location_id: value.locationId as number,
+        material_code: this.material.code,
+        quoted_at: value.quotedAt,
+        valid_until: value.validUntil || null,
+        unit_price: normalizePrice(value.unitPrice),
+        unit: value.unit.trim() || undefined,
+        source_document: value.sourceDocument.trim(),
+        notes: value.notes.trim(),
+        adjustment_index_id: value.indexId ?? undefined
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.saving = false;
+          this.closeForm();
+          this.reload();
+        },
+        error: error => {
+          this.saving = false;
+          this.formError = apiErrorMessage(error);
+        }
+      });
+  }
+
+
+  // ==========================================================
+  // AÇÕES
+  // ==========================================================
+
+  isInBudget(row: QuotationRow): boolean {
+    return !!this.budget?.rows.some(link => link.quotationId === row.id);
+  }
+
+
+  canAddToBudget(row: QuotationRow): boolean {
+    return !!this.budget && !this.budget.finalized && row.status === 'VALID' && !this.isInBudget(row);
+  }
+
+
+  addToBudget(row: QuotationRow): void {
+    if (!this.budgetId) {
+      return;
+    }
+    this.runAction(this.quotationService.addToBudget(this.budgetId, row.id), true);
+  }
+
+
+  removeFromBudget(linkId: number): void {
+    if (!this.budgetId) {
+      return;
+    }
+    this.runAction(this.quotationService.removeFromBudget(this.budgetId, linkId), true);
+  }
+
+
+  invalidate(row: QuotationRow): void {
+    if (!confirm(`Cancelar a cotação de ${row.materialCode} de ${row.supplier}?`)) {
+      return;
+    }
+    this.runAction(this.quotationService.setStatus(row.id, 'CANCELLED'), false);
+  }
+
+
+  remove(row: QuotationRow): void {
+    if (!confirm(`Excluir a cotação de ${row.materialCode} de ${row.supplier}?`)) {
+      return;
+    }
+    this.runAction(this.quotationService.delete(row.id), false);
+  }
+
+
+  private runAction(action: Observable<unknown>, budgetChanged: boolean): void {
+    this.actionError = '';
+    action.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => {
+        if (budgetChanged) {
+          this.loadBudget();
+        }
+        this.reload();
+      },
+      error: error => (this.actionError = apiErrorMessage(error))
+    });
+  }
+
+
+  // ==========================================================
+  // EXIBIÇÃO
+  // ==========================================================
+
+  get rows(): QuotationRow[] {
+    return this.list?.rows ?? [];
+  }
+
+
+  get compareLabel(): string {
+    return this.list?.reference || '';
+  }
+
+
+  /** "MM/AAAA" para os selects de data-base. */
+  monthLabel(value: string): string {
+    const [year, month] = value.split('-');
+    return `${month}/${year}`;
+  }
+
+
+  directionLabel(direction: string | null): string {
+    return direction === 'above' ? 'acima do SICRO' : direction === 'below' ? 'abaixo do SICRO' : 'igual ao SICRO';
+  }
+}
+
+
+function uniqueMaterials(items: Material[]): MaterialChoice[] {
+  const seen = new Map<string, MaterialChoice>();
+  for (const item of items) {
+    if (!seen.has(item.code)) {
+      seen.set(item.code, { code: item.code, description: item.description, unit: item.unit });
+    }
+  }
+  return [...seen.values()];
 }
