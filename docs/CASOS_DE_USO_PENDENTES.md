@@ -39,7 +39,7 @@ Legenda: ✅ pronto · 🟡 parcial · ❌ não existe · — não se aplica
 | `/materiais` | Catálogo de materiais | ✅ pricebook (UC 2) |
 | `/orcamentos/:budgetId/curva-abc` | Curvas ABC de composições e de insumos (materiais, equipamentos, mão de obra) | ✅ budget-engine, composition-engine, pricebook (UC 3 e 7) |
 | `/orcamentos/:budgetId/cronograma` | Cronograma físico-financeiro e curva S | ✅ budget-engine (UC 6) |
-| `/cotacao-materiais` | Materiais cotados com reajuste e transporte | ❌ demonstração (mock na tela) |
+| `/cotacao-materiais` | Materiais cotados com reajuste por índice e comparação com o SICRO | ✅ budget-engine, pricebook (UC 8); o transporte da cotação fica para o 8b |
 | `/fit` | Fator de Interferência do Tráfego | ❌ demonstração (dados provisórios na tela) |
 | `/orcamentos/:budgetId/transportes` | Relatório auxiliar de transportes: rotas por serviço, momento e DMT, forma de orçar | ✅ budget-engine, composition-engine (UC 10) |
 | `/transportes` | Mobilização de equipamentos e rotas antigas | ❌ demonstração (`TransportService`); os transportes de materiais estão na tela do orçamento |
@@ -55,7 +55,13 @@ Legenda: ✅ pronto · 🟡 parcial · ❌ não existe · — não se aplica
   - Valores monetários com busca por código ou descrição, descrição na
     resposta e paginação (UC 2).
   - Estações pluviométricas da DNIT 182/2018, usadas no NER (UC 4).
-  - Sem índices de reajuste, dados de tráfego (VMD) ou preços de asfálticos.
+  - Índices de reajustamento do DNIT (app `indices`, 33 séries), usados no
+    reajuste das cotações (UC 8).
+  - Preços de asfálticos da ANP (app `anp`): preço por UF e região e por
+    mês, sem ICMS, PIS/Pasep e Cofins, com histórico de revisões e 14
+    materiais SICRO mapeados aos produtos ANP. Ainda sem operação no
+    manifold e sem alíquotas de ICMS.
+  - Sem dados de tráfego (VMD).
 - **composition-engine:**
   - Cálculo simples e detalhado e explosão de insumos.
   - Valorização dos insumos da composição, com o FIC à parte (UC 7).
@@ -74,17 +80,21 @@ Legenda: ✅ pronto · 🟡 parcial · ❌ não existe · — não se aplica
   - Cotações de materiais com API (UC 8): CRUD, reajuste por índice
     (IGP-DI por padrão), comparação com o SICRO e pesquisa de preços do
     orçamento.
+  - Transportes do orçamento (UC 10): rotas por serviço, momento e DMT,
+    custo embutido nas composições ou serviços de transporte gerados.
 - **manifold-api:**
-  - 61 operações cadastradas pelo `configurar_ambiente_local.py`, entre elas
+  - 67 operações cadastradas pelo `configurar_ambiente_local.py`, entre elas
     o CRUD do orçamento, o BDI, o NER, as ocorrências, o cálculo do
     orçamento, as curvas ABC, o cronograma, as cotações, os índices de
-    reajustamento e as leituras do pricebook.
-  - Não há operações para materiais asfálticos, FIT, transportes ou PATO.
+    reajustamento, os transportes e as leituras do pricebook.
+  - Não há operações para materiais asfálticos (nem para os preços ANP),
+    FIT ou PATO.
 - **eng-app:**
-  - Telas de projeto, orçamento, BDI, NER, materiais, curvas ABC e
-    cronograma e cotação de materiais ligadas às APIs.
-  - FIT, transportes, materiais asfálticos e PATO ainda com dados
-    de demonstração.
+  - Telas de projeto, orçamento, BDI, NER, materiais, curvas ABC,
+    cronograma, cotação de materiais e transportes do orçamento ligadas
+    às APIs.
+  - FIT, materiais asfálticos, PATO e a tela antiga `/transportes`
+    (mobilização de equipamentos) ainda com dados de demonstração.
 
 ## Volta 3: dependências entre os casos de uso
 
@@ -118,7 +128,7 @@ Legenda: ✅ pronto · 🟡 parcial · ❌ não existe · — não se aplica
 | 8b | Cotação: transporte até a obra | Difícil | ✅ | — | ❌ | ❌ | ❌ |
 | 9 | FIT — Fator de Interferência do Tráfego | Difícil | ❌ | ❌ | ❌ | ❌ | 🟡 |
 | 10 | Transportes (DMT e momento de transporte) | Difícil | ✅ | ✅ | ✅ | ✅ | ✅ |
-| 11 | Materiais asfálticos | Difícil | ❌ | — | ❌ | ❌ | 🟡 |
+| 11 | Materiais asfálticos | Difícil | 🟡 | — | ❌ | ❌ | 🟡 |
 | 12 | PATO — Plano Anual de Trabalho e Orçamento | Muito difícil | — | ❌ | ❌ | ❌ | 🟡 |
 | 13 | Overrides e snapshots (cenário do usuário, reprodutibilidade) | Muito difícil | ❌ | ❌ | ❌ | ❌ | ❌ |
 
@@ -366,8 +376,9 @@ informado à mão (VGeo/mapa fica para depois).
 Depende de: 10 (transporte da refinaria ou base até a obra).
 
 - [ ] **pricebook-engine:**
-  - [ ] Fonte e carga dos preços de materiais asfálticos (tabela ANP ou equivalente) por origem.
+  - [x] Fonte e carga dos preços de materiais asfálticos: app `anp`, preços ANP por UF e região e por mês (sem ICMS, PIS/Pasep e Cofins), revisões registradas e 14 materiais SICRO mapeados.
   - [ ] Alíquotas de ICMS por estado.
+  - [ ] Expor os preços ANP pelo manifold (operação de leitura para o budget-engine).
 - [ ] **budget-engine:**
   - [ ] App novo com materiais, origens e cálculo do preço posto na obra (preço + ICMS + transporte).
   - [ ] Implementar as operações que o eng-app já espera: `listar-materiais-asfalticos`, `consultar-material-asfaltico`, `calcular-material-asfaltico`.
@@ -422,8 +433,9 @@ Previsto na especificação conceitual (`budget-engine/composition_engine_especi
 1 → 2 → 3 → 5 → 4 → 6 → 7 → 8 → 10 → 8b → 11 → 9 → 12, com o 13 quando o
 orçamento precisar de cenários próprios.
 
-**Feitos:** 1, 2, 3, 5, 4, 6, 7 e 8 (com o reajuste por índice). **Próximo:**
-10 (transportes), que destrava o 8b e os materiais asfálticos.
+**Feitos:** 1, 2, 3, 5, 4, 6, 7, 8 (com o reajuste por índice) e 10
+(transportes). **Próximo:** 8b (transporte na cotação), depois o 11
+(materiais asfálticos), que já tem os preços ANP no pricebook.
 
 O 5 (BDI) veio antes do 4 porque o preço com BDI é usado pelo cronograma,
 pelo PATO e pelas curvas. Os transportes (10) destravam a cotação completa
