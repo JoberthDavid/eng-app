@@ -1,7 +1,12 @@
 import {
   Component,
+  DestroyRef,
   inject
 } from '@angular/core';
+
+import {
+  takeUntilDestroyed
+} from '@angular/core/rxjs-interop';
 
 
 import {
@@ -58,6 +63,10 @@ export class AbcCompositionsPageComponent {
     inject(AbcService);
 
 
+  private readonly destroyRef =
+    inject(DestroyRef);
+
+
   // ==========================================================
   // ESTADO
   // ==========================================================
@@ -75,8 +84,26 @@ export class AbcCompositionsPageComponent {
   // RESULTADOS
   // ==========================================================
 
-  readonly compositions:
-    AbcCompositionResult | null;
+  compositions:
+    AbcCompositionResult | null = null;
+
+
+  compositionsLoading =
+    false;
+
+
+  /** Orçamento inexistente no budget-engine. */
+  compositionsNotFound =
+    false;
+
+
+  compositionsError =
+    '';
+
+
+  /** Mensagens do cálculo (sem custo não há curva). */
+  compositionIssues:
+    string[] = [];
 
 
   readonly materials:
@@ -98,15 +125,7 @@ export class AbcCompositionsPageComponent {
         .get('budgetId');
 
 
-    this.compositions =
-      this.budgetId
-
-        ? this.abcService
-            .getCompositions(
-              this.budgetId
-            )
-
-        : null;
+    this.loadCompositions();
 
 
     this.materials =
@@ -141,6 +160,40 @@ export class AbcCompositionsPageComponent {
 
         : null;
 
+  }
+
+
+  // ==========================================================
+  // COMPOSIÇÕES (budget-engine)
+  // ==========================================================
+
+  loadCompositions(): void {
+
+    if (!this.budgetId) {
+      this.compositionsNotFound = true;
+      return;
+    }
+
+    this.compositionsLoading = true;
+    this.compositionsError = '';
+
+    this.abcService
+      .getCompositions(this.budgetId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: load => {
+          this.compositionsLoading = false;
+          this.compositionsNotFound = load === null;
+          this.compositions = load?.result ?? null;
+          this.compositionIssues = load?.issues ?? [];
+        },
+        error: () => {
+          this.compositionsLoading = false;
+          this.compositions = null;
+          this.compositionsError =
+            'Não foi possível calcular a curva ABC. Tente novamente.';
+        }
+      });
   }
 
 
@@ -375,7 +428,7 @@ export class AbcCompositionsPageComponent {
     ) {
 
       case 'COMPOSITIONS':
-        return this.compositions !== null;
+        return !this.compositionsNotFound;
 
       case 'MATERIALS':
         return this.materials !== null;

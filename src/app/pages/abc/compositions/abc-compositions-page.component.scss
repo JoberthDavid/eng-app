@@ -665,3 +665,35 @@ tbody tr.abc-a:hover td {
 tbody tr.abc-b:hover td {
   background: #f4f6f8;
 }
+// ============================================================
+// ESTADO DO CÁLCULO
+// ============================================================
+
+.abc-limits,
+.abc-status {
+  color: #5b6573;
+  font-size: 0.875rem;
+}
+
+.abc-status {
+  padding: 1rem 0;
+}
+
+.abc-error {
+  color: #9b2c2c;
+}
+
+.abc-issues {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem 0.75rem 2rem;
+  border-left: 3px solid #c9a227;
+  background: #fdf8ea;
+  color: #5b4a12;
+  font-size: 0.875rem;
+}
+
+.abc-date {
+  display: block;
+  color: #7a8492;
+  font-size: 0.75rem;
+}

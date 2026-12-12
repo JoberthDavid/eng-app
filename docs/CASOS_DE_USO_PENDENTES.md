@@ -96,7 +96,7 @@ Legenda: ✅ pronto · 🟡 parcial · ❌ não existe · — não se aplica
 |---|---|---|---|---|---|---|---|
 | 1 | Editar e excluir projeto, orçamento, serviço e composição; mudar status | Fácil | — | — | ✅ | ✅ | ✅ |
 | 2 | Catálogo de materiais SICRO | Fácil | ✅ | — | — | ✅ | ✅ |
-| 3 | Curva ABC de composições | Fácil/médio | — | ✅ | 🟡 | ❌ | 🟡 |
+| 3 | Curva ABC de composições | Fácil/médio | — | ✅ | ✅ | ✅ | ✅ |
 | 4 | NER vinculado ao orçamento | Médio | — | — | ✅ | ✅ | ✅ |
 | 5 | BDI calculado no backend e aplicado ao preço | Médio | — | — | ✅ | ✅ | ✅ |
 | 6 | Cronograma físico-financeiro | Médio | — | — | ❌ | ❌ | 🟡 |
@@ -160,20 +160,24 @@ A mudança de status segue as transições do budget-engine: rascunho → ativo,
 
 ### 3. Curva ABC de composições — Fácil/médio
 
-- [ ] **composition-engine:** nada novo (o custo já vem pelo `calcular-orcamento`).
-- [ ] **budget-engine:**
-  - [ ] Endpoint `GET budgets/<id>/abc/compositions`:
-    - [ ] Calcula o orçamento.
-    - [ ] Agrupa pela mesma composição (uma data-base por composição no orçamento).
-    - [ ] Soma quantidade e custo total.
-    - [ ] Ordena e calcula participação, acumulado e classe A/B/C (limites configuráveis, por exemplo 80/95).
-  - [ ] Issues do cálculo repassadas (sem custo não há curva).
-  - [ ] Testes.
-- [ ] **manifold-api:** operação `curva-abc-composicoes` (escopo `budgets:budgets:read`), mais o teste do script.
-- [ ] **eng-app:**
-  - [ ] Trocar `AbcCompositionService` (demonstração) pela chamada real.
-  - [ ] A tela já espera ordem, participação, acumulado e classe.
-  - [ ] Testes.
+**Feito.** O budget-engine calcula o orçamento gravado e monta a curva pelo custo direto. A tela mostra também o preço com BDI de cada composição.
+- O item que cruza um limite fica na classe desse limite: uma composição que sozinha passa de 80 % é A, e não C.
+- A descrição e a unidade vêm do pricebook (`buscar-composicoes`, em lotes de 10 códigos). Se ele falhar, a tela mostra o código.
+
+- [x] **composition-engine:** nada novo (o custo já vem pelo cálculo).
+- [x] **budget-engine:**
+  - [x] Endpoint `GET budgets/<id>/abc/compositions`:
+    - [x] Calcula o orçamento.
+    - [x] Agrupa pela mesma composição (uma data-base por composição no orçamento).
+    - [x] Soma quantidade (quantidade do serviço × fator) e custo total.
+    - [x] Ordena e calcula participação, acumulado e classe A/B/C. Os limites padrão são 80/95, mudáveis por `a_limit`/`b_limit`.
+  - [x] Issues do cálculo repassadas. Sem custo não há curva (`curve: null`).
+  - [x] Testes.
+- [x] **manifold-api:** operação `curva-abc-composicoes` (escopo `budgets:budgets:read`), mais o teste do script.
+- [x] **eng-app:**
+  - [x] Trocar `AbcCompositionService` (demonstração) pela chamada real.
+  - [x] Tela com ordem, serviços, quantidade, custo, preço com BDI, participação, acumulado e classe. Também mostra os estados de carregando, erro (com "Tentar novamente") e sem curva, com as issues.
+  - [x] Testes.
 
 ### 4. NER vinculado ao orçamento — Médio
 

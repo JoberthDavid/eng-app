@@ -17,6 +17,7 @@ import {
 } from '../../api/api-url';
 
 import {
+  ApiAbcCompositions,
   ApiBudget,
   ApiBudgetBdi,
   ApiBudgetCalculationRequest,
@@ -242,6 +243,28 @@ export class BudgetApiService {
     return this.http.delete<void>(
       operationUrl('desvincular-ner-orcamento'),
       { params: new HttpParams().set('budget_id', budgetId) }
+    );
+  }
+
+
+  // ==========================================================
+  // CURVA ABC
+  // ==========================================================
+
+  abcCompositions(
+    budgetId: number,
+    limits: { a?: number; b?: number } = {}
+  ): Observable<ApiAbcCompositions> {
+    let params = new HttpParams().set('budget_id', budgetId);
+    if (limits.a !== undefined) {
+      params = params.set('a_limit', limits.a);
+    }
+    if (limits.b !== undefined) {
+      params = params.set('b_limit', limits.b);
+    }
+    return this.http.get<ApiAbcCompositions>(
+      operationUrl('curva-abc-composicoes'),
+      { params }
     );
   }
 

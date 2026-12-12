@@ -56,25 +56,32 @@ export interface AbcCurvePoint {
 
 export interface AbcCompositionItem {
 
+  order: number;
+
   code: string;
 
   description: string;
 
   unit: string;
 
-  quantity: string;
+  referenceDate: string;
 
-  factor: string;
+  /** Soma de quantidade do serviço × fator. */
+  quantity: string;
 
   unitCost: string;
 
   totalCost: string;
+
+  totalPrice: string;
 
   participation: string;
 
   accumulatedParticipation: string;
 
   classification: AbcClass;
+
+  services: string;
 }
 
 
@@ -100,7 +107,19 @@ export interface AbcCompositionResult {
 
   classCParticipation: string;
 
+  /** Ex.: "A até 80 %, B até 95 %". */
+  limits: string;
+
   items: AbcCompositionItem[];
+}
+
+
+/** Resposta da tela: sem curva, as mensagens do cálculo dizem por quê. */
+export interface AbcCompositionLoad {
+
+  result: AbcCompositionResult | null;
+
+  issues: string[];
 }
 
 

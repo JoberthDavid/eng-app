@@ -5,7 +5,30 @@ import {
 
 
 import {
-  AbcCompositionResult,
+  HttpErrorResponse
+} from '@angular/common/http';
+
+import {
+  Observable,
+  catchError,
+  forkJoin,
+  map,
+  of,
+  switchMap,
+  throwError
+} from 'rxjs';
+
+import {
+  ApiAbcCompositions
+} from '../core/integrations/budget/budget-api.models';
+
+import {
+  BudgetApiService
+} from '../core/integrations/budget/budget-api.service';
+
+import {
+  AbcClass,
+  AbcCompositionLoad,
   AbcEquipmentResult,
   AbcLaborResult,
   AbcMaterialResult
@@ -13,8 +36,55 @@ import {
 
 
 import {
+  CompositionCatalogData,
+  CompositionCatalogService
+} from './composition-catalog.service';
+
+import {
   ProjectService
 } from './project.service';
+
+
+const PT_BR = 'pt-BR';
+
+const ISSUE_ORDER: Record<string, number> = { CRITICAL: 0, WARNING: 1 };
+
+
+export function formatAbcMoney(value: string): string {
+  return new Intl.NumberFormat(PT_BR, {
+    style: 'currency',
+    currency: 'BRL',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  }).format(Number(value));
+}
+
+
+export function formatAbcPercent(value: string): string {
+  return `${Number(value).toLocaleString(PT_BR, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  })}%`;
+}
+
+
+function formatQuantity(value: string): string {
+  return Number(value).toLocaleString(PT_BR, {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 4
+  });
+}
+
+
+function formatDate(value: string): string {
+  const [year, month] = value.split('-');
+  return year && month ? `${month}/${year}` : value;
+}
+
+
+function formatLimit(value: string): string {
+  return Number(value).toLocaleString(PT_BR, { maximumFractionDigits: 2 });
+}
 
 
 @Injectable({
@@ -22,181 +92,134 @@ import {
 })
 export class AbcCompositionService {
 
-  private readonly projectService = inject(ProjectService);
+  private readonly budgetApi = inject(BudgetApiService);
 
-  /*
-   * Adaptador temporário para o contrato que futuramente será
-   * fornecido pela API Python.
-   *
-   * O Angular não calcula a Curva ABC.
-   *
-   * Percentuais, acumulados e classificações representam
-   * dados que futuramente serão retornados pela API.
+  private readonly catalog = inject(CompositionCatalogService);
+
+
+  /**
+   * Curva ABC calculada no budget-engine. A descrição e a unidade das
+   * composições vêm do pricebook; se ele falhar, a tela mostra o código.
+   * Orçamento inexistente devolve null.
    */
   getByBudgetId(
     budgetId: string
-  ): AbcCompositionResult | null {
+  ): Observable<AbcCompositionLoad | null> {
 
-    const budget =
-      this.projectService.getBudgetById(budgetId);
+    const id = Number(budgetId);
 
-      if (!budget) {
-      return null;
+    if (!Number.isInteger(id) || id <= 0) {
+      return of(null);
     }
 
-    const project =
-      this.projectService.getById(budget.projectId);
-
-    if (!project) {
-      return null;
-    }
-
-    /*
-     * Dados atualmente existentes no projeto.
-     *
-     * Este bloco será substituído pela chamada HTTP
-     * para a API Python.
-     */
-    if (budget.id === 'BUD-002') {
-
-      return {
-
-        budgetId: budget.id,
-
-        referenceDate:
-          budget.monetaryBaseDate,
-
-        totalCost:
-          '195,40',
-
-        compositionCount:
-          '2',
-
-        classACount:
-          '2',
-
-        classBCount:
-          '0',
-
-        classCCount:
-          '0',
-
-        classAParticipation:
-          '100,00%',
-
-        classBParticipation:
-          '0,00%',
-
-        classCParticipation:
-          '0,00%',
-
-        items: [
-
-          {
-            code: 'COMP-001',
-
-            description:
-              'Composição X',
-
-            unit:
-              'm²',
-
-            quantity:
-              '1250',
-
-            factor:
-              '1',
-
-            unitCost:
-              'R$ 125,40',
-
-            totalCost:
-              'R$ 125,40',
-
-            participation:
-              '64,18%',
-
-            accumulatedParticipation:
-              '64,18%',
-
-            classification:
-              'A'
-          },
-
-          {
-            code: 'COMP-002',
-
-            description:
-              'Composição X',
-
-            unit:
-              'm²',
-
-            quantity:
-              '1250',
-
-            factor:
-              '0,35',
-
-            unitCost:
-              'R$ 200,00',
-
-            totalCost:
-              'R$ 70,00',
-
-            participation:
-              '35,82%',
-
-            accumulatedParticipation:
-              '100,00%',
-
-            classification:
-              'A'
-          }
-
-        ]
-      };
-    }
-
-    /*
-     * Orçamento existente, mas ainda sem resultado ABC
-     * fornecido pelo adaptador/API.
-     */
-    return {
-
-      budgetId:
-        budget.id,
-
-      referenceDate:
-        budget.monetaryBaseDate,
-
-      totalCost:
-        '0,00',
-
-      compositionCount:
-        '0',
-
-      classACount:
-        '0',
-
-      classBCount:
-        '0',
-
-      classCCount:
-        '0',
-
-      classAParticipation:
-        '0,00%',
-
-      classBParticipation:
-        '0,00%',
-
-      classCParticipation:
-        '0,00%',
-
-      items: []
-    };
+    return this.budgetApi.abcCompositions(id).pipe(
+      switchMap(response =>
+        this.describe(response).pipe(
+          map(catalog => toLoad(budgetId, response, catalog))
+        )
+      ),
+      catchError(error => {
+        if (error instanceof HttpErrorResponse && error.status === 404) {
+          return of(null);
+        }
+        return throwError(() => error);
+      })
+    );
   }
+
+
+  private describe(
+    response: ApiAbcCompositions
+  ): Observable<Map<string, CompositionCatalogData>> {
+
+    const byDate = new Map<string, string[]>();
+
+    for (const item of response.curve?.items ?? []) {
+      const codes = byDate.get(item.reference_base_date) ?? [];
+      codes.push(item.composition_id);
+      byDate.set(item.reference_base_date, codes);
+    }
+
+    if (!byDate.size) {
+      return of(new Map());
+    }
+
+    return forkJoin(
+      [...byDate].map(([date, codes]) =>
+        this.catalog.getCompositionsByCodes(codes, date).pipe(
+          catchError(() => of([] as CompositionCatalogData[]))
+        )
+      )
+    ).pipe(
+      map(lists => {
+        const catalog = new Map<string, CompositionCatalogData>();
+        for (const data of lists.flat()) {
+          if (!catalog.has(data.code)) {
+            catalog.set(data.code, data);
+          }
+        }
+        return catalog;
+      })
+    );
+  }
+}
+
+
+function toLoad(
+  budgetId: string,
+  response: ApiAbcCompositions,
+  catalog: Map<string, CompositionCatalogData>
+): AbcCompositionLoad {
+
+  const issues = [...response.issues]
+    .sort((a, b) => (ISSUE_ORDER[a.severity] ?? 2) - (ISSUE_ORDER[b.severity] ?? 2))
+    .map(issue => issue.message);
+
+  const curve = response.curve;
+
+  if (!curve) {
+    return { result: null, issues };
+  }
+
+  const classOf = (classification: AbcClass) =>
+    curve.classes.find(item => item.classification === classification);
+
+  return {
+    issues,
+    result: {
+      budgetId,
+      referenceDate: formatDate(response.monetary_base_date),
+      totalCost: formatAbcMoney(curve.total_cost),
+      compositionCount: String(curve.composition_count),
+      classACount: String(classOf('A')?.count ?? 0),
+      classBCount: String(classOf('B')?.count ?? 0),
+      classCCount: String(classOf('C')?.count ?? 0),
+      classAParticipation: formatAbcPercent(classOf('A')?.participation ?? '0'),
+      classBParticipation: formatAbcPercent(classOf('B')?.participation ?? '0'),
+      classCParticipation: formatAbcPercent(classOf('C')?.participation ?? '0'),
+      limits:
+        `A até ${formatLimit(curve.a_limit)}%, ` +
+        `B até ${formatLimit(curve.b_limit)}% do custo acumulado`,
+      items: curve.items.map(item => {
+        const data = catalog.get(item.composition_id);
+        return {
+          order: item.order,
+          code: item.composition_id,
+          description: data?.description ?? item.composition_id,
+          unit: data?.unit ?? '—',
+          referenceDate: formatDate(item.reference_base_date),
+          quantity: formatQuantity(item.quantity),
+          unitCost: formatAbcMoney(item.unit_cost),
+          totalCost: formatAbcMoney(item.total_cost),
+          totalPrice: formatAbcMoney(item.total_price),
+          participation: formatAbcPercent(item.participation),
+          accumulatedParticipation: formatAbcPercent(item.accumulated_participation),
+          classification: item.classification,
+          services: item.service_codes.join(', ')
+        };
+      })
+    }
+  };
 }
 
 
@@ -221,7 +244,7 @@ export class AbcService {
   getCompositions(
     budgetId: string
   ):
-    AbcCompositionResult | null {
+    Observable<AbcCompositionLoad | null> {
 
     return this.compositionService
       .getByBudgetId(

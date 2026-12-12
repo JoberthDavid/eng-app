@@ -286,141 +286,145 @@
                 Detalhamento da Curva ABC
               </h2>
 
+              @if (compositions) {
+                <p class="abc-limits">
+                  Custo direto, sem BDI. Classes: {{ compositions.limits }}.
+                </p>
+              }
+
             </div>
 
           </header>
 
 
-          <div class="table-scroll">
+          @if (compositionsLoading) {
 
-            <table>
+            <p class="abc-status">
+              Calculando a curva ABC...
+            </p>
 
-              <thead>
+          } @else if (compositionsError) {
 
-                <tr>
+            <div class="abc-status abc-error">
 
-                  <th>
-                    ORDEM
-                  </th>
+              <p>
+                {{ compositionsError }}
+              </p>
 
-                  <th>
-                    CÓDIGO
-                  </th>
+              <button
+                type="button"
+                (click)="loadCompositions()"
+              >
+                Tentar novamente
+              </button>
 
-                  <th>
-                    COMPOSIÇÃO
-                  </th>
+            </div>
 
-                  <th>
-                    UN.
-                  </th>
+          } @else {
 
-                  <th>
-                    QUANTIDADE
-                  </th>
+            @if (compositionIssues.length) {
 
-                  <th>
-                    FATOR
-                  </th>
+              <ul class="abc-issues">
 
-                  <th>
-                    CUSTO UNITÁRIO
-                  </th>
-
-                  <th>
-                    CUSTO TOTAL
-                  </th>
-
-                  <th>
-                    PARTICIPAÇÃO
-                  </th>
-
-                  <th>
-                    ACUMULADO
-                  </th>
-
-                  <th>
-                    CLASSE
-                  </th>
-
-                </tr>
-
-              </thead>
-
-
-              <tbody>
-
-                @for ( item of compositions?.items ?? [];
-                  track item.code;
-                  let i = $index
-                ) {
-
-                  <tr
-                    [class.abc-a]="
-                      item.classification === 'A'
-                    "
-                    [class.abc-b]="
-                      item.classification === 'B'
-                    "
-                  >
-
-                    <td>
-                      {{ i + 1 }}
-                    </td>
-
-                    <td>
-                      <strong>
-                        {{ item.code }}
-                      </strong>
-                    </td>
-
-                    <td>
-                      {{ item.description }}
-                    </td>
-
-                    <td>
-                      {{ item.unit }}
-                    </td>
-
-                    <td class="number">
-                      {{ item.quantity }}
-                    </td>
-
-                    <td class="number">
-                      {{ item.factor }}
-                    </td>
-
-                    <td class="number">
-                      {{ item.unitCost }}
-                    </td>
-
-                    <td class="number strong">
-                      {{ item.totalCost }}
-                    </td>
-
-                    <td class="number">
-                      {{ item.participation }}
-                    </td>
-
-                    <td class="number">
-                      {{ item.accumulatedParticipation }}
-                    </td>
-
-                    <td>
-                      <span class="class-badge">
-                        {{ item.classification }}
-                      </span>
-                    </td>
-
-                  </tr>
-
+                @for (issue of compositionIssues; track $index) {
+                  <li>{{ issue }}</li>
                 }
 
-              </tbody>
+              </ul>
 
-            </table>
+            }
 
-          </div>
+
+            @if (!compositions) {
+
+              <p class="abc-status">
+                Sem custo calculado, não há curva ABC.
+              </p>
+
+            } @else if (!compositions.items.length) {
+
+              <p class="abc-status">
+                O orçamento ainda não tem composições.
+              </p>
+
+            } @else {
+
+              <div class="table-scroll">
+
+                <table>
+
+                  <thead>
+
+                    <tr>
+                      <th>ORDEM</th>
+                      <th>CÓDIGO</th>
+                      <th>COMPOSIÇÃO</th>
+                      <th>UN.</th>
+                      <th>SERVIÇOS</th>
+                      <th>QUANTIDADE</th>
+                      <th>CUSTO UNITÁRIO</th>
+                      <th>CUSTO TOTAL</th>
+                      <th>PREÇO C/ BDI</th>
+                      <th>PARTICIPAÇÃO</th>
+                      <th>ACUMULADO</th>
+                      <th>CLASSE</th>
+                    </tr>
+
+                  </thead>
+
+
+                  <tbody>
+
+                    @for (item of compositions.items; track item.code) {
+
+                      <tr
+                        class="abc-composition-row"
+                        [class.abc-a]="item.classification === 'A'"
+                        [class.abc-b]="item.classification === 'B'"
+                      >
+
+                        <td>{{ item.order }}</td>
+
+                        <td>
+                          <strong>{{ item.code }}</strong>
+                          <small class="abc-date">{{ item.referenceDate }}</small>
+                        </td>
+
+                        <td>{{ item.description }}</td>
+
+                        <td>{{ item.unit }}</td>
+
+                        <td>{{ item.services }}</td>
+
+                        <td class="number">{{ item.quantity }}</td>
+
+                        <td class="number">{{ item.unitCost }}</td>
+
+                        <td class="number strong">{{ item.totalCost }}</td>
+
+                        <td class="number">{{ item.totalPrice }}</td>
+
+                        <td class="number">{{ item.participation }}</td>
+
+                        <td class="number">{{ item.accumulatedParticipation }}</td>
+
+                        <td>
+                          <span class="class-badge">{{ item.classification }}</span>
+                        </td>
+
+                      </tr>
+
+                    }
+
+                  </tbody>
+
+                </table>
+
+              </div>
+
+            }
+
+          }
 
         </section>
 

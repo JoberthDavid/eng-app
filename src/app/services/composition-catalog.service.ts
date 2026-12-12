@@ -6,7 +6,10 @@ import {
 } from '@angular/common/http';
 
 import {
-  Observable
+  Observable,
+  forkJoin,
+  map,
+  of
 } from 'rxjs';
 import {
   integrationUrl
@@ -41,12 +44,68 @@ type CompositionCatalogApiResponse =
     };
 
 
+const CODES_PER_REQUEST = 10;
+
+
+function toCatalogData(item: CompositionCatalogApiItem): CompositionCatalogData {
+  return {
+    id: item.id,
+    code: item.generic_item,
+    description: item.generic_description,
+    unit: item.unit,
+    fic: Number(item.fic),
+    production: Number(item.production)
+  };
+}
+
+
 @Injectable({
   providedIn: 'root'
 })
 export class CompositionCatalogService {
 
   private readonly http = inject(HttpClient);
+
+
+  /**
+   * Descrição e unidade de várias composições de uma data-base. A
+   * resposta vem paginada (20 linhas), por isso os códigos vão em lotes.
+   */
+  getCompositionsByCodes(
+    codes: string[],
+    referenceDate: string
+  ): Observable<CompositionCatalogData[]> {
+
+    const chunks: string[][] = [];
+
+    for (let i = 0; i < codes.length; i += CODES_PER_REQUEST) {
+      chunks.push(codes.slice(i, i + CODES_PER_REQUEST));
+    }
+
+    if (!chunks.length) {
+      return of([]);
+    }
+
+    return forkJoin(
+      chunks.map(chunk =>
+        this.http.get<CompositionCatalogApiResponse>(
+          integrationUrl('pricebook-engine', 'buscar-composicoes'),
+          {
+            params: new HttpParams()
+              .set('generic_item__code__in', chunk.join(','))
+              .set('data_base', referenceDate.trim())
+          }
+        )
+      )
+    ).pipe(
+      map(responses =>
+        responses.flatMap(response =>
+          (Array.isArray(response) ? response : response.results)
+            .map(toCatalogData)
+        )
+      )
+    );
+  }
 
 
   getCompositionByCode(
@@ -103,21 +162,7 @@ export class CompositionCatalogService {
               }
 
 
-              subscriber.next({
-
-                id: item.id,
-
-                code: item.generic_item,
-
-                description: item.generic_description,
-
-                unit: item.unit,
-
-                fic: Number(item.fic),
-
-                production: Number(item.production)
-
-              });
+              subscriber.next(toCatalogData(item));
 
               subscriber.complete();
 

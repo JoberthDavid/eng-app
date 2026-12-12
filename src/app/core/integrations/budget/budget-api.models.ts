@@ -209,3 +209,41 @@ export interface ApiBudgetCalculationResponse {
   } | null;
   issues: ApiBudgetCalculationIssue[];
 }
+
+/** GET budgets/<id>/abc/compositions (curva-abc-composicoes). */
+export interface ApiAbcCompositionItem {
+  order: number;
+  composition_id: string;
+  reference_base_date: string;
+  quantity: string;
+  unit_cost: string;
+  total_cost: string;
+  total_price: string;
+  /** Percentual de 0 a 100. */
+  participation: string;
+  accumulated_participation: string;
+  classification: 'A' | 'B' | 'C';
+  service_codes: string[];
+}
+
+export interface ApiAbcCompositions {
+  budget_id: number;
+  calculation_id: string;
+  monetary_base_date: string;
+  /** null quando alguma issue é CRITICAL: sem custo não há curva. */
+  curve: {
+    a_limit: string;
+    b_limit: string;
+    total_cost: string;
+    total_price: string;
+    composition_count: number;
+    classes: {
+      classification: 'A' | 'B' | 'C';
+      count: number;
+      total_cost: string;
+      participation: string;
+    }[];
+    items: ApiAbcCompositionItem[];
+  } | null;
+  issues: ApiBudgetCalculationIssue[];
+}
