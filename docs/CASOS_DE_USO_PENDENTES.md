@@ -95,7 +95,7 @@ Legenda: ✅ pronto · 🟡 parcial · ❌ não existe · — não se aplica
 | # | Caso de uso | Dificuldade | pricebook | composition | budget | manifold | eng-app |
 |---|---|---|---|---|---|---|---|
 | 1 | Editar e excluir projeto, orçamento, serviço e composição; mudar status | Fácil | — | — | ✅ | ✅ | ✅ |
-| 2 | Catálogo de materiais SICRO | Fácil | 🟡 | — | — | 🟡 | ❌ |
+| 2 | Catálogo de materiais SICRO | Fácil | ✅ | — | — | ✅ | ✅ |
 | 3 | Curva ABC de composições | Fácil/médio | — | ✅ | 🟡 | ❌ | 🟡 |
 | 4 | NER vinculado ao orçamento | Médio | — | — | 🟡 | ❌ | 🟡 |
 | 5 | BDI calculado no backend e aplicado ao preço | Médio | — | — | 🟡 | 🟡 | 🟡 |
@@ -139,22 +139,24 @@ A mudança de status segue as transições do budget-engine: rascunho → ativo,
 
 ### 2. Catálogo de materiais SICRO — Fácil
 
-- [ ] **pricebook-engine:**
-  - [ ] `/valores-monetarios/`:
-    - [ ] Busca por código ou descrição (`search`).
-    - [ ] Filtro por grupo `MA` (já existe `group`).
-    - [ ] Descrição do item na data-base dentro da resposta.
-  - [ ] Paginação adequada para a tela (limit/offset).
-  - [ ] Testes.
-- [ ] **manifold-api:**
-  - [ ] Liberar em `buscar-valores-monetarios` os parâmetros `search`, `limit` e `offset`. `source_file` (data-base) e `source_file_uf` já estão liberados.
-  - [ ] Ou criar a operação `listar-materiais`.
-  - [ ] Teste do script.
-- [ ] **eng-app:**
-  - [ ] Trocar a demonstração do `MaterialService` pela chamada real.
-  - [ ] Filtros de UF e data-base com as opções vindas do pricebook (arquivos carregados).
-  - [ ] Busca com debounce, como na busca de composições.
-  - [ ] Testes.
+**Feito.** A descrição vem da data-base do preço; a busca procura o termo em qualquer descrição do código. A tela abre na data-base mais recente, com 50 linhas por página.
+
+- [x] **pricebook-engine:**
+  - [x] `/valores-monetarios/`:
+    - [x] Busca por código ou descrição (`search`).
+    - [x] Filtro por grupo `MA` (já existe `group`).
+    - [x] Descrição do item na data-base dentro da resposta.
+  - [x] Paginação adequada para a tela (limit/offset).
+  - [x] Testes.
+- [x] **manifold-api:**
+  - [x] Liberar em `buscar-valores-monetarios` os parâmetros `search`, `limit` e `offset`. `source_file` (data-base) e `source_file_uf` já estão liberados.
+  - [x] ~~Ou criar a operação `listar-materiais`~~ (não foi preciso). Criada `listar-arquivos-base`, para as opções de UF e data-base.
+  - [x] Teste do script.
+- [x] **eng-app:**
+  - [x] Trocar a demonstração do `MaterialService` pela chamada real.
+  - [x] Filtros de UF e data-base com as opções vindas do pricebook (arquivos carregados).
+  - [x] Busca com debounce, como na busca de composições.
+  - [x] Testes.
 
 ### 3. Curva ABC de composições — Fácil/médio
 

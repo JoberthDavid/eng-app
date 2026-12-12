@@ -33,8 +33,8 @@
         id="material-search"
         type="search"
         placeholder="Pesquisar código ou descrição"
-        [value]="filters.searchTerm"
-        (input)="onSearch($event)"
+        autocomplete="off"
+        [formControl]="searchTerm"
       />
 
     </div>
@@ -46,24 +46,11 @@
         UF
       </label>
 
-      <select
-        id="material-uf"
-        [value]="filters.uf"
-        (change)="onUfChange($event)"
-      >
-
-        <option value="">
-          Todas
-        </option>
-
-        <option value="DF">
-          DF
-        </option>
-
-        <option value="GO">
-          GO
-        </option>
-
+      <select id="material-uf" [formControl]="uf">
+        <option value="">Todas</option>
+        @for (option of ufOptions; track option) {
+          <option [value]="option">{{ option }}</option>
+        }
       </select>
 
     </div>
@@ -75,24 +62,11 @@
         Data-base
       </label>
 
-      <select
-        id="material-reference-date"
-        [value]="filters.referenceDate"
-        (change)="onReferenceDateChange($event)"
-      >
-
-        <option value="">
-          Todas
-        </option>
-
-        <option value="2026-06-01">
-          01/06/2026
-        </option>
-
-        <option value="2026-05-01">
-          01/05/2026
-        </option>
-
+      <select id="material-reference-date" [formControl]="referenceDate">
+        <option value="">Todas</option>
+        @for (option of referenceDateOptions; track option) {
+          <option [value]="option">{{ formatDate(option) }}</option>
+        }
       </select>
 
     </div>
@@ -109,7 +83,12 @@
   </section>
 
 
-  <section class="materials-card">
+  @if (error) {
+    <p role="alert" class="form-error">{{ error }}</p>
+  }
+
+
+  <section class="materials-card" [attr.aria-busy]="isLoading">
 
     <div class="table-header">
 
@@ -125,23 +104,17 @@
 
     @for (
       material of materials;
-      track material.code
+      track material.id
     ) {
 
-      <a
-        class="material-row"
-        [routerLink]="[
-          '/materiais',
-          material.code
-        ]"
-      >
+      <div class="material-row">
 
         <span class="material-code">
           {{ material.code }}
         </span>
 
         <span class="material-description">
-          {{ material.description }}
+          {{ material.description || '—' }}
         </span>
 
         <span>
@@ -153,19 +126,25 @@
         </span>
 
         <span>
-          {{ material.referenceDate }}
+          {{ formatDate(material.referenceDate) }}
         </span>
 
         <span class="material-value">
-          R$ {{ material.referenceValue }}
+          {{ formatMoney(material.referenceValue) }}
         </span>
 
-      </a>
+      </div>
 
     }
 
 
-    @if (materials.length === 0) {
+    @if (isLoading && materials.length === 0) {
+
+      <div class="empty-state">
+        Carregando materiais…
+      </div>
+
+    } @else if (materials.length === 0) {
 
       <div class="empty-state">
         Nenhum material encontrado.
@@ -174,5 +153,30 @@
     }
 
   </section>
+
+
+  @if (total > 0) {
+    <nav class="pagination" aria-label="Páginas de materiais">
+      <span>{{ pageStart }}–{{ pageEnd }} de {{ total }}</span>
+
+      <button
+        type="button"
+        class="clear-filters"
+        [disabled]="!hasPrevious || isLoading"
+        (click)="previousPage()"
+      >
+        Anterior
+      </button>
+
+      <button
+        type="button"
+        class="clear-filters"
+        [disabled]="!hasNext || isLoading"
+        (click)="nextPage()"
+      >
+        Próxima
+      </button>
+    </nav>
+  }
 
 </div>

@@ -1,104 +1,223 @@
 import {
   Component,
+  DestroyRef,
   inject
 } from '@angular/core';
 
-import { RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+
+import {
+  FormControl,
+  ReactiveFormsModule
+} from '@angular/forms';
+
+import {
+  Subject,
+  debounceTime,
+  distinctUntilChanged,
+  switchMap,
+  catchError,
+  of,
+  tap
+} from 'rxjs';
 
 import { Material } from '../../../models/material.model';
 
-import { MaterialService, MaterialFilters } from '../../../services/material.service';
+import {
+  MATERIALS_PAGE_SIZE,
+  MaterialFilters,
+  MaterialPage,
+  MaterialService
+} from '../../../services/material.service';
 
+import { apiErrorMessage } from '../../../core/api/api-error';
+
+
+/*
+ * Catálogo de materiais SICRO (UC2): preços do pricebook-engine,
+ * com busca por código ou descrição e filtros de UF e data-base.
+ */
 @Component({
   selector: 'app-materials-page',
   standalone: true,
   imports: [
-    RouterLink
+    ReactiveFormsModule
   ],
   templateUrl: './materials-page.component.html',
   styleUrl: './materials-page.component.scss'
 })
 export class MaterialsPageComponent {
 
-  private readonly materialService =
-    inject(MaterialService);
+  private readonly materialService = inject(MaterialService);
 
-  filters: MaterialFilters = {
-    searchTerm: '',
-    uf: '',
-    referenceDate: ''
-  };
+  private readonly destroyRef = inject(DestroyRef);
 
-  materials: Material[] =
-    this.materialService.getAll();
+  /* Busca com pausa de 300 ms, como a de composições. */
+  readonly searchTerm = new FormControl('', { nonNullable: true });
+
+  readonly uf = new FormControl('', { nonNullable: true });
+
+  readonly referenceDate = new FormControl('', { nonNullable: true });
+
+  ufOptions: string[] = [];
+
+  referenceDateOptions: string[] = [];
+
+  materials: Material[] = [];
+
+  total = 0;
+
+  offset = 0;
+
+  readonly pageSize = MATERIALS_PAGE_SIZE;
+
+  isLoading = false;
+
+  error: string | null = null;
+
+  private readonly requests = new Subject<number>();
 
 
-  onSearch(
-    event: Event
-  ): void {
+  constructor() {
 
-    const input =
-      event.target as HTMLInputElement;
+    this.requests.pipe(
+      tap(() => {
+        this.isLoading = true;
+        this.error = null;
+      }),
+      switchMap(offset =>
+        this.materialService.search(this.filters, offset).pipe(
+          tap(() => {
+            this.offset = offset;
+          }),
+          catchError((error: unknown) => {
+            this.error = apiErrorMessage(error);
+            return of<MaterialPage>({ items: [], total: 0 });
+          })
+        )
+      ),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(page => {
+      this.materials = page.items;
+      this.total = page.total;
+      this.isLoading = false;
+    });
 
-    this.filters = {
-      ...this.filters,
-      searchTerm: input.value
-    };
+    this.searchTerm.valueChanges.pipe(
+      debounceTime(300),
+      distinctUntilChanged(),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(() => this.reload());
 
-    this.applyFilters();
+    this.uf.valueChanges.pipe(
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(() => this.reload());
+
+    this.referenceDate.valueChanges.pipe(
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(() => this.reload());
+
+    this.loadFilterOptions();
+
   }
 
 
-  onUfChange(
-    event: Event
-  ): void {
-
-    const select =
-      event.target as HTMLSelectElement;
-
-    this.filters = {
-      ...this.filters,
-      uf: select.value
+  get filters(): MaterialFilters {
+    return {
+      searchTerm: this.searchTerm.value,
+      uf: this.uf.value,
+      referenceDate: this.referenceDate.value
     };
+  }
 
-    this.applyFilters();
+  get pageStart(): number {
+    return this.total === 0 ? 0 : this.offset + 1;
+  }
+
+  get pageEnd(): number {
+    return Math.min(this.offset + this.pageSize, this.total);
+  }
+
+  get hasPrevious(): boolean {
+    return this.offset > 0;
+  }
+
+  get hasNext(): boolean {
+    return this.offset + this.pageSize < this.total;
   }
 
 
-  onReferenceDateChange(
-    event: Event
-  ): void {
+  /**
+   * Opções de UF e data-base dos arquivos carregados. Começa pela
+   * data-base mais recente, para não misturar meses na lista.
+   */
+  private loadFilterOptions(): void {
 
-    const select =
-      event.target as HTMLSelectElement;
+    this.materialService.loadFilterOptions().subscribe({
+      next: options => {
+        this.ufOptions = options.ufs;
+        this.referenceDateOptions = options.referenceDates;
 
-    this.filters = {
-      ...this.filters,
-      referenceDate: select.value
-    };
+        const latest = options.referenceDates[0] ?? '';
 
-    this.applyFilters();
+        if (latest) {
+          // valueChanges dispara a primeira busca.
+          this.referenceDate.setValue(latest);
+        } else {
+          this.reload();
+        }
+      },
+      error: () => {
+        // Sem as opções, a busca ainda funciona sem filtros.
+        this.reload();
+      }
+    });
+
   }
 
 
-  private applyFilters(): void {
+  reload(): void {
+    this.requests.next(0);
+  }
 
-    this.materials =
-      this.materialService.search(
-        this.filters
-      );
+  previousPage(): void {
+    if (this.hasPrevious) {
+      this.requests.next(Math.max(0, this.offset - this.pageSize));
+    }
+  }
+
+  nextPage(): void {
+    if (this.hasNext) {
+      this.requests.next(this.offset + this.pageSize);
+    }
   }
 
 
   clearFilters(): void {
+    this.searchTerm.setValue('', { emitEvent: false });
+    this.uf.setValue('', { emitEvent: false });
+    this.referenceDate.setValue('', { emitEvent: false });
+    this.reload();
+  }
 
-    this.filters = {
-      searchTerm: '',
-      uf: '',
-      referenceDate: ''
-    };
 
-    this.materials =
-      this.materialService.getAll();
+  formatDate(value: string): string {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+    return match ? `${match[2]}/${match[1]}` : value;
+  }
+
+  formatMoney(value: string): string {
+    const amount = Number(value);
+
+    if (!Number.isFinite(amount)) {
+      return value;
+    }
+
+    return new Intl.NumberFormat('pt-BR', {
+      style: 'currency',
+      currency: 'BRL',
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 4
+    }).format(amount);
   }
 }

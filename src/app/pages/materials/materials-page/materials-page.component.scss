@@ -337,3 +337,16 @@
     transition: none;
   }
 }
+/* =========================================================
+   PAGINAÇÃO
+   ========================================================= */
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
