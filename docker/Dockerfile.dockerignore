@@ -1,0 +1,7 @@
+# Só para o build da VPS (docker/Dockerfile); o Cloudflare Pages não usa este arquivo.
+.git
+.github
+.angular
+node_modules
+dist
+coverage
