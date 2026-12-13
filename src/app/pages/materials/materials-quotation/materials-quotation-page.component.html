@@ -286,6 +286,9 @@
       @if (current.sicroError) {
         <div class="alert alert--warning" role="alert">SICRO indisponível: {{ current.sicroError }}</div>
       }
+      @if (current.transportError) {
+        <div class="alert alert--warning" role="alert">Frete incompleto: {{ current.transportError }}</div>
+      }
 
       <div class="table-scroll">
         <table data-testid="budget-quotations">
@@ -300,6 +303,10 @@
               <th class="numeric" title="Preço × conversão × reajuste, na unidade do SICRO">Preço final</th>
               <th class="numeric">SICRO</th>
               <th class="numeric">Diferença</th>
+              <th title="Fornecedor até a obra: km por tipo de via × composições de transporte do SICRO × massa">
+                Frete até a obra
+              </th>
+              <th class="numeric" title="Preço final + frete, na unidade do SICRO">Posto na obra</th>
               <th></th>
             </tr>
           </thead>
@@ -329,17 +336,80 @@
                 <td class="numeric">
                   <ng-container *ngTemplateOutlet="differenceCell; context: { $implicit: link.sicro }" />
                 </td>
+                <td class="freight-cell" data-testid="freight">
+                  @if (link.freight.costPerUnit) {
+                    <strong>{{ link.freight.costPerUnit }}</strong> <small>/{{ link.sicro?.unit || link.unit }}</small>
+                  }
+                  @if (link.freight.route) {
+                    <div class="cell-detail">
+                      {{ link.freight.route }}
+                      @if (link.freight.destination) { até {{ link.freight.destination }} }
+                      @if (link.freight.sourceLabel) { · {{ link.freight.sourceLabel }} }
+                    </div>
+                  }
+                  @if (link.freight.detail) {
+                    <div class="cell-detail" [title]="link.freight.detail">{{ link.freight.detail }}</div>
+                  }
+                  @if (link.freight.error) {
+                    <div class="cell-warning">{{ link.freight.error }}</div>
+                  }
+                </td>
+                <td class="numeric" data-testid="delivered">
+                  {{ link.freight.delivered || '—' }}
+                </td>
                 <td class="row-actions">
                   @if (!current.finalized) {
+                    <button type="button" class="secondary-action button-small" (click)="openFreight(link)">
+                      Frete
+                    </button>
                     <button type="button" class="secondary-action button-small" (click)="removeFromBudget(link.id)">
                       Remover
                     </button>
                   }
                 </td>
               </tr>
+              @if (freightLinkId === link.id) {
+                <tr class="freight-editor-row">
+                  <td colspan="12">
+                    <form class="freight-editor" [formGroup]="freightForm" (ngSubmit)="saveFreight()"
+                          data-testid="freight-editor">
+                      <div class="form-field">
+                        <label [for]="'freight-destination-' + link.id">Destino</label>
+                        <input [id]="'freight-destination-' + link.id" type="text" formControlName="destination"
+                               placeholder="Canteiro, km da rodovia…" />
+                      </div>
+                      @for (via of vias; track via) {
+                        <div class="form-field form-field--km">
+                          <label [for]="'freight-' + via + '-' + link.id">{{ viaNames[via] }} (km)</label>
+                          <input [id]="'freight-' + via + '-' + link.id" type="text" inputmode="decimal"
+                                 [formControlName]="via" placeholder="0" />
+                        </div>
+                      }
+                      <div class="freight-actions">
+                        @if (link.freight.suggestion; as suggestion) {
+                          <button type="button" class="secondary-action button-small" (click)="useBudgetRoute(link)"
+                                  [title]="suggestion.label">
+                            Usar rota do orçamento
+                          </button>
+                        }
+                        <button type="button" class="secondary-action button-small" (click)="cancelFreight()">
+                          Cancelar
+                        </button>
+                        <button type="submit" class="primary-action button-small" [disabled]="freightForm.invalid">
+                          Salvar frete
+                        </button>
+                      </div>
+                      <small class="field-hint">
+                        Sem km, o frete usa a rota do material nos transportes do orçamento
+                        @if (link.freight.suggestion; as suggestion) { ({{ suggestion.label }}) }.
+                      </small>
+                    </form>
+                  </td>
+                </tr>
+              }
             } @empty {
               <tr>
-                <td colspan="10" class="state-message">
+                <td colspan="12" class="state-message">
                   Nenhuma cotação vinculada. Use “Usar no orçamento” na lista abaixo.
                 </td>
               </tr>

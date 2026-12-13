@@ -329,4 +329,70 @@ describe('MaterialsQuotationPageComponent', () => {
     // A busca de materiais (debounce) com o campo vazio não consulta nada.
     tick(300);
   }));
+
+
+  it('mostra o frete até a obra e grava os km da cotação', fakeAsync(() => {
+    const link = {
+      id: 9, quotation_id: 1, material_code: 'M0028', material_description: 'Areia média',
+      supplier_name: 'Areal Lemos', supplier_cnpj: '', location_name: 'Porto de areia',
+      municipality: 'Goiânia', state: 'GO', quoted_at: '2024-05-10', valid_until: null,
+      unit_price: '88.000000', unit: 'm³', source_document: '', notes: '',
+      associated_at: '2026-12-12T10:00:00Z', adjustment_index: null, unit_conversion: null,
+      adjustment: null, sicro: null,
+      transport: {
+        destination: '', km: { LN: '0.000', RP: '0.000', PV: '0.000', FO: '0.000' }, source: 'BUDGET' as const,
+        applied: { destination: 'Obra', km: { LN: '0.000', RP: '0.000', PV: '20.000', FO: '0.000' } },
+        suggestion: {
+          origin: 'Areal', destination: 'Obra', km: { LN: '0.000', RP: '0.000', PV: '20.000', FO: '0.000' },
+          services: 1
+        },
+        mass_per_unit: '1.5', mass_data_base: '2023-07-01', mass_substituted: false,
+        lines: [{
+          via: 'PV' as const, km: '20.000', transport_code: '5914374',
+          transport_description: 'Transporte pavimentado', unit_cost: '1.00', cost_per_ton: '20.0000'
+        }],
+        cost_per_ton: '20.0000', cost_per_unit: '30.0000', delivered_unit_price: '110.0000', error: null
+      }
+    };
+    const { fixture, component, http } = setup({ orcamento: '5' });
+    fixture.detectChanges();
+    http.expectOne(r => r.url === budgetUrl('listar-cotacoes-orcamento')).flush({ ...BUDGET, results: [link] });
+    tick();
+    http.expectOne(r => r.url === budgetUrl('listar-cotacoes')).flush({
+      compare: BUDGET.compare, sicro_error: null, adjustment_error: null, results: []
+    });
+    fixture.detectChanges();
+
+    const freight: string = fixture.nativeElement.querySelector('[data-testid="freight"]').textContent;
+    expect(freight).toContain('30,00');
+    expect(freight).toContain('PV 20 km');
+    expect(freight).toContain('até Obra');
+    expect(freight).toContain('rota do orçamento');
+    expect(freight).toContain('1,5 t/m³');
+    expect(fixture.nativeElement.querySelector('[data-testid="delivered"]').textContent).toContain('110,00');
+
+    const row = component.budget!.rows[0];
+    component.openFreight(row);
+    expect(component.freightForm.controls.PV.value).toBe('');
+    component.useBudgetRoute(row);
+    expect(component.freightForm.controls.PV.value).toBe('20');
+    component.freightForm.patchValue({ destination: 'Canteiro', LN: '12,5' });
+    component.saveFreight();
+
+    const patch = http.expectOne(r => r.url === budgetUrl('atualizar-frete-cotacao-orcamento'));
+    expect(patch.request.method).toBe('PATCH');
+    expect(patch.request.params.get('budget_id')).toBe('5');
+    expect(patch.request.params.get('link_id')).toBe('9');
+    expect(patch.request.body).toEqual({
+      destination: 'Canteiro', km: { LN: '12.5', RP: '0', PV: '20', FO: '0' }
+    });
+    patch.flush({});
+    expect(component.freightLinkId).toBeNull();
+
+    http.expectOne(r => r.url === budgetUrl('listar-cotacoes-orcamento')).flush({ ...BUDGET, results: [link] });
+    tick();
+    http.expectOne(r => r.url === budgetUrl('listar-cotacoes')).flush({
+      compare: BUDGET.compare, sicro_error: null, adjustment_error: null, results: []
+    });
+  }));
 });

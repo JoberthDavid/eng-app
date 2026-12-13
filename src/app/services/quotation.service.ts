@@ -25,12 +25,14 @@ import {
   ApiBudgetQuotationList,
   ApiQuotation,
   ApiQuotationList,
+  ApiQuotationTransport,
   ApiSicroComparison,
   ApiUnitConversion,
   ApiUnitMassList,
   BudgetQuotationList,
   AdjustmentView,
   BudgetQuotationRow,
+  FreightView,
   IndexSeriesOption,
   QuotationInput,
   QuotationList,
@@ -38,8 +40,10 @@ import {
   QuotationRow,
   QuotationStatus,
   SicroComparisonView,
+  TransportVia,
   UnitConversionView,
-  UnitMassSuggestion
+  UnitMassSuggestion,
+  ViaKm
 } from '../models/quotation.models';
 
 import {
@@ -200,6 +204,61 @@ function toRow(item: ApiQuotation): QuotationRow {
 }
 
 
+export const VIAS: TransportVia[] = ['LN', 'RP', 'PV', 'FO'];
+
+const ZERO_KM: ViaKm = { LN: '0', RP: '0', PV: '0', FO: '0' };
+
+
+function kmText(value: string): string {
+  return Number(value).toLocaleString(PT_BR, { maximumFractionDigits: 3 });
+}
+
+
+/** "PV 50 km · LN 10 km": as vias com distância. */
+export function routeText(km: ViaKm): string {
+  return VIAS.filter(via => Number(km[via]) > 0)
+    .map(via => `${via} ${kmText(km[via])} km`)
+    .join(' · ');
+}
+
+
+function toFreight(transport: ApiQuotationTransport | undefined, unit: string): FreightView {
+  if (!transport) {
+    return {
+      destination: '', sourceLabel: '', route: '', costPerUnit: '', detail: '', delivered: '', error: '',
+      km: { ...ZERO_KM }, suggestion: null
+    };
+  }
+  const applied = transport.applied ?? { destination: transport.destination, km: transport.km };
+  const suggestion = transport.suggestion;
+  const lines = (transport.lines ?? []).map(line =>
+    `${line.via} ${kmText(line.km)} km × ${formatQuotationMoney(line.unit_cost)}/t·km (${line.transport_code})`
+  );
+  if (transport.mass_per_unit && Number(transport.mass_per_unit) !== 1) {
+    lines.push(`${kmText(transport.mass_per_unit)} t/${unit}`);
+  }
+  return {
+    destination: applied.destination,
+    sourceLabel: transport.source === 'QUOTATION'
+      ? 'km da cotação'
+      : transport.source === 'BUDGET' ? 'rota do orçamento' : '',
+    route: routeText(applied.km),
+    costPerUnit: transport.cost_per_unit ? formatQuotationMoney(transport.cost_per_unit) : '',
+    detail: lines.join(' + '),
+    delivered: transport.delivered_unit_price ? formatQuotationMoney(transport.delivered_unit_price) : '',
+    error: transport.error ?? '',
+    km: { ...transport.km },
+    suggestion: suggestion
+      ? {
+          label: `${routeText(suggestion.km)}${suggestion.destination ? ` até ${suggestion.destination}` : ''}`,
+          destination: suggestion.destination,
+          km: { ...suggestion.km }
+        }
+      : null
+  };
+}
+
+
 function toBudgetRow(item: ApiBudgetQuotation): BudgetQuotationRow {
   return {
     id: item.id,
@@ -216,7 +275,8 @@ function toBudgetRow(item: ApiBudgetQuotation): BudgetQuotationRow {
     indexName: item.adjustment_index?.name ?? '',
     conversion: toConversion(item.unit_conversion),
     adjustment: toAdjustment(item.adjustment),
-    sicro: toComparison(item.sicro)
+    sicro: toComparison(item.sicro),
+    freight: toFreight(item.transport, item.sicro?.unit ?? item.unit)
   };
 }
 
@@ -306,6 +366,7 @@ export class QuotationService {
         reference: `${response.compare.uf} · ${formatMonth(response.compare.data_base)}`,
         sicroError: response.sicro_error ?? '',
         adjustmentError: response.adjustment_error ?? '',
+        transportError: response.transport_error ?? '',
         rows: response.results.map(toBudgetRow)
       }))
     );
@@ -320,6 +381,20 @@ export class QuotationService {
     return this.http.post(
       url('vincular-cotacao-orcamento'),
       { budget_id: budgetId, quotation_id: quotationId }
+    );
+  }
+
+
+  /**
+   * Operação Manifold: atualizar-frete-cotacao-orcamento. Destino e km por
+   * via da cotação no orçamento (UC 8b); km zerados voltam à rota do
+   * orçamento.
+   */
+  updateFreight(budgetId: number, linkId: number, destination: string, km: ViaKm): Observable<unknown> {
+    return this.http.patch(
+      url('atualizar-frete-cotacao-orcamento'),
+      { destination, km },
+      { params: new HttpParams().set('budget_id', budgetId).set('link_id', linkId) }
     );
   }
 

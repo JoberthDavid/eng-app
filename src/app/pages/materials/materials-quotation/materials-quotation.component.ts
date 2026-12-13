@@ -42,12 +42,15 @@ import {
 
 import {
   BudgetQuotationList,
+  BudgetQuotationRow,
   IndexSeriesOption,
   QuotationList,
   QuotationLocationOption,
   QuotationRow,
   QuotationStatus,
-  UnitMassSuggestion
+  TransportVia,
+  UnitMassSuggestion,
+  ViaKm
 } from '../../../models/quotation.models';
 
 import {
@@ -60,7 +63,8 @@ import {
 
 import {
   QUOTATION_STATUS_LABEL,
-  QuotationService
+  QuotationService,
+  VIAS
 } from '../../../services/quotation.service';
 
 
@@ -116,6 +120,10 @@ export function suggestedConversion(
 function factorText(value: number): string {
   return value.toLocaleString('pt-BR', { maximumFractionDigits: 6, useGrouping: false });
 }
+
+
+/** Km: vazio, inteiro ou decimal com vírgula ou ponto. */
+const KM_PATTERN = /^\s*$|^\s*\d+([.,]\d{1,3})?\s*$/;
 
 
 /** Preço digitado com vírgula ou ponto → "123.45". */
@@ -621,6 +629,81 @@ export class MaterialsQuotationPageComponent implements OnInit {
       return;
     }
     this.runAction(this.quotationService.addToBudget(this.budgetId, row.id), true);
+  }
+
+
+  // ==========================================================
+  // FRETE ATÉ A OBRA (UC 8b)
+  // ==========================================================
+
+  readonly vias = VIAS;
+
+  readonly viaNames: Record<TransportVia, string> = {
+    LN: 'Leito natural',
+    RP: 'Revestimento primário',
+    PV: 'Pavimentada',
+    FO: 'Ferrovia'
+  };
+
+  /** Cotação do orçamento com o editor de frete aberto. */
+  freightLinkId: number | null = null;
+
+  readonly freightForm = new FormGroup({
+    destination: new FormControl('', { nonNullable: true }),
+    LN: new FormControl('', { nonNullable: true, validators: Validators.pattern(KM_PATTERN) }),
+    RP: new FormControl('', { nonNullable: true, validators: Validators.pattern(KM_PATTERN) }),
+    PV: new FormControl('', { nonNullable: true, validators: Validators.pattern(KM_PATTERN) }),
+    FO: new FormControl('', { nonNullable: true, validators: Validators.pattern(KM_PATTERN) })
+  });
+
+
+  openFreight(link: BudgetQuotationRow): void {
+    this.freightLinkId = link.id;
+    this.fillFreight(link.freight.destination, link.freight.km);
+  }
+
+
+  /** Copia para o editor a rota do material nos transportes do orçamento. */
+  useBudgetRoute(link: BudgetQuotationRow): void {
+    const suggestion = link.freight.suggestion;
+    if (suggestion) {
+      this.fillFreight(suggestion.destination, suggestion.km);
+    }
+  }
+
+
+  cancelFreight(): void {
+    this.freightLinkId = null;
+  }
+
+
+  saveFreight(): void {
+    if (!this.budgetId || this.freightLinkId === null || this.freightForm.invalid) {
+      this.freightForm.markAllAsTouched();
+      return;
+    }
+    const value = this.freightForm.getRawValue();
+    const km = Object.fromEntries(
+      VIAS.map(via => [via, normalizePrice(value[via]) || '0'])
+    ) as ViaKm;
+    const linkId = this.freightLinkId;
+    this.freightLinkId = null;
+    this.runAction(
+      this.quotationService.updateFreight(this.budgetId, linkId, value.destination.trim(), km),
+      true
+    );
+  }
+
+
+  private fillFreight(destination: string, km: ViaKm): void {
+    const text = (value: string) => (Number(value) > 0 ? String(Number(value)).replace('.', ',') : '');
+    this.freightForm.setValue({
+      destination,
+      LN: text(km.LN),
+      RP: text(km.RP),
+      PV: text(km.PV),
+      FO: text(km.FO)
+    });
   }
 
 

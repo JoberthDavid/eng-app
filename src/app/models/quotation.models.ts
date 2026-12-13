@@ -111,6 +111,41 @@ export interface ApiBudgetQuotation {
   unit_conversion: ApiUnitConversion | null;
   adjustment: ApiAdjustment | null;
   sicro: ApiSicroComparison | null;
+  /** Frete até a obra (UC 8b). */
+  transport?: ApiQuotationTransport;
+}
+
+
+export type TransportVia = 'LN' | 'RP' | 'PV' | 'FO';
+
+export type ViaKm = Record<TransportVia, string>;
+
+
+/** Frete da cotação até a obra, calculado pelo budget-engine (UC 8b). */
+export interface ApiQuotationTransport {
+  /** Destino e km gravados na cotação (zeros: sem km próprios). */
+  destination: string;
+  km: ViaKm;
+  /** QUOTATION: km da cotação; BUDGET: rota do orçamento; null: sem rota. */
+  source: 'QUOTATION' | 'BUDGET' | null;
+  applied?: { destination: string; km: ViaKm };
+  suggestion?: { origin: string; destination: string; km: ViaKm; services: number } | null;
+  mass_per_unit?: string | null;
+  mass_data_base?: string | null;
+  mass_substituted?: boolean;
+  lines?: {
+    via: TransportVia;
+    km: string;
+    transport_code: string;
+    transport_description: string;
+    /** R$ por t·km. */
+    unit_cost: string;
+    cost_per_ton: string;
+  }[];
+  cost_per_ton?: string | null;
+  cost_per_unit?: string | null;
+  delivered_unit_price?: string | null;
+  error?: string | null;
 }
 
 
@@ -120,6 +155,7 @@ export interface ApiBudgetQuotationList {
   compare: { uf: string; data_base: string };
   sicro_error: string | null;
   adjustment_error: string | null;
+  transport_error?: string | null;
   results: ApiBudgetQuotation[];
 }
 
@@ -224,6 +260,27 @@ export interface QuotationList {
 }
 
 
+/** Frete até a obra na tela. */
+export interface FreightView {
+  destination: string;
+  /** Ex.: "km da cotação", "rota do orçamento", ou vazio sem rota. */
+  sourceLabel: string;
+  /** Ex.: "PV 50 km · LN 10 km". */
+  route: string;
+  /** Ex.: "R$ 105,00"; vazio sem frete. */
+  costPerUnit: string;
+  /** Detalhe: massa e custo de cada trecho. */
+  detail: string;
+  /** Preço posto na obra; vazio sem ele. */
+  delivered: string;
+  error: string;
+  /** Km gravados na cotação, para o editor. */
+  km: ViaKm;
+  /** Rota do orçamento para o material, para "Usar rota do orçamento". */
+  suggestion: { label: string; destination: string; km: ViaKm } | null;
+}
+
+
 export interface BudgetQuotationRow {
   id: number;
   quotationId: number;
@@ -240,6 +297,7 @@ export interface BudgetQuotationRow {
   conversion: UnitConversionView | null;
   adjustment: AdjustmentView | null;
   sicro: SicroComparisonView | null;
+  freight: FreightView;
 }
 
 
@@ -252,6 +310,7 @@ export interface BudgetQuotationList {
   reference: string;
   sicroError: string;
   adjustmentError: string;
+  transportError: string;
   rows: BudgetQuotationRow[];
 }
 
