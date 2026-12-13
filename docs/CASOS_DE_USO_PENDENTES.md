@@ -2,7 +2,7 @@
 
 Levantamento feito em 12/12/2026 percorrendo as rotas do eng-app e, para
 cada caso de uso, os cinco sistemas sempre na mesma ordem. Atualizado em
-12/12/2026, depois dos casos de uso 1 a 7.
+13/12/2026, depois do caso de uso 8b.
 
 ```
 pricebook-engine → composition-engine → budget-engine → manifold-api → eng-app
@@ -39,7 +39,7 @@ Legenda: ✅ pronto · 🟡 parcial · ❌ não existe · — não se aplica
 | `/materiais` | Catálogo de materiais | ✅ pricebook (UC 2) |
 | `/orcamentos/:budgetId/curva-abc` | Curvas ABC de composições e de insumos (materiais, equipamentos, mão de obra) | ✅ budget-engine, composition-engine, pricebook (UC 3 e 7) |
 | `/orcamentos/:budgetId/cronograma` | Cronograma físico-financeiro e curva S | ✅ budget-engine (UC 6) |
-| `/cotacao-materiais` | Materiais cotados com reajuste por índice e comparação com o SICRO | ✅ budget-engine, pricebook (UC 8); o transporte da cotação fica para o 8b |
+| `/cotacao-materiais` | Materiais cotados com reajuste por índice, comparação com o SICRO e preço posto na obra | ✅ budget-engine, pricebook, composition-engine (UC 8 e 8b) |
 | `/fit` | Fator de Interferência do Tráfego | ❌ demonstração (dados provisórios na tela) |
 | `/orcamentos/:budgetId/transportes` | Relatório auxiliar de transportes: rotas por serviço, momento e DMT, forma de orçar | ✅ budget-engine, composition-engine (UC 10) |
 | `/transportes` | Mobilização de equipamentos e rotas antigas | ❌ demonstração (`TransportService`); os transportes de materiais estão na tela do orçamento |
@@ -57,6 +57,9 @@ Legenda: ✅ pronto · 🟡 parcial · ❌ não existe · — não se aplica
   - Estações pluviométricas da DNIT 182/2018, usadas no NER (UC 4).
   - Índices de reajustamento do DNIT (app `indices`, 33 séries), usados no
     reajuste das cotações (UC 8).
+  - Massa por unidade dos materiais e a composição de transporte que o
+    SICRO usa para cada um em cada via (`/massas-unitarias/`), usadas no
+    frete da cotação (UC 8b).
   - Preços de asfálticos da ANP (app `anp`): preço por UF e região e por
     mês, sem ICMS, PIS/Pasep e Cofins, com histórico de revisões e 14
     materiais SICRO mapeados aos produtos ANP. Ainda sem operação no
@@ -82,8 +85,11 @@ Legenda: ✅ pronto · 🟡 parcial · ❌ não existe · — não se aplica
     orçamento.
   - Transportes do orçamento (UC 10): rotas por serviço, momento e DMT,
     custo embutido nas composições ou serviços de transporte gerados.
+  - Cotação posta na obra (UC 8b): destino e km por via na cotação do
+    orçamento (ou a rota do material no UC 10), frete pelas composições de
+    transporte do SICRO e preço posto na obra.
 - **manifold-api:**
-  - 67 operações cadastradas pelo `configurar_ambiente_local.py`, entre elas
+  - 68 operações cadastradas pelo `configurar_ambiente_local.py`, entre elas
     o CRUD do orçamento, o BDI, o NER, as ocorrências, o cálculo do
     orçamento, as curvas ABC, o cronograma, as cotações, os índices de
     reajustamento, os transportes e as leituras do pricebook.
@@ -125,7 +131,7 @@ Legenda: ✅ pronto · 🟡 parcial · ❌ não existe · — não se aplica
 | 6 | Cronograma físico-financeiro | Médio | — | — | ✅ | ✅ | ✅ |
 | 7 | Curva ABC de insumos (materiais, mão de obra, equipamentos) | Médio/difícil | ✅ | ✅ | ✅ | ✅ | ✅ |
 | 8 | Cotação de materiais (cadastro, reajuste por índice e comparação com o SICRO) | Médio/difícil | ✅ | — | ✅ | ✅ | ✅ |
-| 8b | Cotação: transporte até a obra | Difícil | ✅ | — | ❌ | ❌ | ❌ |
+| 8b | Cotação: transporte até a obra | Difícil | ✅ | ✅ | ✅ | ✅ | ✅ |
 | 9 | FIT — Fator de Interferência do Tráfego | Difícil | ❌ | ❌ | ❌ | ❌ | 🟡 |
 | 10 | Transportes (DMT e momento de transporte) | Difícil | ✅ | ✅ | ✅ | ✅ | ✅ |
 | 11 | Materiais asfálticos | Difícil | 🟡 | — | ❌ | ❌ | 🟡 |
@@ -318,13 +324,26 @@ overrides do UC 13). Fornecedores e locais seguem cadastrados no admin.
 
 Depende de: 8, 10.
 
-- [x] **pricebook-engine:** índices de reajuste (feito no UC 8).
-- [ ] **budget-engine:**
-  - [x] Conversão de unidade por fator informado na cotação (feito no UC 8).
-  - [x] Sugestão do fator pela massa por unidade do SICRO (feito no UC 8).
-  - [ ] Transporte até o destino usando as distâncias do UC 10.
-- [ ] **manifold-api:** operações do cálculo da cotação posta na obra.
-- [ ] **eng-app:** colunas "Destino", "Pavimentada km" e preço posto na obra.
+**Feito.** Decidido com o usuário: a distância vem da cotação ou da rota do orçamento (as duas), e o custo pelas composições de transporte do SICRO.
+- Frete por t = Σ km da via × custo (R$/t·km) da composição de transporte que o SICRO mais usa para o material naquela via; por unidade, × massa por unidade do SICRO.
+- Preço posto na obra = preço final (convertido e reajustado) + frete. Sem conversão para a unidade do SICRO ou sem reajuste, mostra só o frete, com a mensagem.
+- Como na comparação, não altera o custo do orçamento (UC 13).
+
+- [x] **pricebook-engine:**
+  - [x] Índices de reajuste (feito no UC 8).
+  - [x] `/massas-unitarias/` com `transports`: a composição de transporte mais usada para o material em cada via (LN, RP, PV, FO).
+- [x] **composition-engine:** nada novo (custo das composições de transporte pelo `calcular-composicao`).
+- [x] **budget-engine:**
+  - [x] Conversão de unidade e sugestão do fator (feitos no UC 8).
+  - [x] Destino e km por via no vínculo da cotação ao orçamento (`PATCH budgets/<id>/quotations/<link_id>`), editáveis até finalizar.
+  - [x] Sem km, a rota do material nos transportes do orçamento: média por via ponderada pela massa, origem e destino do serviço de maior massa.
+  - [x] Frete e preço posto na obra no `GET budgets/<id>/quotations` (bloco `transport` e `transport_error`).
+  - [x] Testes (domínio e API), `openapi.yaml` e `CONTRACT_DECISIONS.md` (item 33).
+- [x] **manifold-api:** `atualizar-frete-cotacao-orcamento` e o budget-engine liberado para `buscar-massas-unitarias`.
+- [x] **eng-app:**
+  - [x] Colunas "Frete até a obra" (custo, vias e km, destino, origem da rota, detalhe por trecho) e "Posto na obra".
+  - [x] Editor de destino e km por via, com "Usar rota do orçamento".
+  - [x] Testes.
 
 ### 9. FIT — Fator de Interferência do Tráfego — Difícil
 
@@ -433,9 +452,9 @@ Previsto na especificação conceitual (`budget-engine/composition_engine_especi
 1 → 2 → 3 → 5 → 4 → 6 → 7 → 8 → 10 → 8b → 11 → 9 → 12, com o 13 quando o
 orçamento precisar de cenários próprios.
 
-**Feitos:** 1, 2, 3, 5, 4, 6, 7, 8 (com o reajuste por índice) e 10
-(transportes). **Próximo:** 8b (transporte na cotação), depois o 11
-(materiais asfálticos), que já tem os preços ANP no pricebook.
+**Feitos:** 1, 2, 3, 5, 4, 6, 7, 8 (com o reajuste por índice), 10
+(transportes) e 8b (cotação posta na obra). **Próximo:** 11 (materiais
+asfálticos), que já tem os preços ANP no pricebook e pode usar o frete do 8b.
 
 O 5 (BDI) veio antes do 4 porque o preço com BDI é usado pelo cronograma,
 pelo PATO e pelas curvas. Os transportes (10) destravam a cotação completa
