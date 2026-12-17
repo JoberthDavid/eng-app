@@ -134,7 +134,9 @@ describe('BdiPageComponent', () => {
       expect(component.bdiOverCd).toBe(11);
       expect(component.pvOverCd).toBe(1.11);
       expect(component.rows[1].pvPercent).toBeCloseTo(7.2072, 4);
-      expect(component.totalCd).toBeCloseTo(11, 4);
+      expect(
+        component.rows.reduce((total, row) => total + row.cdPercent, 0),
+      ).toBeCloseTo(11, 4);
     }));
 
     it('mostra o erro do cálculo', fakeAsync(() => {

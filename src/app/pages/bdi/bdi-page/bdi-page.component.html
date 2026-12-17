@@ -290,172 +290,14 @@
 
   <!-- PARÂMETROS E COMPOSIÇÃO -->
 
-  @if (selectedBdi; as bdi) {
-    <section class="table-card">
-      <div class="section-header">
-        <div>
-          <h2>Parâmetros e composição do BDI</h2>
-          <p>
-            Parâmetros carregados do budget-engine e resultados calculados
-            localmente para simulação.
-          </p>
-        </div>
-      </div>
-      <div class="table-wrapper">
-        <table class="bdi-table">
-          <thead>
-            <tr>
-              <th>Grupo</th>
-              <th>Parcela</th>
-              <th>Variável</th>
-              <th>Base</th>
-              <th class="parameter-column">Parâmetro</th>
-              <th class="number">% sobre PV</th>
-              <th class="number">% sobre CD</th>
-              @if (isFormEditable) {
-                <th class="action-column">Ações</th>
-              }
-            </tr>
-          </thead>
-          <tbody>
-            <!-- QUOTAS -->
-            @for (row of rows; track $index; let i = $index) {
-              <tr>
-                <!-- GRUPO -->
-                <td>
-                  @if (isFormEditable) {
-                    <input
-                      type="text"
-                      [(ngModel)]="row.group"
-                      [disabled]="isSaving"
-                      aria-label="Grupo"
-                    />
-                  } @else {
-                    {{ row.group }}
-                  }
-                </td>
-                <!-- DESCRIÇÃO -->
-                <td>
-                  @if (isFormEditable) {
-                    <input
-                      type="text"
-                      [(ngModel)]="row.description"
-                      (ngModelChange)="calculate()"
-                      [disabled]="isSaving"
-                      aria-label="Parcela"
-                    />
-                  } @else {
-                    {{ row.description }}
-                  }
-                </td>
-                <!-- VARIÁVEL -->
-                <td>
-                  @if (isFormEditable) {
-                    <input
-                      type="text"
-                      [(ngModel)]="row.variable"
-                      [disabled]="isSaving"
-                      aria-label="Variável"
-                    />
-                  } @else {
-                    {{ row.variable }}
-                  }
-                </td>
-                <!-- BASE -->
-                <td>
-                  @if (isFormEditable) {
-                    <select
-                      [(ngModel)]="row.base"
-                      [disabled]="isSaving"
-                      aria-label="Base de cálculo"
-                    >
-                      <option value="CD">CD</option>
-                      <option value="PV">PV</option>
-                    </select>
-                  } @else {
-                    {{ row.base }}
-                  }
-                </td>
-                <!-- PARÂMETRO -->
-                <td class="parameter-cell">
-                  @if (isFormEditable) {
-                    <input
-                      type="number"
-                      step="0.000001"
-                      min="0"
-                      [(ngModel)]="row.parameter"
-                      (ngModelChange)="calculate()"
-                      [disabled]="isSaving"
-                      aria-label="Parâmetro"
-                    />
-                  } @else {
-                    {{ formatNumber(row.parameter, 6) }}%
-                  }
-                </td>
-                <!-- RESULTADOS -->
-                <td class="number">{{ formatNumber(row.pvPercent) }}%</td>
-                <td class="number">{{ formatNumber(row.cdPercent) }}%</td>
-                <!-- AÇÕES -->
-                @if (isFormEditable) {
-                  <td class="quota-actions">
-                    <button
-                      type="button"
-                      class="danger-action button-small"
-                      (click)="removeQuota(i)"
-                      [disabled]="isSaving"
-                      [attr.aria-label]="'Remover parcela ' + row.description"
-                    >
-                      Remover
-                    </button>
-                  </td>
-                }
-              </tr>
-            }
-            <!-- TOTAIS POR GRUPO -->
-            @for (total of groupTotals; track total.group) {
-              <tr class="subtotal">
-                <td>
-                  {{ total.group }}
-                </td>
-                <td>Total</td>
-                <td></td>
-                <td></td>
-                <td></td>
-                <td class="number">{{ formatNumber(total.pvPercent) }}%</td>
-                <td class="number">{{ formatNumber(total.cdPercent) }}%</td>
-                @if (isFormEditable) {
-                  <td></td>
-                }
-              </tr>
-            }
-            <!-- TOTAL GERAL -->
-            <tr class="grand-total">
-              <td>TOTAL GERAL</td>
-              <td></td>
-              <td></td>
-              <td></td>
-              <td></td>
-              <td class="number">{{ formatNumber(totalPv) }}%</td>
-              <td class="number">{{ formatNumber(totalCd) }}%</td>
-              @if (isFormEditable) {
-                <td></td>
-              }
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <!-- TABELA VAZIA -->
-      @if (rows.length === 0) {
-        <div class="empty-state">
-          Nenhuma parcela cadastrada.
-          @if (isFormEditable) {
-            <span>
-              Utilize "Adicionar parcela" para incluir os parâmetros.
-            </span>
-          }
-        </div>
-      }
-    </section>
+  @if (selectedBdi) {
+    <app-bdi-quota-table
+      [rows]="rows"
+      [editable]="isFormEditable"
+      [saving]="isSaving"
+      (changed)="calculate()"
+      (removed)="removeQuota($event)"
+    />
   }
 
   <!-- RESULTADOS (calculados pelo budget-engine) -->
@@ -467,31 +309,12 @@
   }
 
   @if (selectedBdi) {
-    <section class="summary result-grid" [attr.aria-busy]="isCalculating">
-      <div class="summary-card result-card">
-        <div class="label">BDI SOBRE PV</div>
-        <div class="result-value">{{ formatNumber(bdiOverPv) }}%</div>
-        <div class="result-description">
-          Percentual das parcelas indiretas sobre o preço de venda.
-        </div>
-      </div>
-      <div class="summary-card result-card">
-        <div class="label">BDI SOBRE CD</div>
-        <div class="result-value">{{ formatNumber(bdiOverCd) }}%</div>
-        <div class="result-description">
-          Acréscimo aplicado ao custo direto.
-        </div>
-      </div>
-      <div class="summary-card result-card">
-        <div class="label">PV / CD</div>
-        <div class="result-value">
-          {{ formatNumber(pvOverCd, 4) }}
-        </div>
-        <div class="result-description">
-          Relação entre preço de venda e custo direto.
-        </div>
-      </div>
-    </section>
+    <app-bdi-result
+      [bdiOverPv]="bdiOverPv"
+      [bdiOverCd]="bdiOverCd"
+      [pvOverCd]="pvOverCd"
+      [busy]="isCalculating"
+    />
   }
 
   <!-- OBSERVAÇÃO -->

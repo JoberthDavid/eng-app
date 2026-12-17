@@ -25,7 +25,6 @@ import {
   BdiQuota,
   BdiMethod,
   BdiRow,
-  BdiGroupTotal,
   BdiCreateRequest,
   BdiQuotaInput,
   BdiResult,
@@ -35,10 +34,12 @@ import { BdiService } from '../../../services/bdi.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ConfirmDialogService } from '../../../core/dialog/confirm-dialog.service';
 import { formatNumber } from '../../../core/format/format';
+import { BdiQuotaTableComponent } from './quota-table/bdi-quota-table.component';
+import { BdiResultComponent } from './result/bdi-result.component';
 
 @Component({
   selector: 'app-bdi-page',
-  imports: [FormsModule],
+  imports: [FormsModule, BdiQuotaTableComponent, BdiResultComponent],
   templateUrl: './bdi-page.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './bdi-page.component.scss',
@@ -687,54 +688,6 @@ export class BdiPageComponent implements OnInit {
     });
 
     this.refreshIdentifier();
-  }
-
-  /**
-   * Retorna os totais agrupados dinamicamente pelo
-   * valor de row.group.
-   *
-   * Nenhum grupo é conhecido previamente pelo componente.
-   */
-  get groupTotals(): BdiGroupTotal[] {
-    const totals = new Map<string, BdiGroupTotal>();
-
-    for (const row of this.rows) {
-      const group = row.group?.trim();
-
-      if (!group) {
-        continue;
-      }
-
-      const existing = totals.get(group);
-
-      if (existing) {
-        existing.pvPercent += row.pvPercent;
-
-        existing.cdPercent += row.cdPercent;
-
-        continue;
-      }
-
-      totals.set(group, {
-        group,
-        pvPercent: row.pvPercent,
-        cdPercent: row.cdPercent,
-      });
-    }
-
-    return Array.from(totals.values());
-  }
-
-  /**
-   * Total geral calculado diretamente sobre todas
-   * as quotas.
-   */
-  get totalPv(): number {
-    return this.rows.reduce((total, row) => total + row.pvPercent, 0);
-  }
-
-  get totalCd(): number {
-    return this.rows.reduce((total, row) => total + row.cdPercent, 0);
   }
 
   formatNumber(value: number, digits = 2): string {

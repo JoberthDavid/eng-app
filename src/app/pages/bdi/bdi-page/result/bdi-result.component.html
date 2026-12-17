@@ -1,0 +1,25 @@
+<section class="summary result-grid" [attr.aria-busy]="busy()">
+  <div class="summary-card result-card">
+    <div class="label">BDI SOBRE PV</div>
+    <div class="result-value">{{ formatPercent(bdiOverPv()) }}</div>
+    <div class="result-description">
+      Percentual das parcelas indiretas sobre o preço de venda.
+    </div>
+  </div>
+  <div class="summary-card result-card">
+    <div class="label">BDI SOBRE CD</div>
+    <div class="result-value">{{ formatPercent(bdiOverCd()) }}</div>
+    <div class="result-description">
+      Acréscimo aplicado ao custo direto.
+    </div>
+  </div>
+  <div class="summary-card result-card">
+    <div class="label">PV / CD</div>
+    <div class="result-value">
+      {{ formatNumber(pvOverCd(), 4) }}
+    </div>
+    <div class="result-description">
+      Relação entre preço de venda e custo direto.
+    </div>
+  </div>
+</section>

@@ -4,8 +4,6 @@ import {
   ChangeDetectionStrategy,
 } from '@angular/core';
 
-import { DatePipe } from '@angular/common';
-
 import { Observable } from 'rxjs';
 
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -50,7 +48,6 @@ export { latestIsoDate } from './composition-form/budget-composition-form.compon
 @Component({
   selector: 'app-budget-page',
   imports: [
-    DatePipe,
     RouterLink,
     ReactiveFormsModule,
     BudgetCompositionFormComponent,
@@ -111,7 +108,6 @@ export class BudgetPageComponent {
   isSavingBudget = false;
 
   budgetError: string | null = null;
-
 
   /** Serviço em edição no formulário de serviço; null = novo serviço. */
   editingService: ServiceItem | null = null;
@@ -187,7 +183,6 @@ export class BudgetPageComponent {
       validators: [Validators.required, Validators.min(0)],
     }),
   });
-
 
   get isFinalized(): boolean {
     return this.budget?.status === 'FINALIZED';
@@ -598,21 +593,6 @@ export class BudgetPageComponent {
     );
   }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
   /**
    * Formata um custo decimal para exibição em reais.
    *
@@ -721,10 +701,6 @@ export class BudgetPageComponent {
 
     return formatMoney(normalizedValue);
   }
-
-
-
-
 
   openAddComposition(service: ServiceItem): void {
     this.selectedService = service;
