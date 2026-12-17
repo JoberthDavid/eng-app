@@ -1,36 +1,20 @@
-import {
-  Component,
-  OnDestroy,
-  OnInit,
-  inject
-} from '@angular/core';
+import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 
-import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Subscription } from 'rxjs';
 
-import {
-  OccurrenceSupplier
-} from '../../../../../models/occurrence.models';
+import { OccurrenceSupplier } from '../../../../../models/occurrence.models';
 
-import {
-  OccurrenceService
-} from '../../../../../services/occurrence.service';
-
+import { OccurrenceService } from '../../../../../services/occurrence.service';
 
 @Component({
   selector: 'app-occurrence-suppliers-list',
   standalone: true,
-  imports: [
-    CommonModule,
-    FormsModule
-  ],
+  imports: [FormsModule],
   templateUrl: './occurrence-suppliers-list.component.html',
-  styleUrl: './occurrence-suppliers-list.component.scss'
+  styleUrl: './occurrence-suppliers-list.component.scss',
 })
-export class OccurrenceSuppliersListComponent
-  implements OnInit, OnDestroy {
-
+export class OccurrenceSuppliersListComponent implements OnInit, OnDestroy {
   private readonly service = inject(OccurrenceService);
 
   private subscription?: Subscription;
@@ -62,33 +46,29 @@ export class OccurrenceSuppliersListComponent
     this.errorMessage = null;
 
     this.subscription = this.service.getSuppliers().subscribe({
-      next: suppliers => {
+      next: (suppliers) => {
         this.suppliers = suppliers;
         this.loading = false;
       },
       error: () => {
-        this.errorMessage =
-          'Não foi possível carregar os fornecedores.';
+        this.errorMessage = 'Não foi possível carregar os fornecedores.';
 
         this.loading = false;
-      }
+      },
     });
   }
 
   get filteredSuppliers(): OccurrenceSupplier[] {
-    const search = this.searchTerm
-      .trim()
-      .toLocaleLowerCase('pt-BR');
+    const search = this.searchTerm.trim().toLocaleLowerCase('pt-BR');
 
-    return this.suppliers.filter(supplier => {
-
+    return this.suppliers.filter((supplier) => {
       const searchableText = [
         supplier.legal_name,
         supplier.trade_name,
         supplier.cnpj,
         supplier.phone,
         supplier.email,
-        supplier.legal_representative
+        supplier.legal_representative,
       ]
         .filter(Boolean)
         .join(' ')
@@ -98,17 +78,11 @@ export class OccurrenceSuppliersListComponent
         return false;
       }
 
-      if (
-        this.selectedStatus === 'active' &&
-        !supplier.active
-      ) {
+      if (this.selectedStatus === 'active' && !supplier.active) {
         return false;
       }
 
-      if (
-        this.selectedStatus === 'inactive' &&
-        supplier.active
-      ) {
+      if (this.selectedStatus === 'inactive' && supplier.active) {
         return false;
       }
 
@@ -119,16 +93,13 @@ export class OccurrenceSuppliersListComponent
   get paginatedSuppliers(): OccurrenceSupplier[] {
     const start = (this.currentPage - 1) * this.pageSize;
 
-    return this.filteredSuppliers.slice(
-      start,
-      start + this.pageSize
-    );
+    return this.filteredSuppliers.slice(start, start + this.pageSize);
   }
 
   get totalPages(): number {
     return Math.max(
       1,
-      Math.ceil(this.filteredSuppliers.length / this.pageSize)
+      Math.ceil(this.filteredSuppliers.length / this.pageSize),
     );
   }
 
@@ -137,11 +108,11 @@ export class OccurrenceSuppliersListComponent
   }
 
   get activeSuppliers(): number {
-    return this.suppliers.filter(item => item.active).length;
+    return this.suppliers.filter((item) => item.active).length;
   }
 
   get inactiveSuppliers(): number {
-    return this.suppliers.filter(item => !item.active).length;
+    return this.suppliers.filter((item) => !item.active).length;
   }
 
   applyFilters(): void {
