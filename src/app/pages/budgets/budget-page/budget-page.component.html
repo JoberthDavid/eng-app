@@ -41,7 +41,7 @@
 
         <div class="section-actions">
 
-          @if (!isFinalized) {
+          @if (canEdit) {
             <button
               type="button"
               class="secondary-action"
@@ -64,7 +64,7 @@
             </button>
           }
 
-          @if (budget.status === 'DRAFT') {
+          @if (budget.status === 'DRAFT' && canEdit) {
             <button
               type="button"
               class="danger-action"
@@ -446,7 +446,7 @@
 
         <div class="section-actions">
 
-          @if (!isFinalized) {
+          @if (canEdit) {
             <button
               type="button"
               class="primary-action"
@@ -526,7 +526,7 @@
                 </strong>
               </td>
               <td>
-                @if (!isFinalized) {
+                @if (canEdit) {
                   <button
                     type="button"
                     class="table-action"
@@ -683,7 +683,7 @@
                       Abrir composição
                     </a>
 
-                    @if (!isFinalized) {
+                    @if (canEdit) {
                       @if (editingComposition === composition) {
                         <button
                           type="button"

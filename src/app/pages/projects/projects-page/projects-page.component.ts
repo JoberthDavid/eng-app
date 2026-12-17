@@ -10,6 +10,7 @@ import {
 import { Project } from '../../../models/project.model';
 import { ProjectService } from '../../../services/project.service';
 import { apiErrorMessage } from '../../../core/api/api-error';
+import { AuthService } from '../../../core/auth/auth.service';
 
 @Component({
   selector: 'app-projects-page',
@@ -22,6 +23,21 @@ export class ProjectsPageComponent {
   pageTitle = 'Projetos';
 
   private readonly projectService = inject(ProjectService);
+
+  private readonly auth = inject(AuthService);
+
+  /** Equipes do usuário, para escolher a dona do projeto. */
+  readonly teams = () => this.auth.user()?.teams ?? [];
+
+  /** Sem /me ainda (ou nos testes), mostra; o gateway confere de novo. */
+  readonly canCreate = () => !this.auth.user() || this.auth.can('budget-engine/criar-projeto');
+
+  /** Equipe dona do projeto novo (opcional). */
+  readonly teamControl = new FormControl<number | null>(null);
+
+  teamName(teamId: number | null | undefined): string {
+    return this.teams().find(team => team.id === teamId)?.name ?? '';
+  }
 
   readonly projects = signal<Project[]>([]);
   readonly isLoading = signal(true);
@@ -71,6 +87,7 @@ export class ProjectsPageComponent {
 
   openCreateProject(): void {
     this.projectForm.reset();
+    this.teamControl.setValue(null);
     this.saveError.set(null);
     this.showCreateForm.set(true);
   }
@@ -89,7 +106,10 @@ export class ProjectsPageComponent {
     this.saveError.set(null);
 
     this.projectService
-      .createProject(this.projectForm.getRawValue())
+      .createProject({
+        ...this.projectForm.getRawValue(),
+        ...(this.teamControl.value ? { teamId: Number(this.teamControl.value) } : {})
+      })
       .subscribe({
         next: project => {
           this.projects.update(projects =>

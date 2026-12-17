@@ -75,6 +75,10 @@ import {
 } from '../../../core/api/api-error';
 
 import {
+  AuthService
+} from '../../../core/auth/auth.service';
+
+import {
   SicroCompositionCatalogService,
   sicroDescription
 } from '../../../services/sicro-composition-catalog.service';
@@ -134,6 +138,9 @@ export class BudgetPageComponent {
 
   private readonly compositionService =
     inject(CompositionService);
+
+  private readonly auth =
+    inject(AuthService);
 
   private readonly sicroCatalog =
     inject(SicroCompositionCatalogService);
@@ -371,6 +378,19 @@ export class BudgetPageComponent {
   get isFinalized(): boolean {
 
     return this.budget?.status === 'FINALIZED';
+
+  }
+
+  /**
+   * Alterar o orçamento: não finalizado e grupo com permissão (o Revisor
+   * só lê). Sem /me ainda, vale o status; o gateway confere de novo.
+   */
+  get canEdit(): boolean {
+
+    const user = this.auth.user();
+
+    return !this.isFinalized
+      && (!user || this.auth.can('budget-engine/atualizar-orcamento'));
 
   }
 
@@ -724,6 +744,10 @@ export class BudgetPageComponent {
 
   /** Transições aceitas pelo budget-engine a partir do status atual. */
   get nextStatuses(): BudgetStatus[] {
+
+    if (this.auth.user() && !this.auth.can('budget-engine/atualizar-orcamento')) {
+      return [];
+    }
 
     switch (this.budget?.status) {
       case 'DRAFT':

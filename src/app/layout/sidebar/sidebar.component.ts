@@ -22,6 +22,8 @@ import {
   filter
 } from 'rxjs';
 
+import { ProjectService } from '../../services/project.service';
+
 import {
   AsyncPipe
 } from '@angular/common';
@@ -84,6 +86,7 @@ export class SidebarComponent {
     inject(CompositionNavigationService);
 
   private readonly authService = inject(AuthService);
+  private readonly projectService = inject(ProjectService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -98,6 +101,11 @@ export class SidebarComponent {
       .subscribe(event => this.budgetId.set(budgetIdFromUrl((event as NavigationEnd).urlAfterRedirects)));
 
     this.destroyRef.onDestroy(() => subscription.unsubscribe());
+
+    // Página recarregada com sessão aberta: busca grupos e permissões.
+    if (this.authService.isAuthenticated() && !this.authService.user()) {
+      this.authService.me().subscribe({ error: () => undefined });
+    }
   }
 
   readonly compositionTree =
@@ -119,6 +127,11 @@ export class SidebarComponent {
   closeRequested = new EventEmitter<void>();
 
   readonly currentUser$ = this.authService.currentUser$;
+
+  /** Menu conforme o grupo do usuário (o gateway confere de novo). */
+  can(operation: string): boolean {
+    return this.authService.can(operation);
+  }
 
   @HostBinding('class.sidebar-host-open')
   get hostOpen(): boolean {
@@ -145,6 +158,7 @@ export class SidebarComponent {
   }
 
   logout(): void {
+    this.projectService.clearCache();
     this.authService.logout().subscribe({
       next: () => {
         this.closeRequested.emit();

@@ -36,7 +36,10 @@ import {
   ApiAsphaltConfigInput,
   ApiAsphaltRouteInput,
   ApiBudgetAsphaltMaterials,
+  ApiBudgetComment,
+  ApiBudgetCommentInput,
   ApiBudgetTransports,
+  ApiCommentStatus,
   ApiCompositionTransport,
   ApiProject,
   ApiProjectInput,
@@ -352,6 +355,42 @@ export class BudgetApiService {
       { budget_id: budgetId, routes }
     );
   }
+
+  // ==========================================================
+  // COMENTÁRIOS (revisor comenta; orçamentista aceita ou recusa)
+  // ==========================================================
+
+  listComments(budgetId: number | string): Observable<ApiBudgetComment[]> {
+    return this.http.get<ApiBudgetComment[]>(
+      operationUrl('listar-comentarios-orcamento'),
+      { params: new HttpParams().set('budget_id', budgetId) }
+    );
+  }
+
+  createComment(budgetId: number | string, input: ApiBudgetCommentInput): Observable<ApiBudgetComment> {
+    return this.http.post<ApiBudgetComment>(
+      operationUrl('criar-comentario-orcamento'),
+      { budget_id: Number(budgetId), ...input }
+    );
+  }
+
+  resolveComment(
+    budgetId: number | string,
+    commentId: number,
+    status: ApiCommentStatus,
+    response?: string
+  ): Observable<ApiBudgetComment> {
+    return this.http.patch<ApiBudgetComment>(
+      operationUrl('responder-comentario-orcamento'),
+      {
+        budget_id: Number(budgetId),
+        comment_id: commentId,
+        status,
+        ...(response !== undefined ? { response } : {})
+      }
+    );
+  }
+
 
   /** Transporte de uma composição do orçamento, linha a linha. */
   getCompositionTransport(

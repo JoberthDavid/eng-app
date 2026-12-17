@@ -42,7 +42,10 @@ export function toProject(
     code: api.code,
     description: api.description,
     budgetCount: api.budget_count,
-    budgets
+    budgets,
+    teamId: api.team_id ?? null,
+    ownerUserId: api.owner_user_id ?? null,
+    ownerEmail: api.owner_email ?? ''
   };
 }
 

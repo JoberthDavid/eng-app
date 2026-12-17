@@ -5,7 +5,7 @@ import {
   ReactiveFormsModule,
   Validators
 } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 
 import { AuthService } from '../../../core/auth/auth.service';
 import { AuthenticationStatus } from '../../../core/auth/auth.models';
@@ -14,6 +14,7 @@ import { AuthenticationStatus } from '../../../core/auth/auth.models';
   selector: 'app-login-page',
   standalone: true,
   imports: [
+    RouterLink,
     CommonModule,
     ReactiveFormsModule
   ],
@@ -109,7 +110,7 @@ export class LoginPageComponent {
           this.authService.me().subscribe({
 
             next: () => {
-              this.router.navigate(['/projetos']);
+              this.router.navigateByUrl(this.authService.homePath());
             },
 
             error: () => {

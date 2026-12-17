@@ -137,7 +137,7 @@ export class TwoFactorPageComponent {
           this.authService.me().subscribe({
 
             next: () => {
-              this.router.navigate(['/projetos']);
+              this.router.navigateByUrl(this.authService.homePath());
             },
 
             error: () => {

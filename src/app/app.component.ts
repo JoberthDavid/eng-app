@@ -90,7 +90,10 @@ export class AppComponent {
   get isAuthenticationPage(): boolean {
     return (
       this.router.url.startsWith('/login') ||
-      this.router.url.startsWith('/2fa')
+      this.router.url.startsWith('/2fa') ||
+      this.router.url.startsWith('/convite') ||
+      this.router.url.startsWith('/esqueci-senha') ||
+      this.router.url.startsWith('/redefinir-senha')
     );
   }
 
@@ -187,6 +190,7 @@ export class AppComponent {
       ['/curva-abc', 'Curva ABC'],
       ['/cronograma', 'Cronograma'],
       ['/bdi', 'BDI'],
+      ['/comentarios', 'Comentários'],
       ['/transportes', 'Transportes'],
       ['/materiais-asfalticos', 'Materiais asfálticos'],
       ['/plano-anual', 'Plano anual de trabalho']
@@ -209,6 +213,7 @@ export class AppComponent {
       ['/ocorrencias', 'Mapa de ocorrências'],
       ['/transportes', 'Transportes'],
       ['/ner', 'NER'],
+      ['/equipes', 'Equipes'],
       ['/fit', 'FIT']
     ];
 

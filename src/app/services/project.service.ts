@@ -31,7 +31,8 @@ import {
   ApiBudgetCalculationRequest,
   ApiBudgetCalculationResponse,
   ApiBudgetCompositionUpdate,
-  ApiBudgetInput
+  ApiBudgetInput,
+  ApiProjectInput
 } from '../core/integrations/budget/budget-api.models';
 
 import {
@@ -51,6 +52,16 @@ import {
 export interface NewProject {
   code: string;
   description: string;
+  /** Só enviada quando definida (null tira a equipe). */
+  teamId?: number | null;
+}
+
+function projectInput(input: NewProject): ApiProjectInput {
+  const body: ApiProjectInput = { code: input.code, description: input.description };
+  if (input.teamId !== undefined) {
+    body.team_id = input.teamId;
+  }
+  return body;
 }
 
 export type NewBudget = Required<
@@ -114,6 +125,12 @@ export class ProjectService {
 
   private readonly budgets = new Map<string, Budget>();
 
+  /** Ao sair: o próximo usuário da aba não vê o cache do anterior. */
+  clearCache(): void {
+    this.projects.clear();
+    this.budgets.clear();
+  }
+
 
   // ==========================================================
   // CARREGAMENTO
@@ -171,7 +188,7 @@ export class ProjectService {
   // ==========================================================
 
   createProject(input: NewProject): Observable<Project> {
-    return this.api.createProject(input).pipe(
+    return this.api.createProject(projectInput(input)).pipe(
       map(project => this.cacheProject(toProject(project)))
     );
   }
@@ -251,7 +268,7 @@ export class ProjectService {
   // aos objetos (orçamento, serviço, composição) já carregados.
 
   updateProject(projectId: string, input: NewProject): Observable<Project> {
-    return this.api.updateProject(Number(projectId), input).pipe(
+    return this.api.updateProject(Number(projectId), projectInput(input)).pipe(
       map(api => {
         const updated = toProject(api);
         const cached = this.projects.get(projectId);

@@ -23,6 +23,10 @@ export interface ApiProject {
   code: string;
   description: string;
   budget_count: number;
+  /** Equipe dona (manifold-api); null = só o dono vê. */
+  team_id?: number | null;
+  owner_user_id?: number | null;
+  owner_email?: string;
   created_at: string;
   updated_at: string;
 }
@@ -30,6 +34,7 @@ export interface ApiProject {
 export interface ApiProjectInput {
   code: string;
   description: string;
+  team_id?: number | null;
 }
 
 
@@ -593,4 +598,33 @@ export interface ApiCompositionTransport {
   /** Soma das linhas: o que o modo EMBEDDED soma ao custo unitário. */
   transport_unit_cost: string;
   issues: ApiBudgetCalculationIssue[];
+}
+
+
+// ==========================================================
+// COMENTÁRIOS DE REVISÃO DO ORÇAMENTO
+// ==========================================================
+
+export type ApiCommentStatus = 'OPEN' | 'ACCEPTED' | 'REJECTED';
+
+export interface ApiBudgetComment {
+  id: number;
+  budget_id: number;
+  service_id: number | null;
+  service_code: string | null;
+  budget_composition_id: number | null;
+  composition_id: string | null;
+  text: string;
+  author_email: string;
+  status: ApiCommentStatus;
+  response: string;
+  resolved_by_email: string;
+  resolved_at: string | null;
+  created_at: string;
+}
+
+export interface ApiBudgetCommentInput {
+  text: string;
+  service_id?: number | null;
+  budget_composition_id?: number | null;
 }

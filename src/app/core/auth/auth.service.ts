@@ -1,6 +1,8 @@
 import {
   Injectable,
-  inject
+  computed,
+  inject,
+  signal
 } from '@angular/core';
 
 import {
@@ -16,6 +18,7 @@ import {
 import {
   AuthenticatedUser,
   AuthenticationResponse,
+  InviteInfo,
   LoginRequest,
   TwoFactorVerifyRequest,
   PendingTwoFactor
@@ -87,6 +90,64 @@ export class AuthService {
    */
   readonly currentUser$ =
     this.currentUserSubject.asObservable();
+
+
+  /** Usuário (com grupos, equipes e permissões) para templates e computeds. */
+  readonly user = signal<AuthenticatedUser | null>(null);
+
+  private readonly permissionSet = computed(() =>
+    new Set(this.user()?.permissions ?? [])
+  );
+
+
+  /**
+   * O manifold libera esta operação para o usuário?
+   * ('budget-engine/criar-projeto'). Superusuário pode tudo. O gateway
+   * confere de novo: isto só esconde menus e botões.
+   */
+  can(operation: string): boolean {
+    const user = this.user();
+    if (!user) {
+      return false;
+    }
+    return !!user.is_superuser || this.permissionSet().has(operation);
+  }
+
+  canAny(...operations: string[]): boolean {
+    return operations.some(operation => this.can(operation));
+  }
+
+  /** Primeira tela que o usuário pode usar (Cotador cai nas cotações). */
+  homePath(): string {
+    if (this.can('budget-engine/listar-projetos')) {
+      return '/projetos';
+    }
+    if (this.can('budget-engine/listar-cotacoes')) {
+      return '/cotacao-materiais';
+    }
+    return '/equipes';
+  }
+
+
+  // ==========================================================
+  // CONVITE E SENHA (links por e-mail)
+  // ==========================================================
+
+  getInvite(token: string): Observable<InviteInfo> {
+    return this.http.get<InviteInfo>(manifoldUrl('/api/auth/invite/'), { params: { token } });
+  }
+
+  acceptInvite(body: { token: string; password: string; first_name?: string; last_name?: string }): Observable<unknown> {
+    return this.http.post(manifoldUrl('/api/auth/invite/'), body);
+  }
+
+  requestPasswordReset(email: string): Observable<{ detail: string }> {
+    return this.http.post<{ detail: string }>(manifoldUrl('/api/auth/password/reset/'), { email });
+  }
+
+  confirmPasswordReset(token: string, password: string): Observable<unknown> {
+    return this.http.post(manifoldUrl('/api/auth/password/reset/confirm/'), { token, password });
+  }
 
 
   /*
@@ -370,6 +431,8 @@ export class AuthService {
     );
 
     this.currentUserSubject.next(null);
+
+    this.user.set(null);
 
     this.pendingTwoFactorSubject.next(null);
   }

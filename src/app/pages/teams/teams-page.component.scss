@@ -1,0 +1,20 @@
+.table-card {
+  margin-bottom: var(--space-5);
+}
+
+.team-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+
+  .form-field {
+    flex: 1 1 240px;
+  }
+}
+
+.muted {
+  display: block;
+  color: var(--color-text-muted);
+}

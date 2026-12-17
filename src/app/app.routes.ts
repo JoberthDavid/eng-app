@@ -45,6 +45,20 @@ import {
 } from './pages/budgets/budget-page/budget-page.component';
 
 import {
+  BudgetCommentsPageComponent
+} from './pages/budget-comments/budget-comments-page.component';
+
+import {
+  TeamsPageComponent
+} from './pages/teams/teams-page.component';
+
+import {
+  ForgotPasswordPageComponent,
+  InvitePageComponent,
+  ResetPasswordPageComponent
+} from './pages/auth/password/password-pages';
+
+import {
   BudgetBdiPageComponent
 } from './pages/budget-bdi/budget-bdi-page.component';
 
@@ -117,6 +131,22 @@ export const routes: Routes = [
   {
     path: '2fa',
     component: TwoFactorPageComponent
+  },
+
+  // Links dos e-mails de convite e de redefinição de senha.
+  {
+    path: 'convite',
+    component: InvitePageComponent
+  },
+
+  {
+    path: 'esqueci-senha',
+    component: ForgotPasswordPageComponent
+  },
+
+  {
+    path: 'redefinir-senha',
+    component: ResetPasswordPageComponent
   },
 
 
@@ -243,6 +273,18 @@ export const routes: Routes = [
   {
     path: 'orcamentos/:budgetId/cronograma',
     component: TimelinePageComponent,
+    canActivate: [authGuard]
+  },
+
+  {
+    path: 'orcamentos/:budgetId/comentarios',
+    component: BudgetCommentsPageComponent,
+    canActivate: [authGuard]
+  },
+
+  {
+    path: 'equipes',
+    component: TeamsPageComponent,
     canActivate: [authGuard]
   },
 

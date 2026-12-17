@@ -1,3 +1,4 @@
+import { provideHttpClient } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
@@ -13,7 +14,10 @@ describe('AppComponent', () => {
   const authServiceMock = {
     currentUser$: of(null),
     logout: jasmine.createSpy('logout').and.returnValue(of({})),
-    clearSession: jasmine.createSpy('clearSession')
+    clearSession: jasmine.createSpy('clearSession'),
+    can: () => true,
+    user: () => null,
+    isAuthenticated: () => false
   };
 
   beforeEach(async () => {
@@ -21,6 +25,7 @@ describe('AppComponent', () => {
       imports: [AppComponent],
       providers: [
         provideRouter([]),
+        provideHttpClient(),
         {
           provide: AuthService,
           useValue: authServiceMock

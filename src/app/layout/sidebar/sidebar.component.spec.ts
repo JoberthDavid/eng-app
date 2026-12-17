@@ -1,3 +1,4 @@
+import { provideHttpClient } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
@@ -13,7 +14,10 @@ describe('SidebarComponent', () => {
   const authServiceMock = {
     currentUser$: of(null),
     logout: jasmine.createSpy('logout').and.returnValue(of({})),
-    clearSession: jasmine.createSpy('clearSession')
+    clearSession: jasmine.createSpy('clearSession'),
+    can: () => true,
+    user: () => null,
+    isAuthenticated: () => false
   };
 
   beforeEach(async () => {
@@ -21,6 +25,7 @@ describe('SidebarComponent', () => {
       imports: [SidebarComponent],
       providers: [
         provideRouter([]),
+        provideHttpClient(),
         {
           provide: AuthService,
           useValue: authServiceMock
@@ -59,7 +64,16 @@ describe('SidebarComponent no orçamento', () => {
       imports: [SidebarComponent],
       providers: [
         provideRouter([{ path: '**', children: [] }]),
-        { provide: AuthService, useValue: { currentUser$: of(null) } },
+        provideHttpClient(),
+        {
+          provide: AuthService,
+          useValue: {
+            currentUser$: of(null),
+            can: (operation: string) => operation !== 'budget-engine/consultar-materiais-asfalticos',
+            user: () => null,
+            isAuthenticated: () => false
+          }
+        },
         CompositionNavigationService
       ]
     }).compileComponents();
@@ -74,7 +88,7 @@ describe('SidebarComponent no orçamento', () => {
 
     const links = Array.from(element.querySelectorAll('.budget-navigation a')).map(link => link.textContent?.trim());
     expect(links).toEqual([
-      'Serviços', 'BDI', 'NER', 'Curva ABC', 'Cronograma', 'Transportes', 'Cotações', 'Materiais asfálticos'
+      'Serviços', 'Comentários', 'BDI', 'NER', 'Curva ABC', 'Cronograma', 'Transportes', 'Cotações'
     ]);
     expect(element.querySelector('[data-testid="budget-nav-bdi"]')?.getAttribute('href')).toBe('/orcamentos/12/bdi');
     expect(element.querySelector('[data-testid="budget-nav-ner"]')?.getAttribute('href')).toBe('/ner?orcamento=12');

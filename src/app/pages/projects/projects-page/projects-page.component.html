@@ -9,9 +9,11 @@
       </p>
     </div>
 
-    <button type="button" class="primary-action" (click)="openCreateProject()">
-      + Novo projeto
-    </button>
+    @if (canCreate()) {
+      <button type="button" class="primary-action" (click)="openCreateProject()">
+        + Novo projeto
+      </button>
+    }
   </header>
 
   @if (showCreateForm()) {
@@ -36,6 +38,16 @@
               formControlName="description"
               placeholder="Conservação BR-060/GO"
             />
+          </div>
+
+          <div class="form-field">
+            <label for="project-team">Equipe (opcional)</label>
+            <select id="project-team" [formControl]="teamControl" data-testid="project-team">
+              <option [ngValue]="null">Só eu</option>
+              @for (team of teams(); track team.id) {
+                <option [ngValue]="team.id">{{ team.name }}</option>
+              }
+            </select>
           </div>
         </div>
 
@@ -96,6 +108,7 @@
           <tr>
             <th>Código</th>
             <th>Descrição</th>
+            <th>Equipe</th>
             <th>Orçamentos</th>
             <th>Ação</th>
           </tr>
@@ -112,6 +125,7 @@
               </td>
 
               <td>{{ project.description }}</td>
+              <td>{{ teamName(project.teamId) || '—' }}</td>
 
               <td>{{ project.budgetCount }}</td>
 

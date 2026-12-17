@@ -1,0 +1,117 @@
+<div class="page">
+
+  <header class="page-header">
+    <div>
+      <span class="page-eyebrow">EQUIPES</span>
+      <h1>Equipes</h1>
+      <p>
+        Os membros de uma equipe veem os projetos que tiverem a equipe como dona.
+        Escolha a equipe no cadastro do projeto.
+      </p>
+    </div>
+  </header>
+
+  @if (error) {
+    <p class="alert alert--danger" role="alert">{{ error }}</p>
+  }
+  @if (notice) {
+    <p class="alert alert--success" role="status" data-testid="teams-notice">{{ notice }}</p>
+  }
+
+  <section class="table-card">
+    <header class="section-header">
+      <div>
+        <span class="page-eyebrow">NOVA</span>
+        <h2>Criar equipe</h2>
+        <p class="muted">Você entra como administrador. Os demais membros precisam ter conta.</p>
+      </div>
+    </header>
+
+    <form class="team-form" (ngSubmit)="create()">
+      <div class="form-field">
+        <label for="team-name">Nome</label>
+        <input id="team-name" name="teamName" [(ngModel)]="newName" maxlength="150" />
+      </div>
+      <div class="form-field">
+        <label for="team-members">E-mails dos membros (opcional)</label>
+        <input id="team-members" name="teamMembers" [(ngModel)]="newMembers" placeholder="ana@exemplo.com, bia@exemplo.com" />
+      </div>
+      <button type="submit" class="primary-action" [disabled]="saving || !newName.trim()" data-testid="create-team">
+        Criar equipe
+      </button>
+    </form>
+  </section>
+
+  @if (loading) {
+    <p class="state-message" role="status">Carregando equipes…</p>
+  } @else if (list.length === 0) {
+    <p class="state-message">Você ainda não participa de nenhuma equipe.</p>
+  }
+
+  @for (team of list; track team.id) {
+    <section class="table-card" [attr.data-testid]="'team-' + team.id">
+      <header class="section-header">
+        <div>
+          <span class="page-eyebrow">{{ team.is_admin ? 'VOCÊ ADMINISTRA' : 'MEMBRO' }}</span>
+          <h2>{{ team.name }}</h2>
+        </div>
+        @if (team.is_admin) {
+          <button type="button" class="danger-action" [disabled]="saving" (click)="removeTeam(team)">
+            Apagar equipe
+          </button>
+        }
+      </header>
+
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Membro</th>
+              <th>Papel</th>
+              <th>Ação</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (member of team.members; track member.user_id) {
+              <tr>
+                <td>
+                  {{ member.name || member.email }}
+                  @if (member.name) {
+                    <small class="muted">{{ member.email }}</small>
+                  }
+                </td>
+                <td>{{ member.is_admin ? 'Administrador' : 'Membro' }}</td>
+                <td>
+                  @if (member.user_id === myId) {
+                    <button type="button" class="table-action" [disabled]="saving" (click)="removeMember(team, member.user_id)">
+                      Sair
+                    </button>
+                  } @else if (team.is_admin) {
+                    <button type="button" class="table-action" [disabled]="saving" (click)="removeMember(team, member.user_id)">
+                      Retirar
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (team.is_admin) {
+        <form class="team-form" (ngSubmit)="addMember(team)">
+          <div class="form-field">
+            <label [for]="'add-' + team.id">Incluir membro (e-mail)</label>
+            <input
+              [id]="'add-' + team.id"
+              [name]="'add-' + team.id"
+              type="email"
+              [(ngModel)]="memberDraft[team.id]"
+            />
+          </div>
+          <button type="submit" class="secondary-action" [disabled]="saving">Incluir</button>
+        </form>
+      }
+    </section>
+  }
+</div>

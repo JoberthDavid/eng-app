@@ -19,6 +19,13 @@
         <p>
           {{ project.description }}
         </p>
+
+        <p class="project-owner" data-testid="project-owner">
+          Equipe: {{ teamName(project.teamId) }}
+          @if (project.ownerEmail) {
+            · dono: {{ project.ownerEmail }}
+          }
+        </p>
       </div>
 
       <div class="section-actions">
@@ -78,6 +85,18 @@
                 formControlName="description"
               />
             </div>
+
+            @if (canChangeTeam()) {
+              <div class="form-field">
+                <label for="project-edit-team">Equipe</label>
+                <select id="project-edit-team" [formControl]="teamControl">
+                  <option [ngValue]="null">Só eu</option>
+                  @for (team of teams(); track team.id) {
+                    <option [ngValue]="team.id">{{ team.name }}</option>
+                  }
+                </select>
+              </div>
+            }
           </div>
 
           <div class="form-actions">

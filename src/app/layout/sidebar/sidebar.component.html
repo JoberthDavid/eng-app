@@ -13,26 +13,51 @@
   </div>
 
   <nav class="navigation" aria-label="Navegação principal">
-    <a
-      routerLink="/projetos"
-      routerLinkActive="active"
-      [routerLinkActiveOptions]="{ exact: true }"
-      (click)="closeNavigation()"
-    >
-      <span>Projetos</span>
-    </a>
+    @if (can('budget-engine/listar-projetos')) {
+      <a
+        routerLink="/projetos"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: true }"
+        (click)="closeNavigation()"
+        data-testid="nav-projects"
+      >
+        <span>Projetos</span>
+      </a>
+
+      <a
+        routerLink="/orcamentos"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: true }"
+        (click)="closeNavigation()"
+      >
+        <span>Orçamentos</span>
+      </a>
+    }
+
+    @if (can('budget-engine/listar-cotacoes') && !can('budget-engine/listar-projetos')) {
+      <a
+        routerLink="/cotacao-materiais"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="samePage"
+        (click)="closeNavigation()"
+        data-testid="nav-quotations"
+      >
+        <span>Cotações</span>
+      </a>
+    }
 
     <a
-      routerLink="/orcamentos"
+      routerLink="/equipes"
       routerLinkActive="active"
-      [routerLinkActiveOptions]="{ exact: true }"
       (click)="closeNavigation()"
+      data-testid="nav-teams"
     >
-      <span>Orçamentos</span>
+      <span>Equipes</span>
     </a>
   </nav>
 
-  @if (budgetId(); as id) {
+  @if (budgetId() && can('budget-engine/consultar-orcamento')) {
+    @let id = budgetId()!;
     <nav class="navigation budget-navigation" aria-label="Orçamento aberto">
       <span class="navigation-title">Orçamento {{ id }}</span>
 
@@ -46,72 +71,97 @@
         <span>Serviços</span>
       </a>
 
-      <a
-        [routerLink]="['/orcamentos', id, 'bdi']"
-        routerLinkActive="active"
-        (click)="closeNavigation()"
-        data-testid="budget-nav-bdi"
-      >
-        <span>BDI</span>
-      </a>
+      @if (can('budget-engine/listar-comentarios-orcamento')) {
+        <a
+          [routerLink]="['/orcamentos', id, 'comentarios']"
+          routerLinkActive="active"
+          (click)="closeNavigation()"
+          data-testid="budget-nav-comments"
+        >
+          <span>Comentários</span>
+        </a>
+      }
 
-      <a
-        routerLink="/ner"
-        [queryParams]="{ orcamento: id }"
-        routerLinkActive="active"
-        [routerLinkActiveOptions]="samePage"
-        (click)="closeNavigation()"
-        data-testid="budget-nav-ner"
-      >
-        <span>NER</span>
-      </a>
+      @if (can('budget-engine/listar-bdis-orcamento')) {
+        <a
+          [routerLink]="['/orcamentos', id, 'bdi']"
+          routerLinkActive="active"
+          (click)="closeNavigation()"
+          data-testid="budget-nav-bdi"
+        >
+          <span>BDI</span>
+        </a>
+      }
 
-      <a
-        [routerLink]="['/orcamentos', id, 'curva-abc']"
-        routerLinkActive="active"
-        (click)="closeNavigation()"
-        data-testid="budget-nav-abc"
-      >
-        <span>Curva ABC</span>
-      </a>
+      @if (can('budget-engine/consultar-ner-orcamento')) {
+        <a
+          routerLink="/ner"
+          [queryParams]="{ orcamento: id }"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="samePage"
+          (click)="closeNavigation()"
+          data-testid="budget-nav-ner"
+        >
+          <span>NER</span>
+        </a>
+      }
 
-      <a
-        [routerLink]="['/orcamentos', id, 'cronograma']"
-        routerLinkActive="active"
-        (click)="closeNavigation()"
-        data-testid="budget-nav-schedule"
-      >
-        <span>Cronograma</span>
-      </a>
+      @if (can('budget-engine/curva-abc-composicoes')) {
+        <a
+          [routerLink]="['/orcamentos', id, 'curva-abc']"
+          routerLinkActive="active"
+          (click)="closeNavigation()"
+          data-testid="budget-nav-abc"
+        >
+          <span>Curva ABC</span>
+        </a>
+      }
 
-      <a
-        [routerLink]="['/orcamentos', id, 'transportes']"
-        routerLinkActive="active"
-        (click)="closeNavigation()"
-        data-testid="budget-nav-transports"
-      >
-        <span>Transportes</span>
-      </a>
+      @if (can('budget-engine/consultar-cronograma')) {
+        <a
+          [routerLink]="['/orcamentos', id, 'cronograma']"
+          routerLinkActive="active"
+          (click)="closeNavigation()"
+          data-testid="budget-nav-schedule"
+        >
+          <span>Cronograma</span>
+        </a>
+      }
 
-      <a
-        routerLink="/cotacao-materiais"
-        [queryParams]="{ orcamento: id }"
-        routerLinkActive="active"
-        [routerLinkActiveOptions]="samePage"
-        (click)="closeNavigation()"
-        data-testid="budget-nav-quotations"
-      >
-        <span>Cotações</span>
-      </a>
+      @if (can('budget-engine/consultar-transportes-orcamento')) {
+        <a
+          [routerLink]="['/orcamentos', id, 'transportes']"
+          routerLinkActive="active"
+          (click)="closeNavigation()"
+          data-testid="budget-nav-transports"
+        >
+          <span>Transportes</span>
+        </a>
+      }
 
-      <a
-        [routerLink]="['/orcamentos', id, 'materiais-asfalticos']"
-        routerLinkActive="active"
-        (click)="closeNavigation()"
-        data-testid="budget-nav-asphalt"
-      >
-        <span>Materiais asfálticos</span>
-      </a>
+      @if (can('budget-engine/listar-cotacoes-orcamento')) {
+        <a
+          routerLink="/cotacao-materiais"
+          [queryParams]="{ orcamento: id }"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="samePage"
+          (click)="closeNavigation()"
+          data-testid="budget-nav-quotations"
+        >
+          <span>Cotações</span>
+        </a>
+      }
+
+      @if (can('budget-engine/consultar-materiais-asfalticos')) {
+        <a
+          [routerLink]="['/orcamentos', id, 'materiais-asfalticos']"
+          routerLinkActive="active"
+          (click)="closeNavigation()"
+          data-testid="budget-nav-asphalt"
+        >
+          <span>Materiais asfálticos</span>
+        </a>
+      }
     </nav>
   }
 

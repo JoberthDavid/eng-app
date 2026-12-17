@@ -18,6 +18,7 @@ import { Budget } from '../../../models/budget.model';
 import { BUDGET_STATUS_LABELS } from '../../../models/budget.model';
 import { ProjectService } from '../../../services/project.service';
 import { apiErrorMessage } from '../../../core/api/api-error';
+import { AuthService } from '../../../core/auth/auth.service';
 
 
 export { BUDGET_STATUS_LABELS };
@@ -38,6 +39,25 @@ export class ProjectPageComponent {
   private readonly route = inject(ActivatedRoute);
 
   private readonly router = inject(Router);
+
+  private readonly auth = inject(AuthService);
+
+  /** Equipes do usuário (escolha da equipe dona do projeto). */
+  readonly teams = () => this.auth.user()?.teams ?? [];
+
+  /** Só o dono (ou superusuário) muda a equipe; o budget-engine confere. */
+  readonly canChangeTeam = () => {
+    const user = this.auth.user();
+    const project = this.project();
+    return !!user && !!project
+      && (!!user.is_superuser || String(project.ownerUserId ?? '') === String(user.id));
+  };
+
+  readonly teamControl = new FormControl<number | null>(null);
+
+  teamName(teamId: number | null | undefined): string {
+    return this.teams().find(team => team.id === teamId)?.name ?? (teamId ? `Equipe ${teamId}` : 'Só o dono');
+  }
 
   private readonly projectService =
     inject(ProjectService);
@@ -219,6 +239,7 @@ export class ProjectPageComponent {
       code: project.code,
       description: project.description
     });
+    this.teamControl.setValue(project.teamId ?? null);
 
     this.projectError.set(null);
     this.showEditProjectForm.set(true);
@@ -241,9 +262,13 @@ export class ProjectPageComponent {
     this.isSavingProject.set(true);
     this.projectError.set(null);
 
+    const team = this.teamControl.value === null ? null : Number(this.teamControl.value);
+    const teamChanged = team !== (project.teamId ?? null);
+
     this.projectService.updateProject(project.id, {
       code: form.code.trim(),
-      description: form.description.trim()
+      description: form.description.trim(),
+      ...(teamChanged ? { teamId: team } : {})
     }).subscribe({
       next: updated => {
         this.project.set({ ...updated });
