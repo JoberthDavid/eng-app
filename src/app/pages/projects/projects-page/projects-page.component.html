@@ -90,6 +90,7 @@
     } @else if (projects().length === 0) {
       <p class="state-message">Nenhum projeto cadastrado.</p>
     } @else {
+      <div class="table-scroll">
       <table>
         <thead>
           <tr>
@@ -104,7 +105,10 @@
           @for (project of projects(); track project.id) {
             <tr>
               <td>
-                <strong>{{ project.code }}</strong>
+                <!-- Link também no código: no celular, a coluna Ação fica fora da tela. -->
+                <a [routerLink]="['/projetos', project.id]">
+                  <strong>{{ project.code }}</strong>
+                </a>
               </td>
 
               <td>{{ project.description }}</td>
@@ -120,6 +124,7 @@
           }
         </tbody>
       </table>
+      </div>
     }
   </section>
 

@@ -503,6 +503,7 @@
 
       @if (budget.bdis.length > 0) {
 
+        <div class="table-scroll">
         <table>
           <thead>
             <tr>
@@ -556,6 +557,7 @@
             }
           </tbody>
         </table>
+        </div>
 
       } @else {
 
@@ -618,6 +620,7 @@
       }
 
       @if (budget.ner; as ner) {
+        <div class="table-scroll">
         <table>
           <thead>
             <tr>
@@ -634,6 +637,7 @@
             </tr>
           </tbody>
         </table>
+        </div>
       } @else {
         <div class="empty-state">
           <strong>Nenhum NER vinculado.</strong>

@@ -283,6 +283,7 @@
 
       @if (project.budgets.length > 0) {
 
+        <div class="table-scroll">
         <table>
 
           <thead>
@@ -310,9 +311,10 @@
               <tr>
 
                 <td>
-                  <strong>
-                    {{ budget.id }}
-                  </strong>
+                  <!-- Link também no código: no celular, a coluna Ação fica fora da tela. -->
+                  <a [routerLink]="['/orcamentos', budget.id]">
+                    <strong>{{ budget.id }}</strong>
+                  </a>
                 </td>
 
                 <td>
@@ -372,6 +374,7 @@
           </tbody>
 
         </table>
+        </div>
 
       } @else {
 
