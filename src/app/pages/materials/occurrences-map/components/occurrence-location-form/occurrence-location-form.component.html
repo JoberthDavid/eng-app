@@ -1,0 +1,139 @@
+<section class="form-card" aria-labelledby="location-form-title">
+  <div class="form-card-header">
+    <span class="page-eyebrow">LOCAL DE FORNECIMENTO</span>
+    <h2 id="location-form-title">{{ isNew ? 'Novo local' : 'Editar ' + location?.name }}</h2>
+  </div>
+
+  <form [formGroup]="form" (ngSubmit)="submit()">
+    <div class="form-grid">
+      <div class="form-field">
+        <label for="location-supplier">Fornecedor</label>
+        <select id="location-supplier" formControlName="supplier">
+          <option [ngValue]="null" disabled>Escolha o fornecedor</option>
+          @for (supplier of activeSuppliers; track supplier.id) {
+            <option [ngValue]="supplier.id">{{ supplier.trade_name || supplier.legal_name }}</option>
+          }
+        </select>
+        @if (activeSuppliers.length === 0) {
+          <small>Cadastre o fornecedor antes do local.</small>
+        }
+      </div>
+
+      <div class="form-field form-field-wide">
+        <label for="location-name">Nome do local</label>
+        <input id="location-name" type="text" formControlName="name" maxlength="200"
+               placeholder="Ex.: Pedreira Norte" />
+      </div>
+
+      <div class="form-field form-field-wide">
+        <label for="location-street">Logradouro</label>
+        <input id="location-street" type="text" formControlName="street" />
+      </div>
+
+      <div class="form-field">
+        <label for="location-number">Número / km</label>
+        <input id="location-number" type="text" formControlName="number" />
+      </div>
+
+      <div class="form-field">
+        <label for="location-neighborhood">Bairro / localidade</label>
+        <input id="location-neighborhood" type="text" formControlName="neighborhood" />
+      </div>
+
+      <div class="form-field">
+        <label for="location-municipality">Município</label>
+        <input id="location-municipality" type="text" formControlName="municipality" />
+      </div>
+
+      <div class="form-field">
+        <label for="location-state">UF</label>
+        <select id="location-state" formControlName="state">
+          <option value="" disabled>UF</option>
+          @for (uf of ufs; track uf) {
+            <option [value]="uf">{{ uf }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="form-field">
+        <label for="location-postal-code">CEP</label>
+        <input id="location-postal-code" type="text" formControlName="postal_code" maxlength="9" />
+      </div>
+
+      <div class="form-field">
+        <label for="location-latitude">Latitude</label>
+        <input id="location-latitude" type="text" inputmode="decimal" formControlName="latitude"
+               [class.invalid]="coordinatesInvalid" (change)="emitPoint()" placeholder="-15,650000" />
+      </div>
+
+      <div class="form-field">
+        <label for="location-longitude">Longitude</label>
+        <input id="location-longitude" type="text" inputmode="decimal" formControlName="longitude"
+               [class.invalid]="coordinatesInvalid" (change)="emitPoint()" placeholder="-47,790000" />
+      </div>
+    </div>
+
+    <p class="form-hint">
+      Clique no mapa para marcar o ponto, ou digite as coordenadas (graus
+      decimais). Sem coordenadas, o local fica fora do mapa.
+    </p>
+    @if (coordinatesInvalid) {
+      <p class="form-error" role="alert">Informe latitude e longitude juntas, em graus decimais.</p>
+    }
+
+    <fieldset class="natures">
+      <legend>Natureza</legend>
+      @for (nature of natures; track nature.id) {
+        <label class="nature-option">
+          <input type="checkbox" [checked]="selectedNatures.has(nature.id)"
+                 (change)="toggleNature(nature.id)" />
+          {{ nature.name }}
+        </label>
+      }
+    </fieldset>
+
+    <div class="form-field form-field-wide materials">
+      <label for="location-material-search">Materiais ofertados (SICRO)</label>
+      <div class="chips">
+        @for (material of chosenMaterials; track material.code) {
+          <span class="tag">
+            {{ material.code }} · {{ material.description }}
+            <button type="button" class="chip-remove" [attr.aria-label]="'Tirar ' + material.code"
+                    (click)="removeMaterial(material.code)">×</button>
+          </span>
+        } @empty {
+          <small>Nenhum material. A cotação também registra o material ofertado.</small>
+        }
+      </div>
+      <input id="location-material-search" type="search" autocomplete="off"
+             [formControl]="materialSearch" placeholder="Código ou descrição (ex.: M0028 ou areia)" />
+      @if (searchingMaterials) {
+        <small role="status">Buscando...</small>
+      }
+      @if (materialSuggestions.length) {
+        <ul class="material-suggestions" role="listbox" aria-label="Materiais do SICRO">
+          @for (material of materialSuggestions; track material.code) {
+            <li role="option" aria-selected="false">
+              <button type="button" (click)="addMaterial(material)">
+                <strong>{{ material.code }}</strong> {{ material.description }} ({{ material.unit }})
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+
+    @if (error) {
+      <p class="form-error" role="alert">{{ error }}</p>
+    }
+
+    <div class="form-actions">
+      <button type="button" class="secondary-action" [disabled]="saving" (click)="cancelled.emit()">
+        Cancelar
+      </button>
+      <button type="submit" class="primary-action" [disabled]="saving">
+        {{ saving ? 'Gravando...' : 'Gravar local' }}
+      </button>
+    </div>
+  </form>
+</section>

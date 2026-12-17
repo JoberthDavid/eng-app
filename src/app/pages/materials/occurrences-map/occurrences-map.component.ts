@@ -45,6 +45,21 @@ export class OccurrencesMapComponent
   @Output()
   locationSelected = new EventEmitter<number>();
 
+  /**
+   * Cadastro pela tela (UC15): enquanto true, o clique no mapa devolve o
+   * ponto em pointPicked e o mapa mostra o ponto marcado.
+   */
+  @Input()
+  picking = false;
+
+  @Input()
+  pickedPoint: { latitude: number; longitude: number } | null = null;
+
+  @Output()
+  pointPicked = new EventEmitter<{ latitude: number; longitude: number }>();
+
+  private pickedMarker?: L.CircleMarker;
+
   private markersByLocationId = new Map<number, L.CircleMarker>();
 
   private map!: L.Map;
@@ -66,6 +81,10 @@ export class OccurrencesMapComponent
     if (changes['selectedLocationId']) {
       this.focusSelectedLocation();
     }
+
+    if (changes['pickedPoint'] || changes['picking']) {
+      this.renderPickedPoint();
+    }
   }
 
   ngOnDestroy(): void {
@@ -85,6 +104,43 @@ export class OccurrencesMapComponent
     }).addTo(this.map);
 
     this.markerLayer = L.layerGroup().addTo(this.map);
+
+    this.map.on('click', (event: L.LeafletMouseEvent) => {
+      if (!this.picking) {
+        return;
+      }
+      this.pointPicked.emit({
+        latitude: Number(event.latlng.lat.toFixed(6)),
+        longitude: Number(event.latlng.lng.toFixed(6)),
+      });
+    });
+
+    this.renderPickedPoint();
+  }
+
+  /** Ponto do local em edição, em outra cor. */
+  private renderPickedPoint(): void {
+    if (!this.map) {
+      return;
+    }
+    this.pickedMarker?.remove();
+    this.pickedMarker = undefined;
+    this.map.getContainer().classList.toggle('map-picking', this.picking);
+
+    if (!this.picking || !this.pickedPoint) {
+      return;
+    }
+    const point = L.latLng(this.pickedPoint.latitude, this.pickedPoint.longitude);
+    this.pickedMarker = L.circleMarker(point, {
+      radius: 10,
+      color: '#ffffff',
+      weight: 3,
+      fillColor: '#d97706',
+      fillOpacity: 0.95,
+    }).addTo(this.map);
+    if (!this.map.getBounds().contains(point)) {
+      this.map.setView(point, Math.max(this.map.getZoom(), 12));
+    }
   }
 
   /**

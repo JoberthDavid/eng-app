@@ -10,10 +10,11 @@
       <strong>{{ mappedLocationCount }}</strong>
     </div>
 
-    <span class="classification-notice">
-      A classificação por natureza será exibida conforme a taxonomia cadastrada
-      no sistema.
-    </span>
+    @if (picking) {
+      <span class="classification-notice picking-notice" role="status">
+        Clique no mapa para marcar as coordenadas do local.
+      </span>
+    }
   </div>
 
   <div class="map-card">
@@ -29,7 +30,7 @@
       </div>
     }
 
-    @if (!loading && !errorMessage && mappedLocationCount === 0) {
+    @if (!loading && !errorMessage && !picking && mappedLocationCount === 0) {
       <div class="map-overlay map-empty">
         <strong>Nenhum local georreferenciado</strong>
         <p>

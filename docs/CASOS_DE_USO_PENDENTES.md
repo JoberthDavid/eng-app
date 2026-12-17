@@ -44,7 +44,7 @@ Legenda: ✅ pronto · 🟡 parcial · ❌ não existe · — não se aplica
 | `/orcamentos/:budgetId/composicoes/:code` | Detalhe da composição e filhas | ✅ composition-engine, pricebook |
 | `/bdi`, `/bdi/:id` | Cadastro de BDI e método | ✅ budget-engine grava e calcula (UC 5); no menu (R1); `/bdi/:id` só para quem edita BDI |
 | `/ner` | Nível de esforço de roçada | ✅ budget-engine calcula e vincula ao orçamento; estações no pricebook (UC 4) |
-| `/ocorrencias` | Mapa de fornecedores e locais | 🟡 budget-engine (só leitura; cadastro pelo admin; parte ainda é mock no `OccurrenceService`); no menu desde a R1, cadastro pelo UC 15 |
+| `/ocorrencias` | Mapa, cadastro de fornecedores e locais | ✅ budget-engine (UC 15: cadastro pela tela, ponto marcado no mapa, materiais pelo código SICRO; Revisor só consulta) |
 | `/materiais` | Catálogo de materiais | ✅ pricebook (UC 2); no menu (R1) |
 | `/orcamentos/:budgetId/curva-abc` | Curvas ABC de composições e de insumos (materiais, equipamentos, mão de obra) | ✅ budget-engine, composition-engine, pricebook (UC 3 e 7) |
 | `/orcamentos/:budgetId/cronograma` | Cronograma físico-financeiro e curva S | ✅ budget-engine (UC 6) |
@@ -194,7 +194,7 @@ URL inexistente (não há página "não encontrada").
 | 13a | Snapshots ao finalizar o orçamento (reprodutibilidade) | Difícil | ❌ | — | ❌ | — | ❌ |
 | 13b | Overrides (cenário do usuário) | Muito difícil | ❌ | ❌ | ❌ | ❌ | ❌ |
 | 14 | Usuários: convite, senha, grupos, equipes e comentários de revisão | Médio/difícil | — | — | ✅ | ✅ | ✅ |
-| 15 | Ocorrências: cadastro de fornecedores e locais pela tela, mapa | Médio | — | — | 🟡 | 🟡 | 🟡 |
+| 15 | Ocorrências: cadastro de fornecedores e locais pela tela, mapa | Médio | — | — | ✅ | ✅ | ✅ |
 | 16 | Mobilização e desmobilização de equipamentos | Médio/difícil | ❌ | ❌ | ❌ | ❌ | 🟡 |
 
 "🟡 no eng-app" quer dizer que a tela existe, mas com dados de demonstração.
@@ -557,18 +557,21 @@ dono e por equipe na R2.
 
 ### 15. Ocorrências: fornecedores e locais — Médio
 
-Hoje o budget-engine só lê; o cadastro é pelo admin, e o
-`OccurrenceService` do eng-app ainda tem uma lista "MOCK TEMPORÁRIO". As
-ocorrências são a origem natural dos materiais no 8b e no 10, onde a
-origem é digitada.
+Concluído em 17/12/2026. As ocorrências são a origem dos materiais na
+cotação (8b) e nas rotas de transporte (10).
 
-- [ ] **budget-engine:** gravar, editar e desativar fornecedores e locais (com coordenadas e materiais), com testes.
-- [ ] **manifold-api:** operações de gravação, liberadas ao Orçamentista e ao Cotador.
-- [ ] **eng-app:**
-  - [ ] Tirar o mock do `OccurrenceService`.
-  - [ ] Cadastro pela tela e pelo mapa; link no menu.
-  - [ ] Escolher a ocorrência como origem na cotação (8b) e nas rotas (10).
-  - [ ] Testes.
+- [x] **budget-engine:**
+  - Naturezas padrão (pedreira, areal, jazida, usinas, distribuidora de asfalto, comércio, canteiro) e a rota `GET /occurrences/natures`.
+  - Materiais do local pelo código SICRO (`material_codes`): descrição e unidade vêm do pricebook; código inexistente → 400, pricebook fora → 502.
+  - Rota de transporte com `supplier_location_id` (local ativo; sem origem digitada, ela vira "nome — município/UF").
+  - Testes (`occurrences/tests/test_uc15_api.py` e `transports/tests/test_api.py`).
+- [x] **manifold-api:** consultar/criar/atualizar/desativar fornecedor, listar naturezas, criar/atualizar/desativar local. Gravação liberada ao Cotador (o Orçamentista e o admin já tinham); o Revisor só consulta.
+- [x] **eng-app:**
+  - [x] Mock tirado do `OccurrenceService`; o componente de lista de fornecedores que não era usado foi apagado.
+  - [x] Cadastro de fornecedores (painel na página) e de locais: o clique no mapa marca as coordenadas, naturezas por caixa de seleção, materiais pela busca no SICRO.
+  - [x] Editar e desativar locais na lista (com o diálogo de confirmação).
+  - [x] Rotas do transporte (10): escolher o local de origem, com os que vendem o material listados primeiro. A cotação (8b) já escolhia o local.
+  - [x] Testes: formulário de local, painel de fornecedores, página de ocorrências, origem nas rotas; E2E com Orçamentista e Revisor.
 
 ### 16. Mobilização e desmobilização de equipamentos — Médio/difícil
 
@@ -768,25 +771,24 @@ Antes do FIT e do PATO, que mexem nas mesmas telas.
 
 **Feitos:** 1, 2, 3, 5, 4, 6, 7, 8 (com o reajuste por índice), 10
 (transportes), 8b (cotação posta na obra), 11 (materiais asfálticos), 14
-(usuários e permissões) e as revisões R1, R2 e R3.
+(usuários e permissões), as revisões R1, R2 e R3 e o 15 (ocorrências).
 
-**Daqui em diante:**
+**Daqui em diante** (ordem definida em 17/12/2026):
 
 ```
-13a → 9 → 12 → 15 → 16 → 13b
+15 → 16 → 9 → 12 → 13a → 13b
 ```
 
-1. **13a, snapshots ao finalizar:** um orçamento finalizado precisa ficar
-   igual mesmo que o pricebook mude; o PATO vai gerar orçamentos.
-2. **9, FIT:** muda a produção das equipes; o PATO depende dele.
-3. **12, PATO:** depende do 4, 5, 9 e, de preferência, do 6 e do 13a.
-4. **15, Ocorrências:** dá a origem dos materiais ao 8b e ao 10 e prepara o
-   16.
-5. **16, Mobilização de equipamentos:** tira a última tela de
-   demonstração.
+1. ~~**15, Ocorrências:**~~ feito em 17/12/2026.
+2. **16, Mobilização de equipamentos:** usa as ocorrências e tira a última
+   tela de demonstração.
+3. **9, FIT:** muda a produção das equipes; o PATO depende dele.
+4. **12, PATO:** depende do 4, 5, 9 e, de preferência, do 6.
+5. **13a, snapshots ao finalizar:** um orçamento finalizado fica igual
+   mesmo que o pricebook mude, inclusive os gerados pelo PATO.
 6. **13b, Overrides:** quando o orçamento precisar de cenários próprios.
 
-Ordem já cumprida: 1 → 2 → 3 → 5 → 4 → 6 → 7 → 8 → 10 → 8b → 11 → 14 → R1 → R2 → R3. O 5
+Ordem já cumprida: 1 → 2 → 3 → 5 → 4 → 6 → 7 → 8 → 10 → 8b → 11 → 14 → R1 → R2 → R3 → 15. O 5
 (BDI) veio antes do 4 porque o preço com BDI é usado pelo cronograma, pelo
 PATO e pelas curvas; os transportes (10) destravaram a cotação completa e
 os materiais asfálticos.

@@ -376,6 +376,8 @@ export type ApiTransportVia = 'LN' | 'RP' | 'PV' | 'FO';
 
 export interface ApiTransportRoute {
   origin: string;
+  /** Local de fornecimento cadastrado (UC15) de onde o material sai. */
+  supplier_location_id?: number | null;
   destination: string;
   km_ln: string;
   km_rp: string;

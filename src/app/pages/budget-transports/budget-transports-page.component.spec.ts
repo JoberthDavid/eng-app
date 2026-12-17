@@ -20,6 +20,8 @@ import {
   kmValue,
 } from './budget-transports-page.component';
 import { integrationUrl } from '../../core/api/api-url';
+import { AuthService } from '../../core/auth/auth.service';
+import { SupplierLocation } from '../../models/occurrence.models';
 import {
   ApiBudgetTransports,
   ApiTransportItem,
@@ -29,6 +31,7 @@ const GET_URL = integrationUrl(
   'budget-engine',
   'consultar-transportes-orcamento',
 );
+const LOCATIONS_URL = integrationUrl('budget-engine', 'listar-locais');
 const ROUTES_URL = integrationUrl('budget-engine', 'gravar-rotas-transporte');
 const MODE_URL = integrationUrl('budget-engine', 'atualizar-modo-transporte');
 const GENERATE_URL = integrationUrl(
@@ -230,6 +233,7 @@ describe('BudgetTransportsPageComponent', () => {
           service_id: 8,
           item_code: 'M0082',
           origin: '',
+          supplier_location_id: null,
           destination: '',
           km_ln: '0',
           km_rp: '0',
@@ -322,4 +326,133 @@ describe('BudgetTransportsPageComponent', () => {
       (element('[data-testid="km-PV-7-M0082"]') as HTMLInputElement).disabled,
     ).toBeTrue();
   }));
+});
+
+describe('BudgetTransportsPageComponent: origem em local cadastrado (UC15)', () => {
+  function location(
+    id: number,
+    name: string,
+    codes: string[],
+    active = true,
+  ): SupplierLocation {
+    return {
+      id,
+      supplier: 1,
+      name,
+      street: null,
+      number: null,
+      complement: null,
+      neighborhood: null,
+      municipality: 'Sobradinho',
+      state: 'DF',
+      postal_code: null,
+      latitude: '-15.650000',
+      longitude: '-47.790000',
+      source: 'MANUAL',
+      external_reference: null,
+      active,
+      materials: codes.map((code, index) => ({
+        id: index + 1,
+        code,
+        description: code,
+        unit: 'm³',
+        active: true,
+      })),
+      natures: [],
+      created_at: '',
+      updated_at: '',
+    };
+  }
+
+  function setup(permissions: string[]) {
+    TestBed.configureTestingModule({
+      imports: [BudgetTransportsPageComponent],
+      providers: [
+        provideHttpClient(withXhr()),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: { paramMap: convertToParamMap({ budgetId: '1' }) },
+          },
+        },
+      ],
+    });
+    TestBed.inject(AuthService).user.set({
+      id: '1',
+      email: 'orc@example.com',
+      is_active: true,
+      is_superuser: false,
+      permissions,
+    } as never);
+    const http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(BudgetTransportsPageComponent);
+    fixture.detectChanges();
+    return { fixture, http, component: fixture.componentInstance };
+  }
+
+  it('lista primeiro os locais que vendem o material e grava o local', fakeAsync(() => {
+    const { fixture, http, component } = setup([
+      'budget-engine/consultar-transportes-orcamento',
+      'budget-engine/gravar-rotas-transporte',
+      'budget-engine/listar-locais',
+    ]);
+    http.expectOne((r) => r.url === GET_URL).flush(REPORT);
+    http.expectOne((r) => r.url === LOCATIONS_URL).flush([
+      location(3, 'Pedreira Norte', ['M0028']),
+      location(4, 'Areal do Rio', ['M0082']),
+      location(5, 'Areal fechado', ['M0082'], false),
+    ]);
+    fixture.detectChanges();
+    tick();
+
+    const select = fixture.nativeElement.querySelector(
+      '[data-testid="origin-location-8-M0082"]',
+    ) as HTMLSelectElement;
+    const groups = [...select.querySelectorAll('optgroup')].map((group) => [
+      group.label,
+      [...group.querySelectorAll('option')].map((option) => option.textContent?.trim()),
+    ]);
+    expect(groups).toEqual([
+      ['Vendem este material', ['Areal do Rio — Sobradinho/DF']],
+      ['Outros locais', ['Pedreira Norte — Sobradinho/DF']],
+    ]);
+
+    const [, s2] = REPORT.services;
+    component.chooseLocation(s2, s2.items[0], 4);
+    expect(component.draft(s2, s2.items[0]).origin).toBe('Areal do Rio — Sobradinho/DF');
+    component.saveRoutes();
+
+    const request = http.expectOne(ROUTES_URL);
+    expect(request.request.body.routes[0]).toEqual(
+      jasmine.objectContaining({
+        service_id: 8,
+        origin: 'Areal do Rio — Sobradinho/DF',
+        supplier_location_id: 4,
+      }),
+    );
+    request.flush(REPORT);
+
+    // Voltar para "Origem digitada" limpa o nome que veio do local.
+    component.chooseLocation(s2, s2.items[0], 4);
+    component.chooseLocation(s2, s2.items[0], null);
+    expect(component.draft(s2, s2.items[0])).toEqual(
+      jasmine.objectContaining({ origin: '', supplier_location_id: null }),
+    );
+    http.verify();
+  }));
+
+  it('sem permissão de listar locais, a origem fica só digitada', () => {
+    const { fixture, http } = setup([
+      'budget-engine/consultar-transportes-orcamento',
+    ]);
+    http.expectOne((r) => r.url === GET_URL).flush(REPORT);
+    fixture.detectChanges();
+    http.expectNone((r) => r.url === LOCATIONS_URL);
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="origin-location-8-M0082"]'),
+    ).toBeNull();
+    http.verify();
+  });
 });

@@ -1,0 +1,123 @@
+<section class="table-card" aria-labelledby="suppliers-panel-title">
+  <header class="section-header">
+    <div>
+      <h2 id="suppliers-panel-title">Fornecedores</h2>
+      <p>Empresas que vendem materiais. Cada uma pode ter vários locais.</p>
+    </div>
+    @if (canCreate && !formOpen) {
+      <button type="button" class="primary-action" data-testid="new-supplier" (click)="openNew()">
+        Novo fornecedor
+      </button>
+    }
+  </header>
+
+  @if (notice) {
+    <p class="form-success" role="status">{{ notice }}</p>
+  }
+  @if (error && !formOpen) {
+    <p class="form-error" role="alert">{{ error }}</p>
+  }
+
+  @if (formOpen) {
+    <form class="supplier-form" [formGroup]="form" (ngSubmit)="submit()"
+          [attr.aria-label]="editing ? 'Editar fornecedor' : 'Novo fornecedor'">
+      <div class="form-grid">
+        <div class="form-field form-field-wide">
+          <label for="supplier-legal-name">Razão social</label>
+          <input id="supplier-legal-name" type="text" formControlName="legal_name" maxlength="200" />
+        </div>
+        <div class="form-field">
+          <label for="supplier-trade-name">Nome fantasia</label>
+          <input id="supplier-trade-name" type="text" formControlName="trade_name" />
+        </div>
+        <div class="form-field">
+          <label for="supplier-cnpj">CNPJ</label>
+          <input id="supplier-cnpj" type="text" formControlName="cnpj" maxlength="18"
+                 placeholder="00.000.000/0000-00" />
+        </div>
+        <div class="form-field">
+          <label for="supplier-phone">Telefone</label>
+          <input id="supplier-phone" type="tel" formControlName="phone" />
+        </div>
+        <div class="form-field">
+          <label for="supplier-email">E-mail</label>
+          <input id="supplier-email" type="email" formControlName="email" />
+        </div>
+        <div class="form-field">
+          <label for="supplier-representative">Representante</label>
+          <input id="supplier-representative" type="text" formControlName="legal_representative" />
+        </div>
+        <div class="form-field">
+          <label for="supplier-representative-email">E-mail do representante</label>
+          <input id="supplier-representative-email" type="email" formControlName="representative_email" />
+        </div>
+        <div class="form-field">
+          <label for="supplier-representative-phone">Telefone do representante</label>
+          <input id="supplier-representative-phone" type="tel" formControlName="representative_phone" />
+        </div>
+      </div>
+
+      @if (form.touched && form.invalid) {
+        <p class="form-error" role="alert">Confira a razão social, o CNPJ e os e-mails.</p>
+      }
+      @if (error) {
+        <p class="form-error" role="alert">{{ error }}</p>
+      }
+
+      <div class="form-actions">
+        <button type="button" class="secondary-action" [disabled]="saving" (click)="cancel()">Cancelar</button>
+        <button type="submit" class="primary-action" [disabled]="saving">
+          {{ saving ? 'Gravando...' : 'Gravar fornecedor' }}
+        </button>
+      </div>
+    </form>
+  }
+
+  @if (sortedSuppliers.length) {
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th scope="col">Fornecedor</th>
+            <th scope="col">CNPJ</th>
+            <th scope="col">Contato</th>
+            <th scope="col">Situação</th>
+            @if (canEdit || canDeactivate) {
+              <th scope="col"><span class="visually-hidden">Ações</span></th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (supplier of sortedSuppliers; track supplier.id) {
+            <tr [class.inactive]="!supplier.active">
+              <td>
+                <strong>{{ displayName(supplier) }}</strong>
+                @if (supplier.trade_name) {
+                  <small class="muted">{{ supplier.legal_name }}</small>
+                }
+              </td>
+              <td>{{ supplier.cnpj || '—' }}</td>
+              <td>{{ supplier.phone || supplier.email || supplier.legal_representative || '—' }}</td>
+              <td>{{ supplier.active ? 'Ativo' : 'Inativo' }}</td>
+              @if (canEdit || canDeactivate) {
+                <td class="actions">
+                  @if (canEdit) {
+                    <button type="button" class="table-action" [attr.data-testid]="'edit-supplier-' + supplier.id"
+                            (click)="edit(supplier)">Editar</button>
+                  }
+                  @if (canDeactivate && supplier.active) {
+                    <button type="button" class="table-action danger"
+                            [attr.data-testid]="'deactivate-supplier-' + supplier.id"
+                            (click)="deactivate(supplier)">Desativar</button>
+                  }
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <p class="empty-state">Nenhum fornecedor cadastrado.</p>
+  }
+</section>

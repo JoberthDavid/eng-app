@@ -232,6 +232,26 @@
                 >
                   Mapa
                 </button>
+                @if (canEdit) {
+                  <button
+                    type="button"
+                    class="secondary-action button-small"
+                    [attr.data-testid]="'edit-location-' + location.id"
+                    (click)="editLocation.emit(location); $event.stopPropagation()"
+                  >
+                    Editar
+                  </button>
+                }
+                @if (canDeactivate) {
+                  <button
+                    type="button"
+                    class="danger-action button-small"
+                    [attr.data-testid]="'deactivate-location-' + location.id"
+                    (click)="deactivateLocation.emit(location); $event.stopPropagation()"
+                  >
+                    Desativar
+                  </button>
+                }
               </td>
             </tr>
           }

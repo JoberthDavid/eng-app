@@ -19,6 +19,14 @@ import {
 import { OccurrenceService } from '../../../../services/occurrence.service';
 
 import { OccurrencesMapComponent } from '../occurrences-map.component';
+import {
+  MapPoint,
+  OccurrenceLocationFormComponent,
+} from '../components/occurrence-location-form/occurrence-location-form.component';
+import { OccurrenceSuppliersPanelComponent } from '../components/occurrence-suppliers-panel/occurrence-suppliers-panel.component';
+import { AuthService } from '../../../../core/auth/auth.service';
+import { ConfirmDialogService } from '../../../../core/dialog/confirm-dialog.service';
+import { apiErrorMessage } from '../../../../core/api/api-error';
 
 import {
   OccurrenceLocationsListComponent,
@@ -28,7 +36,12 @@ import { refreshView } from '../../../../core/view/refresh-view';
 
 @Component({
   selector: 'app-occurrences-page',
-  imports: [OccurrencesMapComponent, OccurrenceLocationsListComponent],
+  imports: [
+    OccurrencesMapComponent,
+    OccurrenceLocationsListComponent,
+    OccurrenceLocationFormComponent,
+    OccurrenceSuppliersPanelComponent,
+  ],
   templateUrl: './occurrences-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './occurrences-page.component.scss',
@@ -37,6 +50,39 @@ export class OccurrencesPageComponent implements OnInit, OnDestroy {
   private readonly cdr = inject(ChangeDetectorRef);
 
   private readonly service = inject(OccurrenceService);
+
+  private readonly auth = inject(AuthService);
+
+  private readonly dialog = inject(ConfirmDialogService);
+
+  /** O Revisor só consulta: os botões de gravação somem. */
+  readonly canCreateLocation = this.auth.can('budget-engine/criar-local');
+
+  readonly canEditLocation = this.auth.can('budget-engine/atualizar-local');
+
+  readonly canDeactivateLocation = this.auth.can('budget-engine/desativar-local');
+
+  readonly canCreateSupplier = this.auth.can('budget-engine/criar-fornecedor');
+
+  readonly canEditSupplier = this.auth.can('budget-engine/atualizar-fornecedor');
+
+  readonly canDeactivateSupplier = this.auth.can('budget-engine/desativar-fornecedor');
+
+  /**
+   * Formulário de local aberto: `location` null = novo local. Enquanto
+   * ele está aberto, o clique no mapa marca as coordenadas.
+   */
+  locationForm: { location: SupplierLocation | null } | null = null;
+
+  /** Ponto marcado no mapa para o formulário. */
+  pickedPoint: MapPoint | null = null;
+
+  /** Naturezas cadastradas (pedreira, areal...), para o formulário. */
+  natureOptions: OccurrenceNature[] = [];
+
+  notice = '';
+
+  actionError = '';
 
   private dataSubscription?: Subscription;
 
@@ -88,6 +134,7 @@ export class OccurrencesPageComponent implements OnInit, OnDestroy {
    * Consulta locais e fornecedores pelo Manifold.
    */
   private loadData(): void {
+    this.dataSubscription?.unsubscribe();
     this.loading = true;
     this.errorMessage = null;
 
@@ -336,6 +383,82 @@ export class OccurrencesPageComponent implements OnInit, OnDestroy {
    */
   onMarkerSelected(locationId: number): void {
     this.selectedLocationId = locationId;
+  }
+
+  /** Abre o formulário de local (novo ou edição). */
+  openLocationForm(location: SupplierLocation | null = null): void {
+    this.locationForm = { location };
+    this.pickedPoint =
+      location && this.hasCoordinates(location)
+        ? {
+            latitude: Number(location.latitude),
+            longitude: Number(location.longitude),
+          }
+        : null;
+    this.notice = '';
+    this.actionError = '';
+    if (location) {
+      this.selectedLocationId = location.id;
+    }
+    if (this.natureOptions.length === 0) {
+      this.service
+        .getNatures()
+        .pipe(refreshView(this.cdr))
+        .subscribe({
+          next: (natures) => (this.natureOptions = natures),
+          error: () => (this.natureOptions = []),
+        });
+    }
+  }
+
+  closeLocationForm(): void {
+    this.locationForm = null;
+    this.pickedPoint = null;
+  }
+
+  onPointPicked(point: MapPoint): void {
+    this.pickedPoint = point;
+  }
+
+  /** Coordenadas digitadas no formulário: o mapa acompanha. */
+  onFormPoint(point: MapPoint | null): void {
+    this.pickedPoint = point;
+  }
+
+  onLocationSaved(location: SupplierLocation): void {
+    const isNew = this.locationForm?.location === null;
+    this.closeLocationForm();
+    this.notice = isNew
+      ? `Local ${location.name} cadastrado.`
+      : `Local ${location.name} alterado.`;
+    this.selectedLocationId = location.id;
+    this.loadData();
+  }
+
+  deactivateLocation(location: SupplierLocation): void {
+    this.dialog.confirmThen(
+      `Desativar o local ${location.name}? Ele sai das novas cotações e rotas; as antigas ficam como estão.`,
+      () => {
+        this.actionError = '';
+        this.service
+          .deactivateLocation(location.id)
+          .pipe(refreshView(this.cdr))
+          .subscribe({
+            next: () => {
+              this.notice = `Local ${location.name} desativado.`;
+              this.loadData();
+            },
+            error: (error: unknown) => {
+              this.actionError = apiErrorMessage(error);
+            },
+          });
+      },
+      { confirmLabel: 'Desativar', view: this.cdr },
+    );
+  }
+
+  onSuppliersChanged(): void {
+    this.loadData();
   }
 
   /**

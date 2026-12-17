@@ -107,6 +107,19 @@ export class OccurrenceLocationsListComponent implements OnChanges {
   @Output()
   locationSelected = new EventEmitter<SupplierLocation>();
 
+  /** Mostra Editar e Desativar (grupos que gravam locais). */
+  @Input()
+  canEdit = false;
+
+  @Input()
+  canDeactivate = false;
+
+  @Output()
+  editLocation = new EventEmitter<SupplierLocation>();
+
+  @Output()
+  deactivateLocation = new EventEmitter<SupplierLocation>();
+
   /**
    * Paginação local da tabela.
    */

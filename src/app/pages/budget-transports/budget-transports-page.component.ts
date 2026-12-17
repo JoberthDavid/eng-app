@@ -28,6 +28,8 @@ import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmDialogService } from '../../core/dialog/confirm-dialog.service';
 
 import { formatNumber as formatDecimal } from '../../core/format/format';
+import { SupplierLocation } from '../../models/occurrence.models';
+import { OccurrenceService } from '../../services/occurrence.service';
 import { refreshView } from '../../core/view/refresh-view';
 
 export const VIAS: { via: ApiTransportVia; label: string; short: string }[] = [
@@ -41,6 +43,8 @@ type KmField = 'km_ln' | 'km_rp' | 'km_pv' | 'km_fo';
 
 export interface RouteDraft {
   origin: string;
+  /** Local de fornecimento escolhido como origem; null = origem digitada. */
+  supplier_location_id: number | null;
   destination: string;
   km_ln: string;
   km_rp: string;
@@ -73,6 +77,11 @@ export function formatNumber(
   return formatDecimal(value, digits);
 }
 
+/** Rótulo da origem: "Pedreira Norte — Sobradinho/DF". */
+export function locationLabel(location: SupplierLocation): string {
+  return `${location.name} — ${location.municipality}/${location.state}`;
+}
+
 /** Distância gravada para o campo: "35.500" → "35,5"; zero → "". */
 function kmText(value: string | undefined): string {
   const number = Number(value ?? 0);
@@ -96,6 +105,8 @@ export class BudgetTransportsPageComponent implements OnInit {
   private readonly api = inject(BudgetApiService);
 
   private readonly dialog = inject(ConfirmDialogService);
+
+  private readonly occurrences = inject(OccurrenceService);
 
   readonly budgetId: string | null =
     this.route.snapshot.paramMap.get('budgetId');
@@ -121,8 +132,67 @@ export class BudgetTransportsPageComponent implements OnInit {
 
   dirty = new Set<string>();
 
+  /** Locais de fornecimento ativos (UC15), para escolher a origem. */
+  locations: SupplierLocation[] = [];
+
+  readonly locationLabel = locationLabel;
+
   ngOnInit(): void {
     this.load();
+    this.loadLocations();
+  }
+
+  /** Sem permissão de listar locais, a origem continua só digitada. */
+  private loadLocations(): void {
+    if (!this.auth.can('budget-engine/listar-locais')) {
+      return;
+    }
+    this.occurrences
+      .getLocations()
+      .pipe(refreshView(this.cdr))
+      .subscribe({
+        next: (locations) => {
+          this.locations = locations
+            .filter((location) => location.active)
+            .sort((a, b) => locationLabel(a).localeCompare(locationLabel(b), 'pt-BR'));
+        },
+        error: () => (this.locations = []),
+      });
+  }
+
+  /** Locais que vendem o material do item primeiro, depois os demais. */
+  locationOptions(item: ApiTransportItem): {
+    offering: SupplierLocation[];
+    others: SupplierLocation[];
+  } {
+    const offers = (location: SupplierLocation) =>
+      location.materials.some(
+        (material) => material.active && material.code === item.item_code,
+      );
+    return {
+      offering: this.locations.filter(offers),
+      others: this.locations.filter((location) => !offers(location)),
+    };
+  }
+
+  /** Escolha de um local: a origem passa a ser o nome dele. */
+  chooseLocation(
+    service: ApiTransportService,
+    item: ApiTransportItem,
+    locationId: number | null,
+  ): void {
+    const draft = this.draft(service, item);
+    const previous = this.locations.find(
+      (location) => location.id === draft.supplier_location_id,
+    );
+    draft.supplier_location_id = locationId;
+    const location = this.locations.find((option) => option.id === locationId);
+    if (location) {
+      draft.origin = locationLabel(location);
+    } else if (previous && draft.origin === locationLabel(previous)) {
+      draft.origin = '';
+    }
+    this.touch(service, item);
   }
 
   load(refresh = false): void {
@@ -202,6 +272,7 @@ export class BudgetTransportsPageComponent implements OnInit {
       const route = item.route;
       draft = {
         origin: route?.origin ?? '',
+        supplier_location_id: route?.supplier_location_id ?? null,
         destination: route?.destination ?? '',
         km_ln: kmText(route?.km_ln),
         km_rp: kmText(route?.km_rp),
@@ -283,6 +354,7 @@ export class BudgetTransportsPageComponent implements OnInit {
         service_id: Number(serviceId),
         item_code: itemCode,
         origin: draft.origin.trim(),
+        supplier_location_id: draft.supplier_location_id,
         destination: draft.destination.trim(),
         km_ln: kmValue(draft.km_ln) as string,
         km_rp: kmValue(draft.km_rp) as string,

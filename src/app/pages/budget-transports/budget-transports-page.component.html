@@ -226,6 +226,33 @@
                         <td class="numeric">{{ format(item.mass_per_unit, 4) }}</td>
                         <td class="numeric">{{ format(item.mass, 3) }}</td>
                         <td>
+                          @if (locations.length) {
+                            @let options = locationOptions(item);
+                            <select
+                              class="route-input route-location"
+                              [attr.aria-label]="'Local de origem de ' + item.item_code"
+                              [attr.data-testid]="'origin-location-' + service.service_id + '-' + item.item_code"
+                              [ngModel]="route.supplier_location_id"
+                              (ngModelChange)="chooseLocation(service, item, $event)"
+                              [disabled]="readOnly"
+                            >
+                              <option [ngValue]="null">Origem digitada</option>
+                              @if (options.offering.length) {
+                                <optgroup label="Vendem este material">
+                                  @for (location of options.offering; track location.id) {
+                                    <option [ngValue]="location.id">{{ locationLabel(location) }}</option>
+                                  }
+                                </optgroup>
+                              }
+                              @if (options.others.length) {
+                                <optgroup label="Outros locais">
+                                  @for (location of options.others; track location.id) {
+                                    <option [ngValue]="location.id">{{ locationLabel(location) }}</option>
+                                  }
+                                </optgroup>
+                              }
+                            </select>
+                          }
                           <input
                             type="text"
                             class="route-input"

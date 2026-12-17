@@ -13,10 +13,12 @@ import {
 } from 'rxjs';
 
 import {
-  MaterialOccurrence,
   OccurrenceLocationFilters,
+  OccurrenceNature,
   OccurrenceSupplier,
-  SupplierLocation
+  OccurrenceSupplierInput,
+  SupplierLocation,
+  SupplierLocationInput
 } from '../models/occurrence.models';
 import {
   integrationUrl
@@ -96,65 +98,58 @@ export class OccurrenceService {
 
 
   /**
-   * MOCK TEMPORÁRIO.
+   * Naturezas ativas dos locais (pedreira, areal, usina...).
    *
-   * Será removido na etapa de integração do componente Leaflet.
+   * Operação Manifold: listar-naturezas
    */
-  private occurrences: MaterialOccurrence[] = [
-
-    {
-      id: '1',
-      name: 'Pedreira Ciplan',
-      type: 'PEDREIRA',
-      material: 'Brita 1',
-      supplier: 'CIPLAN',
-      latitude: -16.6201,
-      longitude: -49.2504,
-      kilometer: 'KM 35',
-      distanceToProject: '32,40 km',
-      transportCode: '5914359',
-      source: 'MANUAL',
-      active: true
-    },
-
-    {
-      id: '2',
-      name: 'Areal Lemos',
-      type: 'AREAL',
-      material: 'Areia média',
-      supplier: 'AREAL LEMOS',
-      latitude: -16.6802,
-      longitude: -49.1601,
-      kilometer: 'KM 58',
-      distanceToProject: '21,70 km',
-      transportCode: '5914374',
-      source: 'MANUAL',
-      active: true
-    },
-
-    {
-      id: '3',
-      name: 'Usina Asfáltica GO',
-      type: 'USINA',
-      material: 'CAP 50/70',
-      supplier: 'USINA XYZ',
-      latitude: -16.7400,
-      longitude: -49.2000,
-      kilometer: 'KM 80',
-      distanceToProject: '45,20 km',
-      transportCode: '5914389',
-      source: 'MANUAL',
-      active: true
-    }
-
-  ];
+  getNatures(): Observable<OccurrenceNature[]> {
+    return this.http.get<OccurrenceNature[]>(budgetEngineUrl('listar-naturezas'));
+  }
 
 
-  /**
-   * Compatibilidade temporária com o componente atual.
-   */
-  getAll(): MaterialOccurrence[] {
-    return this.occurrences;
+  // ==========================================================
+  // CADASTRO (UC15)
+  // ==========================================================
+
+  createSupplier(input: OccurrenceSupplierInput): Observable<OccurrenceSupplier> {
+    return this.http.post<OccurrenceSupplier>(budgetEngineUrl('criar-fornecedor'), input);
+  }
+
+  updateSupplier(
+    supplierId: number,
+    input: Partial<OccurrenceSupplierInput>
+  ): Observable<OccurrenceSupplier> {
+    return this.http.patch<OccurrenceSupplier>(
+      budgetEngineUrl('atualizar-fornecedor'),
+      { supplier_id: supplierId, ...input }
+    );
+  }
+
+  /** Desativa: cotações e rotas antigas continuam apontando para ele. */
+  deactivateSupplier(supplierId: number): Observable<void> {
+    return this.http.delete<void>(budgetEngineUrl('desativar-fornecedor'), {
+      params: new HttpParams().set('supplier_id', supplierId),
+    });
+  }
+
+  createLocation(input: SupplierLocationInput): Observable<SupplierLocation> {
+    return this.http.post<SupplierLocation>(budgetEngineUrl('criar-local'), input);
+  }
+
+  updateLocation(
+    locationId: number,
+    input: Partial<SupplierLocationInput>
+  ): Observable<SupplierLocation> {
+    return this.http.patch<SupplierLocation>(
+      budgetEngineUrl('atualizar-local'),
+      { location_id: locationId, ...input }
+    );
+  }
+
+  deactivateLocation(locationId: number): Observable<void> {
+    return this.http.delete<void>(budgetEngineUrl('desativar-local'), {
+      params: new HttpParams().set('location_id', locationId),
+    });
   }
 
 }

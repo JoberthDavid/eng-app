@@ -164,10 +164,64 @@ describe('OccurrenceService', () => {
     req.flush([mockSupplier]);
   });
 
-  it('deve manter o mock temporário disponível para o componente', () => {
-    const occurrences = service.getAll();
+  it('lista as naturezas dos locais', () => {
+    service.getNatures().subscribe((natures) => {
+      expect(natures.map((nature) => nature.code)).toEqual(['pedreira']);
+    });
 
-    expect(occurrences.length).toBe(3);
-    expect(occurrences[0].name).toBe('Pedreira Ciplan');
+    const req = httpMock.expectOne(`${apiUrl}/listar-naturezas/`);
+    expect(req.request.method).toBe('GET');
+    req.flush([{ id: 1, code: 'pedreira', name: 'Pedreira' }]);
+  });
+
+  it('cria, atualiza e desativa fornecedor', () => {
+    service.createSupplier({ legal_name: 'Areal Lemos Ltda' }).subscribe();
+    let req = httpMock.expectOne(`${apiUrl}/criar-fornecedor/`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ legal_name: 'Areal Lemos Ltda' });
+    req.flush(mockSupplier);
+
+    service.updateSupplier(4, { phone: '61 3333-0000' }).subscribe();
+    req = httpMock.expectOne(`${apiUrl}/atualizar-fornecedor/`);
+    expect(req.request.method).toBe('PATCH');
+    expect(req.request.body).toEqual({ supplier_id: 4, phone: '61 3333-0000' });
+    req.flush(mockSupplier);
+
+    service.deactivateSupplier(4).subscribe();
+    req = httpMock.expectOne((r) => r.url === `${apiUrl}/desativar-fornecedor/`);
+    expect(req.request.method).toBe('DELETE');
+    expect(req.request.params.get('supplier_id')).toBe('4');
+    req.flush(null);
+  });
+
+  it('cria, atualiza e desativa local, com materiais pelo código SICRO', () => {
+    const input = {
+      supplier: 1,
+      name: 'Areal Norte',
+      municipality: 'Goiânia',
+      state: 'GO',
+      latitude: '-16.600000',
+      longitude: '-49.200000',
+      nature_ids: [2],
+      material_codes: ['M0028'],
+    };
+
+    service.createLocation(input).subscribe();
+    let req = httpMock.expectOne(`${apiUrl}/criar-local/`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual(input);
+    req.flush(mockLocation);
+
+    service.updateLocation(7, { material_codes: [] }).subscribe();
+    req = httpMock.expectOne(`${apiUrl}/atualizar-local/`);
+    expect(req.request.method).toBe('PATCH');
+    expect(req.request.body).toEqual({ location_id: 7, material_codes: [] });
+    req.flush(mockLocation);
+
+    service.deactivateLocation(7).subscribe();
+    req = httpMock.expectOne((r) => r.url === `${apiUrl}/desativar-local/`);
+    expect(req.request.method).toBe('DELETE');
+    expect(req.request.params.get('location_id')).toBe('7');
+    req.flush(null);
   });
 });
