@@ -84,7 +84,8 @@ Legenda: ✅ pronto · 🟡 parcial · ❌ não existe · — não se aplica
     (IGP-DI por padrão), comparação com o SICRO e pesquisa de preços do
     orçamento.
   - Transportes do orçamento (UC 10): rotas por serviço, momento e DMT,
-    custo embutido nas composições ou serviços de transporte gerados.
+    custo embutido nas composições ou composições de transporte importadas
+    no serviço da composição principal.
   - Cotação posta na obra (UC 8b): destino e km por via na cotação do
     orçamento (ou a rota do material no UC 10), frete pelas composições de
     transporte do SICRO e preço posto na obra.
@@ -382,7 +383,7 @@ informado à mão (VGeo/mapa fica para depois).
   - [x] Relatório auxiliar: massa, momento (t·km) e DMT por serviço; DMT por material ponderada pela massa; momento por composição de transporte.
   - [x] Cache dos fatores por composição e data-base de referência.
   - [x] Modo EMBEDDED: o cálculo do orçamento soma fator × km × preço do transporte ao custo unitário das composições (`transport_unit_cost`).
-  - [x] Modo SERVICES: gera ou atualiza os serviços de transporte com quantidade = momento; voltar ao EMBEDDED apaga os gerados.
+  - [x] Modo SERVICES (revisto em 17/12/2026): importa as composições de transporte no serviço da composição principal (`transport_parent`), com fator = momento por unidade do serviço; cada importação refaz a anterior; voltar ao EMBEDDED apaga as importadas. Antes era um serviço novo por transporte.
   - [x] Testes.
 - [x] **manifold-api:** `fatores-transporte-composicao`, `consultar-transportes-orcamento`, `atualizar-modo-transporte`, `gravar-rotas-transporte`, `gerar-servicos-transporte`.
 - [x] **eng-app:**
