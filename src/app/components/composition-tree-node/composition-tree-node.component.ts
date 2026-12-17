@@ -8,11 +8,10 @@ import {
 import { CompositionTreeNode } from '../../models/composition-tree.model';
 
 @Component({
-  selector: 'app-composition-tree-node',
-  standalone: true,
-  imports: [],
-  templateUrl: './composition-tree-node.component.html',
-  styleUrl: './composition-tree-node.component.scss'
+    selector: 'app-composition-tree-node',
+    imports: [],
+    templateUrl: './composition-tree-node.component.html',
+    styleUrl: './composition-tree-node.component.scss'
 })
 
 export class CompositionTreeNodeComponent {

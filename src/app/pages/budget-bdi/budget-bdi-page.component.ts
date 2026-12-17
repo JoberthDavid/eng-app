@@ -29,14 +29,13 @@ import { AuthService } from '../../core/auth/auth.service';
  * com ?bdi=<id> e é vinculado aqui), editar e desvincular.
  */
 @Component({
-  selector: 'app-budget-bdi-page',
-  standalone: true,
-  imports: [
-    RouterLink,
-    ReactiveFormsModule
-  ],
-  templateUrl: './budget-bdi-page.component.html',
-  styleUrl: './budget-bdi-page.component.scss'
+    selector: 'app-budget-bdi-page',
+    imports: [
+        RouterLink,
+        ReactiveFormsModule
+    ],
+    templateUrl: './budget-bdi-page.component.html',
+    styleUrl: './budget-bdi-page.component.scss'
 })
 export class BudgetBdiPageComponent implements OnInit {
 

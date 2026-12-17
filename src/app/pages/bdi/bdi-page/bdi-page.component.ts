@@ -23,11 +23,10 @@ import { AuthService } from '../../../core/auth/auth.service';
 
 
 @Component({
-  selector: 'app-bdi-page',
-  standalone: true,
-  imports: [CommonModule, FormsModule],
-  templateUrl: './bdi-page.component.html',
-  styleUrl: './bdi-page.component.scss'
+    selector: 'app-bdi-page',
+    imports: [CommonModule, FormsModule],
+    templateUrl: './bdi-page.component.html',
+    styleUrl: './bdi-page.component.scss'
 })
 export class BdiPageComponent implements OnInit {
 

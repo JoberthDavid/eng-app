@@ -13,11 +13,10 @@ import { apiErrorMessage } from '../../../core/api/api-error';
 import { AuthService } from '../../../core/auth/auth.service';
 
 @Component({
-  selector: 'app-projects-page',
-  standalone: true,
-  imports: [ReactiveFormsModule, RouterLink],
-  templateUrl: './projects-page.component.html',
-  styleUrl: './projects-page.component.scss'
+    selector: 'app-projects-page',
+    imports: [ReactiveFormsModule, RouterLink],
+    templateUrl: './projects-page.component.html',
+    styleUrl: './projects-page.component.scss'
 })
 export class ProjectsPageComponent {
   pageTitle = 'Projetos';

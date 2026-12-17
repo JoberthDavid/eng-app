@@ -11,15 +11,14 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { AuthenticationStatus } from '../../../core/auth/auth.models';
 
 @Component({
-  selector: 'app-login-page',
-  standalone: true,
-  imports: [
-    RouterLink,
-    CommonModule,
-    ReactiveFormsModule
-  ],
-  templateUrl: './login-page.component.html',
-  styleUrl: './login-page.component.scss'
+    selector: 'app-login-page',
+    imports: [
+        RouterLink,
+        CommonModule,
+        ReactiveFormsModule
+    ],
+    templateUrl: './login-page.component.html',
+    styleUrl: './login-page.component.scss'
 })
 export class LoginPageComponent {
 

@@ -28,22 +28,13 @@ import {
 
 
 @Component({
-  selector:
-    'app-transports-page',
-
-  standalone:
-    true,
-
-  imports: [
-    CommonModule,
-    FormsModule
-  ],
-
-  templateUrl:
-    './transports-page.component.html',
-
-  styleUrl:
-    './transports-page.component.scss'
+    selector: 'app-transports-page',
+    imports: [
+        CommonModule,
+        FormsModule
+    ],
+    templateUrl: './transports-page.component.html',
+    styleUrl: './transports-page.component.scss'
 })
 export class TransportsPageComponent {
 

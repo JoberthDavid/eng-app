@@ -26,15 +26,14 @@ import {
 } from '../components/occurrence-locations-list/occurrence-locations-list.component';
 
 @Component({
-  selector: 'app-occurrences-page',
-  standalone: true,
-  imports: [
-    CommonModule,
-    OccurrencesMapComponent,
-    OccurrenceLocationsListComponent
-  ],
-  templateUrl: './occurrences-page.component.html',
-  styleUrl: './occurrences-page.component.scss'
+    selector: 'app-occurrences-page',
+    imports: [
+        CommonModule,
+        OccurrencesMapComponent,
+        OccurrenceLocationsListComponent
+    ],
+    templateUrl: './occurrences-page.component.html',
+    styleUrl: './occurrences-page.component.scss'
 })
 export class OccurrencesPageComponent implements OnInit, OnDestroy {
 

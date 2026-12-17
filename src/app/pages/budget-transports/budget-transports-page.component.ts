@@ -95,14 +95,13 @@ function kmText(value: string | undefined): string {
 
 
 @Component({
-  selector: 'app-budget-transports-page',
-  standalone: true,
-  imports: [
-    RouterLink,
-    FormsModule
-  ],
-  templateUrl: './budget-transports-page.component.html',
-  styleUrl: './budget-transports-page.component.scss'
+    selector: 'app-budget-transports-page',
+    imports: [
+        RouterLink,
+        FormsModule
+    ],
+    templateUrl: './budget-transports-page.component.html',
+    styleUrl: './budget-transports-page.component.scss'
 })
 export class BudgetTransportsPageComponent implements OnInit {
 

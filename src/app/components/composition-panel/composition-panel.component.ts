@@ -26,11 +26,10 @@ import {
 } from '../../services/composition-catalog.service';
 
 @Component({
-  selector: 'app-composition-panel',
-  standalone: true,
-  imports: [DecimalPipe],
-  templateUrl: './composition-panel.component.html',
-  styleUrl: './composition-panel.component.scss'
+    selector: 'app-composition-panel',
+    imports: [DecimalPipe],
+    templateUrl: './composition-panel.component.html',
+    styleUrl: './composition-panel.component.scss'
 })
 export class CompositionPanelComponent {
 

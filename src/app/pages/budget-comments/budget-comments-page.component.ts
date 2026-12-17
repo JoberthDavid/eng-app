@@ -25,11 +25,10 @@ export const COMMENT_STATUS_LABELS: Record<ApiCommentStatus, string> = {
  * recusa, com uma resposta. O que cada um vê vem das permissões do grupo.
  */
 @Component({
-  selector: 'app-budget-comments-page',
-  standalone: true,
-  imports: [FormsModule, RouterLink, DatePipe],
-  templateUrl: './budget-comments-page.component.html',
-  styleUrl: './budget-comments-page.component.scss'
+    selector: 'app-budget-comments-page',
+    imports: [FormsModule, RouterLink, DatePipe],
+    templateUrl: './budget-comments-page.component.html',
+    styleUrl: './budget-comments-page.component.scss'
 })
 export class BudgetCommentsPageComponent implements OnInit {
 

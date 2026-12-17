@@ -28,14 +28,13 @@ export interface OccurrenceLocationFilters {
 }
 
 @Component({
-  selector: 'app-occurrence-locations-list',
-  standalone: true,
-  imports: [
-    CommonModule,
-    FormsModule
-  ],
-  templateUrl: './occurrence-locations-list.component.html',
-  styleUrl: './occurrence-locations-list.component.scss'
+    selector: 'app-occurrence-locations-list',
+    imports: [
+        CommonModule,
+        FormsModule
+    ],
+    templateUrl: './occurrence-locations-list.component.html',
+    styleUrl: './occurrence-locations-list.component.scss'
 })
 export class OccurrenceLocationsListComponent implements OnChanges {
 

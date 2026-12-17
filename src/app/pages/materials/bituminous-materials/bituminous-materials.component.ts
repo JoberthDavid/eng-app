@@ -77,14 +77,13 @@ export function monthLabel(value: string | null | undefined): string {
  * materiais-asfalticos?orcamento=<id>.
  */
 @Component({
-  selector: 'app-bituminous-materials',
-  standalone: true,
-  imports: [
-    RouterLink,
-    FormsModule
-  ],
-  templateUrl: './bituminous-materials-page.component.html',
-  styleUrl: './bituminous-materials-page.component.scss'
+    selector: 'app-bituminous-materials',
+    imports: [
+        RouterLink,
+        FormsModule
+    ],
+    templateUrl: './bituminous-materials-page.component.html',
+    styleUrl: './bituminous-materials-page.component.scss'
 })
 export class BituminousMaterialsComponent implements OnInit {
 

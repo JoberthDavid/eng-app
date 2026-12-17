@@ -10,14 +10,13 @@ import { Router } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 
 @Component({
-  selector: 'app-two-factor-page',
-  standalone: true,
-  imports: [
-    CommonModule,
-    ReactiveFormsModule
-  ],
-  templateUrl: './two-factor-page.component.html',
-  styleUrl: './two-factor-page.component.scss'
+    selector: 'app-two-factor-page',
+    imports: [
+        CommonModule,
+        ReactiveFormsModule
+    ],
+    templateUrl: './two-factor-page.component.html',
+    styleUrl: './two-factor-page.component.scss'
 })
 export class TwoFactorPageComponent {
 

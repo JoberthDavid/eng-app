@@ -116,15 +116,14 @@ const MIN_COMPOSITION_SEARCH_LENGTH = 2;
 
 
 @Component({
-  selector: 'app-budget-page',
-  standalone: true,
-  imports: [
-    DatePipe,
-    RouterLink,
-    ReactiveFormsModule
-  ],
-  templateUrl: './budget-page.component.html',
-  styleUrl: './budget-page.component.scss'
+    selector: 'app-budget-page',
+    imports: [
+        DatePipe,
+        RouterLink,
+        ReactiveFormsModule
+    ],
+    templateUrl: './budget-page.component.html',
+    styleUrl: './budget-page.component.scss'
 })
 export class BudgetPageComponent {
 

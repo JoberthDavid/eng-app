@@ -12,11 +12,10 @@ import { Team, TeamService } from '../../services/team.service';
  * como dona. Membros precisam ter conta (convite pelo admin).
  */
 @Component({
-  selector: 'app-teams-page',
-  standalone: true,
-  imports: [FormsModule],
-  templateUrl: './teams-page.component.html',
-  styleUrl: './teams-page.component.scss'
+    selector: 'app-teams-page',
+    imports: [FormsModule],
+    templateUrl: './teams-page.component.html',
+    styleUrl: './teams-page.component.scss'
 })
 export class TeamsPageComponent implements OnInit {
 

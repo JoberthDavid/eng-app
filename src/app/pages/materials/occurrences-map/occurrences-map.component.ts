@@ -18,11 +18,10 @@ import {
 } from '../../../models/occurrence.models';
 
 @Component({
-  selector: 'app-occurrences-map',
-  standalone: true,
-  imports: [CommonModule],
-  templateUrl: './occurrences-map.component.html',
-  styleUrl: './occurrences-map.component.scss'
+    selector: 'app-occurrences-map',
+    imports: [CommonModule],
+    templateUrl: './occurrences-map.component.html',
+    styleUrl: './occurrences-map.component.scss'
 })
 export class OccurrencesMapComponent
   implements AfterViewInit, OnChanges, OnDestroy {

@@ -21,10 +21,9 @@ export function passwordErrors(error: unknown): string[] {
  * ativa a conta. Depois entra pelo login, com o código por e-mail.
  */
 @Component({
-  selector: 'app-invite-page',
-  standalone: true,
-  imports: [FormsModule, RouterLink],
-  template: `
+    selector: 'app-invite-page',
+    imports: [FormsModule, RouterLink],
+    template: `
     <div class="auth-page">
       <div class="auth-card">
         <div class="auth-header">
@@ -143,10 +142,9 @@ export class InvitePageComponent implements OnInit {
 
 /** Esqueci a senha (/esqueci-senha): pede o link por e-mail. */
 @Component({
-  selector: 'app-forgot-password-page',
-  standalone: true,
-  imports: [FormsModule, RouterLink],
-  template: `
+    selector: 'app-forgot-password-page',
+    imports: [FormsModule, RouterLink],
+    template: `
     <div class="auth-page">
       <div class="auth-card">
         <div class="auth-header">
@@ -204,10 +202,9 @@ export class ForgotPasswordPageComponent {
 
 /** Redefinir senha (/redefinir-senha?token=): link de 1 hora. */
 @Component({
-  selector: 'app-reset-password-page',
-  standalone: true,
-  imports: [FormsModule, RouterLink],
-  template: `
+    selector: 'app-reset-password-page',
+    imports: [FormsModule, RouterLink],
+    template: `
     <div class="auth-page">
       <div class="auth-card">
         <div class="auth-header">

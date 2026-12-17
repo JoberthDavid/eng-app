@@ -51,15 +51,14 @@ import { AuthService } from '../../../core/auth/auth.service';
 
 
 @Component({
-  selector: 'app-ner-page',
-  standalone: true,
-  imports: [
-    CommonModule,
-    FormsModule,
-    RouterLink
-  ],
-  templateUrl: './ner-page.component.html',
-  styleUrl: './ner-page.component.scss'
+    selector: 'app-ner-page',
+    imports: [
+        CommonModule,
+        FormsModule,
+        RouterLink
+    ],
+    templateUrl: './ner-page.component.html',
+    styleUrl: './ner-page.component.scss'
 })
 export class NerPageComponent
   implements OnInit, AfterViewInit, OnDestroy {

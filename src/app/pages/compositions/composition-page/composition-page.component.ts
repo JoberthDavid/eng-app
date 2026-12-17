@@ -75,15 +75,14 @@ import {
 } from '../../../services/composition-catalog.service';
 
 @Component({
-  selector: 'app-composition-page',
-  standalone: true,
-  imports: [
-    CompositionPanelComponent,
-    DecimalPipe,
-    RouterLink
-  ],
-  templateUrl: './composition-page.component.html',
-  styleUrl: './composition-page.component.scss'
+    selector: 'app-composition-page',
+    imports: [
+        CompositionPanelComponent,
+        DecimalPipe,
+        RouterLink
+    ],
+    templateUrl: './composition-page.component.html',
+    styleUrl: './composition-page.component.scss'
 })
 export class CompositionPageComponent
   implements OnDestroy {

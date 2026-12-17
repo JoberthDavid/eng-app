@@ -26,14 +26,13 @@ export { BUDGET_STATUS_LABELS };
 
 
 @Component({
-  selector: 'app-project-page',
-  standalone: true,
-  imports: [
-    ReactiveFormsModule,
-    RouterLink
-  ],
-  templateUrl: './project-page.component.html',
-  styleUrl: './project-page.component.scss'
+    selector: 'app-project-page',
+    imports: [
+        ReactiveFormsModule,
+        RouterLink
+    ],
+    templateUrl: './project-page.component.html',
+    styleUrl: './project-page.component.scss'
 })
 export class ProjectPageComponent {
 

@@ -39,13 +39,12 @@ import { formatUnitPrice } from '../../../core/format/format';
  * com busca por código ou descrição e filtros de UF e data-base.
  */
 @Component({
-  selector: 'app-materials-page',
-  standalone: true,
-  imports: [
-    ReactiveFormsModule
-  ],
-  templateUrl: './materials-page.component.html',
-  styleUrl: './materials-page.component.scss'
+    selector: 'app-materials-page',
+    imports: [
+        ReactiveFormsModule
+    ],
+    templateUrl: './materials-page.component.html',
+    styleUrl: './materials-page.component.scss'
 })
 export class MaterialsPageComponent {
 

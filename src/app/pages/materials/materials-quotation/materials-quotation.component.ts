@@ -147,15 +147,14 @@ export function normalizePrice(value: string): string {
  * orçamento e a tela mostra a pesquisa de preços dele.
  */
 @Component({
-  selector: 'app-materials-quotation-page',
-  standalone: true,
-  imports: [
-    NgTemplateOutlet,
-    ReactiveFormsModule,
-    RouterLink
-  ],
-  templateUrl: './materials-quotation-page.component.html',
-  styleUrl: './materials-quotation-page.component.scss'
+    selector: 'app-materials-quotation-page',
+    imports: [
+        NgTemplateOutlet,
+        ReactiveFormsModule,
+        RouterLink
+    ],
+    templateUrl: './materials-quotation-page.component.html',
+    styleUrl: './materials-quotation-page.component.scss'
 })
 export class MaterialsQuotationPageComponent implements OnInit {
 

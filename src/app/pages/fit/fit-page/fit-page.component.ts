@@ -14,19 +14,13 @@ import {
 
 
 @Component({
-  selector: 'app-fit-page',
-
-  standalone: true,
-
-  imports: [
-    CommonModule
-  ],
-
-  templateUrl: './fit-page.component.html',
-
-  styleUrl: './fit-page.component.scss',
-
-  changeDetection: ChangeDetectionStrategy.OnPush
+    selector: 'app-fit-page',
+    imports: [
+        CommonModule
+    ],
+    templateUrl: './fit-page.component.html',
+    styleUrl: './fit-page.component.scss',
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class FitPageComponent {
 

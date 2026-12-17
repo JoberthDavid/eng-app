@@ -33,20 +33,13 @@ import {
 
 
 @Component({
-  selector: 'app-annual-work-plan-budget-page',
-
-  standalone: true,
-
-  imports: [
-    RouterLink,
-    FormsModule
-  ],
-
-  templateUrl:
-    './annual-work-plan-budget-page.component.html',
-
-  styleUrl:
-    './annual-work-plan-budget-page.component.scss'
+    selector: 'app-annual-work-plan-budget-page',
+    imports: [
+        RouterLink,
+        FormsModule
+    ],
+    templateUrl: './annual-work-plan-budget-page.component.html',
+    styleUrl: './annual-work-plan-budget-page.component.scss'
 })
 export class AnnualWorkPlanBudgetPageComponent {
 

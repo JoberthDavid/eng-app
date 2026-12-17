@@ -62,15 +62,14 @@ function nextMonth(): string {
 
 
 @Component({
-  selector: 'app-timeline-page',
-  standalone: true,
-  imports: [
-    RouterLink,
-    ReactiveFormsModule,
-    TimelineCurveComponent
-  ],
-  templateUrl: './timeline-page.component.html',
-  styleUrl: './timeline-page.component.scss'
+    selector: 'app-timeline-page',
+    imports: [
+        RouterLink,
+        ReactiveFormsModule,
+        TimelineCurveComponent
+    ],
+    templateUrl: './timeline-page.component.html',
+    styleUrl: './timeline-page.component.scss'
 })
 export class TimelinePageComponent implements OnInit {
 

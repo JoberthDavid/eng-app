@@ -94,16 +94,15 @@ const SAME_PAGE: IsActiveMatchOptions = {
 };
 
 @Component({
-  selector: 'app-sidebar',
-  standalone: true,
-  imports: [
-    RouterLink,
-    RouterLinkActive,
-    CompositionTreeComponent,
-    AsyncPipe
-  ],
-  templateUrl: './sidebar.component.html',
-  styleUrl: './sidebar.component.scss'
+    selector: 'app-sidebar',
+    imports: [
+        RouterLink,
+        RouterLinkActive,
+        CompositionTreeComponent,
+        AsyncPipe
+    ],
+    templateUrl: './sidebar.component.html',
+    styleUrl: './sidebar.component.scss'
 })
 export class SidebarComponent {
   private readonly compositionNavigationService =

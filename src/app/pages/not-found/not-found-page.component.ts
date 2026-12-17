@@ -7,10 +7,9 @@ import { Router, RouterLink } from '@angular/router';
  * à tela inicial, em vez de cair nela sem aviso.
  */
 @Component({
-  selector: 'app-not-found-page',
-  standalone: true,
-  imports: [RouterLink],
-  template: `
+    selector: 'app-not-found-page',
+    imports: [RouterLink],
+    template: `
     <div class="page">
       <div class="not-found" data-testid="not-found">
         <h1>Página não encontrada</h1>

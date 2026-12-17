@@ -12,13 +12,12 @@ import { CompositionTreeNodeComponent }
   from '../composition-tree-node/composition-tree-node.component';
 
 @Component({
-  selector: 'app-composition-tree',
-  standalone: true,
-  imports: [
-    CompositionTreeNodeComponent
-  ],
-  templateUrl: './composition-tree.component.html',
-  styleUrl: './composition-tree.component.scss'
+    selector: 'app-composition-tree',
+    imports: [
+        CompositionTreeNodeComponent
+    ],
+    templateUrl: './composition-tree.component.html',
+    styleUrl: './composition-tree.component.scss'
 })
 export class CompositionTreeComponent {
 

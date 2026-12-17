@@ -59,15 +59,14 @@ const GROUP_NOUN: Record<AbcInputGroup, string> = {
 
 
 @Component({
-  selector: 'app-abc-compositions-page',
-  standalone: true,
-  imports: [
-    AbcParetoChartComponent,
-    RouterLink,
-    UpperCasePipe
-  ],
-  templateUrl: './abc-compositions-page.component.html',
-  styleUrl: './abc-compositions-page.component.scss'
+    selector: 'app-abc-compositions-page',
+    imports: [
+        AbcParetoChartComponent,
+        RouterLink,
+        UpperCasePipe
+    ],
+    templateUrl: './abc-compositions-page.component.html',
+    styleUrl: './abc-compositions-page.component.scss'
 })
 export class AbcCompositionsPageComponent {
 

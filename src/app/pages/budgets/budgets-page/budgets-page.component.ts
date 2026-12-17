@@ -28,11 +28,10 @@ export interface BudgetRow {
  * orçamentos são criados dentro do projeto.
  */
 @Component({
-  selector: 'app-budgets-page',
-  standalone: true,
-  imports: [RouterLink],
-  templateUrl: './budgets-page.component.html',
-  styleUrl: './budgets-page.component.scss'
+    selector: 'app-budgets-page',
+    imports: [RouterLink],
+    templateUrl: './budgets-page.component.html',
+    styleUrl: './budgets-page.component.scss'
 })
 export class BudgetsPageComponent {
 

@@ -16,11 +16,10 @@ import { Team, TeamService } from '../../../services/team.service';
  * troca a equipe; só o administrador da equipe inclui ou retira membros.
  */
 @Component({
-  selector: 'app-project-team-page',
-  standalone: true,
-  imports: [FormsModule, RouterLink],
-  templateUrl: './project-team-page.component.html',
-  styleUrl: '../../teams/teams-page.component.scss'
+    selector: 'app-project-team-page',
+    imports: [FormsModule, RouterLink],
+    templateUrl: './project-team-page.component.html',
+    styleUrl: '../../teams/teams-page.component.scss'
 })
 export class ProjectTeamPageComponent implements OnInit {
 

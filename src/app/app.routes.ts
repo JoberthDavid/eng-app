@@ -3,101 +3,14 @@ import {
 } from '@angular/router';
 
 
-/*
- * ============================================================
- * AUTENTICAÇÃO
- * ============================================================
- */
-
-import {
-  LoginPageComponent
-} from './pages/auth/login/login-page.component';
-
-import {
-  TwoFactorPageComponent
-} from './pages/auth/two-factor/two-factor-page.component';
-
 import {
   authGuard
 } from './core/auth/auth.guard';
 
-
 /*
- * ============================================================
- * PÁGINAS EXISTENTES
- * ============================================================
+ * Todas as telas carregam sob demanda (loadComponent): o bundle inicial
+ * fica só com o layout, o guard e os serviços comuns.
  */
-
-import {
-  ProjectsPageComponent
-} from './pages/projects/projects-page/projects-page.component';
-
-import {
-  ProjectPageComponent
-} from './pages/projects/project-page/project-page.component';
-
-import {
-  BudgetsPageComponent
-} from './pages/budgets/budgets-page/budgets-page.component';
-
-import {
-  BudgetPageComponent
-} from './pages/budgets/budget-page/budget-page.component';
-
-
-import {
-  BudgetBdiPageComponent
-} from './pages/budget-bdi/budget-bdi-page.component';
-
-import {
-  BudgetTransportsPageComponent
-} from './pages/budget-transports/budget-transports-page.component';
-
-import {
-  CompositionPageComponent
-} from './pages/compositions/composition-page/composition-page.component';
-
-import {
-  MaterialsPageComponent
-} from './pages/materials/materials-page/materials-page.component';
-
-import {
-  MaterialsQuotationPageComponent
-} from './pages/materials/materials-quotation/materials-quotation.component';
-
-import {
-  BituminousMaterialsComponent
-} from './pages/materials/bituminous-materials/bituminous-materials.component';
-
-
-import {
-  BdiPageComponent
-} from './pages/bdi/bdi-page/bdi-page.component';
-
-import {
-  FitPageComponent
-} from './pages/fit/fit-page/fit-page.component';
-
-import {
-  AbcCompositionsPageComponent
-} from './pages/abc/compositions/abc-compositions-page.component';
-
-import {
-  OccurrencesPageComponent
-} from './pages/materials/occurrences-map/occurrences-page/occurrences-page.component';
-
-import {
-  TransportsPageComponent
-} from './pages/transports/transports-page.component';
-
-import {
-  TimelinePageComponent
-} from './pages/timeline/timeline-page.component';
-
-import {
-  AnnualWorkPlanBudgetPageComponent
-} from './pages/annual-work-plan-budget/annual-work-plan-budget-page.component';
-
 
 export const routes: Routes = [
 
@@ -109,12 +22,12 @@ export const routes: Routes = [
 
   {
     path: 'login',
-    component: LoginPageComponent
+    loadComponent: () => import('./pages/auth/login/login-page.component').then(module => module.LoginPageComponent)
   },
 
   {
     path: '2fa',
-    component: TwoFactorPageComponent
+    loadComponent: () => import('./pages/auth/two-factor/two-factor-page.component').then(module => module.TwoFactorPageComponent)
   },
 
   // Links dos e-mails de convite e de redefinição de senha.
@@ -163,70 +76,70 @@ export const routes: Routes = [
 
   {
     path: 'projetos',
-    component: ProjectsPageComponent,
+    loadComponent: () => import('./pages/projects/projects-page/projects-page.component').then(module => module.ProjectsPageComponent),
     canActivate: [authGuard],
     data: { operation: 'budget-engine/listar-projetos' }
   },
 
   {
     path: 'projetos/:id',
-    component: ProjectPageComponent,
+    loadComponent: () => import('./pages/projects/project-page/project-page.component').then(module => module.ProjectPageComponent),
     canActivate: [authGuard],
     data: { operation: 'budget-engine/listar-projetos' }
   },
 
   {
     path: 'orcamentos',
-    component: BudgetsPageComponent,
+    loadComponent: () => import('./pages/budgets/budgets-page/budgets-page.component').then(module => module.BudgetsPageComponent),
     canActivate: [authGuard],
     data: { operation: 'budget-engine/listar-orcamentos' }
   },
 
   {
     path: 'orcamentos/:id',
-    component: BudgetPageComponent,
+    loadComponent: () => import('./pages/budgets/budget-page/budget-page.component').then(module => module.BudgetPageComponent),
     canActivate: [authGuard],
     data: { operation: 'budget-engine/consultar-orcamento' }
   },
 
   {
     path: 'orcamentos/:budgetId/plano-anual',
-    component: AnnualWorkPlanBudgetPageComponent,
+    loadComponent: () => import('./pages/annual-work-plan-budget/annual-work-plan-budget-page.component').then(module => module.AnnualWorkPlanBudgetPageComponent),
     canActivate: [authGuard],
     data: { operation: 'budget-engine/consultar-orcamento' }
   },
 
   {
     path: 'orcamentos/:budgetId/curva-abc',
-    component: AbcCompositionsPageComponent,
+    loadComponent: () => import('./pages/abc/compositions/abc-compositions-page.component').then(module => module.AbcCompositionsPageComponent),
     canActivate: [authGuard],
     data: { operation: 'budget-engine/curva-abc-composicoes' }
   },
 
   {
     path: 'orcamentos/:budgetId/composicoes/:code',
-    component: CompositionPageComponent,
+    loadComponent: () => import('./pages/compositions/composition-page/composition-page.component').then(module => module.CompositionPageComponent),
     canActivate: [authGuard],
     data: { operation: 'budget-engine/consultar-orcamento' }
   },
 
   {
     path: 'materiais',
-    component: MaterialsPageComponent,
+    loadComponent: () => import('./pages/materials/materials-page/materials-page.component').then(module => module.MaterialsPageComponent),
     canActivate: [authGuard],
     data: { operation: 'pricebook-engine/buscar-valores-monetarios' }
   },
 
   {
     path: 'cotacao-materiais',
-    component: MaterialsQuotationPageComponent,
+    loadComponent: () => import('./pages/materials/materials-quotation/materials-quotation.component').then(module => module.MaterialsQuotationPageComponent),
     canActivate: [authGuard],
     data: { operation: 'budget-engine/listar-cotacoes' }
   },
 
   {
     path: 'materiais-asfalticos',
-    component: BituminousMaterialsComponent,
+    loadComponent: () => import('./pages/materials/bituminous-materials/bituminous-materials.component').then(module => module.BituminousMaterialsComponent),
     canActivate: [authGuard],
     data: { operation: 'budget-engine/consultar-materiais-asfalticos' }
   },
@@ -241,42 +154,42 @@ export const routes: Routes = [
 
   {
     path: 'bdi',
-    component: BdiPageComponent,
+    loadComponent: () => import('./pages/bdi/bdi-page/bdi-page.component').then(module => module.BdiPageComponent),
     canActivate: [authGuard],
     data: { operation: 'budget-engine/listar-bdis' }
   },
 
   {
     path: 'bdi/:id',
-    component: BdiPageComponent,
+    loadComponent: () => import('./pages/bdi/bdi-page/bdi-page.component').then(module => module.BdiPageComponent),
     canActivate: [authGuard],
     data: { operation: 'budget-engine/atualizar-bdi' }
   },
 
   {
     path: 'fit',
-    component: FitPageComponent,
+    loadComponent: () => import('./pages/fit/fit-page/fit-page.component').then(module => module.FitPageComponent),
     canActivate: [authGuard],
     data: { operation: 'budget-engine/listar-projetos' }
   },
 
   {
     path: 'ocorrencias',
-    component: OccurrencesPageComponent,
+    loadComponent: () => import('./pages/materials/occurrences-map/occurrences-page/occurrences-page.component').then(module => module.OccurrencesPageComponent),
     canActivate: [authGuard],
     data: { operation: 'budget-engine/listar-fornecedores' }
   },
 
   {
     path: 'transportes',
-    component: TransportsPageComponent,
+    loadComponent: () => import('./pages/transports/transports-page.component').then(module => module.TransportsPageComponent),
     canActivate: [authGuard],
     data: { operation: 'budget-engine/listar-projetos' }
   },
 
   {
     path: 'orcamentos/:budgetId/cronograma',
-    component: TimelinePageComponent,
+    loadComponent: () => import('./pages/timeline/timeline-page.component').then(module => module.TimelinePageComponent),
     canActivate: [authGuard],
     data: { operation: 'budget-engine/consultar-cronograma' }
   },
@@ -306,21 +219,21 @@ export const routes: Routes = [
 
   {
     path: 'orcamentos/:budgetId/bdi',
-    component: BudgetBdiPageComponent,
+    loadComponent: () => import('./pages/budget-bdi/budget-bdi-page.component').then(module => module.BudgetBdiPageComponent),
     canActivate: [authGuard],
     data: { operation: 'budget-engine/listar-bdis-orcamento' }
   },
 
   {
     path: 'orcamentos/:budgetId/materiais-asfalticos',
-    component: BituminousMaterialsComponent,
+    loadComponent: () => import('./pages/materials/bituminous-materials/bituminous-materials.component').then(module => module.BituminousMaterialsComponent),
     canActivate: [authGuard],
     data: { operation: 'budget-engine/consultar-materiais-asfalticos' }
   },
 
   {
     path: 'orcamentos/:budgetId/transportes',
-    component: BudgetTransportsPageComponent,
+    loadComponent: () => import('./pages/budget-transports/budget-transports-page.component').then(module => module.BudgetTransportsPageComponent),
     canActivate: [authGuard],
     data: { operation: 'budget-engine/consultar-transportes-orcamento' }
   },
