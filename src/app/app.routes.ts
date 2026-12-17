@@ -272,6 +272,13 @@ export const routes: Routes = [
   },
 
   {
+    path: 'projetos/:id/equipe',
+    loadComponent: () => import('./pages/projects/project-team/project-team-page.component')
+      .then(m => m.ProjectTeamPageComponent),
+    canActivate: [authGuard]
+  },
+
+  {
     path: 'equipes',
     loadComponent: () => import('./pages/teams/teams-page.component')
       .then(m => m.TeamsPageComponent),

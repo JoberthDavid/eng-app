@@ -125,7 +125,7 @@ export class AuthService {
     if (this.can('budget-engine/listar-cotacoes')) {
       return '/cotacao-materiais';
     }
-    return '/equipes';
+    return '/projetos';
   }
 
 
@@ -347,6 +347,11 @@ export class AuthService {
            * O Manifold confirmou quem somos.
            */
           this.currentUserSubject.next(user);
+
+          /*
+           * Grupos, equipes e permissões: menus, botões e a tela inicial.
+           */
+          this.user.set(user);
 
         })
       );

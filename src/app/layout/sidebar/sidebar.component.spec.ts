@@ -3,7 +3,9 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 
-import { SidebarComponent, budgetIdFromUrl } from './sidebar.component';
+import { SidebarComponent, budgetIdFromUrl, projectIdFromUrl } from './sidebar.component';
+import { ProjectService } from '../../services/project.service';
+import { Budget } from '../../models/budget.model';
 import { AuthService } from '../../core/auth/auth.service';
 import { CompositionNavigationService } from '../../services/composition-navigation.service';
 
@@ -58,6 +60,68 @@ describe('budgetIdFromUrl', () => {
 });
 
 
+describe('projectIdFromUrl', () => {
+  it('acha o projeto no caminho', () => {
+    expect(projectIdFromUrl('/projetos/3')).toBe('3');
+    expect(projectIdFromUrl('/projetos/3/equipe')).toBe('3');
+    expect(projectIdFromUrl('/projetos')).toBeNull();
+    expect(projectIdFromUrl('/orcamentos/3')).toBeNull();
+  });
+});
+
+
+describe('SidebarComponent: serviços e composições do orçamento', () => {
+  it('lista os serviços e abre o da composição aberta', async () => {
+    await TestBed.configureTestingModule({
+      imports: [SidebarComponent],
+      providers: [
+        provideRouter([{ path: '**', children: [] }]),
+        provideHttpClient(),
+        {
+          provide: AuthService,
+          useValue: {
+            currentUser$: of(null),
+            can: () => true,
+            user: () => null,
+            isAuthenticated: () => false
+          }
+        },
+        CompositionNavigationService
+      ]
+    }).compileComponents();
+
+    const budget = {
+      id: '12',
+      projectId: '3',
+      description: 'Conserva BR-060',
+      services: [
+        {
+          id: '5', code: 'S1', description: 'Roçada', unit: 'm²', quantity: 10,
+          compositions: [{ id: '9', code: '4011209', description: 'Roçada manual', quantity: 10 }]
+        },
+        { id: '6', code: 'S2', description: 'Capina', unit: 'm²', quantity: 5, compositions: [] }
+      ]
+    } as unknown as Budget;
+    spyOn(TestBed.inject(ProjectService), 'getBudgetById').and.callFake(id => (id === '12' ? budget : null));
+
+    const fixture = TestBed.createComponent(SidebarComponent);
+    fixture.detectChanges();
+    await TestBed.inject(Router).navigateByUrl('/orcamentos/12/composicoes/4011209?servico=5');
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('.budget-navigation .navigation-title')?.textContent).toContain('Conserva BR-060');
+    const details = Array.from(element.querySelectorAll('.service-tree details')) as HTMLDetailsElement[];
+    expect(details.map(item => item.querySelector('summary')?.textContent?.trim())).toEqual(['S1 — Roçada', 'S2 — Capina']);
+    expect(details.map(item => item.open)).toEqual([true, false]);
+    const link = details[0].querySelector('a');
+    expect(link?.textContent?.trim()).toBe('4011209 — Roçada manual');
+    expect(link?.getAttribute('href')).toBe('/orcamentos/12/composicoes/4011209?servico=5');
+    expect(details[1].textContent).toContain('Sem composições');
+  });
+});
+
+
 describe('SidebarComponent no orçamento', () => {
   it('mostra o menu do orçamento aberto', async () => {
     await TestBed.configureTestingModule({
@@ -88,7 +152,7 @@ describe('SidebarComponent no orçamento', () => {
 
     const links = Array.from(element.querySelectorAll('.budget-navigation a')).map(link => link.textContent?.trim());
     expect(links).toEqual([
-      'Serviços', 'Comentários', 'BDI', 'NER', 'Curva ABC', 'Cronograma', 'Transportes', 'Cotações'
+      'Serviços', 'NER', 'BDI', 'Transportes', 'Cotações', 'Cronograma', 'Curva ABC', 'Comentários'
     ]);
     expect(element.querySelector('[data-testid="budget-nav-bdi"]')?.getAttribute('href')).toBe('/orcamentos/12/bdi');
     expect(element.querySelector('[data-testid="budget-nav-ner"]')?.getAttribute('href')).toBe('/ner?orcamento=12');

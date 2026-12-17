@@ -21,7 +21,7 @@
         </p>
 
         <p class="project-owner" data-testid="project-owner">
-          Equipe: {{ teamName(project.teamId) }}
+          Equipe: <a [routerLink]="['/projetos', project.id, 'equipe']">{{ teamName(project.teamId) }}</a>
           @if (project.ownerEmail) {
             · dono: {{ project.ownerEmail }}
           }

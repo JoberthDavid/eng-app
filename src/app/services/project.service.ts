@@ -1,6 +1,7 @@
 import {
   Injectable,
-  inject
+  inject,
+  signal
 } from '@angular/core';
 
 import {
@@ -125,10 +126,17 @@ export class ProjectService {
 
   private readonly budgets = new Map<string, Budget>();
 
+  /**
+   * Muda quando o cache troca um projeto ou orçamento inteiro (o menu
+   * lateral relê). Alterações no lugar não precisam: os objetos são os mesmos.
+   */
+  readonly version = signal(0);
+
   /** Ao sair: o próximo usuário da aba não vê o cache do anterior. */
   clearCache(): void {
     this.projects.clear();
     this.budgets.clear();
+    this.version.update(value => value + 1);
   }
 
 
@@ -326,6 +334,7 @@ export class ProjectService {
     return this.api.deleteBudget(Number(budgetId)).pipe(
       tap(() => {
         this.budgets.delete(budgetId);
+        this.version.update(value => value + 1);
 
         const project = projectId ? this.projects.get(projectId) : null;
 
@@ -561,6 +570,7 @@ export class ProjectService {
     }
 
     this.projects.set(project.id, project);
+    this.version.update(value => value + 1);
 
     return project;
   }
@@ -602,6 +612,7 @@ export class ProjectService {
 
   private cacheBudget(budget: Budget): Budget {
     this.budgets.set(budget.id, budget);
+    this.version.update(value => value + 1);
 
     return budget;
   }
