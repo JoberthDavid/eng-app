@@ -6,10 +6,14 @@ import {
 } from '@angular/common/http';
 
 import {
-  Observable
+  Observable,
+  forkJoin,
+  map,
+  of
 } from 'rxjs';
 
 import {
+  SicroItem,
   SicroItemResponse
 } from '../models/sicro.models';
 import {
@@ -78,4 +82,60 @@ export class SicroCompositionCatalogService {
 
   }
 
+
+  /**
+   * Itens do catálogo pelos códigos exatos (code__in), em lotes de 50.
+   * Serve para mostrar a descrição das composições de um orçamento, que
+   * guarda só o código.
+   */
+  byCodes(codes: string[]): Observable<SicroItem[]> {
+    const unique = [...new Set(codes.filter(code => !!code))].sort();
+
+    if (unique.length === 0) {
+      return of([]);
+    }
+
+    const batches: string[][] = [];
+
+    for (let start = 0; start < unique.length; start += CODES_PER_REQUEST) {
+      batches.push(unique.slice(start, start + CODES_PER_REQUEST));
+    }
+
+    return forkJoin(
+      batches.map(batch =>
+        this.http.get<SicroItemResponse>(this.apiUrl, {
+          params: new HttpParams()
+            .set('code__in', batch.join(','))
+            .set('limit', String(batch.length))
+            .set('offset', '0')
+        })
+      )
+    ).pipe(
+      map(responses => responses.flatMap(response => response.results))
+    );
+  }
+}
+
+
+const CODES_PER_REQUEST = 50;
+
+
+/**
+ * Descrição de um item do SICRO para a data-base de referência: a do
+ * grupo CO (composição) publicada naquela data-base; sem ela, a do grupo
+ * CO mais recente; sem CO, a mais recente de qualquer grupo.
+ */
+export function sicroDescription(item: SicroItem, referenceDate?: string | null): string {
+  const latest = (dates: string[]) => [...dates].sort().at(-1) ?? '';
+  const byRecency = [...item.descriptions].sort(
+    (a, b) => latest(b.source_files).localeCompare(latest(a.source_files))
+  );
+  const compositions = byRecency.filter(description => description.group === 'CO');
+  const candidates = compositions.length ? compositions : byRecency;
+
+  const exact = referenceDate
+    ? candidates.find(description => description.source_files.includes(referenceDate))
+    : undefined;
+
+  return (exact ?? candidates[0])?.description ?? '';
 }

@@ -84,7 +84,8 @@ import {
 } from '../../../services/bdi.service';
 
 import {
-  SicroCompositionCatalogService
+  SicroCompositionCatalogService,
+  sicroDescription
 } from '../../../services/sicro-composition-catalog.service';
 
 
@@ -311,11 +312,15 @@ export class BudgetPageComponent {
 
         this.isLoading = false;
 
+        this.loadCompositionDescriptions();
+
         this.loadBdiCatalog();
 
         this.linkBdiCreatedOnBdiPage();
 
         this.calculateCosts();
+
+        this.scrollToFragment();
 
       },
 
@@ -1748,6 +1753,86 @@ export class BudgetPageComponent {
    * guarda só código, data de referência e fator de cada composição;
    * os custos vêm deste cálculo, ao abrir a tela e a cada inclusão.
    */
+  /**
+   * Os atalhos BDI e NER do menu lateral abrem esta tela com #bdi ou
+   * #ner: depois de carregar, a seção vai para o topo. Um clique no menu
+   * com a tela já aberta só muda o fragmento.
+   */
+  private scrollToFragment(): void {
+
+    const fragments = this.route.fragment;
+
+    if (!fragments || this.fragmentSubscribed) {
+      return;
+    }
+
+    this.fragmentSubscribed = true;
+
+    fragments.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(fragment => {
+
+      if (!fragment || typeof document === 'undefined') {
+        return;
+      }
+
+      // Depois do desenho da tela, para a seção existir.
+      setTimeout(() =>
+        document.getElementById(fragment)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      );
+
+    });
+
+  }
+
+  private fragmentSubscribed = false;
+
+
+  /**
+   * O orçamento guarda só o código de cada composição: a descrição vem do
+   * catálogo SICRO (pricebook-engine), na data-base de referência dela.
+   * Sem resposta do catálogo, a tela continua mostrando o código.
+   */
+  private loadCompositionDescriptions(): void {
+
+    const compositions =
+      this.budget?.services.flatMap(service => service.compositions) ?? [];
+
+    if (compositions.length === 0) {
+      return;
+    }
+
+    this.sicroCatalog
+      .byCodes(compositions.map(composition => composition.code))
+      .subscribe({
+
+        next: items => {
+
+          const byCode = new Map(items.map(item => [item.code, item]));
+
+          for (const composition of compositions) {
+
+            const item = byCode.get(composition.code);
+
+            const description = item
+              ? sicroDescription(item, composition.referenceBaseDate)
+              : '';
+
+            if (description) {
+              composition.description = description;
+            }
+
+          }
+
+        },
+
+        error: (error: unknown) => {
+          console.error('Erro ao buscar as descrições das composições:', error);
+        }
+
+      });
+
+  }
+
+
   calculateCosts(): void {
 
     const budget = this.budget;

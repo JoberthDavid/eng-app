@@ -12,6 +12,7 @@ import { CompositionService } from '../../../core/integrations/composition/compo
 import { integrationUrl } from '../../../core/api/api-url';
 import { apiBudgetFixture } from '../../../core/integrations/budget/budget-api.fixtures';
 import { ApiBudgetBdi } from '../../../core/integrations/budget/budget-api.models';
+import { SicroItem } from '../../../models/sicro.models';
 
 const url = (operation: string) =>
   integrationUrl('budget-engine', operation);
@@ -54,6 +55,9 @@ const calculated = (unitCost: string, totalCost: string) => ({
   issues: []
 });
 
+/** Itens que o catálogo devolve às descrições das composições (code__in). */
+let catalogItems: SicroItem[] = [];
+
 describe('BudgetPageComponent', () => {
   let component: BudgetPageComponent;
   let fixture: ComponentFixture<BudgetPageComponent>;
@@ -94,6 +98,7 @@ describe('BudgetPageComponent', () => {
 
     http.expectOne(req => req.url === url('consultar-orcamento')).flush(budget);
     http.expectOne(url('listar-bdis')).flush(CATALOG);
+    flushDescriptions();
     fixture.detectChanges();
   }
 
@@ -125,8 +130,17 @@ describe('BudgetPageComponent', () => {
 
     http.expectOne(req => req.url === url('consultar-orcamento')).flush(budget);
     http.expectOne(url('listar-bdis')).flush(CATALOG);
+    flushDescriptions();
     fixture.detectChanges();
   }
+
+  function flushDescriptions(): void {
+    http
+      .match(req => req.url === SEARCH_URL && req.params.has('code__in'))
+      .forEach(request => request.flush({ count: catalogItems.length, next: null, previous: null, results: catalogItems }));
+  }
+
+  beforeEach(() => (catalogItems = []));
 
   afterEach(() => http.verify());
 
@@ -266,6 +280,23 @@ describe('BudgetPageComponent', () => {
           budget_bdi_id: null
         }]
       }]
+    });
+
+    it('mostra a descrição do SICRO da data-base de referência, não o código', async () => {
+      catalogItems = [{
+        id: 1,
+        code: '1416201',
+        source_files: ['2017-01-01', '2023-07-01'],
+        descriptions: [
+          { id: 1, source_files: ['2017-01-01'], group: 'CO', description: 'Descrição antiga' },
+          { id: 2, source_files: ['2023-07-01'], group: 'CO', description: 'Roçada manual de faixa de domínio' }
+        ]
+      }];
+      await setUp(WITH_COMPOSITION());
+      http.expectOne(url('calcular-orcamento')).flush(calculated('0.17', '17.00'));
+
+      expect(component.budget?.services[0].compositions[0].description)
+        .toBe('Roçada manual de faixa de domínio');
     });
 
     it('calcula ao abrir: estrutura da data de referência e preços do orçamento', async () => {

@@ -1,8 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 
-import { SidebarComponent } from './sidebar.component';
+import { SidebarComponent, budgetIdFromUrl } from './sidebar.component';
 import { AuthService } from '../../core/auth/auth.service';
 import { CompositionNavigationService } from '../../services/composition-navigation.service';
 
@@ -37,5 +37,47 @@ describe('SidebarComponent', () => {
 
   it('deve criar o componente', () => {
     expect(component).toBeTruthy();
+  });
+});
+
+describe('budgetIdFromUrl', () => {
+  it('acha o orçamento no caminho ou em ?orcamento=', () => {
+    expect(budgetIdFromUrl('/orcamentos/12')).toBe('12');
+    expect(budgetIdFromUrl('/orcamentos/12/curva-abc')).toBe('12');
+    expect(budgetIdFromUrl('/orcamentos/12#bdi')).toBe('12');
+    expect(budgetIdFromUrl('/cotacao-materiais?orcamento=7')).toBe('7');
+    expect(budgetIdFromUrl('/orcamentos')).toBeNull();
+    expect(budgetIdFromUrl('/projetos/3')).toBeNull();
+    expect(budgetIdFromUrl('/cotacao-materiais?orcamento=abc')).toBeNull();
+  });
+});
+
+
+describe('SidebarComponent no orçamento', () => {
+  it('mostra o menu do orçamento aberto', async () => {
+    await TestBed.configureTestingModule({
+      imports: [SidebarComponent],
+      providers: [
+        provideRouter([{ path: '**', children: [] }]),
+        { provide: AuthService, useValue: { currentUser$: of(null) } },
+        CompositionNavigationService
+      ]
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(SidebarComponent);
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('[data-testid="budget-nav-abc"]')).toBeNull();
+
+    await TestBed.inject(Router).navigateByUrl('/orcamentos/12');
+    fixture.detectChanges();
+
+    const links = Array.from(element.querySelectorAll('.budget-navigation a')).map(link => link.textContent?.trim());
+    expect(links).toEqual([
+      'Serviços', 'BDI', 'NER', 'Curva ABC', 'Cronograma', 'Transportes', 'Cotações', 'Materiais asfálticos'
+    ]);
+    expect(element.querySelector('[data-testid="budget-nav-bdi"]')?.getAttribute('href')).toBe('/orcamentos/12#bdi');
+    expect(element.querySelector('[data-testid="budget-nav-quotations"]')?.getAttribute('href'))
+      .toBe('/cotacao-materiais?orcamento=12');
   });
 });

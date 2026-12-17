@@ -1,18 +1,26 @@
 
 import {
   Component,
+  DestroyRef,
   EventEmitter,
   HostBinding,
   Input,
   Output,
-  inject
+  inject,
+  signal
 } from '@angular/core';
 
 import {
+  IsActiveMatchOptions,
+  NavigationEnd,
   RouterLink,
   RouterLinkActive,
   Router
 } from '@angular/router';
+
+import {
+  filter
+} from 'rxjs';
 
 import {
   AsyncPipe
@@ -34,6 +42,39 @@ import {
   AuthService
 } from '../../core/auth/auth.service';
 
+/**
+ * Orçamento aberto na URL: /orcamentos/:id/... ou ?orcamento=:id (cotações
+ * e materiais asfálticos). Sem orçamento, o menu do orçamento some.
+ */
+export function budgetIdFromUrl(url: string): string | null {
+  const [path, query = ''] = url.split('#')[0].split('?');
+  const inPath = /^\/orcamentos\/(\d+)(?:\/|$)/.exec(path);
+
+  if (inPath) {
+    return inPath[1];
+  }
+
+  const inQuery = new URLSearchParams(query).get('orcamento');
+
+  return inQuery && /^\d+$/.test(inQuery) ? inQuery : null;
+}
+
+/** Link ativo só na tela exata; query e fragmento não contam. */
+const SAME_PAGE: IsActiveMatchOptions = {
+  paths: 'exact',
+  queryParams: 'ignored',
+  fragment: 'ignored',
+  matrixParams: 'ignored'
+};
+
+/** BDI e NER: a mesma tela do orçamento, com #bdi ou #ner. */
+const SAME_FRAGMENT: IsActiveMatchOptions = {
+  paths: 'exact',
+  queryParams: 'ignored',
+  fragment: 'exact',
+  matrixParams: 'ignored'
+};
+
 @Component({
   selector: 'app-sidebar',
   standalone: true,
@@ -52,6 +93,22 @@ export class SidebarComponent {
 
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+
+  /** Orçamento aberto: mostra o menu do orçamento. */
+  readonly budgetId = signal<string | null>(budgetIdFromUrl(this.router.url));
+
+  readonly samePage = SAME_PAGE;
+
+  readonly sameFragment = SAME_FRAGMENT;
+
+  constructor() {
+    const subscription = this.router.events
+      .pipe(filter(event => event instanceof NavigationEnd))
+      .subscribe(event => this.budgetId.set(budgetIdFromUrl((event as NavigationEnd).urlAfterRedirects)));
+
+    this.destroyRef.onDestroy(() => subscription.unsubscribe());
+  }
 
   readonly compositionTree =
     this.compositionNavigationService.activeTree;

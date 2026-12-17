@@ -164,6 +164,27 @@
 }
 
 
+/* Menu do orçamento aberto (serviços, BDI, NER, curva ABC...). */
+.budget-navigation {
+  margin-top: var(--space-5);
+}
+
+.budget-navigation a {
+  min-height: 34px;
+
+  font-size: var(--font-size-sm);
+}
+
+.navigation-title {
+  display: block;
+
+  margin: 0 0 var(--space-1);
+  padding-inline: var(--space-3);
+
+  @include caps-label(var(--color-sidebar-muted));
+}
+
+
 /* ------------------------------------------------------------
    ÁRVORE DE COMPOSIÇÕES
    ------------------------------------------------------------ */

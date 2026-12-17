@@ -430,7 +430,7 @@
     }
 
 
-    <section class="table-card bdis-card">
+    <section id="bdi" class="table-card bdis-card">
 
       <div class="section-header">
 
@@ -575,7 +575,7 @@
     </section>
 
 
-    <section class="table-card bdis-card ner-card">
+    <section id="ner" class="table-card bdis-card ner-card">
 
       <div class="section-header">
 
@@ -651,7 +651,7 @@
     </section>
 
 
-    <section class="table-card services-card">
+    <section id="servicos" class="table-card services-card">
 
       <div class="section-header">
 
@@ -666,58 +666,6 @@
         </div>
 
         <div class="section-actions">
-
-          <a
-            class="secondary-action"
-            [routerLink]="[
-              '/orcamentos',
-              budget.id,
-              'curva-abc'
-            ]"
-          >
-            Curva ABC
-          </a>
-
-          <a
-            class="secondary-action"
-            [routerLink]="[
-              '/orcamentos',
-              budget.id,
-              'cronograma'
-            ]"
-          >
-            Cronograma
-          </a>
-
-          <a
-            class="secondary-action"
-            [routerLink]="[
-              '/orcamentos',
-              budget.id,
-              'transportes'
-            ]"
-          >
-            Transportes
-          </a>
-
-          <a
-            class="secondary-action"
-            routerLink="/cotacao-materiais"
-            [queryParams]="{ orcamento: budget.id }"
-          >
-            Cotações
-          </a>
-
-          <a
-            class="secondary-action"
-            [routerLink]="[
-              '/orcamentos',
-              budget.id,
-              'materiais-asfalticos'
-            ]"
-          >
-            Materiais asfálticos
-          </a>
 
           @if (!isFinalized) {
             <button

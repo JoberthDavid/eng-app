@@ -32,6 +32,91 @@
     </a>
   </nav>
 
+  @if (budgetId(); as id) {
+    <nav class="navigation budget-navigation" aria-label="Orçamento aberto">
+      <span class="navigation-title">Orçamento {{ id }}</span>
+
+      <a
+        [routerLink]="['/orcamentos', id]"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="samePage"
+        (click)="closeNavigation()"
+        data-testid="budget-nav-overview"
+      >
+        <span>Serviços</span>
+      </a>
+
+      <a
+        [routerLink]="['/orcamentos', id]"
+        fragment="bdi"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="sameFragment"
+        (click)="closeNavigation()"
+        data-testid="budget-nav-bdi"
+      >
+        <span>BDI</span>
+      </a>
+
+      <a
+        [routerLink]="['/orcamentos', id]"
+        fragment="ner"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="sameFragment"
+        (click)="closeNavigation()"
+        data-testid="budget-nav-ner"
+      >
+        <span>NER</span>
+      </a>
+
+      <a
+        [routerLink]="['/orcamentos', id, 'curva-abc']"
+        routerLinkActive="active"
+        (click)="closeNavigation()"
+        data-testid="budget-nav-abc"
+      >
+        <span>Curva ABC</span>
+      </a>
+
+      <a
+        [routerLink]="['/orcamentos', id, 'cronograma']"
+        routerLinkActive="active"
+        (click)="closeNavigation()"
+        data-testid="budget-nav-schedule"
+      >
+        <span>Cronograma</span>
+      </a>
+
+      <a
+        [routerLink]="['/orcamentos', id, 'transportes']"
+        routerLinkActive="active"
+        (click)="closeNavigation()"
+        data-testid="budget-nav-transports"
+      >
+        <span>Transportes</span>
+      </a>
+
+      <a
+        routerLink="/cotacao-materiais"
+        [queryParams]="{ orcamento: id }"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="samePage"
+        (click)="closeNavigation()"
+        data-testid="budget-nav-quotations"
+      >
+        <span>Cotações</span>
+      </a>
+
+      <a
+        [routerLink]="['/orcamentos', id, 'materiais-asfalticos']"
+        routerLinkActive="active"
+        (click)="closeNavigation()"
+        data-testid="budget-nav-asphalt"
+      >
+        <span>Materiais asfálticos</span>
+      </a>
+    </nav>
+  }
+
   @if (compositionTree()) {
     <section class="composition-navigation">
       <span class="composition-navigation-title">
