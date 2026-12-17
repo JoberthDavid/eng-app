@@ -62,8 +62,9 @@ Legenda: ✅ pronto · 🟡 parcial · ❌ não existe · — não se aplica
     frete da cotação (UC 8b).
   - Preços de asfálticos da ANP (app `anp`): preço por UF e região e por
     mês, sem ICMS, PIS/Pasep e Cofins, com histórico de revisões e 14
-    materiais SICRO mapeados aos produtos ANP, e alíquotas de ICMS por UF
-    (admin), lidos pelo budget-engine (UC 11).
+    materiais SICRO mapeados aos produtos ANP, alíquotas de ICMS por UF e
+    origens (refinarias e distribuidoras), editados no admin e lidos pelo
+    budget-engine (UC 11).
   - Sem dados de tráfego (VMD).
 - **composition-engine:**
   - Cálculo simples e detalhado e explosão de insumos.
@@ -89,10 +90,10 @@ Legenda: ✅ pronto · 🟡 parcial · ❌ não existe · — não se aplica
   - Cotação posta na obra (UC 8b): destino e km por via na cotação do
     orçamento (ou a rota do material no UC 10), frete pelas composições de
     transporte do SICRO e preço posto na obra.
-  - Materiais asfálticos (UC 11): origens no admin, BDI, série e km por
-    orçamento, preço posto na obra por origem e a adotada.
+  - Materiais asfálticos (UC 11): BDI, série e km por orçamento (origens
+    lidas do pricebook), preço posto na obra por origem e a adotada.
 - **manifold-api:**
-  - 74 operações cadastradas pelo `configurar_ambiente_local.py`, entre elas
+  - 75 operações cadastradas pelo `configurar_ambiente_local.py`, entre elas
     o CRUD do orçamento, o BDI, o NER, as ocorrências, o cálculo do
     orçamento, as curvas ABC, o cronograma, as cotações, os índices de
     reajustamento, os transportes, os materiais asfálticos e as leituras
@@ -398,17 +399,18 @@ informado à mão (VGeo/mapa fica para depois).
 Depende de: 10 (transporte da refinaria ou base até a obra).
 
 Decidido com o usuário: ICMS "por dentro" e BDI (da tabela de BDI do
-orçamento) sobre o preço e o frete; por orçamento; origens no admin e km
+orçamento) sobre o preço e o frete; por orçamento; origens no admin do pricebook e km
 na tela; ICMS por UF da origem.
 
 - [x] **pricebook-engine:**
   - [x] Fonte e carga dos preços de materiais asfálticos: app `anp`, preços ANP por UF e região e por mês (sem ICMS, PIS/Pasep e Cofins), revisões registradas e 14 materiais SICRO mapeados.
   - [x] Alíquotas de ICMS por UF (`/aliquotas-icms/`, editadas no admin; vazia = não informada).
+  - [x] Origens (refinarias e distribuidoras) com os materiais que fornecem (`/origens-asfalticas/`, admin).
 - [x] **budget-engine:**
-  - [x] App `asphalt`: origens (refinarias e distribuidoras) no admin, com os materiais que fornecem; por orçamento, BDI dos materiais, série do reajuste, destino e km por via de cada origem.
+  - [x] App `asphalt`: por orçamento, BDI dos materiais, série do reajuste, destino e km por via de cada origem (id da origem no pricebook).
   - [x] Preço ANP (R$/t, UF da origem ou a região dela, último mês até a data-base) × reajuste ÷ (1 − ICMS) × (1 + BDI); frete do 8b com o mesmo ICMS e BDI; posto na obra; adotada = menor entre as origens com km.
   - [x] `GET/PATCH budgets/:id/asphalt-materials`, `PUT .../routes`; testes.
-- [x] **manifold-api:** `buscar-materiais-asfalticos-sicro`, `buscar-precos-asfalticos-sicro`, `buscar-aliquotas-icms` (budget-engine) e `consultar-materiais-asfalticos`, `atualizar-materiais-asfalticos`, `gravar-rotas-materiais-asfalticos`.
+- [x] **manifold-api:** `buscar-origens-asfalticas`, `buscar-materiais-asfalticos-sicro`, `buscar-precos-asfalticos-sicro`, `buscar-aliquotas-icms` (budget-engine) e `consultar-materiais-asfalticos`, `atualizar-materiais-asfalticos`, `gravar-rotas-materiais-asfalticos`.
 - [x] **eng-app:** tela `orcamentos/:id/materiais-asfalticos` (botão no orçamento) com as colunas reais, km por origem, BDI e série, detalhe do frete e a adotada; testes.
 - [ ] Depois: o preço adotado substituir o custo do material nas composições (depende do 13).
 
