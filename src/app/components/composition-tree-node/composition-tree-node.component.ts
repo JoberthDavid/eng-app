@@ -2,20 +2,20 @@ import {
   Component,
   EventEmitter,
   Input,
-  Output
+  Output,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 
 import { CompositionTreeNode } from '../../models/composition-tree.model';
 
 @Component({
-    selector: 'app-composition-tree-node',
-    imports: [],
-    templateUrl: './composition-tree-node.component.html',
-    styleUrl: './composition-tree-node.component.scss'
+  selector: 'app-composition-tree-node',
+  imports: [],
+  templateUrl: './composition-tree-node.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  styleUrl: './composition-tree-node.component.scss',
 })
-
 export class CompositionTreeNodeComponent {
-
   @Input({ required: true })
   node!: CompositionTreeNode;
 
@@ -23,8 +23,7 @@ export class CompositionTreeNodeComponent {
   selectedCode: string | null = null;
 
   @Output()
-  nodeSelected =
-    new EventEmitter<CompositionTreeNode>();
+  nodeSelected = new EventEmitter<CompositionTreeNode>();
 
   selectNode(): void {
     this.nodeSelected.emit(this.node);

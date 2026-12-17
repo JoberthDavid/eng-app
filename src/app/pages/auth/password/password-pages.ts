@@ -1,4 +1,9 @@
-import { Component, OnInit, inject } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  inject,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -6,31 +11,36 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { AuthService } from '../../../core/auth/auth.service';
 import { apiErrorMessage } from '../../../core/api/api-error';
 
-
 /** Mensagens das regras de senha do Django ({"password": [...]}) ou o detail. */
 export function passwordErrors(error: unknown): string[] {
-  if (error instanceof HttpErrorResponse && Array.isArray(error.error?.password)) {
+  if (
+    error instanceof HttpErrorResponse &&
+    Array.isArray(error.error?.password)
+  ) {
     return error.error.password as string[];
   }
   return [apiErrorMessage(error)];
 }
-
 
 /**
  * Convite (/convite?token=): a pessoa convidada pelo admin cria a senha e
  * ativa a conta. Depois entra pelo login, com o código por e-mail.
  */
 @Component({
-    selector: 'app-invite-page',
-    imports: [FormsModule, RouterLink],
-    template: `
+  selector: 'app-invite-page',
+  imports: [FormsModule, RouterLink],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  template: `
     <div class="auth-page">
       <div class="auth-card">
         <div class="auth-header">
           <div class="auth-mark" aria-hidden="true">ENG</div>
           <h1>Criar senha</h1>
           @if (email) {
-            <p>Convite para <strong>{{ email }}</strong>.</p>
+            <p>
+              Convite para <strong>{{ email }}</strong
+              >.
+            </p>
           }
         </div>
 
@@ -38,44 +48,76 @@ export function passwordErrors(error: unknown): string[] {
           <p role="status">Conferindo o convite…</p>
         } @else if (invalid) {
           <div class="alert alert--danger" role="alert">{{ invalid }}</div>
-          <div class="auth-footer"><a routerLink="/login">Ir para o login</a></div>
+          <div class="auth-footer">
+            <a routerLink="/login">Ir para o login</a>
+          </div>
         } @else if (done) {
-          <div class="alert alert--success" role="status" data-testid="invite-done">
-            Conta ativada. Entre com o seu e-mail e a senha criada; um código chegará por e-mail.
+          <div
+            class="alert alert--success"
+            role="status"
+            data-testid="invite-done"
+          >
+            Conta ativada. Entre com o seu e-mail e a senha criada; um código
+            chegará por e-mail.
           </div>
           <div class="auth-footer"><a routerLink="/login">Entrar</a></div>
         } @else {
           <form (ngSubmit)="submit()" novalidate>
             <div class="form-field">
               <label for="first-name">Nome</label>
-              <input id="first-name" name="firstName" [(ngModel)]="firstName" autocomplete="given-name" />
+              <input
+                id="first-name"
+                name="firstName"
+                [(ngModel)]="firstName"
+                autocomplete="given-name"
+              />
             </div>
             <div class="form-field">
               <label for="last-name">Sobrenome</label>
-              <input id="last-name" name="lastName" [(ngModel)]="lastName" autocomplete="family-name" />
+              <input
+                id="last-name"
+                name="lastName"
+                [(ngModel)]="lastName"
+                autocomplete="family-name"
+              />
             </div>
             <div class="form-field">
               <label for="password">Senha</label>
-              <input id="password" name="password" type="password" [(ngModel)]="password" autocomplete="new-password" />
+              <input
+                id="password"
+                name="password"
+                type="password"
+                [(ngModel)]="password"
+                autocomplete="new-password"
+              />
             </div>
             <div class="form-field">
               <label for="password2">Confirme a senha</label>
-              <input id="password2" name="password2" type="password" [(ngModel)]="password2" autocomplete="new-password" />
+              <input
+                id="password2"
+                name="password2"
+                type="password"
+                [(ngModel)]="password2"
+                autocomplete="new-password"
+              />
             </div>
             @for (message of errors; track $index) {
               <div class="alert alert--danger" role="alert">{{ message }}</div>
             }
-            <button type="submit" class="primary-action button-block" [disabled]="saving">
+            <button
+              type="submit"
+              class="primary-action button-block"
+              [disabled]="saving"
+            >
               {{ saving ? 'Salvando…' : 'Criar senha e ativar' }}
             </button>
           </form>
         }
       </div>
     </div>
-  `
+  `,
 })
 export class InvitePageComponent implements OnInit {
-
   private readonly auth = inject(AuthService);
 
   private readonly route = inject(ActivatedRoute);
@@ -101,16 +143,16 @@ export class InvitePageComponent implements OnInit {
       return;
     }
     this.auth.getInvite(this.token).subscribe({
-      next: info => {
+      next: (info) => {
         this.loading = false;
         this.email = info.email;
         this.firstName = info.first_name;
         this.lastName = info.last_name;
       },
-      error: error => {
+      error: (error) => {
         this.loading = false;
         this.invalid = apiErrorMessage(error);
-      }
+      },
     });
   }
 
@@ -121,30 +163,32 @@ export class InvitePageComponent implements OnInit {
       return;
     }
     this.saving = true;
-    this.auth.acceptInvite({
-      token: this.token,
-      password: this.password,
-      first_name: this.firstName,
-      last_name: this.lastName
-    }).subscribe({
-      next: () => {
-        this.saving = false;
-        this.done = true;
-      },
-      error: error => {
-        this.saving = false;
-        this.errors = passwordErrors(error);
-      }
-    });
+    this.auth
+      .acceptInvite({
+        token: this.token,
+        password: this.password,
+        first_name: this.firstName,
+        last_name: this.lastName,
+      })
+      .subscribe({
+        next: () => {
+          this.saving = false;
+          this.done = true;
+        },
+        error: (error) => {
+          this.saving = false;
+          this.errors = passwordErrors(error);
+        },
+      });
   }
 }
 
-
 /** Esqueci a senha (/esqueci-senha): pede o link por e-mail. */
 @Component({
-    selector: 'app-forgot-password-page',
-    imports: [FormsModule, RouterLink],
-    template: `
+  selector: 'app-forgot-password-page',
+  imports: [FormsModule, RouterLink],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  template: `
     <div class="auth-page">
       <div class="auth-card">
         <div class="auth-header">
@@ -154,28 +198,45 @@ export class InvitePageComponent implements OnInit {
         </div>
 
         @if (sent) {
-          <div class="alert alert--success" role="status" data-testid="reset-sent">{{ sent }}</div>
+          <div
+            class="alert alert--success"
+            role="status"
+            data-testid="reset-sent"
+          >
+            {{ sent }}
+          </div>
         } @else {
           <form (ngSubmit)="submit()" novalidate>
             <div class="form-field">
               <label for="email">E-mail</label>
-              <input id="email" name="email" type="email" [(ngModel)]="email" autocomplete="username" />
+              <input
+                id="email"
+                name="email"
+                type="email"
+                [(ngModel)]="email"
+                autocomplete="username"
+              />
             </div>
             @if (error) {
               <div class="alert alert--danger" role="alert">{{ error }}</div>
             }
-            <button type="submit" class="primary-action button-block" [disabled]="saving || !email.trim()">
+            <button
+              type="submit"
+              class="primary-action button-block"
+              [disabled]="saving || !email.trim()"
+            >
               {{ saving ? 'Enviando…' : 'Enviar link' }}
             </button>
           </form>
         }
-        <div class="auth-footer"><a routerLink="/login">Voltar ao login</a></div>
+        <div class="auth-footer">
+          <a routerLink="/login">Voltar ao login</a>
+        </div>
       </div>
     </div>
-  `
+  `,
 })
 export class ForgotPasswordPageComponent {
-
   private readonly auth = inject(AuthService);
 
   email = '';
@@ -187,24 +248,24 @@ export class ForgotPasswordPageComponent {
     this.saving = true;
     this.error = '';
     this.auth.requestPasswordReset(this.email.trim()).subscribe({
-      next: response => {
+      next: (response) => {
         this.saving = false;
         this.sent = response.detail;
       },
-      error: error => {
+      error: (error) => {
         this.saving = false;
         this.error = apiErrorMessage(error);
-      }
+      },
     });
   }
 }
 
-
 /** Redefinir senha (/redefinir-senha?token=): link de 1 hora. */
 @Component({
-    selector: 'app-reset-password-page',
-    imports: [FormsModule, RouterLink],
-    template: `
+  selector: 'app-reset-password-page',
+  imports: [FormsModule, RouterLink],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  template: `
     <div class="auth-page">
       <div class="auth-card">
         <div class="auth-header">
@@ -214,34 +275,55 @@ export class ForgotPasswordPageComponent {
         </div>
 
         @if (done) {
-          <div class="alert alert--success" role="status" data-testid="reset-done">
+          <div
+            class="alert alert--success"
+            role="status"
+            data-testid="reset-done"
+          >
             Senha alterada. Entre com a nova senha.
           </div>
         } @else {
           <form (ngSubmit)="submit()" novalidate>
             <div class="form-field">
               <label for="password">Nova senha</label>
-              <input id="password" name="password" type="password" [(ngModel)]="password" autocomplete="new-password" />
+              <input
+                id="password"
+                name="password"
+                type="password"
+                [(ngModel)]="password"
+                autocomplete="new-password"
+              />
             </div>
             <div class="form-field">
               <label for="password2">Confirme a senha</label>
-              <input id="password2" name="password2" type="password" [(ngModel)]="password2" autocomplete="new-password" />
+              <input
+                id="password2"
+                name="password2"
+                type="password"
+                [(ngModel)]="password2"
+                autocomplete="new-password"
+              />
             </div>
             @for (message of errors; track $index) {
               <div class="alert alert--danger" role="alert">{{ message }}</div>
             }
-            <button type="submit" class="primary-action button-block" [disabled]="saving || !token">
+            <button
+              type="submit"
+              class="primary-action button-block"
+              [disabled]="saving || !token"
+            >
               {{ saving ? 'Salvando…' : 'Salvar senha' }}
             </button>
           </form>
         }
-        <div class="auth-footer"><a routerLink="/login">Ir para o login</a></div>
+        <div class="auth-footer">
+          <a routerLink="/login">Ir para o login</a>
+        </div>
       </div>
     </div>
-  `
+  `,
 })
 export class ResetPasswordPageComponent {
-
   private readonly auth = inject(AuthService);
 
   private readonly route = inject(ActivatedRoute);
@@ -252,7 +334,9 @@ export class ResetPasswordPageComponent {
   password2 = '';
   saving = false;
   done = false;
-  errors: string[] = this.token ? [] : ['Link de redefinição incompleto. Peça um novo.'];
+  errors: string[] = this.token
+    ? []
+    : ['Link de redefinição incompleto. Peça um novo.'];
 
   submit(): void {
     this.errors = [];
@@ -267,10 +351,10 @@ export class ResetPasswordPageComponent {
         this.done = true;
         this.auth.clearSession();
       },
-      error: error => {
+      error: (error) => {
         this.saving = false;
         this.errors = passwordErrors(error);
-      }
+      },
     });
   }
 }

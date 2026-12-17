@@ -1,34 +1,24 @@
-
 import {
   Component,
   DestroyRef,
-  inject
+  inject,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 
-import {
-  NavigationEnd,
-  Router,
-  RouterOutlet
-} from '@angular/router';
+import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 
-import {
-  filter
-} from 'rxjs';
+import { filter } from 'rxjs';
 
-import {
-  SidebarComponent
-} from './layout/sidebar/sidebar.component';
+import { SidebarComponent } from './layout/sidebar/sidebar.component';
 
 type ThemePreference = 'light' | 'dark' | 'system';
 
 @Component({
-    selector: 'app-root',
-    imports: [
-        RouterOutlet,
-        SidebarComponent
-    ],
-    templateUrl: './app.component.html',
-    styleUrl: './app.component.scss'
+  selector: 'app-root',
+  imports: [RouterOutlet, SidebarComponent],
+  templateUrl: './app.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  styleUrl: './app.component.scss',
 })
 export class AppComponent {
   appName = 'ENG-APP';
@@ -59,31 +49,21 @@ export class AppComponent {
     this.applyTheme();
 
     const subscription = this.router.events
-      .pipe(
-        filter(event => event instanceof NavigationEnd)
-      )
+      .pipe(filter((event) => event instanceof NavigationEnd))
       .subscribe(() => {
-        this.currentSection =
-          this.getSectionFromRoute(this.router.url);
+        this.currentSection = this.getSectionFromRoute(this.router.url);
 
         this.closeMobileNavigation();
       });
 
     this.destroyRef.onDestroy(() => {
       subscription.unsubscribe();
-      this.mediaQuery?.removeEventListener(
-        'change',
-        this.onSystemThemeChange
-      );
+      this.mediaQuery?.removeEventListener('change', this.onSystemThemeChange);
     });
 
-    this.mediaQuery?.addEventListener(
-      'change',
-      this.onSystemThemeChange
-    );
+    this.mediaQuery?.addEventListener('change', this.onSystemThemeChange);
 
-    this.currentSection =
-      this.getSectionFromRoute(this.router.url);
+    this.currentSection = this.getSectionFromRoute(this.router.url);
   }
 
   get isAuthenticationPage(): boolean {
@@ -111,10 +91,7 @@ export class AppComponent {
     this.themePreference = preference;
 
     try {
-      localStorage.setItem(
-        'eng-app-theme',
-        preference
-      );
+      localStorage.setItem('eng-app-theme', preference);
     } catch {
       // A aplicação continua funcional se o armazenamento
       // estiver indisponível no navegador.
@@ -137,8 +114,7 @@ export class AppComponent {
   }
 
   toggleMobileNavigation(): void {
-    this.mobileNavigationOpen =
-      !this.mobileNavigationOpen;
+    this.mobileNavigationOpen = !this.mobileNavigationOpen;
   }
 
   closeMobileNavigation(): void {
@@ -156,11 +132,7 @@ export class AppComponent {
     try {
       const saved = localStorage.getItem('eng-app-theme');
 
-      if (
-        saved === 'light' ||
-        saved === 'dark' ||
-        saved === 'system'
-      ) {
+      if (saved === 'light' || saved === 'dark' || saved === 'system') {
         this.themePreference = saved;
       }
     } catch {
@@ -173,10 +145,7 @@ export class AppComponent {
       return;
     }
 
-    document.documentElement.setAttribute(
-      'data-theme',
-      this.themePreference
-    );
+    document.documentElement.setAttribute('data-theme', this.themePreference);
   }
 
   private getSectionFromRoute(url: string): string {
@@ -192,13 +161,11 @@ export class AppComponent {
       ['/comentarios', 'Comentários'],
       ['/transportes', 'Transportes'],
       ['/materiais-asfalticos', 'Materiais asfálticos'],
-      ['/plano-anual', 'Plano anual de trabalho']
+      ['/plano-anual', 'Plano anual de trabalho'],
     ];
 
     if (url.startsWith('/orcamentos')) {
-      const section = budgetSections.find(
-        ([segment]) => url.includes(segment)
-      );
+      const section = budgetSections.find(([segment]) => url.includes(segment));
 
       return section ? section[1] : 'Orçamentos';
     }
@@ -213,12 +180,10 @@ export class AppComponent {
       ['/transportes', 'Transportes'],
       ['/ner', 'NER'],
       ['/equipes', 'Equipes'],
-      ['/fit', 'FIT']
+      ['/fit', 'FIT'],
     ];
 
-    const section = sections.find(
-      ([prefix]) => url.startsWith(prefix)
-    );
+    const section = sections.find(([prefix]) => url.startsWith(prefix));
 
     return section ? section[1] : 'Projetos';
   }

@@ -1,10 +1,15 @@
-import { Component, inject, signal } from '@angular/core';
+import {
+  Component,
+  inject,
+  signal,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
   FormControl,
   FormGroup,
   ReactiveFormsModule,
-  Validators
+  Validators,
 } from '@angular/forms';
 
 import { Project } from '../../../models/project.model';
@@ -13,10 +18,11 @@ import { apiErrorMessage } from '../../../core/api/api-error';
 import { AuthService } from '../../../core/auth/auth.service';
 
 @Component({
-    selector: 'app-projects-page',
-    imports: [ReactiveFormsModule, RouterLink],
-    templateUrl: './projects-page.component.html',
-    styleUrl: './projects-page.component.scss'
+  selector: 'app-projects-page',
+  imports: [ReactiveFormsModule, RouterLink],
+  templateUrl: './projects-page.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  styleUrl: './projects-page.component.scss',
 })
 export class ProjectsPageComponent {
   pageTitle = 'Projetos';
@@ -29,13 +35,14 @@ export class ProjectsPageComponent {
   readonly teams = () => this.auth.user()?.teams ?? [];
 
   /** Sem /me ainda (ou nos testes), mostra; o gateway confere de novo. */
-  readonly canCreate = () => !this.auth.user() || this.auth.can('budget-engine/criar-projeto');
+  readonly canCreate = () =>
+    !this.auth.user() || this.auth.can('budget-engine/criar-projeto');
 
   /** Equipe dona do projeto novo (opcional). */
   readonly teamControl = new FormControl<number | null>(null);
 
   teamName(teamId: number | null | undefined): string {
-    return this.teams().find(team => team.id === teamId)?.name ?? '';
+    return this.teams().find((team) => team.id === teamId)?.name ?? '';
   }
 
   readonly projects = signal<Project[]>([]);
@@ -49,12 +56,12 @@ export class ProjectsPageComponent {
   readonly projectForm = new FormGroup({
     code: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.maxLength(50)]
+      validators: [Validators.required, Validators.maxLength(50)],
     }),
     description: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.maxLength(200)]
-    })
+      validators: [Validators.required, Validators.maxLength(200)],
+    }),
   });
 
   constructor() {
@@ -64,7 +71,7 @@ export class ProjectsPageComponent {
   get budgetTotal(): number {
     return this.projects().reduce(
       (total, project) => total + project.budgetCount,
-      0
+      0,
     );
   }
 
@@ -73,14 +80,14 @@ export class ProjectsPageComponent {
     this.loadError.set(null);
 
     this.projectService.loadProjects().subscribe({
-      next: projects => {
+      next: (projects) => {
         this.projects.set(projects);
         this.isLoading.set(false);
       },
       error: (error: unknown) => {
         this.loadError.set(apiErrorMessage(error));
         this.isLoading.set(false);
-      }
+      },
     });
   }
 
@@ -107,14 +114,14 @@ export class ProjectsPageComponent {
     this.projectService
       .createProject({
         ...this.projectForm.getRawValue(),
-        ...(this.teamControl.value ? { teamId: Number(this.teamControl.value) } : {})
+        ...(this.teamControl.value
+          ? { teamId: Number(this.teamControl.value) }
+          : {}),
       })
       .subscribe({
-        next: project => {
-          this.projects.update(projects =>
-            [...projects, project].sort((a, b) =>
-              a.code.localeCompare(b.code)
-            )
+        next: (project) => {
+          this.projects.update((projects) =>
+            [...projects, project].sort((a, b) => a.code.localeCompare(b.code)),
           );
           this.showCreateForm.set(false);
           this.isSaving.set(false);
@@ -122,7 +129,7 @@ export class ProjectsPageComponent {
         error: (error: unknown) => {
           this.saveError.set(apiErrorMessage(error));
           this.isSaving.set(false);
-        }
+        },
       });
   }
 }

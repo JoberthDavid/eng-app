@@ -1,25 +1,17 @@
 import {
   Component,
   OnInit,
-  inject
+  inject,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 
-import {
-  ActivatedRoute,
-  RouterLink
-} from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 
-import {
-  FormsModule
-} from '@angular/forms';
+import { FormsModule } from '@angular/forms';
 
-import {
-  Observable
-} from 'rxjs';
+import { Observable } from 'rxjs';
 
-import {
-  apiErrorMessage
-} from '../../core/api/api-error';
+import { apiErrorMessage } from '../../core/api/api-error';
 
 import {
   ApiBudgetTransports,
@@ -27,14 +19,11 @@ import {
   ApiTransportMode,
   ApiTransportRouteInput,
   ApiTransportService,
-  ApiTransportVia
+  ApiTransportVia,
 } from '../../core/integrations/budget/budget-api.models';
 
-import {
-  BudgetApiService
-} from '../../core/integrations/budget/budget-api.service';
+import { BudgetApiService } from '../../core/integrations/budget/budget-api.service';
 import { AuthService } from '../../core/auth/auth.service';
-
 
 const PT_BR = 'pt-BR';
 
@@ -42,7 +31,7 @@ export const VIAS: { via: ApiTransportVia; label: string; short: string }[] = [
   { via: 'LN', label: 'Leito natural', short: 'LN' },
   { via: 'RP', label: 'Revestimento primário', short: 'RP' },
   { via: 'PV', label: 'Pavimentada', short: 'PV' },
-  { via: 'FO', label: 'Ferrovia', short: 'FO' }
+  { via: 'FO', label: 'Ferrovia', short: 'FO' },
 ];
 
 type KmField = 'km_ln' | 'km_rp' | 'km_pv' | 'km_fo';
@@ -55,7 +44,6 @@ export interface RouteDraft {
   km_pv: string;
   km_fo: string;
 }
-
 
 /**
  * "12,5" ou "12.5" → "12.5"; "1.234,5" → "1234.5"; vazio → "0";
@@ -75,42 +63,43 @@ export function kmValue(text: string): string | null {
   return value;
 }
 
-
-export function formatNumber(value: string | null | undefined, digits = 2): string {
+export function formatNumber(
+  value: string | null | undefined,
+  digits = 2,
+): string {
   if (value === null || value === undefined || value === '') {
     return '—';
   }
   return Number(value).toLocaleString(PT_BR, {
     minimumFractionDigits: digits,
-    maximumFractionDigits: digits
+    maximumFractionDigits: digits,
   });
 }
-
 
 /** Distância gravada para o campo: "35.500" → "35,5"; zero → "". */
 function kmText(value: string | undefined): string {
   const number = Number(value ?? 0);
-  return number ? number.toLocaleString(PT_BR, { maximumFractionDigits: 3, useGrouping: false }) : '';
+  return number
+    ? number.toLocaleString(PT_BR, {
+        maximumFractionDigits: 3,
+        useGrouping: false,
+      })
+    : '';
 }
 
-
 @Component({
-    selector: 'app-budget-transports-page',
-    imports: [
-        RouterLink,
-        FormsModule
-    ],
-    templateUrl: './budget-transports-page.component.html',
-    styleUrl: './budget-transports-page.component.scss'
+  selector: 'app-budget-transports-page',
+  imports: [RouterLink, FormsModule],
+  templateUrl: './budget-transports-page.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  styleUrl: './budget-transports-page.component.scss',
 })
 export class BudgetTransportsPageComponent implements OnInit {
-
   private readonly auth = inject(AuthService);
 
   private readonly route = inject(ActivatedRoute);
 
   private readonly api = inject(BudgetApiService);
-
 
   readonly budgetId: string | null =
     this.route.snapshot.paramMap.get('budgetId');
@@ -136,11 +125,9 @@ export class BudgetTransportsPageComponent implements OnInit {
 
   dirty = new Set<string>();
 
-
   ngOnInit(): void {
     this.load();
   }
-
 
   load(refresh = false): void {
     if (!this.budgetId) {
@@ -151,17 +138,16 @@ export class BudgetTransportsPageComponent implements OnInit {
     this.loading = true;
     this.loadError = '';
     this.api.getTransports(Number(this.budgetId), refresh).subscribe({
-      next: data => {
+      next: (data) => {
         this.loading = false;
         this.apply(data);
       },
-      error: error => {
+      error: (error) => {
         this.loading = false;
         this.loadError = apiErrorMessage(error);
-      }
+      },
     });
   }
-
 
   // ==========================================================
   // ESTADO
@@ -173,7 +159,10 @@ export class BudgetTransportsPageComponent implements OnInit {
 
   /** Só consulta: orçamento finalizado ou grupo sem permissão de gravar (Revisor). */
   get readOnly(): boolean {
-    return this.isFinalized || !this.auth.allows('budget-engine/gravar-rotas-transporte');
+    return (
+      this.isFinalized ||
+      !this.auth.allows('budget-engine/gravar-rotas-transporte')
+    );
   }
 
   get mode(): ApiTransportMode {
@@ -181,21 +170,29 @@ export class BudgetTransportsPageComponent implements OnInit {
   }
 
   get criticalIssues() {
-    return (this.data?.issues ?? []).filter(issue => issue.severity === 'CRITICAL');
+    return (this.data?.issues ?? []).filter(
+      (issue) => issue.severity === 'CRITICAL',
+    );
   }
 
   get warnings() {
-    return (this.data?.issues ?? []).filter(issue => issue.severity !== 'CRITICAL');
+    return (this.data?.issues ?? []).filter(
+      (issue) => issue.severity !== 'CRITICAL',
+    );
   }
 
   get totalMomentum(): string {
-    const total = (this.data?.transports ?? [])
-      .reduce((sum, item) => sum + Number(item.momentum), 0);
+    const total = (this.data?.transports ?? []).reduce(
+      (sum, item) => sum + Number(item.momentum),
+      0,
+    );
     return total.toString();
   }
 
   get hasItems(): boolean {
-    return (this.data?.services ?? []).some(service => service.items.length > 0);
+    return (this.data?.services ?? []).some(
+      (service) => service.items.length > 0,
+    );
   }
 
   key(service: ApiTransportService, item: ApiTransportItem): string {
@@ -213,7 +210,7 @@ export class BudgetTransportsPageComponent implements OnInit {
         km_ln: kmText(route?.km_ln),
         km_rp: kmText(route?.km_rp),
         km_pv: kmText(route?.km_pv),
-        km_fo: kmText(route?.km_fo)
+        km_fo: kmText(route?.km_fo),
       };
       this.drafts.set(key, draft);
     }
@@ -221,14 +218,18 @@ export class BudgetTransportsPageComponent implements OnInit {
   }
 
   hasVia(item: ApiTransportItem, via: ApiTransportVia): boolean {
-    return item.transports.some(line => line.via === via);
+    return item.transports.some((line) => line.via === via);
   }
 
   kmField(via: ApiTransportVia): KmField {
     return `km_${via.toLowerCase()}` as KmField;
   }
 
-  kmInvalid(service: ApiTransportService, item: ApiTransportItem, via: ApiTransportVia): boolean {
+  kmInvalid(
+    service: ApiTransportService,
+    item: ApiTransportItem,
+    via: ApiTransportVia,
+  ): boolean {
     return kmValue(this.draft(service, item)[this.kmField(via)]) === null;
   }
 
@@ -241,7 +242,9 @@ export class BudgetTransportsPageComponent implements OnInit {
   copyToAll(source: ApiTransportService, item: ApiTransportItem): void {
     const route = { ...this.draft(source, item) };
     for (const service of this.data?.services ?? []) {
-      const target = service.items.find(other => other.item_code === item.item_code);
+      const target = service.items.find(
+        (other) => other.item_code === item.item_code,
+      );
       if (!target || service === source) {
         continue;
       }
@@ -251,21 +254,23 @@ export class BudgetTransportsPageComponent implements OnInit {
   }
 
   servicesWith(item: ApiTransportItem): number {
-    return (this.data?.services ?? [])
-      .filter(service => service.items.some(other => other.item_code === item.item_code))
-      .length;
+    return (this.data?.services ?? []).filter((service) =>
+      service.items.some((other) => other.item_code === item.item_code),
+    ).length;
   }
 
   get invalidDrafts(): boolean {
     for (const key of this.dirty) {
       const draft = this.drafts.get(key);
-      if (draft && VIAS.some(({ via }) => kmValue(draft[this.kmField(via)]) === null)) {
+      if (
+        draft &&
+        VIAS.some(({ via }) => kmValue(draft[this.kmField(via)]) === null)
+      ) {
         return true;
       }
     }
     return false;
   }
-
 
   // ==========================================================
   // AÇÕES
@@ -275,7 +280,7 @@ export class BudgetTransportsPageComponent implements OnInit {
     if (!this.budgetId || this.dirty.size === 0 || this.invalidDrafts) {
       return;
     }
-    const routes: ApiTransportRouteInput[] = [...this.dirty].map(key => {
+    const routes: ApiTransportRouteInput[] = [...this.dirty].map((key) => {
       const [serviceId, itemCode] = key.split('|');
       const draft = this.drafts.get(key) as RouteDraft;
       return {
@@ -286,12 +291,12 @@ export class BudgetTransportsPageComponent implements OnInit {
         km_ln: kmValue(draft.km_ln) as string,
         km_rp: kmValue(draft.km_rp) as string,
         km_pv: kmValue(draft.km_pv) as string,
-        km_fo: kmValue(draft.km_fo) as string
+        km_fo: kmValue(draft.km_fo) as string,
       };
     });
     this.run(
       this.api.saveTransportRoutes(Number(this.budgetId), routes),
-      `${routes.length} rota(s) gravada(s).`
+      `${routes.length} rota(s) gravada(s).`,
     );
   }
 
@@ -300,9 +305,11 @@ export class BudgetTransportsPageComponent implements OnInit {
       return;
     }
     if (
-      mode === 'EMBEDDED'
-      && (this.data?.transport_compositions.length ?? 0) > 0
-      && !confirm('As composições de transporte importadas serão excluídas dos serviços. Continuar?')
+      mode === 'EMBEDDED' &&
+      (this.data?.transport_compositions.length ?? 0) > 0 &&
+      !confirm(
+        'As composições de transporte importadas serão excluídas dos serviços. Continuar?',
+      )
     ) {
       return;
     }
@@ -310,7 +317,7 @@ export class BudgetTransportsPageComponent implements OnInit {
       this.api.updateTransportMode(Number(this.budgetId), mode),
       mode === 'EMBEDDED'
         ? 'O transporte entra no custo unitário das composições.'
-        : 'Importe os transportes para incluí-los nos serviços do orçamento.'
+        : 'Importe os transportes para incluí-los nos serviços do orçamento.',
     );
   }
 
@@ -320,7 +327,7 @@ export class BudgetTransportsPageComponent implements OnInit {
     }
     this.run(
       this.api.generateTransportServices(Number(this.budgetId)),
-      'Composições de transporte atualizadas nos serviços.'
+      'Composições de transporte atualizadas nos serviços.',
     );
   }
 
@@ -329,15 +336,15 @@ export class BudgetTransportsPageComponent implements OnInit {
     this.actionError = '';
     this.message = '';
     request.subscribe({
-      next: data => {
+      next: (data) => {
         this.saving = false;
         this.apply(data);
         this.message = message;
       },
-      error: error => {
+      error: (error) => {
         this.saving = false;
         this.actionError = apiErrorMessage(error);
-      }
+      },
     });
   }
 

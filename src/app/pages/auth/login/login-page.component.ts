@@ -1,7 +1,8 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 
+import { tooManyAttemptsMessage } from '../../../core/api/api-error';
 import { AuthService } from '../../../core/auth/auth.service';
 import { AuthenticationStatus } from '../../../core/auth/auth.models';
 
@@ -9,6 +10,7 @@ import { AuthenticationStatus } from '../../../core/auth/auth.models';
   selector: 'app-login-page',
   imports: [RouterLink, ReactiveFormsModule],
   templateUrl: './login-page.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './login-page.component.scss',
 })
 export class LoginPageComponent {
@@ -131,6 +133,11 @@ export class LoginPageComponent {
 
         if (error.status === 0) {
           this.errorMessage = 'Não foi possível conectar ao servidor.';
+          return;
+        }
+
+        if (error.status === 429) {
+          this.errorMessage = tooManyAttemptsMessage(error);
           return;
         }
 

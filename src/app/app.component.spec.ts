@@ -1,4 +1,4 @@
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withXhr } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
@@ -17,7 +17,7 @@ describe('AppComponent', () => {
     clearSession: jasmine.createSpy('clearSession'),
     can: () => true,
     user: () => null,
-    isAuthenticated: () => false
+    isAuthenticated: () => false,
   };
 
   beforeEach(async () => {
@@ -25,13 +25,13 @@ describe('AppComponent', () => {
       imports: [AppComponent],
       providers: [
         provideRouter([]),
-        provideHttpClient(),
+        provideHttpClient(withXhr()),
         {
           provide: AuthService,
-          useValue: authServiceMock
+          useValue: authServiceMock,
         },
-        CompositionNavigationService
-      ]
+        CompositionNavigationService,
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(AppComponent);

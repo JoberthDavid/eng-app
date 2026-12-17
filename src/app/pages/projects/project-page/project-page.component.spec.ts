@@ -1,20 +1,24 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
-import { provideHttpClient } from '@angular/common/http';
+import {
+  ActivatedRoute,
+  Router,
+  convertToParamMap,
+  provideRouter,
+} from '@angular/router';
+import { provideHttpClient, withXhr } from '@angular/common/http';
 import {
   HttpTestingController,
-  provideHttpClientTesting
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 
 import { ProjectPageComponent } from './project-page.component';
 import { integrationUrl } from '../../../core/api/api-url';
 import {
   apiBudgetFixture,
-  apiProjectFixture
+  apiProjectFixture,
 } from '../../../core/integrations/budget/budget-api.fixtures';
 
-const url = (operation: string) =>
-  integrationUrl('budget-engine', operation);
+const url = (operation: string) => integrationUrl('budget-engine', operation);
 
 describe('ProjectPageComponent', () => {
   let component: ProjectPageComponent;
@@ -26,13 +30,13 @@ describe('ProjectPageComponent', () => {
       imports: [ProjectPageComponent],
       providers: [
         provideRouter([]),
-        provideHttpClient(),
+        provideHttpClient(withXhr()),
         provideHttpClientTesting(),
         {
           provide: ActivatedRoute,
-          useValue: { snapshot: { paramMap: convertToParamMap({ id: '1' }) } }
-        }
-      ]
+          useValue: { snapshot: { paramMap: convertToParamMap({ id: '1' }) } },
+        },
+      ],
     }).compileComponents();
 
     http = TestBed.inject(HttpTestingController);
@@ -41,8 +45,10 @@ describe('ProjectPageComponent', () => {
 
     fixture.detectChanges();
 
-    http.expectOne(req => req.url === url('consultar-projeto')).flush(apiProjectFixture());
-    http.expectOne(req => req.url === url('listar-orcamentos')).flush([]);
+    http
+      .expectOne((req) => req.url === url('consultar-projeto'))
+      .flush(apiProjectFixture());
+    http.expectOne((req) => req.url === url('listar-orcamentos')).flush([]);
     fixture.detectChanges();
   });
 
@@ -50,7 +56,9 @@ describe('ProjectPageComponent', () => {
 
   it('carrega o projeto', () => {
     expect(component.project()?.code).toBe('PRJ-001');
-    expect(fixture.nativeElement.textContent).toContain('Nenhum orçamento cadastrado');
+    expect(fixture.nativeElement.textContent).toContain(
+      'Nenhum orçamento cadastrado',
+    );
   });
 
   it('cria o orçamento com UF, data-base e trechos por SNV', () => {
@@ -60,7 +68,7 @@ describe('ProjectPageComponent', () => {
       sourceFileUf: 'go',
       monetaryBaseDate: '2026-07-01',
       highway: 'BR-060',
-      snv: '060BGO0010, 060BGO0030'
+      snv: '060BGO0010, 060BGO0030',
     });
 
     component.createBudget();
@@ -75,9 +83,19 @@ describe('ProjectPageComponent', () => {
       methodology: 'SC',
       type_system: 'ON',
       domains: [
-        { highway: 'BR-060', initial_km: null, final_km: null, snv: '060BGO0010' },
-        { highway: 'BR-060', initial_km: null, final_km: null, snv: '060BGO0030' }
-      ]
+        {
+          highway: 'BR-060',
+          initial_km: null,
+          final_km: null,
+          snv: '060BGO0010',
+        },
+        {
+          highway: 'BR-060',
+          initial_km: null,
+          final_km: null,
+          snv: '060BGO0030',
+        },
+      ],
     });
 
     request.flush(apiBudgetFixture());
@@ -108,7 +126,7 @@ describe('ProjectPageComponent', () => {
     expect(request.request.body).toEqual({
       project_id: 1,
       code: 'PRJ-001',
-      description: 'Nova descrição'
+      description: 'Nova descrição',
     });
     request.flush(apiProjectFixture({ description: 'Nova descrição' }));
     fixture.detectChanges();
@@ -119,11 +137,13 @@ describe('ProjectPageComponent', () => {
 
   it('exclui o projeto sem orçamentos e volta à lista', () => {
     spyOn(window, 'confirm').and.returnValue(true);
-    const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(
+      true,
+    );
 
     component.deleteProject();
 
-    const request = http.expectOne(req => req.url === url('excluir-projeto'));
+    const request = http.expectOne((req) => req.url === url('excluir-projeto'));
     expect(request.request.params.get('project_id')).toBe('1');
     request.flush(null);
 
@@ -134,10 +154,12 @@ describe('ProjectPageComponent', () => {
     spyOn(window, 'confirm').and.returnValue(true);
 
     component.deleteProject();
-    http.expectOne(req => req.url === url('excluir-projeto')).flush(
-      { detail: 'Projeto com orçamentos não pode ser excluído.' },
-      { status: 409, statusText: 'Conflict' }
-    );
+    http
+      .expectOne((req) => req.url === url('excluir-projeto'))
+      .flush(
+        { detail: 'Projeto com orçamentos não pode ser excluído.' },
+        { status: 409, statusText: 'Conflict' },
+      );
     fixture.detectChanges();
 
     expect(component.projectError()).toContain('orçamentos');
@@ -148,7 +170,7 @@ describe('ProjectPageComponent', () => {
     component.budgetForm.patchValue({
       sourceFileUf: 'GO',
       monetaryBaseDate: '2026-07-01',
-      highway: 'BR-060'
+      highway: 'BR-060',
     });
     component.createBudget();
     http.expectOne(url('criar-orcamento')).flush(apiBudgetFixture());
@@ -156,10 +178,12 @@ describe('ProjectPageComponent', () => {
     spyOn(window, 'confirm').and.returnValue(true);
 
     component.deleteBudget(component.project()!.budgets[0]);
-    http.expectOne(req => req.url === url('excluir-orcamento')).flush(null);
+    http.expectOne((req) => req.url === url('excluir-orcamento')).flush(null);
     fixture.detectChanges();
 
     expect(component.project()?.budgets.length).toBe(0);
-    expect(fixture.nativeElement.textContent).toContain('Nenhum orçamento cadastrado');
+    expect(fixture.nativeElement.textContent).toContain(
+      'Nenhum orçamento cadastrado',
+    );
   });
 });

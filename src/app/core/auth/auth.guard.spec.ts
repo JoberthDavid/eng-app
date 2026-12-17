@@ -1,16 +1,18 @@
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { of } from 'rxjs';
 
 import { authGuard } from './auth.guard';
 import { AuthService, isSafeReturnUrl } from './auth.service';
 
-
-@Component({ standalone: true, template: 'tela' })
+@Component({
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
+  template: 'tela',
+})
 class PageComponent {}
-
 
 describe('authGuard', () => {
   function setup(options: { token: boolean; permissions?: string[] | null }) {
@@ -19,9 +21,14 @@ describe('authGuard', () => {
       isAuthenticated: () => options.token,
       rememberReturnUrl: jasmine.createSpy('rememberReturnUrl'),
       ensureUser: () => of(permissions === null ? null : { permissions }),
-      canAny: (...operations: string[]) => operations.some(op => (permissions ?? []).includes(op)),
-      homePath: () => (permissions ?? []).includes('budget-engine/listar-projetos') ? '/projetos'
-        : (permissions ?? []).includes('budget-engine/listar-cotacoes') ? '/cotacao-materiais' : '/projetos'
+      canAny: (...operations: string[]) =>
+        operations.some((op) => (permissions ?? []).includes(op)),
+      homePath: () =>
+        (permissions ?? []).includes('budget-engine/listar-projetos')
+          ? '/projetos'
+          : (permissions ?? []).includes('budget-engine/listar-cotacoes')
+            ? '/cotacao-materiais'
+            : '/projetos',
     };
 
     TestBed.configureTestingModule({
@@ -31,13 +38,26 @@ describe('authGuard', () => {
           { path: 'login', component: PageComponent },
           { path: 'equipes', component: PageComponent },
           { path: 'cotacao-materiais', component: PageComponent },
-          { path: 'projetos', component: PageComponent, canActivate: [authGuard],
-            data: { operation: 'budget-engine/listar-projetos' } },
-          { path: 'ner', component: PageComponent, canActivate: [authGuard],
-            data: { operation: ['budget-engine/criar-calculo-ner', 'budget-engine/consultar-ner-orcamento'] } },
-          { path: 'livre', component: PageComponent, canActivate: [authGuard] }
-        ])
-      ]
+          {
+            path: 'projetos',
+            component: PageComponent,
+            canActivate: [authGuard],
+            data: { operation: 'budget-engine/listar-projetos' },
+          },
+          {
+            path: 'ner',
+            component: PageComponent,
+            canActivate: [authGuard],
+            data: {
+              operation: [
+                'budget-engine/criar-calculo-ner',
+                'budget-engine/consultar-ner-orcamento',
+              ],
+            },
+          },
+          { path: 'livre', component: PageComponent, canActivate: [authGuard] },
+        ]),
+      ],
     });
 
     return auth;
@@ -63,7 +83,10 @@ describe('authGuard', () => {
   });
 
   it('aceita qualquer uma das operações da lista', async () => {
-    setup({ token: true, permissions: ['budget-engine/consultar-ner-orcamento'] });
+    setup({
+      token: true,
+      permissions: ['budget-engine/consultar-ner-orcamento'],
+    });
 
     expect(await go('/ner')).toBe('/ner');
   });
@@ -90,7 +113,6 @@ describe('authGuard', () => {
     expect(TestBed.inject(Router).url).toBe('/projetos');
   });
 });
-
 
 describe('isSafeReturnUrl', () => {
   it('aceita só caminhos internos fora das telas de login', () => {

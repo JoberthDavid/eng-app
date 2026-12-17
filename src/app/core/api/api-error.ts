@@ -1,6 +1,21 @@
 import { HttpErrorResponse } from '@angular/common/http';
 
 /*
+ * 429 do manifold (limite de tentativas no login, 2FA, convite e nova
+ * senha). O Retry-After diz em quantos segundos tentar de novo.
+ */
+export function tooManyAttemptsMessage(error: HttpErrorResponse): string {
+  const seconds = Number(error.headers?.get('Retry-After'));
+  if (!Number.isFinite(seconds) || seconds <= 0) {
+    return 'Muitas tentativas. Aguarde alguns minutos e tente de novo.';
+  }
+  const minutes = Math.ceil(seconds / 60);
+  return minutes <= 1
+    ? 'Muitas tentativas. Aguarde um minuto e tente de novo.'
+    : `Muitas tentativas. Aguarde ${minutes} minutos e tente de novo.`;
+}
+
+/*
  * Mensagem legível para um erro das operações do gateway.
  *
  * Os motores respondem:
@@ -16,6 +31,10 @@ export function apiErrorMessage(error: unknown): string {
 
   if (error.status === 0) {
     return 'Não foi possível falar com o servidor.';
+  }
+
+  if (error.status === 429) {
+    return tooManyAttemptsMessage(error);
   }
 
   const body: unknown = error.error;

@@ -1,4 +1,10 @@
-import { Component, OnDestroy, OnInit, inject } from '@angular/core';
+import {
+  Component,
+  OnDestroy,
+  OnInit,
+  inject,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 
 import { forkJoin, Subscription } from 'rxjs';
 
@@ -22,6 +28,7 @@ import {
   selector: 'app-occurrences-page',
   imports: [OccurrencesMapComponent, OccurrenceLocationsListComponent],
   templateUrl: './occurrences-page.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './occurrences-page.component.scss',
 })
 export class OccurrencesPageComponent implements OnInit, OnDestroy {

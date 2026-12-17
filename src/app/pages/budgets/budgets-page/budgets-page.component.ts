@@ -2,7 +2,8 @@ import {
   Component,
   computed,
   inject,
-  signal
+  signal,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 
 import { RouterLink } from '@angular/router';
@@ -16,25 +17,23 @@ import { apiErrorMessage } from '../../../core/api/api-error';
 import { BUDGET_STATUS_LABELS } from '../../projects/project-page/project-page.component';
 import { formatMonthYear } from '../../../core/format/format';
 
-
 export interface BudgetRow {
   project: Project;
   budget: Budget;
 }
-
 
 /**
  * Visão geral dos orçamentos de todos os projetos. Novos
  * orçamentos são criados dentro do projeto.
  */
 @Component({
-    selector: 'app-budgets-page',
-    imports: [RouterLink],
-    templateUrl: './budgets-page.component.html',
-    styleUrl: './budgets-page.component.scss'
+  selector: 'app-budgets-page',
+  imports: [RouterLink],
+  templateUrl: './budgets-page.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  styleUrl: './budgets-page.component.scss',
 })
 export class BudgetsPageComponent {
-
   /** Data-base em MM/AAAA (core/format). */
   readonly formatMonthYear = formatMonthYear;
 
@@ -49,11 +48,11 @@ export class BudgetsPageComponent {
   readonly loadError = signal<string | null>(null);
 
   readonly activeCount = computed(
-    () => this.rows().filter(row => row.budget.status === 'ACTIVE').length
+    () => this.rows().filter((row) => row.budget.status === 'ACTIVE').length,
   );
 
   readonly finalizedCount = computed(
-    () => this.rows().filter(row => row.budget.status === 'FINALIZED').length
+    () => this.rows().filter((row) => row.budget.status === 'FINALIZED').length,
   );
 
   constructor() {
@@ -64,29 +63,32 @@ export class BudgetsPageComponent {
     this.isLoading.set(true);
     this.loadError.set(null);
 
-    this.projectService.loadProjects().pipe(
-      switchMap(projects =>
-        projects.length === 0
-          ? of([] as Project[])
-          : forkJoin(
-              projects.map(project =>
-                this.projectService.loadProject(project.id)
-              )
-            )
+    this.projectService
+      .loadProjects()
+      .pipe(
+        switchMap((projects) =>
+          projects.length === 0
+            ? of([] as Project[])
+            : forkJoin(
+                projects.map((project) =>
+                  this.projectService.loadProject(project.id),
+                ),
+              ),
+        ),
       )
-    ).subscribe({
-      next: projects => {
-        this.rows.set(
-          projects.flatMap(project =>
-            project.budgets.map(budget => ({ project, budget }))
-          )
-        );
-        this.isLoading.set(false);
-      },
-      error: (error: unknown) => {
-        this.loadError.set(apiErrorMessage(error));
-        this.isLoading.set(false);
-      }
-    });
+      .subscribe({
+        next: (projects) => {
+          this.rows.set(
+            projects.flatMap((project) =>
+              project.budgets.map((budget) => ({ project, budget })),
+            ),
+          );
+          this.isLoading.set(false);
+        },
+        error: (error: unknown) => {
+          this.loadError.set(apiErrorMessage(error));
+          this.isLoading.set(false);
+        },
+      });
   }
 }

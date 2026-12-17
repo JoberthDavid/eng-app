@@ -7,6 +7,7 @@ import {
   OnDestroy,
   Output,
   SimpleChanges,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 
 import * as L from 'leaflet';
@@ -20,6 +21,7 @@ import {
   selector: 'app-occurrences-map',
   imports: [],
   templateUrl: './occurrences-map.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './occurrences-map.component.scss',
 })
 export class OccurrencesMapComponent

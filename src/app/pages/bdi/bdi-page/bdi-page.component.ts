@@ -1,4 +1,10 @@
-import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  OnInit,
+  inject,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { FormsModule } from '@angular/forms';
@@ -32,6 +38,7 @@ import { AuthService } from '../../../core/auth/auth.service';
   selector: 'app-bdi-page',
   imports: [FormsModule],
   templateUrl: './bdi-page.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './bdi-page.component.scss',
 })
 export class BdiPageComponent implements OnInit {

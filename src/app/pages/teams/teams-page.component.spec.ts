@@ -1,6 +1,9 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideHttpClient, withXhr } from '@angular/common/http';
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+} from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 
 import { TeamsPageComponent } from './teams-page.component';
@@ -14,8 +17,8 @@ const TEAM: Team = {
   is_admin: true,
   members: [
     { user_id: 7, email: 'ana@example.com', name: 'Ana', is_admin: true },
-    { user_id: 8, email: 'bia@example.com', name: '', is_admin: false }
-  ]
+    { user_id: 8, email: 'bia@example.com', name: '', is_admin: false },
+  ],
 };
 
 describe('TeamsPageComponent', () => {
@@ -26,9 +29,17 @@ describe('TeamsPageComponent', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [TeamsPageComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])]
+      providers: [
+        provideHttpClient(withXhr()),
+        provideHttpClientTesting(),
+        provideRouter([]),
+      ],
     });
-    TestBed.inject(AuthService).user.set({ id: '7', email: 'ana@example.com', is_active: true });
+    TestBed.inject(AuthService).user.set({
+      id: '7',
+      email: 'ana@example.com',
+      is_active: true,
+    });
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(TeamsPageComponent);
     component = fixture.componentInstance;
@@ -55,22 +66,34 @@ describe('TeamsPageComponent', () => {
     const request = http.expectOne(manifoldUrl('/api/auth/teams/'));
     expect(request.request.method).toBe('POST');
     expect(request.request.body).toEqual({
-      name: 'Revisão', member_emails: ['caio@example.com', 'dani@example.com']
+      name: 'Revisão',
+      member_emails: ['caio@example.com', 'dani@example.com'],
     });
     request.flush({ ...TEAM, id: 4, name: 'Revisão' });
-    http.expectOne(manifoldUrl('/api/auth/me/')).flush({ id: '7', email: 'ana@example.com', is_active: true });
+    http
+      .expectOne(manifoldUrl('/api/auth/me/'))
+      .flush({ id: '7', email: 'ana@example.com', is_active: true });
 
-    expect(component.list.map(team => team.name)).toEqual(['Obras DF', 'Revisão']);
+    expect(component.list.map((team) => team.name)).toEqual([
+      'Obras DF',
+      'Revisão',
+    ]);
     expect(component.notice).toContain('Revisão');
   });
 
   it('inclui membro e mostra a recusa do manifold', () => {
     component.memberDraft[3] = 'fora@example.com';
     component.addMember(TEAM);
-    http.expectOne(manifoldUrl('/api/auth/teams/3/members/')).flush(
-      { email: ['Sem conta ativa com esse e-mail. Peça o convite ao administrador.'] },
-      { status: 400, statusText: 'Bad Request' }
-    );
+    http
+      .expectOne(manifoldUrl('/api/auth/teams/3/members/'))
+      .flush(
+        {
+          email: [
+            'Sem conta ativa com esse e-mail. Peça o convite ao administrador.',
+          ],
+        },
+        { status: 400, statusText: 'Bad Request' },
+      );
     expect(component.error).toContain('Sem conta ativa');
   });
 });

@@ -1,79 +1,52 @@
-import {
-  TestBed
-} from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
 
-import {
-  provideHttpClient
-} from '@angular/common/http';
+import { provideHttpClient, withXhr } from '@angular/common/http';
 
 import {
   provideHttpClientTesting,
-  HttpTestingController
+  HttpTestingController,
 } from '@angular/common/http/testing';
 
-import {
-  NerStationService
-} from './ner-station.service';
+import { NerStationService } from './ner-station.service';
 
 import {
   NerCalculationRequest,
   NerCalculationResponse,
-  PluviometricStationResponse
+  PluviometricStationResponse,
 } from './ner-station.models';
-
 
 import { MANIFOLD_API_URL } from '../../api/api-url';
 
 describe('NerStationService', () => {
-
   let service: NerStationService;
   let httpMock: HttpTestingController;
 
   const baseUrl = MANIFOLD_API_URL;
 
-  const stationsEndpoint =
-    `${baseUrl}/api/integrations/pricebook-engine/listar-estacoes-pluviometricas/`;
+  const stationsEndpoint = `${baseUrl}/api/integrations/pricebook-engine/listar-estacoes-pluviometricas/`;
 
-  const calculationEndpoint =
-    `${baseUrl}/api/integrations/budget-engine/criar-calculo-ner/`;
-
+  const calculationEndpoint = `${baseUrl}/api/integrations/budget-engine/criar-calculo-ner/`;
 
   beforeEach(() => {
-
     TestBed.configureTestingModule({
-
-      providers: [
-        provideHttpClient(),
-        provideHttpClientTesting()
-      ]
-
+      providers: [provideHttpClient(withXhr()), provideHttpClientTesting()],
     });
 
     service = TestBed.inject(NerStationService);
 
     httpMock = TestBed.inject(HttpTestingController);
-
   });
-
 
   afterEach(() => {
-
     httpMock.verify();
-
   });
-
 
   it('deve ser criado', () => {
-
     expect(service).toBeTruthy();
-
   });
 
-
   it('deve consultar as estações pelo Manifold API', () => {
-
     const mockStations: PluviometricStationResponse[] = [
-
       {
         id: 26,
         code: '1547004',
@@ -85,17 +58,14 @@ describe('NerStationService', () => {
         longitude: '-47.922778',
         nd: '0.025430',
         nere: '4.30',
-        norm_reference: 'DNIT 182/2018 - PRO'
-      }
-
+        norm_reference: 'DNIT 182/2018 - PRO',
+      },
     ];
 
-    service.getStations().subscribe(stations => {
-
+    service.getStations().subscribe((stations) => {
       expect(stations.length).toBe(1);
       expect(stations[0].code).toBe('1547004');
       expect(stations[0].nere).toBe('4.30');
-
     });
 
     const request = httpMock.expectOne(stationsEndpoint);
@@ -103,25 +73,19 @@ describe('NerStationService', () => {
     expect(request.request.method).toBe('GET');
 
     request.flush(mockStations);
-
   });
 
-
   it('deve enviar uma solicitação de cálculo NER pelo Manifold API', () => {
-
     const payload: NerCalculationRequest = {
-
       latitude: -16.601,
       longitude: -49.264,
       station_count: 5,
       adjustment: 0,
       location_name: 'Teste integração NER',
-      location_description: 'Teste automatizado do serviço'
-
+      location_description: 'Teste automatizado do serviço',
     };
 
     const mockResponse: NerCalculationResponse = {
-
       id: 1,
 
       location: {
@@ -129,7 +93,7 @@ describe('NerStationService', () => {
         name: 'Teste integração NER',
         description: 'Teste automatizado do serviço',
         latitude: '-16.601000',
-        longitude: '-49.264000'
+        longitude: '-49.264000',
       },
 
       station_count: 5,
@@ -154,14 +118,12 @@ describe('NerStationService', () => {
           nd: '0.025200',
           distance_km: '121.397040',
           weight: '0.008237433137',
-          weighted_nere: '0.035420962489'
-        }
-      ]
-
+          weighted_nere: '0.035420962489',
+        },
+      ],
     };
 
-    service.createCalculation(payload).subscribe(response => {
-
+    service.createCalculation(payload).subscribe((response) => {
       expect(response.id).toBe(1);
       expect(response.ner).toBe(4);
       expect(response.nerp).toBe(4);
@@ -169,7 +131,6 @@ describe('NerStationService', () => {
       expect(response.calculation_method).toBe('INVERSE_DISTANCE');
       expect(response.stations.length).toBe(1);
       expect(response.stations[0].station_code).toBe('1750001');
-
     });
 
     const request = httpMock.expectOne(calculationEndpoint);
@@ -178,7 +139,5 @@ describe('NerStationService', () => {
     expect(request.request.body).toEqual(payload);
 
     request.flush(mockResponse);
-
   });
-
 });

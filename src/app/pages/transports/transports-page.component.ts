@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
 
@@ -17,6 +17,7 @@ import { TransportService } from '../../services/transport.service';
   selector: 'app-transports-page',
   imports: [FormsModule],
   templateUrl: './transports-page.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './transports-page.component.scss',
 })
 export class TransportsPageComponent {

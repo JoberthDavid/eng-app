@@ -2,147 +2,97 @@ import {
   Component,
   effect,
   OnDestroy,
-  inject
+  inject,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 
-import {
-  ActivatedRoute,
-  RouterLink
-} from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 
-import {
-  DecimalPipe
-} from '@angular/common';
+import { DecimalPipe } from '@angular/common';
 
-import {
-  BudgetApiService
-} from '../../../core/integrations/budget/budget-api.service';
+import { BudgetApiService } from '../../../core/integrations/budget/budget-api.service';
 
-import {
-  ApiCompositionTransport
-} from '../../../core/integrations/budget/budget-api.models';
+import { ApiCompositionTransport } from '../../../core/integrations/budget/budget-api.models';
 
-import {
-  catchError,
-  forkJoin,
-  of,
-  Subscription
-} from 'rxjs';
+import { catchError, forkJoin, of, Subscription } from 'rxjs';
 
 import {
   CompositionCalculationDetailResponse,
   CompositionCalculationRequest,
-  CompositionSectionTotals
+  CompositionSectionTotals,
 } from '../../../core/integrations/composition/composition.models';
 
-import {
-  CompositionService
-} from '../../../core/integrations/composition/composition.service';
+import { CompositionService } from '../../../core/integrations/composition/composition.service';
 
-import {
-  ProjectService
-} from '../../../services/project.service';
+import { ProjectService } from '../../../services/project.service';
 
-import {
-  CompositionTreeService
-} from '../../../services/composition-tree.service';
+import { CompositionTreeService } from '../../../services/composition-tree.service';
 
-import {
-  CompositionNavigationService
-} from '../../../services/composition-navigation.service';
+import { CompositionNavigationService } from '../../../services/composition-navigation.service';
 
-import {
-  CompositionTreeNode
-} from '../../../models/composition-tree.model';
+import { CompositionTreeNode } from '../../../models/composition-tree.model';
 
 import {
   Budget,
   CompositionCatalogItem,
-  CompositionItem
+  CompositionItem,
 } from '../../../models/budget.model';
 
-import {
-  apiErrorMessage
-} from '../../../core/api/api-error';
+import { apiErrorMessage } from '../../../core/api/api-error';
 
-import {
-  CompositionPanelComponent
-} from '../../../components/composition-panel/composition-panel.component';
+import { CompositionPanelComponent } from '../../../components/composition-panel/composition-panel.component';
 
 import {
   CompositionCatalogData,
-  CompositionCatalogService
+  CompositionCatalogService,
 } from '../../../services/composition-catalog.service';
 
 @Component({
-    selector: 'app-composition-page',
-    imports: [
-        CompositionPanelComponent,
-        DecimalPipe,
-        RouterLink
-    ],
-    templateUrl: './composition-page.component.html',
-    styleUrl: './composition-page.component.scss'
+  selector: 'app-composition-page',
+  imports: [CompositionPanelComponent, DecimalPipe, RouterLink],
+  templateUrl: './composition-page.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  styleUrl: './composition-page.component.scss',
 })
-export class CompositionPageComponent
-  implements OnDestroy {
+export class CompositionPageComponent implements OnDestroy {
+  private readonly route = inject(ActivatedRoute);
 
-  private readonly route =
-    inject(ActivatedRoute);
+  private readonly projectService = inject(ProjectService);
 
+  private readonly compositionService = inject(CompositionService);
 
-  private readonly projectService =
-    inject(ProjectService);
+  private readonly compositionTreeService = inject(CompositionTreeService);
 
+  private readonly compositionNavigationService = inject(
+    CompositionNavigationService,
+  );
 
-  private readonly compositionService =
-    inject(CompositionService);
+  private readonly compositionCatalogService = inject(
+    CompositionCatalogService,
+  );
 
+  readonly selectedNode = this.compositionNavigationService.selectedNode;
 
-  private readonly compositionTreeService =
-    inject(CompositionTreeService);
+  readonly budgetId = this.route.snapshot.paramMap.get('budgetId');
 
-
-  private readonly compositionNavigationService =
-    inject(CompositionNavigationService);
-
-  private readonly compositionCatalogService =
-      inject(CompositionCatalogService);
-
-  readonly selectedNode =
-    this.compositionNavigationService.selectedNode;
-
-
-  readonly budgetId =
-    this.route.snapshot.paramMap.get('budgetId');
-
-
-  readonly compositionCode =
-    this.route.snapshot.paramMap.get('code');
+  readonly compositionCode = this.route.snapshot.paramMap.get('code');
 
   /** Serviço de onde a composição foi aberta (?servico=): define as rotas. */
   readonly serviceId: string | null =
     this.route.snapshot.queryParamMap?.get('servico') ?? null;
 
-  private readonly budgetApi =
-    inject(BudgetApiService);
+  private readonly budgetApi = inject(BudgetApiService);
 
   /** Transporte da composição no orçamento (momento × preço por via). */
   transport: ApiCompositionTransport | null = null;
 
   transportError: string | null = null;
 
-
-  budget: Budget | null =
-    this.budgetId
-      ? this.projectService.getBudgetById(
-          this.budgetId
-        )
-      : null;
-
+  budget: Budget | null = this.budgetId
+    ? this.projectService.getBudgetById(this.budgetId)
+    : null;
 
   composition: CompositionItem | null = null;
-
 
   compositionTree: CompositionTreeNode | null = null;
 
@@ -168,12 +118,8 @@ export class CompositionPageComponent
 
   private selectedCompositionSubscription: Subscription | null = null;
 
-
   constructor() {
-
-    this.compositionNavigationService.setActiveTree(
-      this.compositionTree
-    );
+    this.compositionNavigationService.setActiveTree(this.compositionTree);
 
     effect(() => {
       const selected = this.selectedNode();
@@ -187,7 +133,6 @@ export class CompositionPageComponent
     });
 
     this.loadContext();
-
   }
 
   /**
@@ -195,31 +140,28 @@ export class CompositionPageComponent
    * navegação direta, busca-o no budget-engine antes de calcular.
    */
   private loadContext(): void {
-
     if (this.budget || !this.budgetId) {
       this.startWithBudget();
       return;
     }
 
     this.projectService.loadBudget(this.budgetId).subscribe({
-      next: budget => {
+      next: (budget) => {
         this.budget = budget;
         this.startWithBudget();
       },
       error: (error: unknown) => {
         this.calculationError = apiErrorMessage(error);
-      }
+      },
     });
-
   }
 
   private startWithBudget(): void {
-
     this.composition =
       this.budgetId && this.compositionCode
         ? this.projectService.getCompositionByBudget(
             this.budgetId,
-            this.compositionCode
+            this.compositionCode,
           )
         : null;
 
@@ -228,7 +170,6 @@ export class CompositionPageComponent
     this.calculateComposition();
 
     this.loadTransport();
-
   }
 
   /**
@@ -238,47 +179,52 @@ export class CompositionPageComponent
    * esconde a seção.
    */
   private loadTransport(): void {
-
-    if (!this.budgetId || !this.composition || this.composition.transportParentId) {
+    if (
+      !this.budgetId ||
+      !this.composition ||
+      this.composition.transportParentId
+    ) {
       return;
     }
 
     this.budgetApi
       .getCompositionTransport(this.budgetId, this.composition.code, {
         serviceId: this.serviceId,
-        referenceBaseDate: this.composition.referenceDate
+        referenceBaseDate: this.composition.referenceDate,
       })
       .subscribe({
-        next: transport => {
+        next: (transport) => {
           this.transport = transport.lines.length ? transport : null;
         },
         error: (error: { status?: number }) => {
           this.transport = null;
-          this.transportError = error?.status === 404
-            ? null
-            : apiErrorMessage(error);
-        }
+          this.transportError =
+            error?.status === 404 ? null : apiErrorMessage(error);
+        },
       });
-
   }
 
   get hasLinesWithoutRoute(): boolean {
-    return !!this.transport?.lines.some(line => !line.has_route);
+    return !!this.transport?.lines.some((line) => !line.has_route);
   }
 
   /** Custo unitário da composição somado ao transporte (modo EMBEDDED). */
   get unitCostWithTransport(): number | null {
-
-    if (!this.calculation || !this.transport || this.transport.mode !== 'EMBEDDED') {
+    if (
+      !this.calculation ||
+      !this.transport ||
+      this.transport.mode !== 'EMBEDDED'
+    ) {
       return null;
     }
 
-    return Number(this.calculation.unit_cost) + Number(this.transport.transport_unit_cost);
-
+    return (
+      Number(this.calculation.unit_cost) +
+      Number(this.transport.transport_unit_cost)
+    );
   }
 
   private loadCompositionCatalog(): void {
-
     if (!this.composition) {
       this.compositionCatalog = null;
       return;
@@ -287,37 +233,27 @@ export class CompositionPageComponent
     this.compositionCatalogService
       .getCompositionByCode(
         this.composition.code,
-        this.composition.referenceDate
+        this.composition.referenceDate,
       )
       .subscribe({
-        next: catalog => {
+        next: (catalog) => {
           this.compositionCatalog = catalog;
         },
 
-        error: error => {
-          console.error(
-            'Erro ao carregar catálogo da composição:',
-            error
-          );
+        error: (error) => {
+          console.error('Erro ao carregar catálogo da composição:', error);
 
           this.compositionCatalog = null;
-        }
+        },
       });
-
   }
 
   private calculateComposition(): void {
-
-    if (
-      !this.composition ||
-      !this.budget
-    ) {
-
+    if (!this.composition || !this.budget) {
       this.calculationError =
         'Não foi possível determinar o contexto da composição.';
 
       return;
-
     }
 
     const composition = this.composition;
@@ -330,60 +266,38 @@ export class CompositionPageComponent
       return;
     }
 
-
     this.isCalculating = true;
 
     this.calculationError = null;
 
+    this.compositionService.calculateDetail(request).subscribe({
+      next: (response) => {
+        this.calculation = response;
 
-    this.compositionService
-      .calculateDetail(request)
-      .subscribe({
+        this.sectionTotals = this.calculateSectionTotals(response);
 
-          next: response => {
-
-            this.calculation =
-              response;
-
-            this.sectionTotals =
-              this.calculateSectionTotals(response);
-
-            this.compositionTree =
-              this.compositionTreeService.buildTreeFromReferences(
-                composition,
-                response.detail.composition_references
-              );
-
-            this.compositionNavigationService.setActiveTree(
-              this.compositionTree
-            );
-
-            this.isCalculating = false;
-
-          },
-
-
-        error: error => {
-
-          console.error(
-            'Erro ao calcular composição:',
-            error
+        this.compositionTree =
+          this.compositionTreeService.buildTreeFromReferences(
+            composition,
+            response.detail.composition_references,
           );
 
-          this.calculationError =
-            'Não foi possível calcular a composição.';
+        this.compositionNavigationService.setActiveTree(this.compositionTree);
 
-          this.isCalculating = false;
+        this.isCalculating = false;
+      },
 
-        }
+      error: (error) => {
+        console.error('Erro ao calcular composição:', error);
 
-      });
+        this.calculationError = 'Não foi possível calcular a composição.';
 
+        this.isCalculating = false;
+      },
+    });
   }
 
-  private loadSelectedComposition(
-    node: CompositionTreeNode
-  ): void {
+  private loadSelectedComposition(node: CompositionTreeNode): void {
     this.selectedCompositionSubscription?.unsubscribe();
 
     this.selectedCalculation = null;
@@ -405,51 +319,49 @@ export class CompositionPageComponent
       catalog: this.compositionCatalogService
         .getCompositionByCode(
           node.composition.code,
-          node.composition.referenceDate
+          node.composition.referenceDate,
         )
         .pipe(
-          catchError(error => {
+          catchError((error) => {
             console.error(
               'Erro ao carregar catálogo da composição selecionada:',
-              error
+              error,
             );
 
             return of(null);
-          })
+          }),
         ),
-      calculation: this.compositionService.calculateDetail(request)
+      calculation: this.compositionService.calculateDetail(request),
     }).subscribe({
-      next: response => {
+      next: (response) => {
         this.selectedCompositionCatalog = response.catalog;
         this.selectedCalculation = response.calculation;
-        this.selectedSectionTotals =
-          this.calculateSectionTotals(response.calculation);
+        this.selectedSectionTotals = this.calculateSectionTotals(
+          response.calculation,
+        );
 
         if (this.compositionTree) {
           this.compositionTree =
             this.compositionTreeService.replaceNodeChildren(
               this.compositionTree,
               node,
-              response.calculation.detail.composition_references
+              response.calculation.detail.composition_references,
             );
 
           this.compositionNavigationService.updateActiveTree(
-            this.compositionTree
+            this.compositionTree,
           );
         }
 
         this.isSelectedCompositionLoading = false;
       },
-      error: error => {
-        console.error(
-          'Erro ao carregar composição selecionada:',
-          error
-        );
+      error: (error) => {
+        console.error('Erro ao carregar composição selecionada:', error);
 
         this.selectedCompositionError =
           'Não foi possível carregar os detalhes da composição selecionada.';
         this.isSelectedCompositionLoading = false;
-      }
+      },
     });
   }
 
@@ -465,7 +377,7 @@ export class CompositionPageComponent
   }
 
   private createCalculationRequest(
-    composition: Pick<CompositionCatalogItem, 'code' | 'referenceDate'>
+    composition: Pick<CompositionCatalogItem, 'code' | 'referenceDate'>,
   ): CompositionCalculationRequest | null {
     if (!this.budget) {
       return null;
@@ -477,19 +389,17 @@ export class CompositionPageComponent
       type_system: this.budget.typeSystem,
       methodology: this.budget.methodology,
       monetary_base_date: this.normalizeDateForApi(
-        this.budget.monetaryBaseDate
+        this.budget.monetaryBaseDate,
       ),
-      reference_base_date: this.normalizeDateForApi(
-        composition.referenceDate
-      )
+      reference_base_date: this.normalizeDateForApi(composition.referenceDate),
     };
   }
 
   private calculateSectionTotals(
-    response: CompositionCalculationDetailResponse
+    response: CompositionCalculationDetailResponse,
   ): CompositionSectionTotals {
     const sumLineCosts = (
-      lines: Array<{ line_cost: string }>
+      lines: Array<{ line_cost: string }>,
     ): number | null => {
       let total = 0;
 
@@ -506,82 +416,52 @@ export class CompositionPageComponent
       return total;
     };
 
-    const compositionReferences =
-      response.detail.composition_references;
+    const compositionReferences = response.detail.composition_references;
 
     return {
       equipment: sumLineCosts(response.detail.equipment),
       labor: sumLineCosts(response.detail.labor),
       materials: sumLineCosts(response.detail.materials),
       auxiliaryCompositions: sumLineCosts(
-        compositionReferences.filter(reference => reference.group === 'AX')
+        compositionReferences.filter((reference) => reference.group === 'AX'),
       ),
       fixedTimeCompositions: sumLineCosts(
-        compositionReferences.filter(reference => reference.group === 'TF')
-      )
+        compositionReferences.filter((reference) => reference.group === 'TF'),
+      ),
     };
   }
 
+  private normalizeDateForApi(value: string): string {
+    const normalizedValue = value.trim();
 
-  private normalizeDateForApi(
-    value: string
-  ): string {
-
-    const normalizedValue =
-      value.trim();
-
-
-    const isoMatch =
-      /^(\d{4})-(\d{2})-(\d{2})$/.exec(
-        normalizedValue
-      );
-
+    const isoMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(normalizedValue);
 
     if (isoMatch) {
       return normalizedValue;
     }
 
-
-    const brazilianMatch =
-      /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(
-        normalizedValue
-      );
-
+    const brazilianMatch = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(normalizedValue);
 
     if (brazilianMatch) {
-
       return (
         `${brazilianMatch[3]}-` +
         `${brazilianMatch[2]}-` +
         `${brazilianMatch[1]}`
       );
-
     }
 
-
-    throw new Error(
-      `Data inválida: "${value}".`
-    );
-
+    throw new Error(`Data inválida: "${value}".`);
   }
 
-
   ngOnDestroy(): void {
-
     this.selectedCompositionSubscription?.unsubscribe();
 
     this.compositionNavigationService.clear();
-
   }
-
 
   get childNode(): CompositionTreeNode | null {
     const selected = this.selectedNode();
 
-    return selected && selected.referenceType !== 'ROOT'
-      ? selected
-      : null;
-
+    return selected && selected.referenceType !== 'ROOT' ? selected : null;
   }
-
 }

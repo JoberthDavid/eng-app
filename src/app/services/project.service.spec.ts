@@ -1,20 +1,19 @@
 import { TestBed } from '@angular/core/testing';
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withXhr } from '@angular/common/http';
 import {
   HttpTestingController,
-  provideHttpClientTesting
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 
 import { ProjectService } from './project.service';
 import { integrationUrl } from '../core/api/api-url';
 import {
   apiBudgetFixture,
-  apiProjectFixture
+  apiProjectFixture,
 } from '../core/integrations/budget/budget-api.fixtures';
 import { ApiBudgetDetail } from '../core/integrations/budget/budget-api.models';
 
-const url = (operation: string) =>
-  integrationUrl('budget-engine', operation);
+const url = (operation: string) => integrationUrl('budget-engine', operation);
 
 describe('ProjectService', () => {
   let service: ProjectService;
@@ -22,7 +21,7 @@ describe('ProjectService', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting()]
+      providers: [provideHttpClient(withXhr()), provideHttpClientTesting()],
     });
 
     service = TestBed.inject(ProjectService);
@@ -34,12 +33,13 @@ describe('ProjectService', () => {
   it('carrega o projeto com seus orçamentos e guarda em cache', () => {
     let code = '';
 
-    service.loadProject('1').subscribe(project => (code = project.code));
+    service.loadProject('1').subscribe((project) => (code = project.code));
 
     http
-      .expectOne(req =>
-        req.url === url('consultar-projeto') &&
-        req.params.get('project_id') === '1'
+      .expectOne(
+        (req) =>
+          req.url === url('consultar-projeto') &&
+          req.params.get('project_id') === '1',
       )
       .flush(apiProjectFixture());
 
@@ -47,9 +47,10 @@ describe('ProjectService', () => {
     delete budget.services;
 
     http
-      .expectOne(req =>
-        req.url === url('listar-orcamentos') &&
-        req.params.get('project_id') === '1'
+      .expectOne(
+        (req) =>
+          req.url === url('listar-orcamentos') &&
+          req.params.get('project_id') === '1',
       )
       .flush([budget]);
 
@@ -65,42 +66,50 @@ describe('ProjectService', () => {
 
   it('cria o orçamento no projeto e o inclui no cache', () => {
     service.loadProjects().subscribe();
-    http.expectOne(url('listar-projetos')).flush([apiProjectFixture({ budget_count: 0 })]);
+    http
+      .expectOne(url('listar-projetos'))
+      .flush([apiProjectFixture({ budget_count: 0 })]);
 
-    service.createBudget('1', {
-      source_file_uf: 'GO',
-      methodology: 'SC',
-      type_system: 'ON',
-      monetary_base_date: '2026-07-01'
-    }).subscribe();
+    service
+      .createBudget('1', {
+        source_file_uf: 'GO',
+        methodology: 'SC',
+        type_system: 'ON',
+        monetary_base_date: '2026-07-01',
+      })
+      .subscribe();
 
     const request = http.expectOne(url('criar-orcamento'));
 
     expect(request.request.method).toBe('POST');
     expect(request.request.body).toEqual(
-      jasmine.objectContaining({ project_id: 1, source_file_uf: 'GO' })
+      jasmine.objectContaining({ project_id: 1, source_file_uf: 'GO' }),
     );
 
     request.flush(apiBudgetFixture());
 
     const project = service.getById('1');
 
-    expect(project?.budgets.map(budget => budget.id)).toEqual(['10']);
+    expect(project?.budgets.map((budget) => budget.id)).toEqual(['10']);
     expect(project?.budgetCount).toBe(1);
   });
 
   it('grava a composição com a quantidade do serviço × fator', () => {
     service.loadBudget('10').subscribe();
-    http.expectOne(req => req.url === url('consultar-orcamento')).flush(apiBudgetFixture());
+    http
+      .expectOne((req) => req.url === url('consultar-orcamento'))
+      .flush(apiBudgetFixture());
 
     const serviceItem = service.getBudgetById('10')!.services[0];
 
-    service.addCompositionToService(
-      '10',
-      serviceItem,
-      { code: '4805751', referenceDate: '2025-04-01', factor: 0.5 },
-      { description: 'Roçada manual', unitCost: '50.72' }
-    ).subscribe();
+    service
+      .addCompositionToService(
+        '10',
+        serviceItem,
+        { code: '4805751', referenceDate: '2025-04-01', factor: 0.5 },
+        { description: 'Roçada manual', unitCost: '50.72' },
+      )
+      .subscribe();
 
     const request = http.expectOne(url('adicionar-composicao'));
 
@@ -108,7 +117,7 @@ describe('ProjectService', () => {
       service_id: 100,
       composition_id: '4805751',
       reference_base_date: '2025-04-01',
-      factor: '0.5'
+      factor: '0.5',
     });
 
     request.flush({
@@ -117,7 +126,7 @@ describe('ProjectService', () => {
       composition_id: '4805751',
       reference_base_date: '2025-04-01',
       factor: '0.500000',
-      budget_bdi_id: null
+      budget_bdi_id: null,
     });
 
     const composition = service.getCompositionByBudget('10', '4805751');
@@ -129,7 +138,9 @@ describe('ProjectService', () => {
 
   it('vincula e desvincula BDI do orçamento e grava o BDI da composição', () => {
     service.loadBudget('10').subscribe();
-    http.expectOne(req => req.url === url('consultar-orcamento')).flush(apiBudgetFixture());
+    http
+      .expectOne((req) => req.url === url('consultar-orcamento'))
+      .flush(apiBudgetFixture());
 
     service.linkBdiToBudget('10', 3).subscribe();
 
@@ -141,17 +152,20 @@ describe('ProjectService', () => {
       bdi_name: 'BDI padrão',
       bdi_slug: 'bdi-padrao',
       composition_count: 0,
-      created_at: '2026-12-11T10:00:00Z'
+      created_at: '2026-12-11T10:00:00Z',
     });
 
     const budget = service.getBudgetById('10')!;
-    expect(budget.bdis.map(item => item.name)).toEqual(['BDI padrão']);
+    expect(budget.bdis.map((item) => item.name)).toEqual(['BDI padrão']);
 
-    service.addCompositionToService(
-      '10',
-      budget.services[0],
-      { code: '4805751', referenceDate: '2025-04-01', factor: 1, budgetBdiId: '5' }
-    ).subscribe();
+    service
+      .addCompositionToService('10', budget.services[0], {
+        code: '4805751',
+        referenceDate: '2025-04-01',
+        factor: 1,
+        budgetBdiId: '5',
+      })
+      .subscribe();
 
     const composition = http.expectOne(url('adicionar-composicao'));
     expect(composition.request.body.budget_bdi_id).toBe(5);
@@ -161,15 +175,19 @@ describe('ProjectService', () => {
       composition_id: '4805751',
       reference_base_date: '2025-04-01',
       factor: '1.000000',
-      budget_bdi_id: 5
+      budget_bdi_id: 5,
     });
 
     expect(budget.bdis[0].compositionCount).toBe(1);
-    expect(service.getCompositionByBudget('10', '4805751')?.budgetBdiId).toBe('5');
+    expect(service.getCompositionByBudget('10', '4805751')?.budgetBdiId).toBe(
+      '5',
+    );
 
     service.unlinkBdiFromBudget('10', '5').subscribe();
 
-    const unlink = http.expectOne(req => req.url === url('desvincular-bdi-orcamento'));
+    const unlink = http.expectOne(
+      (req) => req.url === url('desvincular-bdi-orcamento'),
+    );
     expect(unlink.request.method).toBe('DELETE');
     expect(unlink.request.params.get('budget_bdi_id')).toBe('5');
     unlink.flush(null, { status: 204, statusText: 'No Content' });

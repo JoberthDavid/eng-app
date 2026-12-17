@@ -2,14 +2,11 @@ import {
   Component,
   computed,
   input,
-  signal
+  signal,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 
-import {
-  AbcClass,
-  AbcCurveItem
-} from '../../../../models/abc.models';
-
+import { AbcClass, AbcCurveItem } from '../../../../models/abc.models';
 
 const WIDTH = 960;
 const HEIGHT = 300;
@@ -25,7 +22,6 @@ const MAX_MARKERS = 40;
 /** Acima disso, o eixo x não numera cada item. */
 const MAX_TICKS = 25;
 
-
 interface ParetoBar {
   index: number;
   item: AbcCurveItem;
@@ -36,7 +32,6 @@ interface ParetoBar {
   lineY: number;
 }
 
-
 interface ClassSegment {
   classification: AbcClass;
   x1: number;
@@ -44,18 +39,15 @@ interface ClassSegment {
   center: number;
 }
 
-
 /** Coordenadas com 2 casas: o SVG fica limpo e sem resíduo de ponto flutuante. */
 function round(value: number): number {
   return Math.round(value * 100) / 100;
 }
 
-
 function y(value: number): number {
   const clamped = Math.max(0, Math.min(100, value));
   return round(MARGIN.top + PLOT_HEIGHT * (1 - clamped / 100));
 }
-
 
 /** Barra com o topo arredondado (4px) e a base reta, presa ao eixo. */
 function barPath(x: number, top: number, width: number): string {
@@ -73,16 +65,14 @@ function barPath(x: number, top: number, width: number): string {
     `L${x + width - r},${top}`,
     `Q${x + width},${top} ${x + width},${top + r}`,
     `L${x + width},${BASELINE}`,
-    'Z'
+    'Z',
   ].join(' ');
 }
 
-
 const PERCENT = new Intl.NumberFormat('pt-BR', {
   minimumFractionDigits: 2,
-  maximumFractionDigits: 2
+  maximumFractionDigits: 2,
 });
-
 
 /**
  * Curva ABC (gráfico de Pareto): a participação de cada item em
@@ -94,10 +84,10 @@ const PERCENT = new Intl.NumberFormat('pt-BR', {
   selector: 'app-abc-pareto-chart',
   standalone: true,
   templateUrl: './abc-pareto-chart.component.html',
-  styleUrl: './abc-pareto-chart.component.scss'
+  changeDetection: ChangeDetectionStrategy.Eager,
+  styleUrl: './abc-pareto-chart.component.scss',
 })
 export class AbcParetoChartComponent {
-
   readonly items = input.required<AbcCurveItem[]>();
 
   /** Nome dos itens na descrição acessível: "composições", "materiais"… */
@@ -106,7 +96,6 @@ export class AbcParetoChartComponent {
   readonly aLimit = input.required<number>();
 
   readonly bLimit = input.required<number>();
-
 
   readonly width = WIDTH;
 
@@ -120,13 +109,11 @@ export class AbcParetoChartComponent {
 
   readonly hovered = signal<number | null>(null);
 
-
-  readonly grid = [0, 25, 50, 75, 100].map(value => ({
+  readonly grid = [0, 25, 50, 75, 100].map((value) => ({
     value,
     y: y(value),
-    label: `${value}%`
+    label: `${value}%`,
   }));
-
 
   readonly bars = computed<ParetoBar[]>(() => {
     const items = this.items();
@@ -139,32 +126,34 @@ export class AbcParetoChartComponent {
       return {
         index,
         item,
-        path: barPath(round(center - barWidth / 2), y(item.participationValue), round(barWidth)),
+        path: barPath(
+          round(center - barWidth / 2),
+          y(item.participationValue),
+          round(barWidth),
+        ),
         center,
         bandX,
         bandWidth: round(band),
-        lineY: y(item.accumulatedValue)
+        lineY: y(item.accumulatedValue),
       };
     });
   });
 
-
   /** O acumulado de cada item, no centro da sua coluna. */
   readonly linePoints = computed(() =>
-    this.bars().map(bar => `${bar.center},${bar.lineY}`).join(' ')
+    this.bars()
+      .map((bar) => `${bar.center},${bar.lineY}`)
+      .join(' '),
   );
-
 
   readonly showMarkers = computed(() => this.items().length <= MAX_MARKERS);
 
   readonly showTicks = computed(() => this.items().length <= MAX_TICKS);
 
-
   readonly limits = computed(() => [
     { label: `${this.formatLimit(this.aLimit())}% · A|B`, y: y(this.aLimit()) },
-    { label: `${this.formatLimit(this.bLimit())}% · B|C`, y: y(this.bLimit()) }
+    { label: `${this.formatLimit(this.bLimit())}% · B|C`, y: y(this.bLimit()) },
   ]);
-
 
   /** Faixas do eixo x com a classe de cada trecho de itens. */
   readonly segments = computed<ClassSegment[]>(() => {
@@ -182,7 +171,7 @@ export class AbcParetoChartComponent {
           classification: bar.item.classification,
           x1: bar.bandX,
           x2,
-          center: (bar.bandX + x2) / 2
+          center: (bar.bandX + x2) / 2,
         });
       }
     }
@@ -190,18 +179,15 @@ export class AbcParetoChartComponent {
     return segments;
   });
 
-
   readonly lastPoint = computed(() => {
     const bars = this.bars();
     return bars.length ? bars[bars.length - 1] : null;
   });
 
-
   readonly hoveredBar = computed(() => {
     const index = this.hovered();
-    return index === null ? null : this.bars()[index] ?? null;
+    return index === null ? null : (this.bars()[index] ?? null);
   });
-
 
   /** Posição da dica em % da largura, para acompanhar o SVG responsivo. */
   readonly tooltipLeft = computed(() => {
@@ -209,14 +195,12 @@ export class AbcParetoChartComponent {
     return bar ? (bar.center / WIDTH) * 100 : 0;
   });
 
-
   readonly tooltipFlip = computed(() => this.tooltipLeft() > 60);
-
 
   readonly summary = computed(() => {
     const items = this.items();
     const count = (classification: AbcClass) =>
-      items.filter(item => item.classification === classification).length;
+      items.filter((item) => item.classification === classification).length;
     return (
       `Curva ABC de ${items.length} ${this.itemLabel()}: ` +
       `${count('A')} na classe A, ${count('B')} na B e ${count('C')} na C. ` +
@@ -224,21 +208,17 @@ export class AbcParetoChartComponent {
     );
   });
 
-
   show(index: number): void {
     this.hovered.set(index);
   }
-
 
   hide(): void {
     this.hovered.set(null);
   }
 
-
   segmentWidth(segment: ClassSegment): number {
     return Math.max(0, segment.x2 - segment.x1 - GAP);
   }
-
 
   private formatLimit(value: number): string {
     return Number.isInteger(value) ? String(value) : PERCENT.format(value);

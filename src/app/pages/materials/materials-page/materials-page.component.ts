@@ -1,15 +1,13 @@
 import {
   Component,
   DestroyRef,
-  inject
+  inject,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
-import {
-  FormControl,
-  ReactiveFormsModule
-} from '@angular/forms';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
 
 import {
   Subject,
@@ -18,7 +16,7 @@ import {
   switchMap,
   catchError,
   of,
-  tap
+  tap,
 } from 'rxjs';
 
 import { Material } from '../../../models/material.model';
@@ -27,27 +25,24 @@ import {
   MATERIALS_PAGE_SIZE,
   MaterialFilters,
   MaterialPage,
-  MaterialService
+  MaterialService,
 } from '../../../services/material.service';
 
 import { apiErrorMessage } from '../../../core/api/api-error';
 import { formatUnitPrice } from '../../../core/format/format';
-
 
 /*
  * Catálogo de materiais SICRO (UC2): preços do pricebook-engine,
  * com busca por código ou descrição e filtros de UF e data-base.
  */
 @Component({
-    selector: 'app-materials-page',
-    imports: [
-        ReactiveFormsModule
-    ],
-    templateUrl: './materials-page.component.html',
-    styleUrl: './materials-page.component.scss'
+  selector: 'app-materials-page',
+  imports: [ReactiveFormsModule],
+  templateUrl: './materials-page.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  styleUrl: './materials-page.component.scss',
 })
 export class MaterialsPageComponent {
-
   private readonly materialService = inject(MaterialService);
 
   private readonly destroyRef = inject(DestroyRef);
@@ -77,56 +72,56 @@ export class MaterialsPageComponent {
 
   private readonly requests = new Subject<number>();
 
-
   constructor() {
+    this.requests
+      .pipe(
+        tap(() => {
+          this.isLoading = true;
+          this.error = null;
+        }),
+        switchMap((offset) =>
+          this.materialService.search(this.filters, offset).pipe(
+            tap(() => {
+              this.offset = offset;
+            }),
+            catchError((error: unknown) => {
+              this.error = apiErrorMessage(error);
+              return of<MaterialPage>({ items: [], total: 0 });
+            }),
+          ),
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((page) => {
+        this.materials = page.items;
+        this.total = page.total;
+        this.isLoading = false;
+      });
 
-    this.requests.pipe(
-      tap(() => {
-        this.isLoading = true;
-        this.error = null;
-      }),
-      switchMap(offset =>
-        this.materialService.search(this.filters, offset).pipe(
-          tap(() => {
-            this.offset = offset;
-          }),
-          catchError((error: unknown) => {
-            this.error = apiErrorMessage(error);
-            return of<MaterialPage>({ items: [], total: 0 });
-          })
-        )
-      ),
-      takeUntilDestroyed(this.destroyRef)
-    ).subscribe(page => {
-      this.materials = page.items;
-      this.total = page.total;
-      this.isLoading = false;
-    });
+    this.searchTerm.valueChanges
+      .pipe(
+        debounceTime(300),
+        distinctUntilChanged(),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(() => this.reload());
 
-    this.searchTerm.valueChanges.pipe(
-      debounceTime(300),
-      distinctUntilChanged(),
-      takeUntilDestroyed(this.destroyRef)
-    ).subscribe(() => this.reload());
+    this.uf.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.reload());
 
-    this.uf.valueChanges.pipe(
-      takeUntilDestroyed(this.destroyRef)
-    ).subscribe(() => this.reload());
-
-    this.referenceDate.valueChanges.pipe(
-      takeUntilDestroyed(this.destroyRef)
-    ).subscribe(() => this.reload());
+    this.referenceDate.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.reload());
 
     this.loadFilterOptions();
-
   }
-
 
   get filters(): MaterialFilters {
     return {
       searchTerm: this.searchTerm.value,
       uf: this.uf.value,
-      referenceDate: this.referenceDate.value
+      referenceDate: this.referenceDate.value,
     };
   }
 
@@ -146,15 +141,13 @@ export class MaterialsPageComponent {
     return this.offset + this.pageSize < this.total;
   }
 
-
   /**
    * Opções de UF e data-base dos arquivos carregados. Começa pela
    * data-base mais recente, para não misturar meses na lista.
    */
   private loadFilterOptions(): void {
-
     this.materialService.loadFilterOptions().subscribe({
-      next: options => {
+      next: (options) => {
         this.ufOptions = options.ufs;
         this.referenceDateOptions = options.referenceDates;
 
@@ -170,11 +163,9 @@ export class MaterialsPageComponent {
       error: () => {
         // Sem as opções, a busca ainda funciona sem filtros.
         this.reload();
-      }
+      },
     });
-
   }
-
 
   reload(): void {
     this.requests.next(0);
@@ -192,14 +183,12 @@ export class MaterialsPageComponent {
     }
   }
 
-
   clearFilters(): void {
     this.searchTerm.setValue('', { emitEvent: false });
     this.uf.setValue('', { emitEvent: false });
     this.referenceDate.setValue('', { emitEvent: false });
     this.reload();
   }
-
 
   formatDate(value: string): string {
     const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);

@@ -1,9 +1,19 @@
-import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
-import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
-import { provideHttpClient } from '@angular/common/http';
+import {
+  ComponentFixture,
+  TestBed,
+  fakeAsync,
+  tick,
+} from '@angular/core/testing';
+import {
+  ActivatedRoute,
+  Router,
+  convertToParamMap,
+  provideRouter,
+} from '@angular/router';
+import { provideHttpClient, withXhr } from '@angular/common/http';
 import {
   HttpTestingController,
-  provideHttpClientTesting
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import { of } from 'rxjs';
 
@@ -14,8 +24,7 @@ import { apiBudgetFixture } from '../../../core/integrations/budget/budget-api.f
 import { ApiBudgetBdi } from '../../../core/integrations/budget/budget-api.models';
 import { SicroItem } from '../../../models/sicro.models';
 
-const url = (operation: string) =>
-  integrationUrl('budget-engine', operation);
+const url = (operation: string) => integrationUrl('budget-engine', operation);
 
 const SEARCH_URL = integrationUrl('pricebook-engine', 'buscar-itens');
 
@@ -25,7 +34,7 @@ const LINK: ApiBudgetBdi = {
   bdi_name: 'BDI padrão',
   bdi_slug: 'bdi-padrao',
   composition_count: 0,
-  created_at: '2026-12-11T10:00:00Z'
+  created_at: '2026-12-11T10:00:00Z',
 };
 
 /** Resposta do calcular-orcamento com um serviço e uma composição. */
@@ -33,21 +42,25 @@ const calculated = (unitCost: string, totalCost: string) => ({
   calculation_id: 'c-1',
   budget: {
     total_cost: totalCost,
-    services: [{
-      id: '100',
-      code: 'S-01',
-      unit_cost: '0',
-      total_cost: totalCost,
-      compositions: [{
-        composition_id: 'x',
-        reference_base_date: '2023-07-01',
-        factor: '1',
-        unit_cost: unitCost,
-        total_cost: totalCost
-      }]
-    }]
+    services: [
+      {
+        id: '100',
+        code: 'S-01',
+        unit_cost: '0',
+        total_cost: totalCost,
+        compositions: [
+          {
+            composition_id: 'x',
+            reference_base_date: '2023-07-01',
+            factor: '1',
+            unit_cost: unitCost,
+            total_cost: totalCost,
+          },
+        ],
+      },
+    ],
   },
-  issues: []
+  issues: [],
 });
 
 /** Itens que o catálogo devolve às descrições das composições (code__in). */
@@ -60,30 +73,30 @@ describe('BudgetPageComponent', () => {
 
   const compositionServiceMock = {
     calculate: jasmine.createSpy('calculate'),
-    calculateDetail: jasmine.createSpy('calculateDetail')
+    calculateDetail: jasmine.createSpy('calculateDetail'),
   };
 
   async function setUp(
     budget = apiBudgetFixture(),
-    queryParams: Record<string, string> = {}
+    queryParams: Record<string, string> = {},
   ): Promise<void> {
     await TestBed.configureTestingModule({
       imports: [BudgetPageComponent],
       providers: [
         provideRouter([{ path: '**', children: [] }]),
-        provideHttpClient(),
+        provideHttpClient(withXhr()),
         provideHttpClientTesting(),
         {
           provide: ActivatedRoute,
           useValue: {
             snapshot: {
               paramMap: convertToParamMap({ id: '10' }),
-              queryParamMap: convertToParamMap(queryParams)
-            }
-          }
+              queryParamMap: convertToParamMap(queryParams),
+            },
+          },
         },
-        { provide: CompositionService, useValue: compositionServiceMock }
-      ]
+        { provide: CompositionService, useValue: compositionServiceMock },
+      ],
     }).compileComponents();
 
     http = TestBed.inject(HttpTestingController);
@@ -91,7 +104,9 @@ describe('BudgetPageComponent', () => {
     component = fixture.componentInstance;
     fixture.detectChanges();
 
-    http.expectOne(req => req.url === url('consultar-orcamento')).flush(budget);
+    http
+      .expectOne((req) => req.url === url('consultar-orcamento'))
+      .flush(budget);
     flushDescriptions();
     fixture.detectChanges();
   }
@@ -102,19 +117,19 @@ describe('BudgetPageComponent', () => {
       imports: [BudgetPageComponent],
       providers: [
         provideRouter([{ path: '**', children: [] }]),
-        provideHttpClient(),
+        provideHttpClient(withXhr()),
         provideHttpClientTesting(),
         {
           provide: ActivatedRoute,
           useValue: {
             snapshot: {
               paramMap: convertToParamMap({ id: '10' }),
-              queryParamMap: convertToParamMap({})
-            }
-          }
+              queryParamMap: convertToParamMap({}),
+            },
+          },
         },
-        { provide: CompositionService, useValue: compositionServiceMock }
-      ]
+        { provide: CompositionService, useValue: compositionServiceMock },
+      ],
     });
 
     http = TestBed.inject(HttpTestingController);
@@ -122,15 +137,24 @@ describe('BudgetPageComponent', () => {
     component = fixture.componentInstance;
     fixture.detectChanges();
 
-    http.expectOne(req => req.url === url('consultar-orcamento')).flush(budget);
+    http
+      .expectOne((req) => req.url === url('consultar-orcamento'))
+      .flush(budget);
     flushDescriptions();
     fixture.detectChanges();
   }
 
   function flushDescriptions(): void {
     http
-      .match(req => req.url === SEARCH_URL && req.params.has('code__in'))
-      .forEach(request => request.flush({ count: catalogItems.length, next: null, previous: null, results: catalogItems }));
+      .match((req) => req.url === SEARCH_URL && req.params.has('code__in'))
+      .forEach((request) =>
+        request.flush({
+          count: catalogItems.length,
+          next: null,
+          previous: null,
+          results: catalogItems,
+        }),
+      );
   }
 
   beforeEach(() => (catalogItems = []));
@@ -140,14 +164,20 @@ describe('BudgetPageComponent', () => {
   it('grava a composição com o BDI escolhido', async () => {
     await setUp(apiBudgetFixture({ bdis: [LINK] }));
 
-    compositionServiceMock.calculate.and.returnValue(of({
-      composition_id: '4805751',
-      reference_base_date: '2025-04-01',
-      unit_cost: '50.72'
-    }));
+    compositionServiceMock.calculate.and.returnValue(
+      of({
+        composition_id: '4805751',
+        reference_base_date: '2025-04-01',
+        unit_cost: '50.72',
+      }),
+    );
 
     component.compositions = [
-      { code: '4805751', description: 'Roçada manual', referenceDate: '2025-04-01' } as never
+      {
+        code: '4805751',
+        description: 'Roçada manual',
+        referenceDate: '2025-04-01',
+      } as never,
     ];
 
     component.openAddComposition(component.budget!.services[0]);
@@ -155,7 +185,10 @@ describe('BudgetPageComponent', () => {
     // Com um único BDI no orçamento, ele já vem escolhido.
     expect(component.compositionForm.controls.budgetBdiId.value).toBe('5');
 
-    component.compositionForm.patchValue({ code: '4805751', referenceDate: '2025-04-01' });
+    component.compositionForm.patchValue({
+      code: '4805751',
+      referenceDate: '2025-04-01',
+    });
     component.addComposition();
 
     const request = http.expectOne(url('adicionar-composicao'));
@@ -166,14 +199,16 @@ describe('BudgetPageComponent', () => {
       composition_id: '4805751',
       reference_base_date: '2025-04-01',
       factor: '1.000000',
-      budget_bdi_id: 5
+      budget_bdi_id: 5,
     });
 
     expect(component.bdiName('5')).toBe('BDI padrão');
     expect(component.budget?.bdis[0].compositionCount).toBe(1);
 
     // Depois de gravar, o orçamento é recalculado no budget-engine.
-    http.expectOne(url('calcular-orcamento')).flush(calculated('50.72', '10144.00'));
+    http
+      .expectOne(url('calcular-orcamento'))
+      .flush(calculated('50.72', '10144.00'));
 
     const composition = component.budget!.services[0].compositions[0];
     expect(composition.unitCost).toBe('50.72');
@@ -182,42 +217,61 @@ describe('BudgetPageComponent', () => {
   });
 
   describe('custos do orçamento', () => {
-
-    const WITH_COMPOSITION = () => apiBudgetFixture({
-      monetary_base_date: '2017-01-01',
-      services: [{
-        id: 100,
-        label: 1,
-        code: 'S-01',
-        description: 'Roçada manual',
-        unit: 'm²',
-        quantity: '200.0000',
-        compositions: [{
-          id: 8,
-          label: 1,
-          composition_id: '1416201',
-          reference_base_date: '2023-07-01',
-          factor: '0.500000',
-          budget_bdi_id: null
-        }]
-      }]
-    });
+    const WITH_COMPOSITION = () =>
+      apiBudgetFixture({
+        monetary_base_date: '2017-01-01',
+        services: [
+          {
+            id: 100,
+            label: 1,
+            code: 'S-01',
+            description: 'Roçada manual',
+            unit: 'm²',
+            quantity: '200.0000',
+            compositions: [
+              {
+                id: 8,
+                label: 1,
+                composition_id: '1416201',
+                reference_base_date: '2023-07-01',
+                factor: '0.500000',
+                budget_bdi_id: null,
+              },
+            ],
+          },
+        ],
+      });
 
     it('mostra a descrição do SICRO da data-base de referência, não o código', async () => {
-      catalogItems = [{
-        id: 1,
-        code: '1416201',
-        source_files: ['2017-01-01', '2023-07-01'],
-        descriptions: [
-          { id: 1, source_files: ['2017-01-01'], group: 'CO', description: 'Descrição antiga' },
-          { id: 2, source_files: ['2023-07-01'], group: 'CO', description: 'Roçada manual de faixa de domínio' }
-        ]
-      }];
+      catalogItems = [
+        {
+          id: 1,
+          code: '1416201',
+          source_files: ['2017-01-01', '2023-07-01'],
+          descriptions: [
+            {
+              id: 1,
+              source_files: ['2017-01-01'],
+              group: 'CO',
+              description: 'Descrição antiga',
+            },
+            {
+              id: 2,
+              source_files: ['2023-07-01'],
+              group: 'CO',
+              description: 'Roçada manual de faixa de domínio',
+            },
+          ],
+        },
+      ];
       await setUp(WITH_COMPOSITION());
-      http.expectOne(url('calcular-orcamento')).flush(calculated('0.17', '17.00'));
+      http
+        .expectOne(url('calcular-orcamento'))
+        .flush(calculated('0.17', '17.00'));
 
-      expect(component.budget?.services[0].compositions[0].description)
-        .toBe('Roçada manual de faixa de domínio');
+      expect(component.budget?.services[0].compositions[0].description).toBe(
+        'Roçada manual de faixa de domínio',
+      );
     });
 
     it('calcula ao abrir: estrutura da data de referência e preços do orçamento', async () => {
@@ -231,19 +285,23 @@ describe('BudgetPageComponent', () => {
         methodology: 'SC',
         type_system: 'ON',
         monetary_base_date: '2017-01-01',
-        services: [{
-          id: '100',
-          code: 'S-01',
-          description: 'Roçada manual',
-          unit: 'm²',
-          quantity: '200',
-          compositions: [{
-            composition_id: '1416201',
-            reference_base_date: '2023-07-01',
-            factor: '0.5',
-            budget_bdi_id: null
-          }]
-        }]
+        services: [
+          {
+            id: '100',
+            code: 'S-01',
+            description: 'Roçada manual',
+            unit: 'm²',
+            quantity: '200',
+            compositions: [
+              {
+                composition_id: '1416201',
+                reference_base_date: '2023-07-01',
+                factor: '0.5',
+                budget_bdi_id: null,
+              },
+            ],
+          },
+        ],
       });
       expect(component.isCalculatingCosts).toBeTrue();
 
@@ -268,7 +326,9 @@ describe('BudgetPageComponent', () => {
       await setUp(budget);
 
       const request = http.expectOne(url('calcular-orcamento'));
-      expect(request.request.body.services[0].compositions[0].budget_bdi_id).toBe('5');
+      expect(
+        request.request.body.services[0].compositions[0].budget_bdi_id,
+      ).toBe('5');
 
       request.flush({
         calculation_id: 'c-1',
@@ -276,27 +336,31 @@ describe('BudgetPageComponent', () => {
           total_cost: '1000.00',
           total_price: '1224.52',
           total_bdi: '224.52',
-          services: [{
-            id: '100',
-            code: 'S-01',
-            unit_cost: '5.00',
-            total_cost: '1000.00',
-            unit_price: '6.12',
-            total_price: '1224.52',
-            compositions: [{
-              composition_id: '1416201',
-              reference_base_date: '2023-07-01',
-              factor: '0.5',
-              unit_cost: '10.00',
+          services: [
+            {
+              id: '100',
+              code: 'S-01',
+              unit_cost: '5.00',
               total_cost: '1000.00',
-              budget_bdi_id: '5',
-              bdi_percent: '22.4524',
-              unit_price: '12.25',
-              total_price: '1224.52'
-            }]
-          }]
+              unit_price: '6.12',
+              total_price: '1224.52',
+              compositions: [
+                {
+                  composition_id: '1416201',
+                  reference_base_date: '2023-07-01',
+                  factor: '0.5',
+                  unit_cost: '10.00',
+                  total_cost: '1000.00',
+                  budget_bdi_id: '5',
+                  bdi_percent: '22.4524',
+                  unit_price: '12.25',
+                  total_price: '1224.52',
+                },
+              ],
+            },
+          ],
         },
-        issues: []
+        issues: [],
       });
       component.toggleService(component.budget!.services[0]);
       fixture.detectChanges();
@@ -313,13 +377,16 @@ describe('BudgetPageComponent', () => {
       await setUp(WITH_COMPOSITION());
 
       const response = calculated('0.17', '17.00') as Record<string, unknown>;
-      response['issues'] = [{
-        code: 'COMPOSITION_WITHOUT_BDI',
-        severity: 'WARNING',
-        entity: 'CompositionItem',
-        entity_id: '1416201',
-        message: 'A composição 1416201 do serviço S-01 está sem BDI: o preço é o custo direto.'
-      }];
+      response['issues'] = [
+        {
+          code: 'COMPOSITION_WITHOUT_BDI',
+          severity: 'WARNING',
+          entity: 'CompositionItem',
+          entity_id: '1416201',
+          message:
+            'A composição 1416201 do serviço S-01 está sem BDI: o preço é o custo direto.',
+        },
+      ];
       http.expectOne(url('calcular-orcamento')).flush(response);
       fixture.detectChanges();
 
@@ -336,34 +403,42 @@ describe('BudgetPageComponent', () => {
       http.expectOne(url('calcular-orcamento')).flush({
         calculation_id: 'c-2',
         budget: null,
-        issues: [{
-          code: 'COMPOSITION_CALCULATION_ERROR',
-          severity: 'CRITICAL',
-          entity: 'CompositionItem',
-          entity_id: '1416201',
-          message: 'Composição 1416201 sem dados para o cálculo: insumo sem preço'
-        }]
+        issues: [
+          {
+            code: 'COMPOSITION_CALCULATION_ERROR',
+            severity: 'CRITICAL',
+            entity: 'CompositionItem',
+            entity_id: '1416201',
+            message:
+              'Composição 1416201 sem dados para o cálculo: insumo sem preço',
+          },
+        ],
       });
       fixture.detectChanges();
 
       expect(component.costErrors).toEqual([
-        'Composição 1416201 sem dados para o cálculo: insumo sem preço'
+        'Composição 1416201 sem dados para o cálculo: insumo sem preço',
       ]);
       expect(component.budget?.services[0].compositions[0].unitCost).toBe('—');
-      expect(fixture.nativeElement.querySelector('[role="alert"]').textContent)
-        .toContain('insumo sem preço');
+      expect(
+        fixture.nativeElement.querySelector('[role="alert"]').textContent,
+      ).toContain('insumo sem preço');
     });
 
     it('trava a data-base de composição que já está no orçamento', async () => {
       await setUp(WITH_COMPOSITION());
-      http.expectOne(url('calcular-orcamento')).flush(calculated('0.17', '17.00'));
+      http
+        .expectOne(url('calcular-orcamento'))
+        .flush(calculated('0.17', '17.00'));
 
       compositionServiceMock.calculate.calls.reset();
-      compositionServiceMock.calculate.and.returnValue(of({
-        composition_id: '1416201',
-        reference_base_date: '2023-07-01',
-        unit_cost: '0.17'
-      }));
+      compositionServiceMock.calculate.and.returnValue(
+        of({
+          composition_id: '1416201',
+          reference_base_date: '2023-07-01',
+          unit_cost: '0.17',
+        }),
+      );
 
       component.openAddComposition(component.budget!.services[0]);
 
@@ -371,7 +446,7 @@ describe('BudgetPageComponent', () => {
       component.selectComposition({
         code: '1416201',
         description: 'Corte de barras',
-        latestReferenceDate: '2025-01-01'
+        latestReferenceDate: '2025-01-01',
       });
       fixture.detectChanges();
 
@@ -379,28 +454,35 @@ describe('BudgetPageComponent', () => {
       expect(control.value).toBe('2023-07-01');
       expect(control.disabled).toBeTrue();
       expect(component.lockedReferenceDate).toBe('2023-07-01');
-      expect(fixture.nativeElement.textContent)
-        .toContain('já está no orçamento com esta data-base');
+      expect(fixture.nativeElement.textContent).toContain(
+        'já está no orçamento com esta data-base',
+      );
 
       component.addComposition();
 
       expect(compositionServiceMock.calculate).toHaveBeenCalledWith(
-        jasmine.objectContaining({ reference_base_date: '2023-07-01' })
+        jasmine.objectContaining({ reference_base_date: '2023-07-01' }),
       );
       const request = http.expectOne(url('adicionar-composicao'));
       expect(request.request.body.reference_base_date).toBe('2023-07-01');
       request.flush({
-        id: 9, label: 2, composition_id: '1416201',
-        reference_base_date: '2023-07-01', factor: '1.000000', budget_bdi_id: null
+        id: 9,
+        label: 2,
+        composition_id: '1416201',
+        reference_base_date: '2023-07-01',
+        factor: '1.000000',
+        budget_bdi_id: null,
       });
-      http.expectOne(url('calcular-orcamento')).flush(calculated('0.17', '17.00'));
+      http
+        .expectOne(url('calcular-orcamento'))
+        .flush(calculated('0.17', '17.00'));
 
       // Composição nova volta a ter a data livre.
       component.openAddComposition(component.budget!.services[0]);
       component.selectComposition({
         code: '4011209',
         description: 'Tapa buraco',
-        latestReferenceDate: '2025-01-01'
+        latestReferenceDate: '2025-01-01',
       });
 
       expect(control.enabled).toBeTrue();
@@ -417,12 +499,15 @@ describe('BudgetPageComponent', () => {
   });
 
   describe('busca de composição', () => {
-
-    const SICRO = (code: string, description: string, sourceFiles: string[] = []) => ({
+    const SICRO = (
+      code: string,
+      description: string,
+      sourceFiles: string[] = [],
+    ) => ({
       id: 1,
       code,
       source_files: sourceFiles,
-      descriptions: [{ id: 1, source_files: [], group: 'CO', description }]
+      descriptions: [{ id: 1, source_files: [], group: 'CO', description }],
     });
 
     it('busca no pricebook-engine pelo termo digitado e escolhe a composição', fakeAsync(() => {
@@ -432,24 +517,34 @@ describe('BudgetPageComponent', () => {
       component.compositionSearch.setValue('tapa');
       tick(300);
 
-      const request = http.expectOne(req => req.url === SEARCH_URL);
+      const request = http.expectOne((req) => req.url === SEARCH_URL);
       expect(request.request.params.get('search')).toBe('tapa');
       expect(request.request.params.get('descriptions__group')).toBe('CO');
       request.flush({
-        count: 1, next: null, previous: null,
-        results: [SICRO('4011209', 'Tapa buraco com CBUQ')]
+        count: 1,
+        next: null,
+        previous: null,
+        results: [SICRO('4011209', 'Tapa buraco com CBUQ')],
       });
 
       expect(component.compositionSuggestions).toEqual([
-        { code: '4011209', description: 'Tapa buraco com CBUQ', latestReferenceDate: null }
+        {
+          code: '4011209',
+          description: 'Tapa buraco com CBUQ',
+          latestReferenceDate: null,
+        },
       ]);
 
       component.selectComposition(component.compositionSuggestions[0]);
 
       expect(component.compositionForm.controls.code.value).toBe('4011209');
-      expect(component.compositionSearch.value).toBe('4011209 — Tapa buraco com CBUQ');
+      expect(component.compositionSearch.value).toBe(
+        '4011209 — Tapa buraco com CBUQ',
+      );
       // Sem data conhecida, usa a data-base do orçamento.
-      expect(component.compositionForm.controls.referenceDate.value).not.toBe('');
+      expect(component.compositionForm.controls.referenceDate.value).not.toBe(
+        '',
+      );
       expect(component.showCompositionSuggestions).toBeFalse();
     }));
 
@@ -460,24 +555,42 @@ describe('BudgetPageComponent', () => {
       component.compositionSearch.setValue('4011');
       tick(300);
 
-      http.expectOne(req => req.url === SEARCH_URL).flush({
-        count: 2, next: null, previous: null,
-        results: [
-          SICRO('4011209', 'Tapa buraco com CBUQ', ['2023-07-01', '2025-01-01', '2024-07-01']),
-          SICRO('4011210', 'Tapa buraco com PMF', ['2022-01-01'])
-        ]
-      });
+      http
+        .expectOne((req) => req.url === SEARCH_URL)
+        .flush({
+          count: 2,
+          next: null,
+          previous: null,
+          results: [
+            SICRO('4011209', 'Tapa buraco com CBUQ', [
+              '2023-07-01',
+              '2025-01-01',
+              '2024-07-01',
+            ]),
+            SICRO('4011210', 'Tapa buraco com PMF', ['2022-01-01']),
+          ],
+        });
 
-      expect(component.compositionSuggestions[0].latestReferenceDate).toBe('2025-01-01');
+      expect(component.compositionSuggestions[0].latestReferenceDate).toBe(
+        '2025-01-01',
+      );
 
       component.selectComposition(component.compositionSuggestions[0]);
-      expect(component.compositionForm.controls.referenceDate.value).toBe('2025-01-01');
+      expect(component.compositionForm.controls.referenceDate.value).toBe(
+        '2025-01-01',
+      );
 
       // Trocar de composição troca também a data-base sugerida.
-      component.selectComposition(component.compositionSuggestions[1] ?? {
-        code: '4011210', description: 'Tapa buraco com PMF', latestReferenceDate: '2022-01-01'
-      });
-      expect(component.compositionForm.controls.referenceDate.value).toBe('2022-01-01');
+      component.selectComposition(
+        component.compositionSuggestions[1] ?? {
+          code: '4011210',
+          description: 'Tapa buraco com PMF',
+          latestReferenceDate: '2022-01-01',
+        },
+      );
+      expect(component.compositionForm.controls.referenceDate.value).toBe(
+        '2022-01-01',
+      );
     }));
 
     it('não busca com menos de 2 caracteres', fakeAsync(() => {
@@ -487,19 +600,27 @@ describe('BudgetPageComponent', () => {
       component.compositionSearch.setValue('4');
       tick(300);
 
-      http.expectNone(req => req.url === SEARCH_URL);
+      http.expectNone((req) => req.url === SEARCH_URL);
     }));
 
     it('limpa a composição escolhida quando o texto muda', fakeAsync(() => {
       setUpSync();
 
       component.openAddComposition(component.budget!.services[0]);
-      component.selectComposition({ code: '4011209', description: 'Tapa buraco' });
+      component.selectComposition({
+        code: '4011209',
+        description: 'Tapa buraco',
+      });
       component.compositionSearch.setValue('4011');
       tick(300);
-      http.expectOne(req => req.url === SEARCH_URL).flush({
-        count: 0, next: null, previous: null, results: []
-      });
+      http
+        .expectOne((req) => req.url === SEARCH_URL)
+        .flush({
+          count: 0,
+          next: null,
+          previous: null,
+          results: [],
+        });
 
       expect(component.selectedComposition).toBeNull();
       expect(component.compositionForm.controls.code.value).toBe('');
@@ -509,16 +630,23 @@ describe('BudgetPageComponent', () => {
       setUpSync();
 
       component.compositions = [
-        { code: '4805751', description: 'Roçada manual', referenceDate: '2025-04-01' } as never
+        {
+          code: '4805751',
+          description: 'Roçada manual',
+          referenceDate: '2025-04-01',
+        } as never,
       ];
       component.openAddComposition(component.budget!.services[0]);
       component.compositionSearch.setValue('roçada');
       tick(300);
-      http.expectOne(req => req.url === SEARCH_URL)
+      http
+        .expectOne((req) => req.url === SEARCH_URL)
         .flush({}, { status: 502, statusText: 'Bad Gateway' });
 
       expect(component.compositionSearchError).toContain('Não foi possível');
-      expect(component.compositionSuggestions.map(s => s.code)).toEqual(['4805751']);
+      expect(component.compositionSuggestions.map((s) => s.code)).toEqual([
+        '4805751',
+      ]);
     }));
 
     it('navega pelas sugestões com o teclado e escolhe com Enter', () => {
@@ -526,43 +654,48 @@ describe('BudgetPageComponent', () => {
       component.openAddComposition(component.budget!.services[0]);
       component.compositionSuggestions = [
         { code: '1', description: 'A' },
-        { code: '2', description: 'B' }
+        { code: '2', description: 'B' },
       ];
       component.showCompositionSuggestions = true;
       component.activeSuggestionIndex = 0;
 
-      component.onCompositionSearchKeydown(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+      component.onCompositionSearchKeydown(
+        new KeyboardEvent('keydown', { key: 'ArrowDown' }),
+      );
       expect(component.activeSuggestionIndex).toBe(1);
 
-      component.onCompositionSearchKeydown(new KeyboardEvent('keydown', { key: 'Enter' }));
+      component.onCompositionSearchKeydown(
+        new KeyboardEvent('keydown', { key: 'Enter' }),
+      );
       expect(component.compositionForm.controls.code.value).toBe('2');
     });
-
   });
 
   describe('edição do orçamento (UC1)', () => {
-
     const COMPOSITION = {
       id: 8,
       label: 1,
       composition_id: '1416201',
       reference_base_date: '2023-07-01',
       factor: '0.500000',
-      budget_bdi_id: null
+      budget_bdi_id: null,
     };
 
-    const WITH_COMPOSITION = () => apiBudgetFixture({
-      bdis: [LINK],
-      services: [{
-        id: 100,
-        label: 1,
-        code: 'S-01',
-        description: 'Roçada manual',
-        unit: 'm²',
-        quantity: '200.0000',
-        compositions: [COMPOSITION]
-      }]
-    });
+    const WITH_COMPOSITION = () =>
+      apiBudgetFixture({
+        bdis: [LINK],
+        services: [
+          {
+            id: 100,
+            label: 1,
+            code: 'S-01',
+            description: 'Roçada manual',
+            unit: 'm²',
+            quantity: '200.0000',
+            compositions: [COMPOSITION],
+          },
+        ],
+      });
 
     /** Abre com uma composição e responde o cálculo inicial. */
     async function openWithComposition(): Promise<void> {
@@ -587,9 +720,12 @@ describe('BudgetPageComponent', () => {
         code: 'S-01',
         description: 'Roçada manual',
         unit: 'm²',
-        quantity: '300'
+        quantity: '300',
       });
-      request.flush({ ...WITH_COMPOSITION().services[0], quantity: '300.0000' });
+      request.flush({
+        ...WITH_COMPOSITION().services[0],
+        quantity: '300.0000',
+      });
 
       expect(service.quantity).toBe(300);
       expect(service.compositions[0].quantity).toBe(150);
@@ -607,7 +743,9 @@ describe('BudgetPageComponent', () => {
 
       component.deleteService(component.budget!.services[0]);
 
-      const request = http.expectOne(req => req.url === url('excluir-servico'));
+      const request = http.expectOne(
+        (req) => req.url === url('excluir-servico'),
+      );
       expect(request.request.method).toBe('DELETE');
       expect(request.request.params.get('service_id')).toBe('100');
       request.flush(null);
@@ -621,7 +759,7 @@ describe('BudgetPageComponent', () => {
 
       component.deleteService(component.budget!.services[0]);
 
-      http.expectNone(req => req.url === url('excluir-servico'));
+      http.expectNone((req) => req.url === url('excluir-servico'));
       expect(component.budget!.services.length).toBe(1);
     });
 
@@ -638,10 +776,12 @@ describe('BudgetPageComponent', () => {
       expect(request.request.body).toEqual({
         budget_composition_id: 8,
         factor: '2',
-        budget_bdi_id: 5
+        budget_bdi_id: 5,
       });
       request.flush({ ...COMPOSITION, factor: '2.000000', budget_bdi_id: 5 });
-      expect(component.budget!.services[0].compositions[0].code).toBe('1416201');
+      expect(component.budget!.services[0].compositions[0].code).toBe(
+        '1416201',
+      );
 
       expect(composition.factor).toBe(2);
       expect(composition.quantity).toBe(400);
@@ -677,7 +817,9 @@ describe('BudgetPageComponent', () => {
 
       component.removeComposition(service, service.compositions[0]);
 
-      const request = http.expectOne(req => req.url === url('remover-composicao'));
+      const request = http.expectOne(
+        (req) => req.url === url('remover-composicao'),
+      );
       expect(request.request.params.get('budget_composition_id')).toBe('8');
       request.flush(null);
 
@@ -691,10 +833,12 @@ describe('BudgetPageComponent', () => {
       spyOn(window, 'confirm').and.returnValue(true);
 
       component.deleteService(component.budget!.services[0]);
-      http.expectOne(req => req.url === url('excluir-servico')).flush(
-        { detail: 'Orçamento finalizado não pode ser alterado.' },
-        { status: 409, statusText: 'Conflict' }
-      );
+      http
+        .expectOne((req) => req.url === url('excluir-servico'))
+        .flush(
+          { detail: 'Orçamento finalizado não pode ser alterado.' },
+          { status: 409, statusText: 'Conflict' },
+        );
       fixture.detectChanges();
 
       expect(component.contentError).toContain('finalizado');
@@ -726,9 +870,9 @@ describe('BudgetPageComponent', () => {
 
       confirm.and.returnValue(true);
       component.changeStatus('FINALIZED');
-      http.expectOne(url('atualizar-orcamento')).flush(
-        apiBudgetFixture({ status: 'FINALIZED' })
-      );
+      http
+        .expectOne(url('atualizar-orcamento'))
+        .flush(apiBudgetFixture({ status: 'FINALIZED' }));
       fixture.detectChanges();
 
       expect(component.isFinalized).toBeTrue();
@@ -751,9 +895,12 @@ describe('BudgetPageComponent', () => {
         source_file_uf: 'GO',
         monetary_base_date: '2026-10-01',
         methodology: 'SC',
-        type_system: 'ON'
+        type_system: 'ON',
       });
-      request.flush({ ...WITH_COMPOSITION(), monetary_base_date: '2026-10-01' });
+      request.flush({
+        ...WITH_COMPOSITION(),
+        monetary_base_date: '2026-10-01',
+      });
 
       expect(component.showEditBudgetForm).toBeFalse();
       const recalc = http.expectOne(url('calcular-orcamento'));
@@ -765,16 +912,20 @@ describe('BudgetPageComponent', () => {
       await setUp(apiBudgetFixture({ status: 'ACTIVE' }));
 
       component.openEditBudget();
-      expect(component.budgetEditForm.controls.sourceFileUf.disabled).toBeTrue();
+      expect(
+        component.budgetEditForm.controls.sourceFileUf.disabled,
+      ).toBeTrue();
       component.budgetEditForm.patchValue({ description: 'Nova descrição' });
       component.updateBudget();
 
       const request = http.expectOne(url('atualizar-orcamento'));
       expect(request.request.body).toEqual({
         budget_id: 10,
-        description: 'Nova descrição'
+        description: 'Nova descrição',
       });
-      request.flush(apiBudgetFixture({ status: 'ACTIVE', description: 'Nova descrição' }));
+      request.flush(
+        apiBudgetFixture({ status: 'ACTIVE', description: 'Nova descrição' }),
+      );
 
       expect(component.budget!.description).toBe('Nova descrição');
     });
@@ -782,24 +933,28 @@ describe('BudgetPageComponent', () => {
     it('exclui o orçamento rascunho e volta ao projeto', async () => {
       await setUp();
       spyOn(window, 'confirm').and.returnValue(true);
-      const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+      const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(
+        true,
+      );
 
       component.deleteBudget();
 
-      const request = http.expectOne(req => req.url === url('excluir-orcamento'));
+      const request = http.expectOne(
+        (req) => req.url === url('excluir-orcamento'),
+      );
       expect(request.request.params.get('budget_id')).toBe('10');
       request.flush(null);
 
       expect(navigate).toHaveBeenCalledWith(['/projetos', '1']);
     });
-
   });
 });
 
-
 describe('latestIsoDate', () => {
   it('devolve a data mais recente e ignora valores inválidos', () => {
-    expect(latestIsoDate(['2023-07-01', '2025-01-01', 'xx', '2024-07-01'])).toBe('2025-01-01');
+    expect(
+      latestIsoDate(['2023-07-01', '2025-01-01', 'xx', '2024-07-01']),
+    ).toBe('2025-01-01');
   });
 
   it('devolve null sem datas', () => {

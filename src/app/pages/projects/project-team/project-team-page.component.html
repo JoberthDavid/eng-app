@@ -1,5 +1,4 @@
 <div class="page">
-
   <header class="page-header">
     <div>
       <span class="page-eyebrow">PROJETO {{ project()?.code }}</span>
@@ -18,18 +17,25 @@
     <p class="alert alert--danger" role="alert">{{ error() }}</p>
   }
   @if (notice()) {
-    <p class="alert alert--success" role="status" data-testid="project-team-notice">{{ notice() }}</p>
+    <p
+      class="alert alert--success"
+      role="status"
+      data-testid="project-team-notice"
+    >
+      {{ notice() }}
+    </p>
   }
 
   @if (loading()) {
     <p class="state-message" role="status">Carregando…</p>
   } @else if (project()) {
-
     <section class="table-card">
       <header class="section-header">
         <div>
           <span class="page-eyebrow">DONA DO PROJETO</span>
-          <h2 data-testid="project-team-name">{{ teamLabel(project()?.teamId) }}</h2>
+          <h2 data-testid="project-team-name">
+            {{ teamLabel(project()?.teamId) }}
+          </h2>
         </div>
       </header>
 
@@ -37,14 +43,23 @@
         <form class="team-form" (ngSubmit)="saveTeam()">
           <div class="form-field">
             <label for="project-team-select">Trocar a equipe</label>
-            <select id="project-team-select" name="teamId" [(ngModel)]="selectedTeamId">
+            <select
+              id="project-team-select"
+              name="teamId"
+              [(ngModel)]="selectedTeamId"
+            >
               <option [ngValue]="null">Nenhuma — só o dono vê</option>
               @for (team of myTeams(); track team.id) {
                 <option [ngValue]="team.id">{{ team.name }}</option>
               }
             </select>
           </div>
-          <button type="submit" class="secondary-action" [disabled]="saving()" data-testid="save-project-team">
+          <button
+            type="submit"
+            class="secondary-action"
+            [disabled]="saving()"
+            data-testid="save-project-team"
+          >
             Salvar
           </button>
         </form>
@@ -57,7 +72,9 @@
       <section class="table-card" data-testid="project-team-members">
         <header class="section-header">
           <div>
-            <span class="page-eyebrow">{{ team.is_admin ? 'VOCÊ ADMINISTRA' : 'MEMBROS' }}</span>
+            <span class="page-eyebrow">{{
+              team.is_admin ? "VOCÊ ADMINISTRA" : "MEMBROS"
+            }}</span>
             <h2>{{ team.name }}</h2>
           </div>
         </header>
@@ -80,12 +97,26 @@
                       <small class="muted">{{ member.email }}</small>
                     }
                   </td>
-                  <td>{{ member.is_admin ? 'Administrador' : 'Membro' }}</td>
+                  <td>{{ member.is_admin ? "Administrador" : "Membro" }}</td>
                   <td>
                     @if (member.user_id === myId) {
-                      <button type="button" class="table-action" [disabled]="saving()" (click)="removeMember(team, member.user_id)">Sair</button>
+                      <button
+                        type="button"
+                        class="table-action"
+                        [disabled]="saving()"
+                        (click)="removeMember(team, member.user_id)"
+                      >
+                        Sair
+                      </button>
                     } @else if (team.is_admin) {
-                      <button type="button" class="table-action" [disabled]="saving()" (click)="removeMember(team, member.user_id)">Retirar</button>
+                      <button
+                        type="button"
+                        class="table-action"
+                        [disabled]="saving()"
+                        (click)="removeMember(team, member.user_id)"
+                      >
+                        Retirar
+                      </button>
                     }
                   </td>
                 </tr>
@@ -97,10 +128,23 @@
         @if (team.is_admin) {
           <form class="team-form" (ngSubmit)="addMember(team)">
             <div class="form-field">
-              <label for="project-team-add">Incluir membro (e-mail de quem já tem conta)</label>
-              <input id="project-team-add" name="memberDraft" type="email" [(ngModel)]="memberDraft" />
+              <label for="project-team-add"
+                >Incluir membro (e-mail de quem já tem conta)</label
+              >
+              <input
+                id="project-team-add"
+                name="memberDraft"
+                type="email"
+                [(ngModel)]="memberDraft"
+              />
             </div>
-            <button type="submit" class="secondary-action" [disabled]="saving()">Incluir</button>
+            <button
+              type="submit"
+              class="secondary-action"
+              [disabled]="saving()"
+            >
+              Incluir
+            </button>
           </form>
         }
       </section>
@@ -112,20 +156,40 @@
           <div>
             <span class="page-eyebrow">NOVA</span>
             <h2>Criar equipe para este projeto</h2>
-            <p class="muted">Você entra como administrador e a equipe passa a ser a dona do projeto.</p>
+            <p class="muted">
+              Você entra como administrador e a equipe passa a ser a dona do
+              projeto.
+            </p>
           </div>
         </header>
 
         <form class="team-form" (ngSubmit)="createTeam()">
           <div class="form-field">
             <label for="project-team-new-name">Nome</label>
-            <input id="project-team-new-name" name="newName" [(ngModel)]="newName" maxlength="150" />
+            <input
+              id="project-team-new-name"
+              name="newName"
+              [(ngModel)]="newName"
+              maxlength="150"
+            />
           </div>
           <div class="form-field">
-            <label for="project-team-new-members">E-mails dos membros (opcional)</label>
-            <input id="project-team-new-members" name="newMembers" [(ngModel)]="newMembers" placeholder="ana@exemplo.com, bia@exemplo.com" />
+            <label for="project-team-new-members"
+              >E-mails dos membros (opcional)</label
+            >
+            <input
+              id="project-team-new-members"
+              name="newMembers"
+              [(ngModel)]="newMembers"
+              placeholder="ana@exemplo.com, bia@exemplo.com"
+            />
           </div>
-          <button type="submit" class="primary-action" [disabled]="saving() || !newName.trim()" data-testid="create-project-team">
+          <button
+            type="submit"
+            class="primary-action"
+            [disabled]="saving() || !newName.trim()"
+            data-testid="create-project-team"
+          >
             Criar e usar
           </button>
         </form>

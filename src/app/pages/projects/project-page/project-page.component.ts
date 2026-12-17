@@ -1,14 +1,15 @@
 import {
   Component,
   inject,
-  signal
+  signal,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 
 import {
   FormControl,
   FormGroup,
   ReactiveFormsModule,
-  Validators
+  Validators,
 } from '@angular/forms';
 
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -21,21 +22,16 @@ import { apiErrorMessage } from '../../../core/api/api-error';
 import { AuthService } from '../../../core/auth/auth.service';
 import { formatMonthYear } from '../../../core/format/format';
 
-
 export { BUDGET_STATUS_LABELS };
 
-
 @Component({
-    selector: 'app-project-page',
-    imports: [
-        ReactiveFormsModule,
-        RouterLink
-    ],
-    templateUrl: './project-page.component.html',
-    styleUrl: './project-page.component.scss'
+  selector: 'app-project-page',
+  imports: [ReactiveFormsModule, RouterLink],
+  templateUrl: './project-page.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  styleUrl: './project-page.component.scss',
 })
 export class ProjectPageComponent {
-
   /** Data-base em MM/AAAA (core/format). */
   readonly formatMonthYear = formatMonthYear;
 
@@ -52,18 +48,24 @@ export class ProjectPageComponent {
   readonly canChangeTeam = () => {
     const user = this.auth.user();
     const project = this.project();
-    return !!user && !!project
-      && (!!user.is_superuser || String(project.ownerUserId ?? '') === String(user.id));
+    return (
+      !!user &&
+      !!project &&
+      (!!user.is_superuser ||
+        String(project.ownerUserId ?? '') === String(user.id))
+    );
   };
 
   readonly teamControl = new FormControl<number | null>(null);
 
   teamName(teamId: number | null | undefined): string {
-    return this.teams().find(team => team.id === teamId)?.name ?? (teamId ? `Equipe ${teamId}` : 'Só o dono');
+    return (
+      this.teams().find((team) => team.id === teamId)?.name ??
+      (teamId ? `Equipe ${teamId}` : 'Só o dono')
+    );
   }
 
-  private readonly projectService =
-    inject(ProjectService);
+  private readonly projectService = inject(ProjectService);
 
   readonly statusLabels = BUDGET_STATUS_LABELS;
 
@@ -83,49 +85,42 @@ export class ProjectPageComponent {
   readonly projectForm = new FormGroup({
     code: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.maxLength(50)]
+      validators: [Validators.required, Validators.maxLength(50)],
     }),
     description: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required]
-    })
+      validators: [Validators.required],
+    }),
   });
 
   readonly budgetForm = new FormGroup({
     description: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.maxLength(200)]
+      validators: [Validators.maxLength(200)],
     }),
     sourceFileUf: new FormControl('', {
       nonNullable: true,
-      validators: [
-        Validators.required,
-        Validators.pattern(/^[A-Za-z]{2}$/)
-      ]
+      validators: [Validators.required, Validators.pattern(/^[A-Za-z]{2}$/)],
     }),
     monetaryBaseDate: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required]
+      validators: [Validators.required],
     }),
-    methodology: new FormControl<
-      'SC' | 'SN'
-    >('SC', {
+    methodology: new FormControl<'SC' | 'SN'>('SC', {
       nonNullable: true,
-      validators: [Validators.required]
+      validators: [Validators.required],
     }),
-    typeSystem: new FormControl<
-      'ON' | 'DS' | 'NA'
-    >('ON', {
+    typeSystem: new FormControl<'ON' | 'DS' | 'NA'>('ON', {
       nonNullable: true,
-      validators: [Validators.required]
+      validators: [Validators.required],
     }),
     highway: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required]
+      validators: [Validators.required],
     }),
     snv: new FormControl('', {
-      nonNullable: true
-    })
+      nonNullable: true,
+    }),
   });
 
   constructor() {
@@ -133,8 +128,7 @@ export class ProjectPageComponent {
   }
 
   load(): void {
-    const projectId =
-      this.route.snapshot.paramMap.get('id');
+    const projectId = this.route.snapshot.paramMap.get('id');
 
     if (!projectId) {
       this.isLoading.set(false);
@@ -145,14 +139,14 @@ export class ProjectPageComponent {
     this.loadError.set(null);
 
     this.projectService.loadProject(projectId).subscribe({
-      next: project => {
+      next: (project) => {
         this.project.set(project);
         this.isLoading.set(false);
       },
       error: (error: unknown) => {
         this.loadError.set(apiErrorMessage(error));
         this.isLoading.set(false);
-      }
+      },
     });
   }
 
@@ -164,7 +158,7 @@ export class ProjectPageComponent {
       methodology: 'SC',
       typeSystem: 'ON',
       highway: '',
-      snv: ''
+      snv: '',
     });
 
     this.saveError.set(null);
@@ -178,11 +172,7 @@ export class ProjectPageComponent {
   createBudget(): void {
     const project = this.project();
 
-    if (
-      !project ||
-      this.budgetForm.invalid ||
-      this.isSaving()
-    ) {
+    if (!project || this.budgetForm.invalid || this.isSaving()) {
       this.budgetForm.markAllAsTouched();
       return;
     }
@@ -192,25 +182,27 @@ export class ProjectPageComponent {
     this.isSaving.set(true);
     this.saveError.set(null);
 
-    this.projectService.createBudget(project.id, {
-      description: form.description.trim(),
-      source_file_uf: form.sourceFileUf.trim().toUpperCase(),
-      monetary_base_date: form.monetaryBaseDate,
-      methodology: form.methodology,
-      type_system: form.typeSystem,
-      domains: this.buildDomains(form.highway, form.snv)
-    }).subscribe({
-      next: () => {
-        // O serviço já incluiu o orçamento no projeto em cache.
-        this.project.set({ ...project });
-        this.showCreateBudgetForm.set(false);
-        this.isSaving.set(false);
-      },
-      error: (error: unknown) => {
-        this.saveError.set(apiErrorMessage(error));
-        this.isSaving.set(false);
-      }
-    });
+    this.projectService
+      .createBudget(project.id, {
+        description: form.description.trim(),
+        source_file_uf: form.sourceFileUf.trim().toUpperCase(),
+        monetary_base_date: form.monetaryBaseDate,
+        methodology: form.methodology,
+        type_system: form.typeSystem,
+        domains: this.buildDomains(form.highway, form.snv),
+      })
+      .subscribe({
+        next: () => {
+          // O serviço já incluiu o orçamento no projeto em cache.
+          this.project.set({ ...project });
+          this.showCreateBudgetForm.set(false);
+          this.isSaving.set(false);
+        },
+        error: (error: unknown) => {
+          this.saveError.set(apiErrorMessage(error));
+          this.isSaving.set(false);
+        },
+      });
   }
 
   /**
@@ -220,14 +212,14 @@ export class ProjectPageComponent {
   private buildDomains(highway: string, snv: string) {
     const snvs = snv
       .split(',')
-      .map(item => item.trim())
-      .filter(item => item.length > 0);
+      .map((item) => item.trim())
+      .filter((item) => item.length > 0);
 
-    return (snvs.length > 0 ? snvs : ['']).map(item => ({
+    return (snvs.length > 0 ? snvs : ['']).map((item) => ({
       highway: highway.trim(),
       initial_km: null,
       final_km: null,
-      snv: item
+      snv: item,
     }));
   }
 
@@ -240,7 +232,7 @@ export class ProjectPageComponent {
 
     this.projectForm.reset({
       code: project.code,
-      description: project.description
+      description: project.description,
     });
     this.teamControl.setValue(project.teamId ?? null);
 
@@ -265,24 +257,27 @@ export class ProjectPageComponent {
     this.isSavingProject.set(true);
     this.projectError.set(null);
 
-    const team = this.teamControl.value === null ? null : Number(this.teamControl.value);
+    const team =
+      this.teamControl.value === null ? null : Number(this.teamControl.value);
     const teamChanged = team !== (project.teamId ?? null);
 
-    this.projectService.updateProject(project.id, {
-      code: form.code.trim(),
-      description: form.description.trim(),
-      ...(teamChanged ? { teamId: team } : {})
-    }).subscribe({
-      next: updated => {
-        this.project.set({ ...updated });
-        this.showEditProjectForm.set(false);
-        this.isSavingProject.set(false);
-      },
-      error: (error: unknown) => {
-        this.projectError.set(apiErrorMessage(error));
-        this.isSavingProject.set(false);
-      }
-    });
+    this.projectService
+      .updateProject(project.id, {
+        code: form.code.trim(),
+        description: form.description.trim(),
+        ...(teamChanged ? { teamId: team } : {}),
+      })
+      .subscribe({
+        next: (updated) => {
+          this.project.set({ ...updated });
+          this.showEditProjectForm.set(false);
+          this.isSavingProject.set(false);
+        },
+        error: (error: unknown) => {
+          this.projectError.set(apiErrorMessage(error));
+          this.isSavingProject.set(false);
+        },
+      });
   }
 
   /** O budget-engine recusa (409) projeto que ainda tem orçamentos. */
@@ -308,7 +303,7 @@ export class ProjectPageComponent {
       error: (error: unknown) => {
         this.projectError.set(apiErrorMessage(error));
         this.isSavingProject.set(false);
-      }
+      },
     });
   }
 
@@ -321,7 +316,7 @@ export class ProjectPageComponent {
       this.isSavingProject() ||
       !window.confirm(
         `Excluir o orçamento ${budget.description || budget.id}, ` +
-        'com todos os serviços e composições?'
+          'com todos os serviços e composições?',
       )
     ) {
       return;
@@ -339,7 +334,7 @@ export class ProjectPageComponent {
       error: (error: unknown) => {
         this.projectError.set(apiErrorMessage(error));
         this.isSavingProject.set(false);
-      }
+      },
     });
   }
 }

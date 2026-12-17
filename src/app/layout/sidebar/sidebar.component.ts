@@ -1,4 +1,3 @@
-
 import {
   Component,
   DestroyRef,
@@ -8,7 +7,8 @@ import {
   Output,
   computed,
   inject,
-  signal
+  signal,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 
 import {
@@ -16,37 +16,24 @@ import {
   NavigationEnd,
   RouterLink,
   RouterLinkActive,
-  Router
+  Router,
 } from '@angular/router';
 
-import {
-  filter,
-  forkJoin
-} from 'rxjs';
+import { filter, forkJoin } from 'rxjs';
 
 import { ProjectService } from '../../services/project.service';
 import { BudgetApiService } from '../../core/integrations/budget/budget-api.service';
 import { Budget, ServiceItem } from '../../models/budget.model';
 
-import {
-  AsyncPipe
-} from '@angular/common';
+import { AsyncPipe } from '@angular/common';
 
-import {
-  CompositionTreeComponent
-} from '../../components/composition-tree/composition-tree.component';
+import { CompositionTreeComponent } from '../../components/composition-tree/composition-tree.component';
 
-import {
-  CompositionTreeNode
-} from '../../models/composition-tree.model';
+import { CompositionTreeNode } from '../../models/composition-tree.model';
 
-import {
-  CompositionNavigationService
-} from '../../services/composition-navigation.service';
+import { CompositionNavigationService } from '../../services/composition-navigation.service';
 
-import {
-  AuthService
-} from '../../core/auth/auth.service';
+import { AuthService } from '../../core/auth/auth.service';
 
 /**
  * Orçamento aberto na URL: /orcamentos/:id/... ou ?orcamento=:id (NER,
@@ -90,23 +77,20 @@ const SAME_PAGE: IsActiveMatchOptions = {
   paths: 'exact',
   queryParams: 'ignored',
   fragment: 'ignored',
-  matrixParams: 'ignored'
+  matrixParams: 'ignored',
 };
 
 @Component({
-    selector: 'app-sidebar',
-    imports: [
-        RouterLink,
-        RouterLinkActive,
-        CompositionTreeComponent,
-        AsyncPipe
-    ],
-    templateUrl: './sidebar.component.html',
-    styleUrl: './sidebar.component.scss'
+  selector: 'app-sidebar',
+  imports: [RouterLink, RouterLinkActive, CompositionTreeComponent, AsyncPipe],
+  templateUrl: './sidebar.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  styleUrl: './sidebar.component.scss',
 })
 export class SidebarComponent {
-  private readonly compositionNavigationService =
-    inject(CompositionNavigationService);
+  private readonly compositionNavigationService = inject(
+    CompositionNavigationService,
+  );
 
   private readonly authService = inject(AuthService);
   private readonly projectService = inject(ProjectService);
@@ -119,10 +103,14 @@ export class SidebarComponent {
   readonly budgetId = signal<string | null>(budgetIdFromUrl(this.router.url));
 
   /** Projeto aberto pela URL (/projetos/:id). */
-  private readonly urlProjectId = signal<string | null>(projectIdFromUrl(this.router.url));
+  private readonly urlProjectId = signal<string | null>(
+    projectIdFromUrl(this.router.url),
+  );
 
   /** Serviço da composição aberta (?servico=): fica expandido. */
-  readonly activeServiceId = signal<string | null>(serviceIdFromUrl(this.router.url));
+  readonly activeServiceId = signal<string | null>(
+    serviceIdFromUrl(this.router.url),
+  );
 
   /** Muda a cada navegação: relê o orçamento do cache. */
   private readonly navigationTick = signal(0);
@@ -138,7 +126,9 @@ export class SidebarComponent {
   });
 
   /** Projeto da URL ou do orçamento aberto. */
-  readonly projectId = computed(() => this.urlProjectId() ?? this.budget()?.projectId ?? null);
+  readonly projectId = computed(
+    () => this.urlProjectId() ?? this.budget()?.projectId ?? null,
+  );
 
   readonly project = signal<SidebarProject | null>(null);
 
@@ -146,13 +136,13 @@ export class SidebarComponent {
 
   constructor() {
     const subscription = this.router.events
-      .pipe(filter(event => event instanceof NavigationEnd))
-      .subscribe(event => {
+      .pipe(filter((event) => event instanceof NavigationEnd))
+      .subscribe((event) => {
         const url = (event as NavigationEnd).urlAfterRedirects;
         this.budgetId.set(budgetIdFromUrl(url));
         this.urlProjectId.set(projectIdFromUrl(url));
         this.activeServiceId.set(serviceIdFromUrl(url));
-        this.navigationTick.update(value => value + 1);
+        this.navigationTick.update((value) => value + 1);
         this.refreshContext(url);
       });
 
@@ -178,16 +168,23 @@ export class SidebarComponent {
 
     const budgetId = this.budgetId();
 
-    if (budgetId && !this.projectService.getBudgetById(budgetId) && !this.requestedBudgets.has(budgetId)) {
+    if (
+      budgetId &&
+      !this.projectService.getBudgetById(budgetId) &&
+      !this.requestedBudgets.has(budgetId)
+    ) {
       this.requestedBudgets.add(budgetId);
       this.projectService.loadBudget(budgetId).subscribe({
         next: () => this.loadProject(),
-        error: () => undefined
+        error: () => undefined,
       });
     }
 
     const projectId = this.projectId();
-    if (projectId && (this.project()?.id !== projectId || projectIdFromUrl(url) === projectId)) {
+    if (
+      projectId &&
+      (this.project()?.id !== projectId || projectIdFromUrl(url) === projectId)
+    ) {
       this.loadProject();
     } else if (!projectId) {
       this.project.set(null);
@@ -201,7 +198,7 @@ export class SidebarComponent {
     }
     forkJoin({
       project: this.budgetApi.getProject(Number(projectId)),
-      budgets: this.budgetApi.listBudgets(Number(projectId))
+      budgets: this.budgetApi.listBudgets(Number(projectId)),
     }).subscribe({
       next: ({ project, budgets }) => {
         if (this.projectId() !== projectId) {
@@ -211,10 +208,13 @@ export class SidebarComponent {
           id: String(project.id),
           code: project.code,
           description: project.description,
-          budgets: budgets.map(item => ({ id: String(item.id), description: item.description }))
+          budgets: budgets.map((item) => ({
+            id: String(item.id),
+            description: item.description,
+          })),
         });
       },
-      error: () => this.project.set(null)
+      error: () => this.project.set(null),
     });
   }
 
@@ -224,14 +224,14 @@ export class SidebarComponent {
   }
 
   compositionLabel(code: string, description: string | undefined): string {
-    return description && description !== code ? `${code} — ${description}` : code;
+    return description && description !== code
+      ? `${code} — ${description}`
+      : code;
   }
 
-  readonly compositionTree =
-    this.compositionNavigationService.activeTree;
+  readonly compositionTree = this.compositionNavigationService.activeTree;
 
-  readonly selectedNode =
-    this.compositionNavigationService.selectedNode;
+  readonly selectedNode = this.compositionNavigationService.selectedNode;
 
   @Input()
   appName = 'ENG-APP';
@@ -287,7 +287,7 @@ export class SidebarComponent {
         this.authService.clearSession();
         this.closeRequested.emit();
         void this.router.navigate(['/login']);
-      }
+      },
     });
   }
 }

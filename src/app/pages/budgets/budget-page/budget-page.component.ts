@@ -1,16 +1,13 @@
 import {
   Component,
   DestroyRef,
-  inject
+  inject,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 
-import {
-  takeUntilDestroyed
-} from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
-import {
-  DatePipe
-} from '@angular/common';
+import { DatePipe } from '@angular/common';
 
 import {
   Observable,
@@ -19,24 +16,18 @@ import {
   map,
   of,
   switchMap,
-  tap
+  tap,
 } from 'rxjs';
 
-import {
-  HttpErrorResponse
-} from '@angular/common/http';
+import { HttpErrorResponse } from '@angular/common/http';
 
-import {
-  ActivatedRoute,
-  Router,
-  RouterLink
-} from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import {
   FormControl,
   FormGroup,
   ReactiveFormsModule,
-  Validators
+  Validators,
 } from '@angular/forms';
 
 import {
@@ -45,45 +36,28 @@ import {
   BudgetStatus,
   ServiceItem,
   CompositionCatalogItem,
-  CompositionItem
+  CompositionItem,
 } from '../../../models/budget.model';
 
-import {
-  Project
-} from '../../../models/project.model';
+import { Project } from '../../../models/project.model';
 
-import {
-  ProjectService
-} from '../../../services/project.service';
-import {
-  NOT_CALCULATED
-} from '../../../core/integrations/budget/budget-api.mapper';
-import {
-  ApiBudgetInput
-} from '../../../core/integrations/budget/budget-api.models';
+import { ProjectService } from '../../../services/project.service';
+import { NOT_CALCULATED } from '../../../core/integrations/budget/budget-api.mapper';
+import { ApiBudgetInput } from '../../../core/integrations/budget/budget-api.models';
 
-import {
-  CompositionCalculationRequest
-} from '../../../core/integrations/composition/composition.models';
+import { CompositionCalculationRequest } from '../../../core/integrations/composition/composition.models';
 
-import {
-  CompositionService
-} from '../../../core/integrations/composition/composition.service';
+import { CompositionService } from '../../../core/integrations/composition/composition.service';
 
-import {
-  apiErrorMessage
-} from '../../../core/api/api-error';
+import { apiErrorMessage } from '../../../core/api/api-error';
 
-import {
-  AuthService
-} from '../../../core/auth/auth.service';
+import { AuthService } from '../../../core/auth/auth.service';
 
 import {
   SicroCompositionCatalogService,
-  sicroDescription
+  sicroDescription,
 } from '../../../services/sicro-composition-catalog.service';
 import { formatMoney, formatMonthYear } from '../../../core/format/format';
-
 
 /** Sugestão da busca de composições (pricebook-engine). */
 export interface CompositionSuggestion {
@@ -96,58 +70,42 @@ export interface CompositionSuggestion {
   latestReferenceDate?: string | null;
 }
 
-
 /** Maior data ISO (AAAA-MM-DD) da lista, ou null se vazia. */
 export function latestIsoDate(
-  dates: readonly string[] | null | undefined
+  dates: readonly string[] | null | undefined,
 ): string | null {
-
-  const valid = (dates ?? []).filter(date =>
-    /^\d{4}-\d{2}-\d{2}$/.test(date)
+  const valid = (dates ?? []).filter((date) =>
+    /^\d{4}-\d{2}-\d{2}$/.test(date),
   );
 
   // Em ISO, a ordem alfabética é a ordem cronológica.
   return valid.length > 0 ? [...valid].sort()[valid.length - 1] : null;
-
 }
 
 /** Busca só a partir deste número de caracteres. */
 const MIN_COMPOSITION_SEARCH_LENGTH = 2;
 
-
 @Component({
-    selector: 'app-budget-page',
-    imports: [
-        DatePipe,
-        RouterLink,
-        ReactiveFormsModule
-    ],
-    templateUrl: './budget-page.component.html',
-    styleUrl: './budget-page.component.scss'
+  selector: 'app-budget-page',
+  imports: [DatePipe, RouterLink, ReactiveFormsModule],
+  templateUrl: './budget-page.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  styleUrl: './budget-page.component.scss',
 })
 export class BudgetPageComponent {
+  private readonly route = inject(ActivatedRoute);
 
-  private readonly route =
-    inject(ActivatedRoute);
+  private readonly router = inject(Router);
 
-  private readonly router =
-    inject(Router);
+  private readonly projectService = inject(ProjectService);
 
-  private readonly projectService =
-    inject(ProjectService);
+  private readonly compositionService = inject(CompositionService);
 
-  private readonly compositionService =
-    inject(CompositionService);
+  private readonly auth = inject(AuthService);
 
-  private readonly auth =
-    inject(AuthService);
+  private readonly sicroCatalog = inject(SicroCompositionCatalogService);
 
-  private readonly sicroCatalog =
-    inject(SicroCompositionCatalogService);
-
-  private readonly destroyRef =
-    inject(DestroyRef);
-
+  private readonly destroyRef = inject(DestroyRef);
 
   budget: Budget | null = null;
 
@@ -166,7 +124,6 @@ export class BudgetPageComponent {
   isCalculatingComposition = false;
 
   compositionCalculationError: string | null = null;
-
 
   isLoading = true;
 
@@ -203,21 +160,20 @@ export class BudgetPageComponent {
   readonly budgetEditForm = new FormGroup({
     description: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.maxLength(200)]
+      validators: [Validators.maxLength(200)],
     }),
     sourceFileUf: new FormControl('', {
       nonNullable: true,
-      validators: [
-        Validators.required,
-        Validators.pattern(/^[A-Za-z]{2}$/)
-      ]
+      validators: [Validators.required, Validators.pattern(/^[A-Za-z]{2}$/)],
     }),
     monetaryBaseDate: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required]
+      validators: [Validators.required],
     }),
     methodology: new FormControl<'SC' | 'SN'>('SC', { nonNullable: true }),
-    typeSystem: new FormControl<'ON' | 'DS' | 'NA'>('ON', { nonNullable: true })
+    typeSystem: new FormControl<'ON' | 'DS' | 'NA'>('ON', {
+      nonNullable: true,
+    }),
   });
 
   /** Serviço em edição no formulário de serviço; null = novo serviço. */
@@ -229,9 +185,9 @@ export class BudgetPageComponent {
   readonly compositionEditForm = new FormGroup({
     factor: new FormControl(1, {
       nonNullable: true,
-      validators: [Validators.required, Validators.min(0.000001)]
+      validators: [Validators.required, Validators.min(0.000001)],
     }),
-    budgetBdiId: new FormControl('', { nonNullable: true })
+    budgetBdiId: new FormControl('', { nonNullable: true }),
   });
 
   /** Gravação de serviço ou composição (editar, excluir). */
@@ -257,128 +213,88 @@ export class BudgetPageComponent {
 
   activeSuggestionIndex = -1;
 
-
   constructor() {
-
-    this.compositions =
-      this.buildCompositionOptions();
+    this.compositions = this.buildCompositionOptions();
 
     this.watchCompositionSearch();
 
-    const budgetId =
-      this.route.snapshot.paramMap.get('id');
+    const budgetId = this.route.snapshot.paramMap.get('id');
 
     if (!budgetId) {
-
       this.isLoading = false;
 
       return;
-
     }
 
     this.projectService.loadBudget(budgetId).subscribe({
-
-      next: budget => {
-
+      next: (budget) => {
         this.budget = budget;
 
-        this.project =
-          this.projectService.getById(budget.projectId);
+        this.project = this.projectService.getById(budget.projectId);
 
-        this.compositions =
-          this.buildCompositionOptions();
+        this.compositions = this.buildCompositionOptions();
 
         this.isLoading = false;
 
         this.loadCompositionDescriptions();
 
         this.calculateCosts();
-
       },
 
       error: (error: unknown) => {
-
         this.loadError = apiErrorMessage(error);
 
         this.isLoading = false;
-
-      }
-
+      },
     });
-
   }
 
-
   serviceForm = new FormGroup({
-
     code: new FormControl('', {
       nonNullable: true,
-      validators: [
-        Validators.required
-      ]
+      validators: [Validators.required],
     }),
 
     description: new FormControl('', {
       nonNullable: true,
-      validators: [
-        Validators.required
-      ]
+      validators: [Validators.required],
     }),
 
     unit: new FormControl('', {
       nonNullable: true,
-      validators: [
-        Validators.required
-      ]
+      validators: [Validators.required],
     }),
 
     quantity: new FormControl(0, {
       nonNullable: true,
-      validators: [
-        Validators.required,
-        Validators.min(0)
-      ]
-    })
-
+      validators: [Validators.required, Validators.min(0)],
+    }),
   });
 
-
   compositionForm = new FormGroup({
-
     code: new FormControl('', {
       nonNullable: true,
-      validators: [
-        Validators.required
-      ]
+      validators: [Validators.required],
     }),
 
     referenceDate: new FormControl('', {
       nonNullable: true,
-      validators: [
-        Validators.required
-      ]
+      validators: [Validators.required],
     }),
 
     factor: new FormControl(1, {
       nonNullable: true,
-      validators: [
-        Validators.required,
-        Validators.min(0.000001)
-      ]
+      validators: [Validators.required, Validators.min(0.000001)],
     }),
 
     /* Vínculo de BDI do orçamento; vazio = BDI ainda não definido. */
     budgetBdiId: new FormControl('', {
-      nonNullable: true
-    })
-
+      nonNullable: true,
+    }),
   });
 
-
   get isFinalized(): boolean {
-
     return this.budget?.status === 'FINALIZED';
-
   }
 
   /**
@@ -386,18 +302,16 @@ export class BudgetPageComponent {
    * só lê). Sem /me ainda, vale o status; o gateway confere de novo.
    */
   get canEdit(): boolean {
-
     const user = this.auth.user();
 
-    return !this.isFinalized
-      && (!user || this.auth.can('budget-engine/atualizar-orcamento'));
-
+    return (
+      !this.isFinalized &&
+      (!user || this.auth.can('budget-engine/atualizar-orcamento'))
+    );
   }
-
 
   /** Percentual em pt-BR (ex.: 22,45 %); '—' sem valor. */
   formatPercent(value: string | null | undefined): string {
-
     const amount = Number(value);
 
     if (value === null || value === undefined || !Number.isFinite(amount)) {
@@ -406,25 +320,19 @@ export class BudgetPageComponent {
 
     return `${amount.toLocaleString('pt-BR', {
       minimumFractionDigits: 2,
-      maximumFractionDigits: 2
+      maximumFractionDigits: 2,
     })} %`;
-
   }
 
-
   bdiName(budgetBdiId: string | null | undefined): string {
-
     if (!budgetBdiId) {
       return '—';
     }
 
     return (
-      this.budget?.bdis.find(link => link.id === budgetBdiId)?.name ??
-      '—'
+      this.budget?.bdis.find((link) => link.id === budgetBdiId)?.name ?? '—'
     );
-
   }
-
 
   /**
    * Monta as opções disponíveis no formulário.
@@ -436,47 +344,27 @@ export class BudgetPageComponent {
    * quando ela ainda não está no catálogo demonstrativo.
    */
   private buildCompositionOptions(): CompositionCatalogItem[] {
+    const options = new Map<string, CompositionCatalogItem>();
 
-    const options =
-      new Map<string, CompositionCatalogItem>();
-
-    for (
-      const composition of
-      this.projectService.getCompositions()
-    ) {
-
-      options.set(
-        composition.code,
-        composition
-      );
-
+    for (const composition of this.projectService.getCompositions()) {
+      options.set(composition.code, composition);
     }
 
     for (const service of this.budget?.services ?? []) {
-
       for (const composition of service.compositions) {
-
-        options.set(
-          composition.code,
-          composition
-        );
-
+        options.set(composition.code, composition);
       }
-
     }
 
     return Array.from(options.values());
-
   }
 
-
   openCreateService(): void {
-
     this.serviceForm.reset({
       code: '',
       description: '',
       unit: '',
-      quantity: 0
+      quantity: 0,
     });
 
     this.serviceSaveError = null;
@@ -484,31 +372,19 @@ export class BudgetPageComponent {
     this.editingService = null;
 
     this.showCreateServiceForm = true;
-
   }
 
-
   cancelCreateService(): void {
-
     this.showCreateServiceForm = false;
 
     this.editingService = null;
-
   }
 
-
   createService(): void {
-
-    if (
-      !this.budget ||
-      this.serviceForm.invalid ||
-      this.isSavingService
-    ) {
-
+    if (!this.budget || this.serviceForm.invalid || this.isSavingService) {
       this.serviceForm.markAllAsTouched();
 
       return;
-
     }
 
     this.isSavingService = true;
@@ -521,19 +397,17 @@ export class BudgetPageComponent {
 
     const request = editing
       ? this.projectService.updateService(
-        this.budget.id,
-        editing,
-        this.serviceForm.getRawValue()
-      )
+          this.budget.id,
+          editing,
+          this.serviceForm.getRawValue(),
+        )
       : this.projectService.addServiceToBudget(
-        this.budget.id,
-        this.serviceForm.getRawValue()
-      );
+          this.budget.id,
+          this.serviceForm.getRawValue(),
+        );
 
     request.subscribe({
-
-      next: service => {
-
+      next: (service) => {
         this.showCreateServiceForm = false;
 
         this.isSavingService = false;
@@ -541,38 +415,29 @@ export class BudgetPageComponent {
         this.editingService = null;
 
         if (editing) {
-
           if (this.expandedServiceCode === previousCode) {
             this.expandedServiceCode = service.code;
           }
 
           // A quantidade do serviço entra no custo total.
           this.calculateCosts();
-
         }
-
       },
 
       error: (error: unknown) => {
-
         this.serviceSaveError = apiErrorMessage(error);
 
         this.isSavingService = false;
-
-      }
-
+      },
     });
-
   }
 
-
   openEditService(service: ServiceItem): void {
-
     this.serviceForm.reset({
       code: service.code,
       description: service.description,
       unit: service.unit,
-      quantity: service.quantity
+      quantity: service.quantity,
     });
 
     this.serviceSaveError = null;
@@ -580,12 +445,9 @@ export class BudgetPageComponent {
     this.editingService = service;
 
     this.showCreateServiceForm = true;
-
   }
 
-
   deleteService(service: ServiceItem): void {
-
     if (!this.budget || this.isSavingContent) {
       return;
     }
@@ -594,9 +456,7 @@ export class BudgetPageComponent {
 
     const message =
       `Excluir o serviço ${service.code}` +
-      (compositions > 0
-        ? ` e as suas ${compositions} composição(ões)?`
-        : '?');
+      (compositions > 0 ? ` e as suas ${compositions} composição(ões)?` : '?');
 
     if (!this.confirmAction(message)) {
       return;
@@ -608,35 +468,26 @@ export class BudgetPageComponent {
         if (this.expandedServiceCode === service.code) {
           this.expandedServiceCode = null;
         }
-      }
+      },
     );
-
   }
 
-
   openEditComposition(composition: CompositionItem): void {
-
     this.compositionEditForm.reset({
       factor: composition.factor,
-      budgetBdiId: composition.budgetBdiId ?? ''
+      budgetBdiId: composition.budgetBdiId ?? '',
     });
 
     this.contentError = null;
 
     this.editingComposition = composition;
-
   }
-
 
   cancelEditComposition(): void {
-
     this.editingComposition = null;
-
   }
 
-
   saveComposition(service: ServiceItem): void {
-
     const composition = this.editingComposition;
 
     if (
@@ -645,11 +496,9 @@ export class BudgetPageComponent {
       this.compositionEditForm.invalid ||
       this.isSavingContent
     ) {
-
       this.compositionEditForm.markAllAsTouched();
 
       return;
-
     }
 
     const form = this.compositionEditForm.getRawValue();
@@ -661,29 +510,23 @@ export class BudgetPageComponent {
         composition,
         {
           factor: Number(form.factor),
-          budgetBdiId: form.budgetBdiId || null
-        }
+          budgetBdiId: form.budgetBdiId || null,
+        },
       ),
       () => {
         this.editingComposition = null;
-      }
+      },
     );
-
   }
 
-
-  removeComposition(
-    service: ServiceItem,
-    composition: CompositionItem
-  ): void {
-
+  removeComposition(service: ServiceItem, composition: CompositionItem): void {
     if (!this.budget || this.isSavingContent) {
       return;
     }
 
     if (
       !this.confirmAction(
-        `Remover a composição ${composition.code} do serviço ${service.code}?`
+        `Remover a composição ${composition.code} do serviço ${service.code}?`,
       )
     ) {
       return;
@@ -693,12 +536,10 @@ export class BudgetPageComponent {
       this.projectService.removeComposition(
         this.budget.id,
         service,
-        composition
-      )
+        composition,
+      ),
     );
-
   }
-
 
   /**
    * Grava uma alteração de serviço ou composição e recalcula os
@@ -706,37 +547,28 @@ export class BudgetPageComponent {
    */
   private runContentChange(
     request: Observable<unknown>,
-    onSuccess: () => void = () => undefined
+    onSuccess: () => void = () => undefined,
   ): void {
-
     this.isSavingContent = true;
 
     this.contentError = null;
 
     request.subscribe({
-
       next: () => {
-
         this.isSavingContent = false;
 
         onSuccess();
 
         this.calculateCosts();
-
       },
 
       error: (error: unknown) => {
-
         this.contentError = apiErrorMessage(error);
 
         this.isSavingContent = false;
-
-      }
-
+      },
     });
-
   }
-
 
   // ==========================================================
   // ORÇAMENTO: DADOS, STATUS E EXCLUSÃO
@@ -744,8 +576,10 @@ export class BudgetPageComponent {
 
   /** Transições aceitas pelo budget-engine a partir do status atual. */
   get nextStatuses(): BudgetStatus[] {
-
-    if (this.auth.user() && !this.auth.can('budget-engine/atualizar-orcamento')) {
+    if (
+      this.auth.user() &&
+      !this.auth.can('budget-engine/atualizar-orcamento')
+    ) {
       return [];
     }
 
@@ -757,12 +591,9 @@ export class BudgetPageComponent {
       default:
         return [];
     }
-
   }
 
-
   statusActionLabel(status: BudgetStatus): string {
-
     switch (status) {
       case 'ACTIVE':
         return 'Ativar orçamento';
@@ -771,12 +602,9 @@ export class BudgetPageComponent {
       default:
         return 'Finalizar orçamento';
     }
-
   }
 
-
   changeStatus(status: BudgetStatus): void {
-
     const budget = this.budget;
 
     if (!budget || this.isSavingBudget) {
@@ -787,19 +615,16 @@ export class BudgetPageComponent {
       status === 'FINALIZED' &&
       !this.confirmAction(
         'Finalizar o orçamento? Depois de finalizado, ele não pode mais ' +
-        'ser alterado nem voltar a rascunho.'
+          'ser alterado nem voltar a rascunho.',
       )
     ) {
       return;
     }
 
     this.saveBudget({ status });
-
   }
 
-
   openEditBudget(): void {
-
     const budget = this.budget;
 
     if (!budget) {
@@ -811,7 +636,7 @@ export class BudgetPageComponent {
       sourceFileUf: budget.sourceFileUf,
       monetaryBaseDate: budget.monetaryBaseDate,
       methodology: budget.methodology,
-      typeSystem: budget.typeSystem
+      typeSystem: budget.typeSystem,
     });
 
     // Com o orçamento ativo, a base de preços fica travada.
@@ -819,10 +644,10 @@ export class BudgetPageComponent {
       'sourceFileUf',
       'monetaryBaseDate',
       'methodology',
-      'typeSystem'
+      'typeSystem',
     ] as const;
 
-    priceBase.forEach(name => {
+    priceBase.forEach((name) => {
       const control = this.budgetEditForm.controls[name];
 
       if (budget.status === 'DRAFT') {
@@ -835,33 +660,25 @@ export class BudgetPageComponent {
     this.budgetError = null;
 
     this.showEditBudgetForm = true;
-
   }
-
 
   cancelEditBudget(): void {
-
     this.showEditBudgetForm = false;
-
   }
 
-
   updateBudget(): void {
-
     const budget = this.budget;
 
     if (!budget || this.budgetEditForm.invalid || this.isSavingBudget) {
-
       this.budgetEditForm.markAllAsTouched();
 
       return;
-
     }
 
     const form = this.budgetEditForm.getRawValue();
 
     const changes: ApiBudgetInput = {
-      description: form.description.trim()
+      description: form.description.trim(),
     };
 
     if (budget.status === 'DRAFT') {
@@ -874,15 +691,12 @@ export class BudgetPageComponent {
     this.saveBudget(changes, () => {
       this.showEditBudgetForm = false;
     });
-
   }
-
 
   private saveBudget(
     changes: ApiBudgetInput,
-    onSuccess: () => void = () => undefined
+    onSuccess: () => void = () => undefined,
   ): void {
-
     const budget = this.budget;
 
     if (!budget) {
@@ -896,9 +710,7 @@ export class BudgetPageComponent {
     this.budgetError = null;
 
     this.projectService.updateBudget(budget.id, changes).subscribe({
-
       next: () => {
-
         this.isSavingBudget = false;
 
         onSuccess();
@@ -907,36 +719,26 @@ export class BudgetPageComponent {
         if (this.priceBaseKey(budget) !== priceBase) {
           this.calculateCosts();
         }
-
       },
 
       error: (error: unknown) => {
-
         this.budgetError = apiErrorMessage(error);
 
         this.isSavingBudget = false;
-
-      }
-
+      },
     });
-
   }
 
-
   private priceBaseKey(budget: Budget): string {
-
     return [
       budget.sourceFileUf,
       budget.monetaryBaseDate,
       budget.methodology,
-      budget.typeSystem
+      budget.typeSystem,
     ].join('|');
-
   }
 
-
   deleteBudget(): void {
-
     const budget = this.budget;
 
     if (!budget || this.isSavingBudget) {
@@ -945,7 +747,7 @@ export class BudgetPageComponent {
 
     if (
       !this.confirmAction(
-        'Excluir este orçamento, com todos os serviços e composições?'
+        'Excluir este orçamento, com todos os serviços e composições?',
       )
     ) {
       return;
@@ -956,79 +758,60 @@ export class BudgetPageComponent {
     this.budgetError = null;
 
     this.projectService.deleteBudget(budget.id).subscribe({
-
       next: () => {
-
         this.isSavingBudget = false;
 
         this.router.navigate(['/projetos', budget.projectId]);
-
       },
 
       error: (error: unknown) => {
-
         this.budgetError = apiErrorMessage(error);
 
         this.isSavingBudget = false;
-
-      }
-
+      },
     });
-
   }
-
 
   /** Confirmação do usuário antes de ações destrutivas. */
   private confirmAction(message: string): boolean {
-
     return window.confirm(message);
-
   }
-
 
   /**
    * A cada digitação (com pausa de 300 ms), consulta o
    * pricebook-engine. Uma nova digitação cancela a anterior.
    */
   private watchCompositionSearch(): void {
+    this.compositionSearch.valueChanges
+      .pipe(
+        map((value) => value.trim()),
 
-    this.compositionSearch.valueChanges.pipe(
+        tap((term) => {
+          // Texto mudou: a composição escolhida deixa de valer.
+          if (
+            this.selectedComposition &&
+            term !== this.compositionLabel(this.selectedComposition)
+          ) {
+            this.clearSelectedComposition();
+          }
+        }),
 
-      map(value => value.trim()),
+        debounceTime(300),
 
-      tap(term => {
-        // Texto mudou: a composição escolhida deixa de valer.
-        if (
-          this.selectedComposition &&
-          term !== this.compositionLabel(this.selectedComposition)
-        ) {
-          this.clearSelectedComposition();
-        }
-      }),
+        switchMap((term) => this.findCompositions(term)),
 
-      debounceTime(300),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((suggestions) => {
+        this.compositionSuggestions = suggestions;
 
-      switchMap(term => this.findCompositions(term)),
+        this.activeSuggestionIndex = suggestions.length > 0 ? 0 : -1;
 
-      takeUntilDestroyed(this.destroyRef)
-
-    ).subscribe(suggestions => {
-
-      this.compositionSuggestions = suggestions;
-
-      this.activeSuggestionIndex = suggestions.length > 0 ? 0 : -1;
-
-      this.isSearchingCompositions = false;
-
-    });
-
+        this.isSearchingCompositions = false;
+      });
   }
 
-
-  private findCompositions(
-    term: string
-  ): Observable<CompositionSuggestion[]> {
-
+  private findCompositions(term: string): Observable<CompositionSuggestion[]> {
     this.compositionSearchError = null;
 
     if (
@@ -1045,20 +828,18 @@ export class BudgetPageComponent {
     this.showCompositionSuggestions = true;
 
     return this.sicroCatalog.searchCompositions(term).pipe(
-
-      map(response =>
-        response.results.map(item => ({
+      map((response) =>
+        response.results.map((item) => ({
           code: item.code,
           description:
-            item.descriptions.find(d => d.group === 'CO')?.description ??
+            item.descriptions.find((d) => d.group === 'CO')?.description ??
             item.descriptions[0]?.description ??
             '',
-          latestReferenceDate: latestIsoDate(item.source_files)
-        }))
+          latestReferenceDate: latestIsoDate(item.source_files),
+        })),
       ),
 
       catchError((error: unknown) => {
-
         console.error('Erro ao buscar composições:', error);
 
         this.compositionSearchError =
@@ -1066,60 +847,43 @@ export class BudgetPageComponent {
           'Mostrando só as composições já conhecidas.';
 
         return of(this.findLocalCompositions(term));
-
-      })
-
+      }),
     );
-
   }
 
-
   /** Alternativa sem rede: composições já conhecidas pela tela. */
-  private findLocalCompositions(
-    term: string
-  ): CompositionSuggestion[] {
-
+  private findLocalCompositions(term: string): CompositionSuggestion[] {
     const needle = term.toLowerCase();
 
     return this.compositions
-      .filter(item =>
-        item.code.toLowerCase().startsWith(needle) ||
-        item.description.toLowerCase().includes(needle)
+      .filter(
+        (item) =>
+          item.code.toLowerCase().startsWith(needle) ||
+          item.description.toLowerCase().includes(needle),
       )
       .slice(0, 15)
-      .map(item => ({
+      .map((item) => ({
         code: item.code,
-        description: item.description
+        description: item.description,
       }));
-
   }
 
-
-  compositionLabel(
-    composition: CompositionSuggestion
-  ): string {
-
+  compositionLabel(composition: CompositionSuggestion): string {
     return `${composition.code} — ${composition.description}`;
-
   }
-
 
   /**
    * Escolhe a composição: preenche o código do formulário e,
    * se ainda vazia, a data-base de referência.
    */
-  selectComposition(
-    composition: CompositionSuggestion
-  ): void {
-
+  selectComposition(composition: CompositionSuggestion): void {
     this.selectedComposition = composition;
 
     this.compositionForm.controls.code.setValue(composition.code);
 
-    this.compositionSearch.setValue(
-      this.compositionLabel(composition),
-      { emitEvent: false }
-    );
+    this.compositionSearch.setValue(this.compositionLabel(composition), {
+      emitEvent: false,
+    });
 
     this.compositionSuggestions = [];
 
@@ -1130,38 +894,28 @@ export class BudgetPageComponent {
     this.compositionCalculationError = null;
 
     this.fillReferenceDate(composition);
-
   }
 
-
   private clearSelectedComposition(): void {
-
     this.selectedComposition = null;
 
     this.compositionForm.controls.code.setValue('');
 
     this.unlockReferenceDate();
-
   }
-
 
   /**
    * Teclado na busca: setas navegam, Enter escolhe e Esc fecha.
    */
-  onCompositionSearchKeydown(
-    event: KeyboardEvent
-  ): void {
-
+  onCompositionSearchKeydown(event: KeyboardEvent): void {
     const count = this.compositionSuggestions.length;
 
     switch (event.key) {
-
       case 'ArrowDown':
         if (count > 0) {
           event.preventDefault();
           this.showCompositionSuggestions = true;
-          this.activeSuggestionIndex =
-            (this.activeSuggestionIndex + 1) % count;
+          this.activeSuggestionIndex = (this.activeSuggestionIndex + 1) % count;
         }
         break;
 
@@ -1180,7 +934,7 @@ export class BudgetPageComponent {
           this.selectComposition(
             this.compositionSuggestions[
               Math.max(this.activeSuggestionIndex, 0)
-            ]
+            ],
           );
         }
         break;
@@ -1188,35 +942,23 @@ export class BudgetPageComponent {
       case 'Escape':
         this.showCompositionSuggestions = false;
         break;
-
     }
-
   }
 
-
   onCompositionSearchBlur(): void {
-
     // Espera o clique numa sugestão antes de fechar a lista.
     setTimeout(() => {
       this.showCompositionSuggestions = false;
     }, 150);
-
   }
 
-
   onCompositionSearchFocus(): void {
-
     if (this.compositionSuggestions.length > 0) {
       this.showCompositionSuggestions = true;
     }
-
   }
 
-
-  openAddComposition(
-    service: ServiceItem
-  ): void {
-
+  openAddComposition(service: ServiceItem): void {
     this.selectedService = service;
 
     this.compositionForm.reset({
@@ -1224,10 +966,7 @@ export class BudgetPageComponent {
       referenceDate: '',
       factor: 1,
       // Com um único BDI no orçamento, ele já vem escolhido.
-      budgetBdiId:
-        this.budget?.bdis.length === 1
-          ? this.budget.bdis[0].id
-          : ''
+      budgetBdiId: this.budget?.bdis.length === 1 ? this.budget.bdis[0].id : '',
     });
 
     this.compositionCalculationError = null;
@@ -1245,12 +984,9 @@ export class BudgetPageComponent {
     this.showCompositionSuggestions = false;
 
     this.showAddCompositionForm = true;
-
   }
 
-
   cancelAddComposition(): void {
-
     if (this.isCalculatingComposition) {
       return;
     }
@@ -1260,38 +996,28 @@ export class BudgetPageComponent {
     this.compositionCalculationError = null;
 
     this.showAddCompositionForm = false;
-
   }
-
 
   /** Data-base de referência da composição já gravada no orçamento. */
   private existingReferenceDate(code: string): string | null {
-
     for (const service of this.budget?.services ?? []) {
-
       const composition = service.compositions.find(
-        item => item.code === code
+        (item) => item.code === code,
       );
 
       if (composition?.referenceDate) {
         return composition.referenceDate;
       }
-
     }
 
     return null;
-
   }
 
-
   private unlockReferenceDate(): void {
-
     this.lockedReferenceDate = null;
 
     this.compositionForm.controls.referenceDate.enable();
-
   }
-
 
   /**
    * Preenche a data-base de referência da composição escolhida.
@@ -1308,15 +1034,10 @@ export class BudgetPageComponent {
    *
    * O input HTML do tipo date utiliza o formato ISO.
    */
-  private fillReferenceDate(
-    composition: CompositionSuggestion
-  ): void {
+  private fillReferenceDate(composition: CompositionSuggestion): void {
+    const control = this.compositionForm.controls.referenceDate;
 
-    const control =
-      this.compositionForm.controls.referenceDate;
-
-    const existing =
-      this.existingReferenceDate(composition.code);
+    const existing = this.existingReferenceDate(composition.code);
 
     if (existing) {
       control.setValue(existing);
@@ -1336,30 +1057,22 @@ export class BudgetPageComponent {
       return;
     }
 
-    const known =
-      this.compositions.find(item => item.code === composition.code)
-        ?.referenceDate;
+    const known = this.compositions.find(
+      (item) => item.code === composition.code,
+    )?.referenceDate;
 
-    const date =
-      known || this.budget?.monetaryBaseDate || '';
+    const date = known || this.budget?.monetaryBaseDate || '';
 
     if (!date) {
       return;
     }
 
     try {
-
       control.setValue(this.normalizeDateForApi(date));
-
     } catch {
-
       control.setValue('');
-
     }
-
   }
-
-
 
   /**
    * Solicita o cálculo da composição ao Composition Engine
@@ -1369,11 +1082,9 @@ export class BudgetPageComponent {
    * O Angular não executa o cálculo do custo da composição.
    */
   addComposition(): void {
-
     const budget = this.budget;
 
     const selectedService = this.selectedService;
-
 
     if (
       !budget ||
@@ -1381,41 +1092,28 @@ export class BudgetPageComponent {
       this.compositionForm.invalid ||
       this.isCalculatingComposition
     ) {
-
       this.compositionForm.markAllAsTouched();
 
       return;
-
     }
 
-
-    const compositionCode =
-      this.compositionForm.controls.code.value;
+    const compositionCode = this.compositionForm.controls.code.value;
 
     const catalogComposition =
       this.selectedComposition?.code === compositionCode
         ? this.selectedComposition
-        : this.compositions.find(
-            item => item.code === compositionCode
-          );
-
+        : this.compositions.find((item) => item.code === compositionCode);
 
     if (!catalogComposition) {
-
       this.compositionCalculationError =
         'A composição selecionada não foi encontrada.';
 
       return;
-
     }
 
-
-    const factor =
-      this.compositionForm.controls.factor.value;
-
+    const factor = this.compositionForm.controls.factor.value;
 
     let request: CompositionCalculationRequest;
-
 
     /*
      * Converte as datas para o formato esperado pelo backend.
@@ -1424,60 +1122,40 @@ export class BudgetPageComponent {
      * DD/MM/AAAA, enquanto o Composition Engine recebe AAAA-MM-DD.
      */
     try {
-
       request = {
+        composition_code: catalogComposition.code,
 
-        composition_code:
-          catalogComposition.code,
+        source_file_uf: budget.sourceFileUf,
 
-        source_file_uf:
-          budget.sourceFileUf,
+        type_system: budget.typeSystem,
 
-        type_system:
-          budget.typeSystem,
+        methodology: budget.methodology,
 
-        methodology:
-          budget.methodology,
+        monetary_base_date: this.normalizeDateForApi(budget.monetaryBaseDate),
 
-        monetary_base_date:
-          this.normalizeDateForApi(
-            budget.monetaryBaseDate
-          ),
-
-        reference_base_date:
-          this.normalizeDateForApi(
-            this.compositionForm.controls.referenceDate.value
-          )
-
+        reference_base_date: this.normalizeDateForApi(
+          this.compositionForm.controls.referenceDate.value,
+        ),
       };
-
     } catch (error: unknown) {
-
-      this.compositionCalculationError =
-        this.getCalculationErrorMessage(error);
+      this.compositionCalculationError = this.getCalculationErrorMessage(error);
 
       return;
-
     }
-
 
     this.compositionCalculationError = null;
 
     this.isCalculatingComposition = true;
 
-
-    this.compositionService
-      .calculate(request)
-      .subscribe({
-
-        next: response => {
-
-          /*
-           * O custo unitário vem do backend; o orçamento guarda
-           * só código, data de referência e fator. A quantidade
-           * (serviço × fator) é montada no mapeamento.
-           */
-          this.projectService.addCompositionToService(
+    this.compositionService.calculate(request).subscribe({
+      next: (response) => {
+        /*
+         * O custo unitário vem do backend; o orçamento guarda
+         * só código, data de referência e fator. A quantidade
+         * (serviço × fator) é montada no mapeamento.
+         */
+        this.projectService
+          .addCompositionToService(
             budget.id,
             selectedService,
             {
@@ -1485,16 +1163,15 @@ export class BudgetPageComponent {
               referenceDate: response.reference_base_date,
               factor,
               budgetBdiId:
-                this.compositionForm.controls.budgetBdiId.value || null
+                this.compositionForm.controls.budgetBdiId.value || null,
             },
             {
               description: catalogComposition.description,
-              unitCost: String(response.unit_cost)
-            }
-          ).subscribe({
-
+              unitCost: String(response.unit_cost),
+            },
+          )
+          .subscribe({
             next: () => {
-
               this.showAddCompositionForm = false;
 
               this.selectedService = null;
@@ -1503,35 +1180,24 @@ export class BudgetPageComponent {
 
               // Atualiza custo total da composição e total do orçamento.
               this.calculateCosts();
-
             },
 
             error: (error: unknown) => {
-
-              this.compositionCalculationError =
-                apiErrorMessage(error);
+              this.compositionCalculationError = apiErrorMessage(error);
 
               this.isCalculatingComposition = false;
-
-            }
-
+            },
           });
+      },
 
-        },
+      error: (error: unknown) => {
+        this.compositionCalculationError =
+          this.getCalculationErrorMessage(error);
 
-        error: (error: unknown) => {
-
-          this.compositionCalculationError =
-            this.getCalculationErrorMessage(error);
-
-          this.isCalculatingComposition = false;
-
-        }
-
-      });
-
+        this.isCalculatingComposition = false;
+      },
+    });
   }
-
 
   /**
    * Formata um custo decimal para exibição em reais.
@@ -1550,24 +1216,20 @@ export class BudgetPageComponent {
    * Sem resposta do catálogo, a tela continua mostrando o código.
    */
   private loadCompositionDescriptions(): void {
-
     const compositions =
-      this.budget?.services.flatMap(service => service.compositions) ?? [];
+      this.budget?.services.flatMap((service) => service.compositions) ?? [];
 
     if (compositions.length === 0) {
       return;
     }
 
     this.sicroCatalog
-      .byCodes(compositions.map(composition => composition.code))
+      .byCodes(compositions.map((composition) => composition.code))
       .subscribe({
-
-        next: items => {
-
-          const byCode = new Map(items.map(item => [item.code, item]));
+        next: (items) => {
+          const byCode = new Map(items.map((item) => [item.code, item]));
 
           for (const composition of compositions) {
-
             const item = byCode.get(composition.code);
 
             const description = item
@@ -1577,33 +1239,27 @@ export class BudgetPageComponent {
             if (description) {
               composition.description = description;
             }
-
           }
-
         },
 
         error: (error: unknown) => {
           console.error('Erro ao buscar as descrições das composições:', error);
-        }
-
+        },
       });
-
   }
 
-
   calculateCosts(): void {
-
     const budget = this.budget;
 
-    const hasCompositions =
-      budget?.services.some(service => service.compositions.length > 0);
+    const hasCompositions = budget?.services.some(
+      (service) => service.compositions.length > 0,
+    );
 
     if (!budget) {
       return;
     }
 
     if (!hasCompositions) {
-
       // Sem composição, não há o que calcular (nem custo antigo a manter).
       budget.totalCost = NOT_CALCULATED;
 
@@ -1616,7 +1272,6 @@ export class BudgetPageComponent {
       this.costWarnings = [];
 
       return;
-
     }
 
     this.isCalculatingCosts = true;
@@ -1624,116 +1279,70 @@ export class BudgetPageComponent {
     this.costErrors = [];
 
     this.projectService.calculateBudget(budget).subscribe({
-
-      next: result => {
-
+      next: (result) => {
         this.costErrors = result.calculated ? [] : result.issues;
 
         this.costWarnings = result.warnings;
 
         this.isCalculatingCosts = false;
-
       },
 
       error: (error: unknown) => {
-
         this.costErrors = [apiErrorMessage(error)];
 
         this.isCalculatingCosts = false;
-
-      }
-
+      },
     });
-
   }
-
 
   /** Data-base em MM/AAAA (core/format). */
   readonly formatMonthYear = formatMonthYear;
 
   formatMoney(value: string): string {
-
     const normalizedValue = value.trim();
 
-    if (
-      normalizedValue.startsWith('R$') ||
-      normalizedValue === '—'
-    ) {
-
+    if (normalizedValue.startsWith('R$') || normalizedValue === '—') {
       return normalizedValue;
-
     }
 
     return formatMoney(normalizedValue);
-
   }
-
 
   /**
    * Normaliza datas DD/MM/AAAA ou AAAA-MM-DD
    * para o formato ISO exigido pela API.
    */
-  private normalizeDateForApi(
-    value: string
-  ): string {
-
+  private normalizeDateForApi(value: string): string {
     const normalizedValue = value.trim();
 
-
-    const isoMatch =
-      /^(\d{4})-(\d{2})-(\d{2})$/.exec(
-        normalizedValue
-      );
+    const isoMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(normalizedValue);
 
     if (isoMatch) {
-
-      return this.validateIsoDate(
-        normalizedValue
-      );
-
+      return this.validateIsoDate(normalizedValue);
     }
 
-
-    const brazilianMatch =
-      /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(
-        normalizedValue
-      );
+    const brazilianMatch = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(normalizedValue);
 
     if (brazilianMatch) {
-
-      const isoDate =
-        `${brazilianMatch[3]}-${brazilianMatch[2]}-${brazilianMatch[1]}`;
+      const isoDate = `${brazilianMatch[3]}-${brazilianMatch[2]}-${brazilianMatch[1]}`;
 
       return this.validateIsoDate(isoDate);
-
     }
 
-
     throw new Error(
-      `Data inválida: "${value}". Utilize DD/MM/AAAA ou AAAA-MM-DD.`
+      `Data inválida: "${value}". Utilize DD/MM/AAAA ou AAAA-MM-DD.`,
     );
-
   }
-
 
   /**
    * Verifica se a data ISO representa uma data válida.
    */
-  private validateIsoDate(
-    value: string
-  ): string {
-
-    const match =
-      /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  private validateIsoDate(value: string): string {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
 
     if (!match) {
-
-      throw new Error(
-        `Data inválida: "${value}".`
-      );
-
+      throw new Error(`Data inválida: "${value}".`);
     }
-
 
     const year = Number(match[1]);
 
@@ -1741,132 +1350,81 @@ export class BudgetPageComponent {
 
     const day = Number(match[3]);
 
-
-    const date =
-      new Date(
-        Date.UTC(
-          year,
-          month - 1,
-          day
-        )
-      );
-
+    const date = new Date(Date.UTC(year, month - 1, day));
 
     if (
       date.getUTCFullYear() !== year ||
       date.getUTCMonth() !== month - 1 ||
       date.getUTCDate() !== day
     ) {
-
-      throw new Error(
-        `A data "${value}" não é válida.`
-      );
-
+      throw new Error(`A data "${value}" não é válida.`);
     }
 
-
     return value;
-
   }
-
 
   /**
    * Converte datas ISO para DD/MM/AAAA na interface.
    *
    * Datas que já estão no formato brasileiro são preservadas.
    */
-  private formatDateForDisplay(
-    value: string
-  ): string {
-
-    if (
-      /^\d{2}\/\d{2}\/\d{4}$/.test(value)
-    ) {
-
+  private formatDateForDisplay(value: string): string {
+    if (/^\d{2}\/\d{2}\/\d{4}$/.test(value)) {
       return value;
-
     }
 
-
-    const match =
-      /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
 
     if (!match) {
       return value;
     }
 
-
     return `${match[3]}/${match[2]}/${match[1]}`;
-
   }
-
 
   /**
    * Converte erros HTTP ou de validação em mensagens
    * que possam ser apresentadas no formulário.
    */
-  private getCalculationErrorMessage(
-    error: unknown
-  ): string {
-
+  private getCalculationErrorMessage(error: unknown): string {
     if (error instanceof HttpErrorResponse) {
-
       const detail = error.error?.detail;
 
       if (typeof detail === 'string') {
         return detail;
       }
 
-      if (
-        typeof error.error === 'string' &&
-        error.error.trim()
-      ) {
-
+      if (typeof error.error === 'string' && error.error.trim()) {
         return error.error;
-
       }
 
       if (error.status === 0) {
-
         return (
           'Não foi possível conectar ao Manifold API. ' +
           'Verifique se o backend está disponível.'
         );
-
       }
 
       return (
         `Não foi possível calcular a composição. ` +
         `Resposta HTTP ${error.status}.`
       );
-
     }
-
 
     if (error instanceof Error) {
       return error.message;
     }
 
-
     return 'Ocorreu um erro durante o cálculo da composição.';
-
   }
 
-
   toggleService(service: ServiceItem): void {
-
-    if (
-      this.expandedServiceCode === service.code
-    ) {
-
+    if (this.expandedServiceCode === service.code) {
       this.expandedServiceCode = null;
 
       return;
-
     }
 
     this.expandedServiceCode = service.code;
-
   }
-
 }

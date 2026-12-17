@@ -2,28 +2,22 @@ import {
   Component,
   DestroyRef,
   OnInit,
-  inject
+  inject,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 
-import {
-  NgTemplateOutlet
-} from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
 
-import {
-  takeUntilDestroyed
-} from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import {
   FormControl,
   FormGroup,
   ReactiveFormsModule,
-  Validators
+  Validators,
 } from '@angular/forms';
 
-import {
-  ActivatedRoute,
-  RouterLink
-} from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 
 import {
   Observable,
@@ -33,12 +27,10 @@ import {
   of,
   switchMap,
   catchError,
-  map
+  map,
 } from 'rxjs';
 
-import {
-  apiErrorMessage
-} from '../../../core/api/api-error';
+import { apiErrorMessage } from '../../../core/api/api-error';
 
 import {
   BudgetQuotationList,
@@ -50,24 +42,19 @@ import {
   QuotationStatus,
   TransportVia,
   UnitMassSuggestion,
-  ViaKm
+  ViaKm,
 } from '../../../models/quotation.models';
 
-import {
-  Material
-} from '../../../models/material.model';
+import { Material } from '../../../models/material.model';
 
-import {
-  MaterialService
-} from '../../../services/material.service';
+import { MaterialService } from '../../../services/material.service';
 
 import {
   QUOTATION_STATUS_LABEL,
   QuotationService,
-  VIAS
+  VIAS,
 } from '../../../services/quotation.service';
 import { AuthService } from '../../../core/auth/auth.service';
-
 
 /** Material escolhido no formulário (catálogo SICRO do pricebook). */
 interface MaterialChoice {
@@ -76,26 +63,22 @@ interface MaterialChoice {
   unit: string;
 }
 
-
 function today(): string {
   const now = new Date();
   return [
     now.getFullYear(),
     String(now.getMonth() + 1).padStart(2, '0'),
-    String(now.getDate()).padStart(2, '0')
+    String(now.getDate()).padStart(2, '0'),
   ].join('-');
 }
-
 
 /** "m3" → "m³", "T" → "t". */
 export function normalizeUnit(value: string): string {
   return value.trim().toLowerCase().replace(/3$/, '³').replace(/2$/, '²');
 }
 
-
 /** Unidades de massa aceitas para a sugestão, em toneladas. */
 const MASS_UNITS: Record<string, number> = { t: 1, kg: 0.001 };
-
 
 /**
  * Fator sugerido (unidades cotadas por unidade do SICRO) a partir da massa
@@ -104,7 +87,7 @@ const MASS_UNITS: Record<string, number> = { t: 1, kg: 0.001 };
  */
 export function suggestedConversion(
   quotedUnit: string,
-  mass: UnitMassSuggestion | null
+  mass: UnitMassSuggestion | null,
 ): number | null {
   if (!mass || !mass.consistent || mass.tonsPerUnit <= 0) {
     return null;
@@ -116,16 +99,16 @@ export function suggestedConversion(
   return Number((mass.tonsPerUnit / quoted).toPrecision(12));
 }
 
-
 /** Fator para o campo do formulário: vírgula decimal, sem separador de milhar. */
 function factorText(value: number): string {
-  return value.toLocaleString('pt-BR', { maximumFractionDigits: 6, useGrouping: false });
+  return value.toLocaleString('pt-BR', {
+    maximumFractionDigits: 6,
+    useGrouping: false,
+  });
 }
-
 
 /** Km: vazio, inteiro ou decimal com vírgula ou ponto. */
 const KM_PATTERN = /^\s*$|^\s*\d+([.,]\d{1,3})?\s*$/;
-
 
 /** Preço digitado com vírgula ou ponto → "123.45". */
 export function normalizePrice(value: string): string {
@@ -135,7 +118,6 @@ export function normalizePrice(value: string): string {
     : text;
   return normalized;
 }
-
 
 /*
  * Cotação de materiais (UC8).
@@ -147,17 +129,13 @@ export function normalizePrice(value: string): string {
  * orçamento e a tela mostra a pesquisa de preços dele.
  */
 @Component({
-    selector: 'app-materials-quotation-page',
-    imports: [
-        NgTemplateOutlet,
-        ReactiveFormsModule,
-        RouterLink
-    ],
-    templateUrl: './materials-quotation-page.component.html',
-    styleUrl: './materials-quotation-page.component.scss'
+  selector: 'app-materials-quotation-page',
+  imports: [NgTemplateOutlet, ReactiveFormsModule, RouterLink],
+  templateUrl: './materials-quotation-page.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  styleUrl: './materials-quotation-page.component.scss',
 })
 export class MaterialsQuotationPageComponent implements OnInit {
-
   private readonly auth = inject(AuthService);
 
   private readonly route = inject(ActivatedRoute);
@@ -170,8 +148,12 @@ export class MaterialsQuotationPageComponent implements OnInit {
 
   readonly statusLabel = QUOTATION_STATUS_LABEL;
 
-  readonly statuses: QuotationStatus[] = ['VALID', 'DRAFT', 'EXPIRED', 'CANCELLED'];
-
+  readonly statuses: QuotationStatus[] = [
+    'VALID',
+    'DRAFT',
+    'EXPIRED',
+    'CANCELLED',
+  ];
 
   // ==========================================================
   // CONTEXTO: orçamento (opcional) e base da comparação
@@ -193,7 +175,6 @@ export class MaterialsQuotationPageComponent implements OnInit {
 
   readonly compareDataBase = new FormControl('', { nonNullable: true });
 
-
   // ==========================================================
   // LISTA
   // ==========================================================
@@ -208,8 +189,9 @@ export class MaterialsQuotationPageComponent implements OnInit {
 
   readonly search = new FormControl('', { nonNullable: true });
 
-  readonly statusFilter = new FormControl<QuotationStatus | ''>('', { nonNullable: true });
-
+  readonly statusFilter = new FormControl<QuotationStatus | ''>('', {
+    nonNullable: true,
+  });
 
   // ==========================================================
   // FORMULÁRIO
@@ -247,29 +229,39 @@ export class MaterialsQuotationPageComponent implements OnInit {
 
   readonly form = new FormGroup({
     locationId: new FormControl<number | null>(null, Validators.required),
-    quotedAt: new FormControl(today(), { nonNullable: true, validators: Validators.required }),
+    quotedAt: new FormControl(today(), {
+      nonNullable: true,
+      validators: Validators.required,
+    }),
     validUntil: new FormControl('', { nonNullable: true }),
     unitPrice: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.pattern(/^\s*\d[\d.]*(,\d+)?\s*$|^\s*\d+(\.\d+)?\s*$/)]
+      validators: [
+        Validators.required,
+        Validators.pattern(/^\s*\d[\d.]*(,\d+)?\s*$|^\s*\d+(\.\d+)?\s*$/),
+      ],
     }),
     unit: new FormControl('', { nonNullable: true }),
     // Conversão de unidades: unidades cotadas por unidade do SICRO.
     conversionFactor: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.pattern(/^\s*$|^\s*\d[\d.]*(,\d+)?\s*$|^\s*\d+(\.\d+)?\s*$/)]
+      validators: [
+        Validators.pattern(/^\s*$|^\s*\d[\d.]*(,\d+)?\s*$|^\s*\d+(\.\d+)?\s*$/),
+      ],
     }),
     indexId: new FormControl<number | null>(null),
     sourceDocument: new FormControl('', { nonNullable: true }),
-    notes: new FormControl('', { nonNullable: true })
+    notes: new FormControl('', { nonNullable: true }),
   });
 
   private readonly reload$ = new Subject<void>();
 
-
   ngOnInit(): void {
-    const budgetParam = Number(this.route.snapshot.queryParamMap.get('orcamento'));
-    this.budgetId = Number.isInteger(budgetParam) && budgetParam > 0 ? budgetParam : null;
+    const budgetParam = Number(
+      this.route.snapshot.queryParamMap.get('orcamento'),
+    );
+    this.budgetId =
+      Number.isInteger(budgetParam) && budgetParam > 0 ? budgetParam : null;
 
     this.reload$
       .pipe(
@@ -277,21 +269,23 @@ export class MaterialsQuotationPageComponent implements OnInit {
         switchMap(() => {
           this.listLoading = true;
           this.listError = '';
-          return this.quotationService.list({
-            search: this.search.value,
-            status: this.statusFilter.value,
-            uf: this.compareUf.value,
-            dataBase: this.compareDataBase.value
-          }).pipe(
-            catchError(error => {
-              this.listError = apiErrorMessage(error);
-              return of(null);
+          return this.quotationService
+            .list({
+              search: this.search.value,
+              status: this.statusFilter.value,
+              uf: this.compareUf.value,
+              dataBase: this.compareDataBase.value,
             })
-          );
+            .pipe(
+              catchError((error) => {
+                this.listError = apiErrorMessage(error);
+                return of(null);
+              }),
+            );
         }),
-        takeUntilDestroyed(this.destroyRef)
+        takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe(list => {
+      .subscribe((list) => {
         this.listLoading = false;
         if (list) {
           this.list = list;
@@ -299,7 +293,11 @@ export class MaterialsQuotationPageComponent implements OnInit {
       });
 
     this.search.valueChanges
-      .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
+      .pipe(
+        debounceTime(300),
+        distinctUntilChanged(),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe(() => this.reload());
 
     this.statusFilter.valueChanges
@@ -313,12 +311,12 @@ export class MaterialsQuotationPageComponent implements OnInit {
     this.materialSearch.valueChanges
       .pipe(
         debounceTime(300),
-        map(term => term.trim()),
+        map((term) => term.trim()),
         distinctUntilChanged(),
-        switchMap(term => this.searchMaterials(term)),
-        takeUntilDestroyed(this.destroyRef)
+        switchMap((term) => this.searchMaterials(term)),
+        takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe(suggestions => {
+      .subscribe((suggestions) => {
         this.materialSearching = false;
         this.materialSuggestions = suggestions;
         this.activeSuggestion = suggestions.length ? 0 : -1;
@@ -331,7 +329,6 @@ export class MaterialsQuotationPageComponent implements OnInit {
     }
   }
 
-
   // ==========================================================
   // CARGAS
   // ==========================================================
@@ -339,7 +336,6 @@ export class MaterialsQuotationPageComponent implements OnInit {
   reload(): void {
     this.reload$.next();
   }
-
 
   /** Pesquisa do orçamento; define a UF e a data-base da comparação. */
   loadBudget(): void {
@@ -354,7 +350,7 @@ export class MaterialsQuotationPageComponent implements OnInit {
       .budgetQuotations(this.budgetId)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: budget => {
+        next: (budget) => {
           const first = this.budget === null;
           this.budgetLoading = false;
           this.budget = budget;
@@ -364,13 +360,12 @@ export class MaterialsQuotationPageComponent implements OnInit {
             this.reload();
           }
         },
-        error: error => {
+        error: (error) => {
           this.budgetLoading = false;
           this.budgetError = apiErrorMessage(error);
-        }
+        },
       });
   }
-
 
   /** Sem orçamento: UFs e datas-base dos preços de materiais carregados. */
   private loadCompareOptions(): void {
@@ -378,22 +373,20 @@ export class MaterialsQuotationPageComponent implements OnInit {
       .loadFilterOptions()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: options => {
+        next: (options) => {
           this.ufs = options.ufs;
           this.dataBases = options.referenceDates;
           this.compareUf.setValue(options.ufs[0] ?? '');
           this.compareDataBase.setValue(options.referenceDates[0] ?? '');
           this.reload();
         },
-        error: () => this.reload()
+        error: () => this.reload(),
       });
   }
-
 
   changeComparison(): void {
     this.reload();
   }
-
 
   private searchMaterials(term: string): Observable<MaterialChoice[]> {
     if (term.length < 2) {
@@ -405,11 +398,10 @@ export class MaterialsQuotationPageComponent implements OnInit {
     return this.materialService
       .search({ searchTerm: term, uf: '', referenceDate: '' }, 0, 30)
       .pipe(
-        map(page => uniqueMaterials(page.items).slice(0, 10)),
-        catchError(() => of([]))
+        map((page) => uniqueMaterials(page.items).slice(0, 10)),
+        catchError(() => of([])),
       );
   }
-
 
   // ==========================================================
   // FORMULÁRIO
@@ -425,33 +417,34 @@ export class MaterialsQuotationPageComponent implements OnInit {
         .locationOptions()
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe({
-          next: locations => (this.locations = locations),
-          error: error => (this.optionsError = apiErrorMessage(error))
+          next: (locations) => (this.locations = locations),
+          error: (error) => (this.optionsError = apiErrorMessage(error)),
         });
       this.quotationService
         .indexOptions()
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe({
-          next: options => {
+          next: (options) => {
             this.indexOptions = options;
             if (this.form.controls.indexId.value === null) {
-              this.form.controls.indexId.setValue(options.find(item => item.isDefault)?.id ?? null);
+              this.form.controls.indexId.setValue(
+                options.find((item) => item.isDefault)?.id ?? null,
+              );
             }
           },
-          error: error => (this.optionsError = apiErrorMessage(error))
+          error: (error) => (this.optionsError = apiErrorMessage(error)),
         });
     }
   }
-
 
   closeForm(): void {
     this.formOpen = false;
     this.resetForm();
   }
 
-
   private resetForm(): void {
-    const indexId = this.indexOptions.find(item => item.isDefault)?.id ?? null;
+    const indexId =
+      this.indexOptions.find((item) => item.isDefault)?.id ?? null;
     this.form.reset({
       locationId: null,
       quotedAt: today(),
@@ -461,7 +454,7 @@ export class MaterialsQuotationPageComponent implements OnInit {
       conversionFactor: '',
       indexId,
       sourceDocument: '',
-      notes: ''
+      notes: '',
     });
     this.material = null;
     this.materialSearch.setValue('', { emitEvent: false });
@@ -471,16 +464,13 @@ export class MaterialsQuotationPageComponent implements OnInit {
     this.formError = '';
   }
 
-
   onMaterialFocus(): void {
     this.showSuggestions = true;
   }
 
-
   onMaterialBlur(): void {
     this.showSuggestions = false;
   }
-
 
   onMaterialKeydown(event: KeyboardEvent): void {
     if (!this.materialSuggestions.length) {
@@ -488,28 +478,30 @@ export class MaterialsQuotationPageComponent implements OnInit {
     }
     if (event.key === 'ArrowDown') {
       event.preventDefault();
-      this.activeSuggestion = (this.activeSuggestion + 1) % this.materialSuggestions.length;
+      this.activeSuggestion =
+        (this.activeSuggestion + 1) % this.materialSuggestions.length;
     } else if (event.key === 'ArrowUp') {
       event.preventDefault();
       this.activeSuggestion =
-        (this.activeSuggestion - 1 + this.materialSuggestions.length) % this.materialSuggestions.length;
+        (this.activeSuggestion - 1 + this.materialSuggestions.length) %
+        this.materialSuggestions.length;
     } else if (event.key === 'Enter' && this.activeSuggestion >= 0) {
       event.preventDefault();
       this.selectMaterial(this.materialSuggestions[this.activeSuggestion]);
     }
   }
 
-
   selectMaterial(material: MaterialChoice): void {
     this.material = material;
-    this.materialSearch.setValue(`${material.code} — ${material.description}`, { emitEvent: false });
+    this.materialSearch.setValue(`${material.code} — ${material.description}`, {
+      emitEvent: false,
+    });
     this.showSuggestions = false;
     if (!this.form.controls.unit.value) {
       this.form.controls.unit.setValue(material.unit);
     }
     this.loadMassSuggestion(material.code);
   }
-
 
   clearMaterial(): void {
     this.material = null;
@@ -518,7 +510,6 @@ export class MaterialsQuotationPageComponent implements OnInit {
     this.applySuggestion();
   }
 
-
   /** Massa por unidade no analítico SICRO da data-base da comparação (ou o mais próximo). */
   private loadMassSuggestion(code: string): void {
     this.massSuggestion = null;
@@ -526,9 +517,9 @@ export class MaterialsQuotationPageComponent implements OnInit {
       .unitMass(code, this.compareDataBase.value)
       .pipe(
         catchError(() => of(null)),
-        takeUntilDestroyed(this.destroyRef)
+        takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe(mass => {
+      .subscribe((mass) => {
         if (this.material?.code === code) {
           this.massSuggestion = mass;
           this.applySuggestion();
@@ -536,18 +527,18 @@ export class MaterialsQuotationPageComponent implements OnInit {
       });
   }
 
-
   get suggestedFactor(): number | null {
-    return suggestedConversion(this.form.controls.unit.value, this.massSuggestion);
+    return suggestedConversion(
+      this.form.controls.unit.value,
+      this.massSuggestion,
+    );
   }
-
 
   /** O campo mostra a sugestão (e não um valor digitado). */
   get factorIsSuggested(): boolean {
     const value = this.form.controls.conversionFactor.value.trim();
     return !!value && value === this.autoFactor;
   }
-
 
   /**
    * Preenche a conversão com a sugestão do SICRO, sem sobrescrever o que o
@@ -564,7 +555,6 @@ export class MaterialsQuotationPageComponent implements OnInit {
     control.setValue(text);
     this.autoFactor = text;
   }
-
 
   submit(): void {
     this.form.markAllAsTouched();
@@ -595,7 +585,7 @@ export class MaterialsQuotationPageComponent implements OnInit {
         adjustment_index_id: value.indexId ?? undefined,
         unit_conversion_factor: value.conversionFactor.trim()
           ? normalizePrice(value.conversionFactor)
-          : null
+          : null,
       })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
@@ -604,26 +594,29 @@ export class MaterialsQuotationPageComponent implements OnInit {
           this.closeForm();
           this.reload();
         },
-        error: error => {
+        error: (error) => {
           this.saving = false;
           this.formError = apiErrorMessage(error);
-        }
+        },
       });
   }
-
 
   // ==========================================================
   // AÇÕES
   // ==========================================================
 
   isInBudget(row: QuotationRow): boolean {
-    return !!this.budget?.rows.some(link => link.quotationId === row.id);
+    return !!this.budget?.rows.some((link) => link.quotationId === row.id);
   }
 
-
   canAddToBudget(row: QuotationRow): boolean {
-    return !!this.budget && !this.budget.finalized && row.status === 'VALID' && !this.isInBudget(row)
-      && this.auth.allows('budget-engine/vincular-cotacao-orcamento');
+    return (
+      !!this.budget &&
+      !this.budget.finalized &&
+      row.status === 'VALID' &&
+      !this.isInBudget(row) &&
+      this.auth.allows('budget-engine/vincular-cotacao-orcamento')
+    );
   }
 
   // Botões de gravação conforme o grupo (o Revisor só lê; o gateway confere de novo).
@@ -645,14 +638,15 @@ export class MaterialsQuotationPageComponent implements OnInit {
     return this.auth.allows('budget-engine/atualizar-frete-cotacao-orcamento');
   }
 
-
   addToBudget(row: QuotationRow): void {
     if (!this.budgetId) {
       return;
     }
-    this.runAction(this.quotationService.addToBudget(this.budgetId, row.id), true);
+    this.runAction(
+      this.quotationService.addToBudget(this.budgetId, row.id),
+      true,
+    );
   }
-
 
   // ==========================================================
   // FRETE ATÉ A OBRA (UC 8b)
@@ -664,7 +658,7 @@ export class MaterialsQuotationPageComponent implements OnInit {
     LN: 'Leito natural',
     RP: 'Revestimento primário',
     PV: 'Pavimentada',
-    FO: 'Ferrovia'
+    FO: 'Ferrovia',
   };
 
   /** Cotação do orçamento com o editor de frete aberto. */
@@ -672,18 +666,28 @@ export class MaterialsQuotationPageComponent implements OnInit {
 
   readonly freightForm = new FormGroup({
     destination: new FormControl('', { nonNullable: true }),
-    LN: new FormControl('', { nonNullable: true, validators: Validators.pattern(KM_PATTERN) }),
-    RP: new FormControl('', { nonNullable: true, validators: Validators.pattern(KM_PATTERN) }),
-    PV: new FormControl('', { nonNullable: true, validators: Validators.pattern(KM_PATTERN) }),
-    FO: new FormControl('', { nonNullable: true, validators: Validators.pattern(KM_PATTERN) })
+    LN: new FormControl('', {
+      nonNullable: true,
+      validators: Validators.pattern(KM_PATTERN),
+    }),
+    RP: new FormControl('', {
+      nonNullable: true,
+      validators: Validators.pattern(KM_PATTERN),
+    }),
+    PV: new FormControl('', {
+      nonNullable: true,
+      validators: Validators.pattern(KM_PATTERN),
+    }),
+    FO: new FormControl('', {
+      nonNullable: true,
+      validators: Validators.pattern(KM_PATTERN),
+    }),
   });
-
 
   openFreight(link: BudgetQuotationRow): void {
     this.freightLinkId = link.id;
     this.fillFreight(link.freight.destination, link.freight.km);
   }
-
 
   /** Copia para o editor a rota do material nos transportes do orçamento. */
   useBudgetRoute(link: BudgetQuotationRow): void {
@@ -693,65 +697,75 @@ export class MaterialsQuotationPageComponent implements OnInit {
     }
   }
 
-
   cancelFreight(): void {
     this.freightLinkId = null;
   }
 
-
   saveFreight(): void {
-    if (!this.budgetId || this.freightLinkId === null || this.freightForm.invalid) {
+    if (
+      !this.budgetId ||
+      this.freightLinkId === null ||
+      this.freightForm.invalid
+    ) {
       this.freightForm.markAllAsTouched();
       return;
     }
     const value = this.freightForm.getRawValue();
     const km = Object.fromEntries(
-      VIAS.map(via => [via, normalizePrice(value[via]) || '0'])
+      VIAS.map((via) => [via, normalizePrice(value[via]) || '0']),
     ) as ViaKm;
     const linkId = this.freightLinkId;
     this.freightLinkId = null;
     this.runAction(
-      this.quotationService.updateFreight(this.budgetId, linkId, value.destination.trim(), km),
-      true
+      this.quotationService.updateFreight(
+        this.budgetId,
+        linkId,
+        value.destination.trim(),
+        km,
+      ),
+      true,
     );
   }
 
-
   private fillFreight(destination: string, km: ViaKm): void {
-    const text = (value: string) => (Number(value) > 0 ? String(Number(value)).replace('.', ',') : '');
+    const text = (value: string) =>
+      Number(value) > 0 ? String(Number(value)).replace('.', ',') : '';
     this.freightForm.setValue({
       destination,
       LN: text(km.LN),
       RP: text(km.RP),
       PV: text(km.PV),
-      FO: text(km.FO)
+      FO: text(km.FO),
     });
   }
-
 
   removeFromBudget(linkId: number): void {
     if (!this.budgetId) {
       return;
     }
-    this.runAction(this.quotationService.removeFromBudget(this.budgetId, linkId), true);
+    this.runAction(
+      this.quotationService.removeFromBudget(this.budgetId, linkId),
+      true,
+    );
   }
 
-
   invalidate(row: QuotationRow): void {
-    if (!confirm(`Cancelar a cotação de ${row.materialCode} de ${row.supplier}?`)) {
+    if (
+      !confirm(`Cancelar a cotação de ${row.materialCode} de ${row.supplier}?`)
+    ) {
       return;
     }
     this.runAction(this.quotationService.setStatus(row.id, 'CANCELLED'), false);
   }
 
-
   remove(row: QuotationRow): void {
-    if (!confirm(`Excluir a cotação de ${row.materialCode} de ${row.supplier}?`)) {
+    if (
+      !confirm(`Excluir a cotação de ${row.materialCode} de ${row.supplier}?`)
+    ) {
       return;
     }
     this.runAction(this.quotationService.delete(row.id), false);
   }
-
 
   private runAction(action: Observable<unknown>, budgetChanged: boolean): void {
     this.actionError = '';
@@ -762,10 +776,9 @@ export class MaterialsQuotationPageComponent implements OnInit {
         }
         this.reload();
       },
-      error: error => (this.actionError = apiErrorMessage(error))
+      error: (error) => (this.actionError = apiErrorMessage(error)),
     });
   }
-
 
   // ==========================================================
   // EXIBIÇÃO
@@ -775,18 +788,21 @@ export class MaterialsQuotationPageComponent implements OnInit {
   get needsConversion(): boolean {
     const unit = normalizeUnit(this.form.controls.unit.value);
     const base = normalizeUnit(this.material?.unit ?? '');
-    return !!this.material && !!unit && unit !== base && !this.form.controls.conversionFactor.value.trim();
+    return (
+      !!this.material &&
+      !!unit &&
+      unit !== base &&
+      !this.form.controls.conversionFactor.value.trim()
+    );
   }
 
   get rows(): QuotationRow[] {
     return this.list?.rows ?? [];
   }
 
-
   get compareLabel(): string {
     return this.list?.reference || '';
   }
-
 
   /** "MM/AAAA" para os selects de data-base. */
   monthLabel(value: string): string {
@@ -794,18 +810,24 @@ export class MaterialsQuotationPageComponent implements OnInit {
     return `${month}/${year}`;
   }
 
-
   directionLabel(direction: string | null): string {
-    return direction === 'above' ? 'acima do SICRO' : direction === 'below' ? 'abaixo do SICRO' : 'igual ao SICRO';
+    return direction === 'above'
+      ? 'acima do SICRO'
+      : direction === 'below'
+        ? 'abaixo do SICRO'
+        : 'igual ao SICRO';
   }
 }
-
 
 function uniqueMaterials(items: Material[]): MaterialChoice[] {
   const seen = new Map<string, MaterialChoice>();
   for (const item of items) {
     if (!seen.has(item.code)) {
-      seen.set(item.code, { code: item.code, description: item.description, unit: item.unit });
+      seen.set(item.code, {
+        code: item.code,
+        description: item.description,
+        unit: item.unit,
+      });
     }
   }
   return [...seen.values()];

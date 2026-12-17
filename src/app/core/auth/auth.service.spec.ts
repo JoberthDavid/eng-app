@@ -1,6 +1,9 @@
 import { TestBed } from '@angular/core/testing';
-import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideHttpClient, withXhr } from '@angular/common/http';
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+} from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 
 import { AuthService } from './auth.service';
@@ -12,7 +15,11 @@ describe('AuthService: permissões', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])]
+      providers: [
+        provideHttpClient(withXhr()),
+        provideHttpClientTesting(),
+        provideRouter([]),
+      ],
     });
     service = TestBed.inject(AuthService);
     http = TestBed.inject(HttpTestingController);
@@ -27,8 +34,11 @@ describe('AuthService: permissões', () => {
   it('o /me preenche o usuário: menus e tela inicial', () => {
     service.me().subscribe();
     http.expectOne(manifoldUrl('/api/auth/me/')).flush({
-      id: '2', email: 'cot@example.com', is_active: true, is_superuser: false,
-      permissions: ['budget-engine/listar-cotacoes']
+      id: '2',
+      email: 'cot@example.com',
+      is_active: true,
+      is_superuser: false,
+      permissions: ['budget-engine/listar-cotacoes'],
     });
     expect(service.user()?.email).toBe('cot@example.com');
     expect(service.can('budget-engine/listar-cotacoes')).toBeTrue();
@@ -39,7 +49,11 @@ describe('AuthService: permissões', () => {
   it('superusuário pode tudo e começa nos projetos', () => {
     service.me().subscribe();
     http.expectOne(manifoldUrl('/api/auth/me/')).flush({
-      id: '1', email: 'adm@example.com', is_active: true, is_superuser: true, permissions: []
+      id: '1',
+      email: 'adm@example.com',
+      is_active: true,
+      is_superuser: true,
+      permissions: [],
     });
     expect(service.can('budget-engine/qualquer-coisa')).toBeTrue();
     expect(service.homePath()).toBe('/projetos');
@@ -50,8 +64,11 @@ describe('AuthService: permissões', () => {
 
     service.me().subscribe();
     http.expectOne(manifoldUrl('/api/auth/me/')).flush({
-      id: '3', email: 'rev@example.com', is_active: true, is_superuser: false,
-      permissions: ['budget-engine/consultar-orcamento']
+      id: '3',
+      email: 'rev@example.com',
+      is_active: true,
+      is_superuser: false,
+      permissions: ['budget-engine/consultar-orcamento'],
     });
 
     expect(service.allows('budget-engine/vincular-bdi-orcamento')).toBeFalse();
@@ -61,9 +78,11 @@ describe('AuthService: permissões', () => {
   it('ensureUser faz um só /me e devolve null se ele falhar', () => {
     let first: unknown;
     let second: unknown;
-    service.ensureUser().subscribe(user => (first = user));
-    service.ensureUser().subscribe(user => (second = user));
-    http.expectOne(manifoldUrl('/api/auth/me/')).flush('erro', { status: 500, statusText: 'Erro' });
+    service.ensureUser().subscribe((user) => (first = user));
+    service.ensureUser().subscribe((user) => (second = user));
+    http
+      .expectOne(manifoldUrl('/api/auth/me/'))
+      .flush('erro', { status: 500, statusText: 'Erro' });
 
     expect(first).toBeNull();
     expect(second).toBeNull();
@@ -78,4 +97,3 @@ describe('AuthService: permissões', () => {
     expect(service.takeReturnUrl()).toBe('/projetos');
   });
 });
-

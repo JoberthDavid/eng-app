@@ -1,13 +1,15 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 
+import { tooManyAttemptsMessage } from '../../../core/api/api-error';
 import { AuthService } from '../../../core/auth/auth.service';
 
 @Component({
   selector: 'app-two-factor-page',
   imports: [ReactiveFormsModule],
   templateUrl: './two-factor-page.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './two-factor-page.component.scss',
 })
 export class TwoFactorPageComponent {
@@ -183,6 +185,12 @@ export class TwoFactorPageComponent {
 
         if (error.status === 0) {
           this.errorMessage = 'Não foi possível conectar ao servidor.';
+
+          return;
+        }
+
+        if (error.status === 429) {
+          this.errorMessage = tooManyAttemptsMessage(error);
 
           return;
         }

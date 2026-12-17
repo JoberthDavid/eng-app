@@ -3,73 +3,48 @@ import {
   Component,
   OnDestroy,
   OnInit,
-  inject
+  inject,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 
-import {
-  CommonModule
-} from '@angular/common';
+import { CommonModule } from '@angular/common';
 
-import {
-  FormsModule
-} from '@angular/forms';
+import { FormsModule } from '@angular/forms';
 
-import {
-  ActivatedRoute,
-  RouterLink
-} from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 
-import {
-  Subscription,
-  finalize
-} from 'rxjs';
+import { Subscription, finalize } from 'rxjs';
 
 import * as L from 'leaflet';
 
-import {
-  NerStationService
-} from '../../../core/integrations/ner/ner-station.service';
+import { NerStationService } from '../../../core/integrations/ner/ner-station.service';
 
-import {
-  ProjectService
-} from '../../../services/project.service';
+import { ProjectService } from '../../../services/project.service';
 
-import {
-  BudgetNer
-} from '../../../models/budget.model';
+import { BudgetNer } from '../../../models/budget.model';
 
-import {
-  apiErrorMessage
-} from '../../../core/api/api-error';
+import { apiErrorMessage } from '../../../core/api/api-error';
 
 import {
   NerCalculationRequest,
   NerCalculationResponse,
-  NerCalculationStation
+  NerCalculationStation,
 } from '../../../core/integrations/ner/ner-station.models';
 import { AuthService } from '../../../core/auth/auth.service';
 
-
 @Component({
-    selector: 'app-ner-page',
-    imports: [
-        CommonModule,
-        FormsModule,
-        RouterLink
-    ],
-    templateUrl: './ner-page.component.html',
-    styleUrl: './ner-page.component.scss'
+  selector: 'app-ner-page',
+  imports: [CommonModule, FormsModule, RouterLink],
+  templateUrl: './ner-page.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  styleUrl: './ner-page.component.scss',
 })
-export class NerPageComponent
-  implements OnInit, AfterViewInit, OnDestroy {
-
+export class NerPageComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly auth = inject(AuthService);
 
-  private readonly nerStationService =
-    inject(NerStationService);
+  private readonly nerStationService = inject(NerStationService);
 
-  private readonly projectService =
-    inject(ProjectService);
+  private readonly projectService = inject(ProjectService);
 
   /**
    * Orçamento de origem (query param `orcamento`). Com ele, a tela
@@ -95,7 +70,10 @@ export class NerPageComponent
 
   /** Vincular ou desvincular: orçamento não finalizado e grupo com permissão (o Revisor só lê). */
   get canLink(): boolean {
-    return !this.budgetFinalized && this.auth.allows('budget-engine/vincular-ner-orcamento');
+    return (
+      !this.budgetFinalized &&
+      this.auth.allows('budget-engine/vincular-ner-orcamento')
+    );
   }
 
   isUnlinking = false;
@@ -116,7 +94,6 @@ export class NerPageComponent
 
   private resizeObserver?: ResizeObserver;
 
-
   /*
    * CONTROLE DA REQUISIÇÃO
    */
@@ -127,7 +104,6 @@ export class NerPageComponent
 
   calculationError: string | null = null;
 
-
   /*
    * PONTO DE CÁLCULO
    */
@@ -135,7 +111,6 @@ export class NerPageComponent
   latitude: number | null = null;
 
   longitude: number | null = null;
-
 
   /*
    * PARÂMETROS NORMATIVOS
@@ -147,7 +122,6 @@ export class NerPageComponent
 
   readonly stationCountOptions = [2, 3, 4, 5];
 
-
   /*
    * RESULTADO OFICIAL
    */
@@ -156,13 +130,11 @@ export class NerPageComponent
 
   stations: NerCalculationStation[] = [];
 
-
   /*
    * CICLO DE VIDA
    */
 
   ngOnInit(): void {
-
     const budgetId = this.returnBudgetId;
 
     if (!budgetId) {
@@ -170,43 +142,35 @@ export class NerPageComponent
     }
 
     this.projectService.loadBudget(budgetId).subscribe({
-      next: budget => {
+      next: (budget) => {
         this.linkedNer = budget.ner ?? null;
         this.budgetFinalized = budget.status === 'FINALIZED';
       },
       error: (error: unknown) => {
         this.linkError = apiErrorMessage(error);
-      }
+      },
     });
-
   }
 
-
   ngAfterViewInit(): void {
-
     this.initializeMap();
 
     setTimeout(() => {
       this.map?.invalidateSize();
     }, 100);
 
-    const container =
-      document.getElementById('ner-map');
+    const container = document.getElementById('ner-map');
 
     if (container) {
-
-      this.resizeObserver =
-        new ResizeObserver(() => {
-          this.map?.invalidateSize();
-        });
+      this.resizeObserver = new ResizeObserver(() => {
+        this.map?.invalidateSize();
+      });
 
       this.resizeObserver.observe(container);
     }
   }
 
-
   ngOnDestroy(): void {
-
     this.calculationSubscription?.unsubscribe();
 
     this.resizeObserver?.disconnect();
@@ -214,56 +178,39 @@ export class NerPageComponent
     this.map?.remove();
   }
 
-
   /*
    * MAPA
    */
 
   private initializeMap(): void {
-
     this.map = L.map('ner-map', {
       center: [-15.7801, -47.9292],
       zoom: 6,
       zoomControl: true,
-      scrollWheelZoom: false
+      scrollWheelZoom: false,
     });
 
-    L.tileLayer(
-      'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-      {
-        maxZoom: 19,
-        attribution: '&copy; OpenStreetMap contributors'
-      }
-    ).addTo(this.map);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap contributors',
+    }).addTo(this.map);
 
-    this.map.on(
-      'click',
-      (event: L.LeafletMouseEvent) => {
+    this.map.on('click', (event: L.LeafletMouseEvent) => {
+      this.setCalculationPoint(event.latlng.lat, event.latlng.lng);
 
-        this.setCalculationPoint(
-          event.latlng.lat,
-          event.latlng.lng
-        );
-
-        this.invalidateCalculation();
-      }
-    );
+      this.invalidateCalculation();
+    });
 
     setTimeout(() => {
       this.map?.invalidateSize();
     }, 100);
   }
 
-
   /*
    * DEFINIÇÃO DO PONTO
    */
 
-  private setCalculationPoint(
-    latitude: number,
-    longitude: number
-  ): void {
-
+  private setCalculationPoint(latitude: number, longitude: number): void {
     this.latitude = Number(latitude.toFixed(6));
 
     this.longitude = Number(longitude.toFixed(6));
@@ -274,20 +221,13 @@ export class NerPageComponent
       return;
     }
 
-    this.pointMarker =
-      L.circleMarker(
-        [
-          latitude,
-          longitude
-        ],
-        {
-          radius: 9,
-          weight: 3,
-          fillOpacity: 1,
-          color: '#18212b',
-          fillColor: '#ffffff'
-        }
-      ).addTo(this.map);
+    this.pointMarker = L.circleMarker([latitude, longitude], {
+      radius: 9,
+      weight: 3,
+      fillOpacity: 1,
+      color: '#18212b',
+      fillColor: '#ffffff',
+    }).addTo(this.map);
 
     this.pointMarker.bindTooltip(
       `
@@ -296,20 +236,18 @@ export class NerPageComponent
       Longitude: ${this.longitude}
       `,
       {
-        direction: 'top'
-      }
+        direction: 'top',
+      },
     );
 
     this.pointMarker.bringToFront();
   }
-
 
   /*
    * VALIDAÇÃO
    */
 
   private isValidCoordinates(): boolean {
-
     if (
       this.latitude === null ||
       this.longitude === null ||
@@ -327,9 +265,7 @@ export class NerPageComponent
     );
   }
 
-
   private isValidParameters(): boolean {
-
     return (
       Number.isInteger(this.stationCount) &&
       this.stationCount >= 2 &&
@@ -340,7 +276,6 @@ export class NerPageComponent
     );
   }
 
-
   /*
    * INVALIDAÇÃO DO RESULTADO
    *
@@ -349,7 +284,6 @@ export class NerPageComponent
    */
 
   private invalidateCalculation(): void {
-
     this.calculationSubscription?.unsubscribe();
 
     this.calculationSubscription = undefined;
@@ -363,26 +297,19 @@ export class NerPageComponent
     this.clearStationMarkers();
   }
 
-
   /*
    * LIMPEZA DOS ELEMENTOS DO MAPA
    */
 
   private clearStationMarkers(): void {
-
-    this.stationMarkers.forEach(
-      marker => marker.remove()
-    );
+    this.stationMarkers.forEach((marker) => marker.remove());
 
     this.stationMarkers = [];
 
-    this.stationLines.forEach(
-      line => line.remove()
-    );
+    this.stationLines.forEach((line) => line.remove());
 
     this.stationLines = [];
   }
-
 
   /*
    * ALTERAÇÕES DOS PARÂMETROS
@@ -392,16 +319,12 @@ export class NerPageComponent
     this.invalidateCalculation();
   }
 
-
   onAdjustmentChange(): void {
     this.invalidateCalculation();
   }
 
-
   onCoordinatesChange(): void {
-
     if (!this.isValidCoordinates()) {
-
       this.invalidateCalculation();
 
       this.pointMarker?.remove();
@@ -411,14 +334,10 @@ export class NerPageComponent
       return;
     }
 
-    this.setCalculationPoint(
-      this.latitude!,
-      this.longitude!
-    );
+    this.setCalculationPoint(this.latitude!, this.longitude!);
 
     this.invalidateCalculation();
   }
-
 
   /*
    * CÁLCULO OFICIAL
@@ -427,7 +346,6 @@ export class NerPageComponent
    * exclusivamente pelo Budget Engine.
    */
   calculate(): void {
-
     if (this.isCalculating) {
       return;
     }
@@ -435,23 +353,18 @@ export class NerPageComponent
     this.invalidateCalculation();
 
     if (!this.isValidCoordinates()) {
-
-      this.calculationError =
-        'Informe coordenadas geográficas válidas.';
+      this.calculationError = 'Informe coordenadas geográficas válidas.';
 
       return;
     }
 
     if (!this.isValidParameters()) {
-
-      this.calculationError =
-        'Verifique os parâmetros do cálculo.';
+      this.calculationError = 'Verifique os parâmetros do cálculo.';
 
       return;
     }
 
     const payload: NerCalculationRequest = {
-
       latitude: this.latitude!,
 
       longitude: this.longitude!,
@@ -460,74 +373,57 @@ export class NerPageComponent
 
       adjustment: this.adjustment,
 
-      location_name:
-        `Cálculo NER - ${this.latitude}, ${this.longitude}`,
+      location_name: `Cálculo NER - ${this.latitude}, ${this.longitude}`,
 
       location_description:
-        'Cálculo de Nível de Esforço de Roçada realizado pelo Eng-app através do Manifold API e Budget Engine.'
+        'Cálculo de Nível de Esforço de Roçada realizado pelo Eng-app através do Manifold API e Budget Engine.',
     };
 
-  this.isCalculating = true;
+    this.isCalculating = true;
 
-  this.calculationSubscription =
-    this.nerStationService
+    this.calculationSubscription = this.nerStationService
       .createCalculation(payload)
       .pipe(
         finalize(() => {
           this.isCalculating = false;
-        })
+        }),
       )
       .subscribe({
-
         next: (response) => {
-
           this.calculationResult = response;
 
-          this.stations =
-            response.stations.map(station => ({
+          this.stations = response.stations.map((station) => ({
+            code: station.station_code,
+            name: station.station_name,
+            latitude: Number(station.latitude),
+            longitude: Number(station.longitude),
+            nere: Number(station.nere),
 
-              code: station.station_code,
-              name: station.station_name,
-              latitude: Number(station.latitude),
-              longitude: Number(station.longitude),
-              nere: Number(station.nere),
+            nd: station.nd === null ? null : Number(station.nd),
 
-              nd:
-                station.nd === null
-                  ? null
-                  : Number(station.nd),
-
-              sequence: station.sequence,
-              distanceKm: Number(station.distance_km),
-              weight: Number(station.weight),
-              weightedNere: Number(station.weighted_nere)
-
-            }));
+            sequence: station.sequence,
+            distanceKm: Number(station.distance_km),
+            weight: Number(station.weight),
+            weightedNere: Number(station.weighted_nere),
+          }));
 
           this.updateStationMarkers();
         },
 
         error: (error) => {
-
-          console.error(
-            'Erro ao realizar cálculo NER:',
-            error
-          );
+          console.error('Erro ao realizar cálculo NER:', error);
 
           this.calculationResult = null;
           this.stations = [];
 
           this.calculationError =
             'Não foi possível realizar o cálculo NER. Verifique a comunicação com o Manifold API e o Budget Engine.';
-        }
-
+        },
       });
-    };
-
+  }
 
   /** Vincula o cálculo atual ao orçamento de origem (substitui o anterior). */
   useInBudget(): void {
-
     const budgetId = this.returnBudgetId;
 
     const calculationId = this.calculationResult?.id;
@@ -540,33 +436,29 @@ export class NerPageComponent
 
     this.linkError = null;
 
-    this.projectService
-      .linkNerToBudget(budgetId, calculationId)
-      .subscribe({
-        next: ner => {
-          this.isLinking = false;
-          this.linkedNer = ner;
-          this.linkNotice = 'NER vinculado ao orçamento.';
-        },
-        error: (error: unknown) => {
-          this.isLinking = false;
-          this.linkError = apiErrorMessage(error);
-        }
-      });
-
+    this.projectService.linkNerToBudget(budgetId, calculationId).subscribe({
+      next: (ner) => {
+        this.isLinking = false;
+        this.linkedNer = ner;
+        this.linkNotice = 'NER vinculado ao orçamento.';
+      },
+      error: (error: unknown) => {
+        this.isLinking = false;
+        this.linkError = apiErrorMessage(error);
+      },
+    });
   }
-
 
   /** Desvincula o NER do orçamento (o cálculo continua salvo no budget-engine). */
   unlinkFromBudget(): void {
-
     const budgetId = this.returnBudgetId;
 
     if (
       !budgetId ||
       !this.linkedNer ||
       this.isUnlinking ||
-      (typeof confirm === 'function' && !confirm('Desvincular o NER deste orçamento?'))
+      (typeof confirm === 'function' &&
+        !confirm('Desvincular o NER deste orçamento?'))
     ) {
       return;
     }
@@ -586,11 +478,9 @@ export class NerPageComponent
       error: (error: unknown) => {
         this.isUnlinking = false;
         this.linkError = apiErrorMessage(error);
-      }
+      },
     });
-
   }
-
 
   /*
    * REPRESENTAÇÃO ESPACIAL
@@ -600,39 +490,27 @@ export class NerPageComponent
    */
 
   private updateStationMarkers(): void {
-
     if (!this.map) {
       return;
     }
 
     this.clearStationMarkers();
 
-    if (
-      this.latitude === null ||
-      this.longitude === null
-    ) {
+    if (this.latitude === null || this.longitude === null) {
       return;
     }
 
     const latitude = this.latitude;
     const longitude = this.longitude;
 
-    this.stations.forEach(station => {
-
-      const marker =
-        L.circleMarker(
-          [
-            station.latitude,
-            station.longitude
-          ],
-          {
-            radius: 7,
-            weight: 2,
-            color: '#ffffff',
-            fillColor: '#35623e',
-            fillOpacity: 1
-          }
-        ).addTo(this.map!);
+    this.stations.forEach((station) => {
+      const marker = L.circleMarker([station.latitude, station.longitude], {
+        radius: 7,
+        weight: 2,
+        color: '#ffffff',
+        fillColor: '#35623e',
+        fillOpacity: 1,
+      }).addTo(this.map!);
 
       marker.bindTooltip(
         `
@@ -641,70 +519,48 @@ export class NerPageComponent
         Distância: ${this.formatNumber(station.distanceKm)} km
         `,
         {
-          direction: 'top'
-        }
+          direction: 'top',
+        },
       );
 
       this.stationMarkers.push(marker);
 
-      const line =
-        L.polyline(
-          [
-            [
-              latitude,
-              longitude
-            ],
-            [
-              station.latitude,
-              station.longitude
-            ]
-          ],
-          {
-            color: '#667085',
-            weight: 1.5,
-            dashArray: '6 6',
-            opacity: 0.8
-          }
-        ).addTo(this.map!);
+      const line = L.polyline(
+        [
+          [latitude, longitude],
+          [station.latitude, station.longitude],
+        ],
+        {
+          color: '#667085',
+          weight: 1.5,
+          dashArray: '6 6',
+          opacity: 0.8,
+        },
+      ).addTo(this.map!);
 
       this.stationLines.push(line);
     });
 
     if (this.stations.length > 0) {
+      const bounds = L.latLngBounds([
+        [latitude, longitude],
 
-      const bounds =
-        L.latLngBounds([
+        ...this.stations.map(
+          (station) =>
+            [station.latitude, station.longitude] as [number, number],
+        ),
+      ]);
 
-          [
-            latitude,
-            longitude
-          ],
-
-          ...this.stations.map(
-            station => [
-              station.latitude,
-              station.longitude
-            ] as [number, number]
-          )
-
-        ]);
-
-      this.map.fitBounds(
-        bounds,
-        {
-          padding: [40, 40],
-          maxZoom: 9
-        }
-      );
+      this.map.fitBounds(bounds, {
+        padding: [40, 40],
+        maxZoom: 9,
+      });
     }
 
     this.pointMarker?.bringToFront();
 
-    this.stationMarkers.forEach(
-      marker => marker.bringToFront()
-    );
+    this.stationMarkers.forEach((marker) => marker.bringToFront());
   }
-
 
   /*
    * PROPRIEDADES DE APRESENTAÇÃO
@@ -717,56 +573,38 @@ export class NerPageComponent
     return this.calculationResult !== null;
   }
 
-
   get nerp(): number | null {
     return this.calculationResult?.nerp ?? null;
   }
-
 
   get ner(): number | null {
     return this.calculationResult?.ner ?? null;
   }
 
-
   get sumWeightedNere(): number {
-    return Number(
-      this.calculationResult?.sum_weighted_nere ?? 0
-    );
+    return Number(this.calculationResult?.sum_weighted_nere ?? 0);
   }
-
 
   get sumWeights(): number {
-    return Number(
-      this.calculationResult?.sum_weights ?? 0
-    );
+    return Number(this.calculationResult?.sum_weights ?? 0);
   }
-
 
   get consideredStations(): NerCalculationStation[] {
     return this.stations;
   }
 
-
   /*
    * FORMATAÇÃO
    */
 
-  formatNumber(
-    value: number | null,
-    digits = 2
-  ): string {
-
+  formatNumber(value: number | null, digits = 2): string {
     if (value === null || !Number.isFinite(value)) {
       return '—';
     }
 
-    return value.toLocaleString(
-      'pt-BR',
-      {
-        minimumFractionDigits: digits,
-        maximumFractionDigits: digits
-      }
-    );
+    return value.toLocaleString('pt-BR', {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+    });
   }
-
 }

@@ -5,6 +5,7 @@ import {
   Output,
   OnChanges,
   SimpleChanges,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
@@ -30,6 +31,7 @@ export interface OccurrenceLocationFilters {
   selector: 'app-occurrence-locations-list',
   imports: [FormsModule],
   templateUrl: './occurrence-locations-list.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './occurrence-locations-list.component.scss',
 })
 export class OccurrenceLocationsListComponent implements OnChanges {
