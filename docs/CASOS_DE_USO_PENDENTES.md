@@ -204,7 +204,7 @@ Fases de revisão (Volta 4), sem caso de uso próprio:
 | Fase | Assunto | Dificuldade | pricebook | composition | budget | manifold | eng-app |
 |---|---|---|---|---|---|---|---|
 | R1 | Correções visíveis no eng-app | Fácil/médio | — | — | ✅ | — | ✅ |
-| R2 | Segurança e plataforma | Médio | ❌ | ❌ | ❌ | ❌ | ❌ |
+| R2 | Segurança e plataforma | Médio | ✅ | ✅ | ✅ | ✅ | ✅ |
 | R3 | Dívida técnica do eng-app | Médio | — | — | — | — | ❌ |
 
 ---
@@ -552,7 +552,8 @@ Cotador (só cotações); projetos antigos ficam com o usuário principal.
   - [x] Comentários do orçamento; orçamento só leitura para o Revisor.
 - [x] Testes.
 
-Pendente: o código do projeto continua único no sistema todo (vai para a R2).
+O código do projeto, que era único no sistema todo, passou a ser único por
+dono e por equipe na R2.
 
 ### 15. Ocorrências: fornecedores e locais — Médio
 
@@ -651,38 +652,84 @@ Como ficou:
 
 ### R2. Segurança e plataforma — prioridade alta
 
-- [ ] **Python 3.10 fora do suporte** (fim em outubro de 2026). Ele está no
+Concluída em 17/12/2026.
+
+- [x] **Python 3.10 fora do suporte** (fim em outubro de 2026). Ele está no
   CI dos quatro backends e nos Dockerfiles do pricebook, do budget e do
   manifold; o composition-engine já usa 3.12 no Docker, mas 3.10 no CI.
   Padronizar em 3.12 (ou 3.13). No budget-engine, `psycopg[binary]==3.2.1`
   não instala no 3.13: atualizar junto.
-- [ ] **Angular 18 fora do suporte** (o eng-app está no 18.2): atualizar
+- [x] **Angular 18 fora do suporte** (o eng-app está no 18.2): atualizar
   para uma versão com suporte, uma versão maior por vez.
-- [ ] **manifold-api: sem limite de tentativas** em login, convite e
+- [x] **manifold-api: sem limite de tentativas** em login, convite e
   "esqueci a senha". Cada login também envia um e-mail de 2FA. Limitar por
   IP e por e-mail (throttle do DRF ou bloqueio temporário).
-- [ ] **manifold-api: settings dos testes.** O `pytest` só passa com
+- [x] **manifold-api: settings dos testes.** O `pytest` só passa com
   `DJANGO_SETTINGS_MODULE=config.settings.test`, que só o CI define. Com o
   settings de desenvolvimento, 27 testes do admin falham (manifest do
   whitenoise). Fixar o settings no `pyproject.toml`/`pytest.ini`.
-- [ ] **manifold-api: testes que usam a rede.** Os testes de gateway e de
+- [x] **manifold-api: testes que usam a rede.** Os testes de gateway e de
   autenticação tentam conectar em `api.example.com`. Simular a resposta.
-- [ ] **budget-engine: código do projeto único no sistema todo** (pendente
+- [x] **budget-engine: código do projeto único no sistema todo** (pendente
   do UC 14). Um usuário descobre que outro já usa um código. Tornar único
   por dono ou equipe.
-- [ ] **budget-engine: teste de acesso em todas as rotas.**
+- [x] **budget-engine: teste de acesso em todas as rotas.**
   `security/access.py` confere o projeto pelos ids da URL; uma rota nova
   com outro id passaria sem checagem. Criar um teste que percorra todas as
   rotas com um usuário sem acesso e espere 404.
-- [ ] **pricebook-engine:** marcar os testes lentos dos parsers (a suíte
+- [x] **pricebook-engine:** marcar os testes lentos dos parsers (a suíte
   leva quase 3 min) para o CI rodar em paralelo ou separado.
+
+Como ficou:
+
+- **Python 3.12** no CI, nos Dockerfiles e no `target-version` do ruff dos
+  quatro backends; `psycopg[binary]` 3.2.13. As quatro suítes passaram
+  em 3.12 antes da troca.
+- **Angular 22.3** (a versão atual), de 18 → 19 → 20 → 21 → 22, com o
+  `angular-eslint` junto, um commit por versão. As migrações automáticas
+  passaram os templates antigos para `@if`/`@for` e marcaram as telas com
+  `ChangeDetectionStrategy.Eager` (o padrão do 22 é `OnPush`), mantendo o
+  comportamento. Os `track` por identidade que a migração criou viraram
+  chaves estáveis (id, grupo ou índice). Todas as rotas passaram a
+  carregar sob demanda: o bundle inicial caiu de 1,04 MB para 456 kB e
+  saiu do aviso.
+- **Limite de tentativas** no manifold-api (`apps/accounts/api/throttling.py`):
+  login 60/hora por IP e 10/hora por e-mail; 2FA 60/hora por IP; pedido de
+  nova senha 10/hora por IP e 3/hora por e-mail; convite e confirmação de
+  nova senha 30/hora por IP. Acima disso, 429 com `Retry-After`, e o
+  eng-app mostra "Muitas tentativas. Aguarde N minutos". Os contadores
+  ficam no banco (vale para todos os workers) e o IP vem do último
+  endereço do `X-Forwarded-For` atrás do Caddy/Railway. As taxas mudam por
+  variável de ambiente (README do manifold).
+- **Settings dos testes do manifold:** o `pyproject.toml` passa
+  `--ds=config.settings.test`, que vale mais que um `DJANGO_SETTINGS_MODULE`
+  exportado no shell (era a causa das 27 falhas); `manage.py test` também
+  usa os settings de teste.
+- **Testes sem rede no manifold:** o `conftest.py` reprova o teste que
+  chamar um host de fora. Eram dois testes do gateway, que só passavam
+  porque a chamada a `api.example.com` falhava; agora simulam a resposta.
+- **Código do projeto** único por dono e, quando há equipe, na equipe
+  (restrições no banco; mensagens "Você já tem um projeto com este código"
+  e "A equipe já tem um projeto com este código").
+- **Teste de acesso em todas as rotas** do budget-engine
+  (`security/tests/test_all_routes_access.py`): toda rota com id precisa
+  estar classificada (com dono ou cadastro compartilhado), e quem não vê o
+  projeto recebe 404 em todos os métodos. Conferido desligando a checagem
+  de acesso: o teste reprova.
+- **Testes lentos do pricebook** marcados com `slow` (11 testes que leem os
+  arquivos reais, ~110 s); o job de unitários cai para ~40 s e os lentos
+  rodam num job em paralelo.
+- Testes: pricebook 712, composition 302, budget 462, manifold 385, eng-app
+  209 (Karma); lint e build limpos (os avisos que sobram são o SCSS do
+  PATO e o Leaflet não ESM). No navegador, as 24 rotas abriram sem erro no
+  Angular 22, e o Revisor continua só consultando.
 
 ### R3. Dívida técnica do eng-app
 
 Antes do FIT e do PATO, que mexem nas mesmas telas.
 
 - [ ] Tirar os `console.log` de depuração de
-  `pages/bdi/bdi-page/bdi-page.component.ts` (linhas 210–253).
+  `pages/bdi/bdi-page/bdi-page.component.ts` (em `loadBdis()` e vizinhos).
 - [ ] Apagar o catálogo de demonstração
   (`services/demo-composition-catalog.ts`). Ele ainda entra nas opções do
   formulário de composição (`ProjectService.getCompositions()`, com
@@ -693,17 +740,20 @@ Antes do FIT e do PATO, que mexem nas mesmas telas.
 - [ ] Terminar a troca dos formatadores: a R1 criou `core/format/format.ts`
   e trocou os de moeda e data-base; faltam os de número (quantidade,
   porcentagem) e os das telas de BDI, NER e transportes.
-- [ ] Testes nos arquivos sem spec (26, entre telas, serviços e utilitários), a começar por
-  `core/integrations/budget/budget-api.service.ts`, `core/auth/auth.guard.ts`,
-  login, 2FA e `bituminous-materials.component.ts` (UC 11).
-- [ ] Bundle inicial de 523,68 kB, acima do limite de 500 kB: carregar sob
-  demanda as rotas que ainda entram no bundle inicial (só 5 telas são lazy).
+- [ ] Testes nas telas, serviços e utilitários sem spec, a começar por
+  `core/integrations/budget/budget-api.service.ts`, login e 2FA (o guard e
+  o `api-error` ganharam spec na R1 e na R2).
+- [x] Bundle inicial acima do limite: todas as rotas carregam sob demanda
+  desde a R2 (456 kB).
 - [ ] `<button>` sem `type` (101) viram submit dentro de formulários; trocar
   os 12 `confirm()`/`alert()` nativos por um diálogo do app.
 - [ ] Padronizar nomes de arquivos: `materials-quotation.component.ts` com
   `materials-quotation-page.component.html`, e a pasta `brush_cutting`.
-- [ ] Reduzir o trabalho de detecção de mudanças: só 1 de 34 componentes
-  usa `OnPush`.
+- [ ] Passar as telas para `OnPush` (o padrão do Angular 22). A R2 marcou
+  as 36 existentes com `ChangeDetectionStrategy.Eager` e desligou a regra
+  `prefer-on-push-component-change-detection` no `eslint.config.js`;
+  religar a regra ao terminar. As que guardam estado em propriedades
+  comuns precisam de signals ou `markForCheck`.
 
 ---
 
@@ -711,30 +761,29 @@ Antes do FIT e do PATO, que mexem nas mesmas telas.
 
 **Feitos:** 1, 2, 3, 5, 4, 6, 7, 8 (com o reajuste por índice), 10
 (transportes), 8b (cotação posta na obra), 11 (materiais asfálticos), 14
-(usuários e permissões) e a revisão R1.
+(usuários e permissões) e as revisões R1 e R2.
 
 **Daqui em diante:**
 
 ```
-R2 → R3 → 13a → 9 → 12 → 15 → 16 → 13b
+R3 → 13a → 9 → 12 → 15 → 16 → 13b
 ```
 
-1. **R2:** o sistema já está publicado; fecha o login sem limite e sai
-   das versões sem suporte. (A R1, que corrigiu o que o usuário via errado,
-   já foi feita.)
-2. **R3:** limpa e divide as telas do orçamento antes de o FIT e o PATO
-   mexerem nelas.
-3. **13a, snapshots ao finalizar:** um orçamento finalizado precisa ficar
+1. **R3:** limpa e divide as telas do orçamento antes de o FIT e o PATO
+   mexerem nelas, e passa as telas para `OnPush`. (A R1 corrigiu o que o
+   usuário via errado; a R2 fechou o login sem limite e saiu das versões
+   sem suporte.)
+2. **13a, snapshots ao finalizar:** um orçamento finalizado precisa ficar
    igual mesmo que o pricebook mude; o PATO vai gerar orçamentos.
-4. **9, FIT:** muda a produção das equipes; o PATO depende dele.
-5. **12, PATO:** depende do 4, 5, 9 e, de preferência, do 6 e do 13a.
-6. **15, Ocorrências:** dá a origem dos materiais ao 8b e ao 10 e prepara o
+3. **9, FIT:** muda a produção das equipes; o PATO depende dele.
+4. **12, PATO:** depende do 4, 5, 9 e, de preferência, do 6 e do 13a.
+5. **15, Ocorrências:** dá a origem dos materiais ao 8b e ao 10 e prepara o
    16.
-7. **16, Mobilização de equipamentos:** tira a última tela de
+6. **16, Mobilização de equipamentos:** tira a última tela de
    demonstração.
-8. **13b, Overrides:** quando o orçamento precisar de cenários próprios.
+7. **13b, Overrides:** quando o orçamento precisar de cenários próprios.
 
-Ordem já cumprida: 1 → 2 → 3 → 5 → 4 → 6 → 7 → 8 → 10 → 8b → 11 → 14 → R1. O 5
+Ordem já cumprida: 1 → 2 → 3 → 5 → 4 → 6 → 7 → 8 → 10 → 8b → 11 → 14 → R1 → R2. O 5
 (BDI) veio antes do 4 porque o preço com BDI é usado pelo cronograma, pelo
 PATO e pelas curvas; os transportes (10) destravaram a cotação completa e
 os materiais asfálticos.
