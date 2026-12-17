@@ -846,7 +846,7 @@
             <tbody>
               @for (
                 composition of service.compositions;
-                track composition.id ?? composition.code
+                track composition
               ) {
                 <tr [class.transport-composition]="composition.transportParentId">
                   <td>
