@@ -34,6 +34,8 @@
         <button
           type="button"
           class="primary-action"
+          *ngIf="canCreate"
+          data-testid="new-bdi"
           (click)="novoBdi()"
         >
           Novo
@@ -42,7 +44,7 @@
         <button
           type="button"
           class="secondary-action"
-          *ngIf="selectedBdi"
+          *ngIf="selectedBdi && canUpdate"
           (click)="router.navigate(
             ['/bdi', selectedBdi.id],
             { queryParamsHandling: 'preserve' }

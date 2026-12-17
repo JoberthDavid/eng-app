@@ -52,6 +52,30 @@ export class CompositionPanelComponent {
   @Input()
   scrollable = false;
 
+  /** Data-base dos preços do orçamento (a do cálculo é a da estrutura). */
+  @Input()
+  monetaryBaseDate: string | null = null;
+
+  /**
+   * Código e descrição. A composição do orçamento nem sempre traz a
+   * descrição (vem o próprio código); aí vale a do catálogo do pricebook.
+   */
+  get title(): string {
+    if (!this.composition) {
+      return '';
+    }
+
+    const own = this.composition.description?.trim();
+    const description =
+      own && own !== this.composition.code
+        ? own
+        : this.compositionCatalog?.description?.trim();
+
+    return description
+      ? `${this.composition.code} - ${description}`
+      : this.composition.code;
+  }
+
 
   formatMonthYear(value: string | null | undefined): string {
     if (!value?.trim()) {

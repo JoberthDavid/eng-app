@@ -25,7 +25,7 @@
           ·
           {{ budget.sourceFileUf }}
           ·
-          {{ budget.monetaryBaseDate }}
+          {{ formatMonthYear(budget.monetaryBaseDate) }}
         </p>
 
       </div>
@@ -215,7 +215,7 @@
         </span>
 
         <strong>
-          {{ budget.monetaryBaseDate }}
+          {{ formatMonthYear(budget.monetaryBaseDate) }}
         </strong>
 
       </div>
@@ -609,7 +609,7 @@
                   </td>
 
                   <td>
-                    {{ composition.referenceDate }}
+                    {{ formatMonthYear(composition.referenceDate) }}
                   </td>
 
                   @if (editingComposition === composition) {

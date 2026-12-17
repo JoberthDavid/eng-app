@@ -37,7 +37,7 @@
       </div>
 
       <button
-        *ngIf="linkedNer && !budgetFinalized"
+        *ngIf="linkedNer && canLink"
         type="button"
         class="secondary-action"
         [disabled]="isUnlinking"
@@ -139,8 +139,10 @@
 
 
         <button
+          *ngIf="canCalculate"
           class="primary-action"
           type="button"
+          data-testid="ner-calculate"
           [disabled]="
             isCalculating ||
             latitude === null ||
@@ -508,11 +510,11 @@
         {{ linkError }}
       </p>
 
-      <div class="use-in-budget">
+      <div *ngIf="canLink" class="use-in-budget" data-testid="use-in-budget">
         <button
           type="button"
           class="primary-action"
-          [disabled]="isLinking || budgetFinalized"
+          [disabled]="isLinking"
           (click)="useInBudget()"
         >
           Usar no orçamento

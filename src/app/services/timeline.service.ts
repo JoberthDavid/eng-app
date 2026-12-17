@@ -27,6 +27,7 @@ import {
   TimelineConfiguration,
   TimelineData
 } from '../models/timeline.models';
+import { formatMoney } from '../core/format/format';
 
 
 const PT_BR = 'pt-BR';
@@ -35,12 +36,7 @@ const ISSUE_ORDER: Record<string, number> = { CRITICAL: 0, WARNING: 1 };
 
 
 export function formatTimelineMoney(value: string): string {
-  return new Intl.NumberFormat(PT_BR, {
-    style: 'currency',
-    currency: 'BRL',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
-  }).format(Number(value));
+  return formatMoney(value);
 }
 
 

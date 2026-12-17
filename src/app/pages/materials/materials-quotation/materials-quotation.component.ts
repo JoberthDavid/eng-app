@@ -66,6 +66,7 @@ import {
   QuotationService,
   VIAS
 } from '../../../services/quotation.service';
+import { AuthService } from '../../../core/auth/auth.service';
 
 
 /** Material escolhido no formulário (catálogo SICRO do pricebook). */
@@ -157,6 +158,8 @@ export function normalizePrice(value: string): string {
   styleUrl: './materials-quotation-page.component.scss'
 })
 export class MaterialsQuotationPageComponent implements OnInit {
+
+  private readonly auth = inject(AuthService);
 
   private readonly route = inject(ActivatedRoute);
 
@@ -620,7 +623,27 @@ export class MaterialsQuotationPageComponent implements OnInit {
 
 
   canAddToBudget(row: QuotationRow): boolean {
-    return !!this.budget && !this.budget.finalized && row.status === 'VALID' && !this.isInBudget(row);
+    return !!this.budget && !this.budget.finalized && row.status === 'VALID' && !this.isInBudget(row)
+      && this.auth.allows('budget-engine/vincular-cotacao-orcamento');
+  }
+
+  // Botões de gravação conforme o grupo (o Revisor só lê; o gateway confere de novo).
+
+  get canCreate(): boolean {
+    return this.auth.allows('budget-engine/criar-cotacao');
+  }
+
+  get canUpdate(): boolean {
+    return this.auth.allows('budget-engine/atualizar-cotacao');
+  }
+
+  get canDelete(): boolean {
+    return this.auth.allows('budget-engine/excluir-cotacao');
+  }
+
+  /** Frete e remoção das cotações do orçamento. */
+  get canEditBudgetLinks(): boolean {
+    return this.auth.allows('budget-engine/atualizar-frete-cotacao-orcamento');
   }
 
 

@@ -29,12 +29,13 @@ describe('authInterceptor', () => {
           provide: AuthService,
           useValue: {
             getToken: () => 'token-do-usuario',
-            clearSession: jasmine.createSpy('clearSession')
+            clearSession: jasmine.createSpy('clearSession'),
+            rememberReturnUrl: jasmine.createSpy('rememberReturnUrl')
           }
         },
         {
           provide: Router,
-          useValue: { navigate: jasmine.createSpy('navigate') }
+          useValue: { navigate: jasmine.createSpy('navigate'), url: '/orcamentos/1' }
         }
       ]
     });

@@ -38,6 +38,7 @@ import {
 import {
   HttpErrorResponse
 } from '@angular/common/http';
+import { AuthService } from '../../../core/auth/auth.service';
 
 
 describe('NerPageComponent', () => {
@@ -137,6 +138,7 @@ describe('NerPageComponent', () => {
 
       providers: [
         provideRouter([]),
+        { provide: AuthService, useValue: { allows: () => true } },
         {
           provide: NerStationService,
           useValue: service
@@ -330,6 +332,7 @@ describe('NerPageComponent aberto a partir de um orçamento', () => {
       imports: [NerPageComponent],
       providers: [
         provideRouter([]),
+        { provide: AuthService, useValue: { allows: () => true } },
         {
           provide: NerStationService,
           useValue: jasmine.createSpyObj('NerStationService', ['getStations', 'createCalculation'])

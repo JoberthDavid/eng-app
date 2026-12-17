@@ -44,4 +44,38 @@ describe('AuthService: permissões', () => {
     expect(service.can('budget-engine/qualquer-coisa')).toBeTrue();
     expect(service.homePath()).toBe('/projetos');
   });
+
+  it('allows: sem /me não esconde botões; com /me vale o grupo', () => {
+    expect(service.allows('budget-engine/vincular-bdi-orcamento')).toBeTrue();
+
+    service.me().subscribe();
+    http.expectOne(manifoldUrl('/api/auth/me/')).flush({
+      id: '3', email: 'rev@example.com', is_active: true, is_superuser: false,
+      permissions: ['budget-engine/consultar-orcamento']
+    });
+
+    expect(service.allows('budget-engine/vincular-bdi-orcamento')).toBeFalse();
+    expect(service.allows('budget-engine/consultar-orcamento')).toBeTrue();
+  });
+
+  it('ensureUser faz um só /me e devolve null se ele falhar', () => {
+    let first: unknown;
+    let second: unknown;
+    service.ensureUser().subscribe(user => (first = user));
+    service.ensureUser().subscribe(user => (second = user));
+    http.expectOne(manifoldUrl('/api/auth/me/')).flush('erro', { status: 500, statusText: 'Erro' });
+
+    expect(first).toBeNull();
+    expect(second).toBeNull();
+  });
+
+  it('volta à página guardada depois do login, uma vez só', () => {
+    sessionStorage.removeItem('eng_app_return_url');
+    service.rememberReturnUrl('/orcamentos/1/transportes');
+    service.rememberReturnUrl('//outro-site.com');
+
+    expect(service.takeReturnUrl()).toBe('/orcamentos/1/transportes');
+    expect(service.takeReturnUrl()).toBe('/projetos');
+  });
 });
+

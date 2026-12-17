@@ -14,6 +14,7 @@ import { Project } from '../../../models/project.model';
 import { ProjectService } from '../../../services/project.service';
 import { apiErrorMessage } from '../../../core/api/api-error';
 import { BUDGET_STATUS_LABELS } from '../../projects/project-page/project-page.component';
+import { formatMonthYear } from '../../../core/format/format';
 
 
 export interface BudgetRow {
@@ -34,6 +35,9 @@ export interface BudgetRow {
   styleUrl: './budgets-page.component.scss'
 })
 export class BudgetsPageComponent {
+
+  /** Data-base em MM/AAAA (core/format). */
+  readonly formatMonthYear = formatMonthYear;
 
   private readonly projectService = inject(ProjectService);
 

@@ -12,6 +12,7 @@ import {
   ApiAsphaltOriginPrice,
   ApiBudgetAsphaltMaterials
 } from '../../../core/integrations/budget/budget-api.models';
+import { AuthService } from '../../../core/auth/auth.service';
 
 const GET_URL = integrationUrl('budget-engine', 'consultar-materiais-asfalticos');
 const CONFIG_URL = integrationUrl('budget-engine', 'atualizar-materiais-asfalticos');
@@ -217,6 +218,18 @@ describe('BituminousMaterialsComponent', () => {
     setup({ budgetId: '1' });
     flushGet({ ...DATA, budget_status: 'FINALIZED' });
     expect(text()).toContain('somente para consulta');
-    expect((element('[data-testid="save-routes"]') as HTMLButtonElement).disabled).toBeTrue();
+    expect(element('[data-testid="save-routes"]')).toBeNull();
+    expect(element('[data-testid="save-config"]')).toBeNull();
+  });
+
+  it('o Revisor só consulta, mesmo com o orçamento aberto', () => {
+    setup({ budgetId: '1' });
+    TestBed.inject(AuthService).user.set({
+      id: '3', email: 'rev@example.com', is_active: true, is_superuser: false,
+      permissions: ['budget-engine/consultar-materiais-asfalticos']
+    } as never);
+    flushGet(DATA);
+    expect(text()).toContain('Seu perfil só consulta');
+    expect(element('[data-testid="save-routes"]')).toBeNull();
   });
 });

@@ -36,20 +36,20 @@ Legenda: ✅ pronto · 🟡 parcial · ❌ não existe · — não se aplica
 |---|---|---|
 | `/login`, `/2fa` | Login e segundo fator | ✅ manifold-api |
 | `/convite`, `/esqueci-senha`, `/redefinir-senha` | Convite e senha | ✅ manifold-api (UC 14) |
-| `/equipes`, `/projetos/:id/equipe` | Equipes e equipe do projeto | ✅ manifold-api, budget-engine (UC 14); `/equipes` fora do menu (R1) |
+| `/equipes`, `/projetos/:id/equipe` | Equipes e equipe do projeto | ✅ manifold-api, budget-engine (UC 14); no menu "Cadastros e referências" (R1) |
 | `/projetos`, `/projetos/:id` | Projetos e orçamentos do projeto | ✅ budget-engine (criar, listar, editar, excluir) |
 | `/orcamentos`, `/orcamentos/:id` | Orçamento: serviços, composições, status, custos | ✅ budget-engine, composition-engine, pricebook |
 | `/orcamentos/:budgetId/bdi` | BDIs do orçamento | ✅ budget-engine (UC 5) |
 | `/orcamentos/:budgetId/comentarios` | Comentários do revisor | ✅ budget-engine (UC 14) |
 | `/orcamentos/:budgetId/composicoes/:code` | Detalhe da composição e filhas | ✅ composition-engine, pricebook |
-| `/bdi`, `/bdi/:id` | Cadastro de BDI e método | ✅ budget-engine grava e calcula (UC 5); fora do menu (R1) |
+| `/bdi`, `/bdi/:id` | Cadastro de BDI e método | ✅ budget-engine grava e calcula (UC 5); no menu (R1); `/bdi/:id` só para quem edita BDI |
 | `/ner` | Nível de esforço de roçada | ✅ budget-engine calcula e vincula ao orçamento; estações no pricebook (UC 4) |
-| `/ocorrencias` | Mapa de fornecedores e locais | 🟡 budget-engine (só leitura; cadastro pelo admin; parte ainda é mock no `OccurrenceService`); fora do menu (UC 15) |
-| `/materiais` | Catálogo de materiais | ✅ pricebook (UC 2); fora do menu (R1) |
+| `/ocorrencias` | Mapa de fornecedores e locais | 🟡 budget-engine (só leitura; cadastro pelo admin; parte ainda é mock no `OccurrenceService`); no menu desde a R1, cadastro pelo UC 15 |
+| `/materiais` | Catálogo de materiais | ✅ pricebook (UC 2); no menu (R1) |
 | `/orcamentos/:budgetId/curva-abc` | Curvas ABC de composições e de insumos (materiais, equipamentos, mão de obra) | ✅ budget-engine, composition-engine, pricebook (UC 3 e 7) |
 | `/orcamentos/:budgetId/cronograma` | Cronograma físico-financeiro e curva S | ✅ budget-engine (UC 6) |
 | `/cotacao-materiais` | Materiais cotados com reajuste por índice, comparação com o SICRO e preço posto na obra | ✅ budget-engine, pricebook, composition-engine (UC 8 e 8b) |
-| `/fit` | Fator de Interferência do Tráfego | ❌ demonstração (dados provisórios na tela); fora do menu |
+| `/fit` | Fator de Interferência do Tráfego | ❌ demonstração (dados provisórios na tela); no menu como "FIT (demonstração)" |
 | `/orcamentos/:budgetId/transportes` | Relatório auxiliar de transportes: rotas por serviço, momento e DMT, forma de orçar | ✅ budget-engine, composition-engine (UC 10) |
 | `/transportes` | Mobilização de equipamentos e rotas antigas | ❌ demonstração (`TransportService`), fora do menu; os transportes de materiais estão na tela do orçamento (UC 16) |
 | `/orcamentos/:budgetId/materiais-asfalticos` | Materiais asfálticos: preço posto na obra por origem e a adotada | ✅ budget-engine, pricebook, composition-engine (UC 11); `/materiais-asfalticos` sem orçamento só orienta a abrir um |
@@ -203,7 +203,7 @@ Fases de revisão (Volta 4), sem caso de uso próprio:
 
 | Fase | Assunto | Dificuldade | pricebook | composition | budget | manifold | eng-app |
 |---|---|---|---|---|---|---|---|
-| R1 | Correções visíveis no eng-app | Fácil/médio | — | — | 🟡 | — | ❌ |
+| R1 | Correções visíveis no eng-app | Fácil/médio | — | — | ✅ | — | ✅ |
 | R2 | Segurança e plataforma | Médio | ❌ | ❌ | ❌ | ❌ | ❌ |
 | R3 | Dívida técnica do eng-app | Médio | — | — | — | — | ❌ |
 
@@ -589,41 +589,65 @@ para conferir antes de corrigir.
 
 ### R1. Correções visíveis no eng-app — prioridade alta
 
-O sistema já está publicado; estes itens afetam quem usa hoje.
+Concluída em 17/12/2026. O sistema já está publicado; estes itens afetam quem usa hoje.
 
-- [ ] **Menu sem as páginas gerais.** O menu lateral só tem Projetos e
+- [x] **Menu sem as páginas gerais.** O menu lateral só tem Projetos e
   Orçamentos (e Cotações para o Cotador). Materiais, BDI (cadastro),
   Ocorrências, FIT, **Equipes** (UC 14) e Materiais asfálticos só abrem pela
   URL (`layout/sidebar/sidebar.component.html`).
-- [ ] **Data-base errada no detalhe da composição.** "Data-base monetária
+- [x] **Data-base errada no detalhe da composição.** "Data-base monetária
   do orçamento" mostra a data de referência da composição
   (`components/composition-panel/composition-panel.component.html`, linha
   66, usa `composition.referenceDate`). No orçamento de teste, com preços
   de 01/2017, a tela mostra jul/2023.
-- [ ] **Título do detalhe da composição sem descrição.** Aparece
+- [x] **Título do detalhe da composição sem descrição.** Aparece
   "0307731 - 0307731", embora o pricebook tenha a descrição.
-- [ ] **Chaves duplicadas no `track`.** O detalhe da composição avisa
+- [x] **Chaves duplicadas no `track`.** O detalhe da composição avisa
   NG0955: `track fixedTime.code` e similares no `composition-panel` repetem
   o código quando o mesmo item aparece duas vezes. O Angular pode trocar
   linhas ao atualizar.
-- [ ] **Página "não encontrada".** Não há rota curinga: uma URL
+- [x] **Página "não encontrada".** Não há rota curinga: uma URL
   inexistente dá NG04002 no console e cai na tela inicial sem aviso.
-- [ ] **Casas decimais.** O catálogo de materiais mostra de 2 a 4 casas
+- [x] **Casas decimais.** O catálogo de materiais mostra de 2 a 4 casas
   ("R$ 7,688" parece sete mil reais). Definir uma regra (4 casas em preço
   unitário do SICRO, 2 em totais) e aplicar em todas as telas. Hoje há 7
   formatadores de moeda diferentes.
-- [ ] **Datas em ISO.** A tela do orçamento mostra "2017-01-01" no
+- [x] **Datas em ISO.** A tela do orçamento mostra "2017-01-01" no
   cabeçalho e no card Data-base; usar mm/aaaa, como nas outras telas.
-- [ ] **Revisor vê botões de gravar.** BDI do orçamento, NER e Cotações não
+- [x] **Revisor vê botões de gravar.** BDI do orçamento, NER e Cotações não
   consultam `auth.can(...)`. O backend recusa a gravação, mas a tela
   deveria ficar só leitura, como já ficam o orçamento, os transportes e os
   asfálticos.
-- [ ] **Guard só confere o token.** O Cotador consegue abrir `/projetos`
+- [x] **Guard só confere o token.** O Cotador consegue abrir `/projetos`
   pela URL e recebe erros. Criar um guard por operação. Além disso, o 401
   manda para `/login` sem guardar a página para voltar depois.
-- [ ] **budget-engine:** nada a mudar; só conferir os dados que as telas
+- [x] **budget-engine:** nada a mudar; só conferir os dados que as telas
   acima pedem (descrição, data-base).
-- [ ] Testes de cada correção.
+- [x] Testes de cada correção.
+
+Como ficou:
+
+- Menu com o grupo "Cadastros e referências" (Materiais, Cotações, BDI,
+  NER, Ocorrências, Equipes, FIT), cada link só para quem tem a operação.
+  O grupo abre fora de um projeto e fica recolhido dentro do orçamento.
+- Detalhe da composição: data-base monetária vem do orçamento
+  (`monetaryBaseDate`) e a de referência da composição aparece à parte; o
+  título usa a descrição do pricebook. O NG0955 vinha do `track` da árvore
+  de composições (`composition-tree-node`), não só do painel.
+- Rota curinga com a página "Página não encontrada", que mantém a URL.
+- `core/format/format.ts`: `formatMoney` (2 casas, custos e totais),
+  `formatUnitPrice` (4 casas, preço de catálogo, cotação e frete) e
+  `formatMonthYear` (mm/aaaa), usados nas telas de orçamento, projeto,
+  materiais, cotação, cronograma e curva ABC.
+- Guard por operação (`data.operation` nas rotas): sem permissão, volta à
+  tela inicial do perfil. A página pedida fica guardada quando falta sessão
+  ou chega um 401, e o login/2FA voltam para ela.
+- Revisor só leitura em BDI do orçamento, NER, Cotações, cadastro de BDI,
+  transportes e asfálticos (esses dois também não conferiam a permissão,
+  só o status finalizado). `/bdi/:id` é o formulário de edição e passou a
+  pedir `atualizar-bdi`.
+- Testes: 205 no Karma (eram 183), lint e build sem avisos novos, e
+  conferência no navegador com o admin e com o Revisor.
 
 ### R2. Segurança e plataforma — prioridade alta
 
@@ -666,8 +690,9 @@ Antes do FIT e do PATO, que mexem nas mesmas telas.
 - [ ] Dividir as telas grandes: `budget-page.component.ts` (1.880 linhas)
   e `bdi-page.component.ts` (1.006), em componentes de serviços, formulário
   de composição e cálculo.
-- [ ] Um utilitário (ou pipe) comum para moeda, número e data, no lugar
-  dos formatadores repetidos em cada tela (ligado à R1).
+- [ ] Terminar a troca dos formatadores: a R1 criou `core/format/format.ts`
+  e trocou os de moeda e data-base; faltam os de número (quantidade,
+  porcentagem) e os das telas de BDI, NER e transportes.
 - [ ] Testes nos arquivos sem spec (26, entre telas, serviços e utilitários), a começar por
   `core/integrations/budget/budget-api.service.ts`, `core/auth/auth.guard.ts`,
   login, 2FA e `bituminous-materials.component.ts` (UC 11).
@@ -685,18 +710,18 @@ Antes do FIT e do PATO, que mexem nas mesmas telas.
 ## Ordem sugerida
 
 **Feitos:** 1, 2, 3, 5, 4, 6, 7, 8 (com o reajuste por índice), 10
-(transportes), 8b (cotação posta na obra), 11 (materiais asfálticos) e 14
-(usuários e permissões).
+(transportes), 8b (cotação posta na obra), 11 (materiais asfálticos), 14
+(usuários e permissões) e a revisão R1.
 
 **Daqui em diante:**
 
 ```
-R1 + R2 → R3 → 13a → 9 → 12 → 15 → 16 → 13b
+R2 → R3 → 13a → 9 → 12 → 15 → 16 → 13b
 ```
 
-1. **R1 e R2** (podem andar juntas): o sistema já está publicado. A R1
-   corrige o que o usuário vê errado (menu, data-base, valores), e a R2
-   fecha o login sem limite e sai das versões sem suporte.
+1. **R2:** o sistema já está publicado; fecha o login sem limite e sai
+   das versões sem suporte. (A R1, que corrigiu o que o usuário via errado,
+   já foi feita.)
 2. **R3:** limpa e divide as telas do orçamento antes de o FIT e o PATO
    mexerem nelas.
 3. **13a, snapshots ao finalizar:** um orçamento finalizado precisa ficar
@@ -709,7 +734,7 @@ R1 + R2 → R3 → 13a → 9 → 12 → 15 → 16 → 13b
    demonstração.
 8. **13b, Overrides:** quando o orçamento precisar de cenários próprios.
 
-Ordem já cumprida: 1 → 2 → 3 → 5 → 4 → 6 → 7 → 8 → 10 → 8b → 11 → 14. O 5
+Ordem já cumprida: 1 → 2 → 3 → 5 → 4 → 6 → 7 → 8 → 10 → 8b → 11 → 14 → R1. O 5
 (BDI) veio antes do 4 porque o preço com BDI é usado pelo cronograma, pelo
 PATO e pelas curvas; os transportes (10) destravaram a cotação completa e
 os materiais asfálticos.

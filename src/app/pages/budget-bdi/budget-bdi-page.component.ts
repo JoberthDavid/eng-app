@@ -20,6 +20,7 @@ import { Bdi } from '../../models/bdi.model';
 import { Budget, BudgetBdi } from '../../models/budget.model';
 import { BdiService } from '../../services/bdi.service';
 import { ProjectService } from '../../services/project.service';
+import { AuthService } from '../../core/auth/auth.service';
 
 
 /**
@@ -46,6 +47,8 @@ export class BudgetBdiPageComponent implements OnInit {
   private readonly projectService = inject(ProjectService);
 
   private readonly bdiService = inject(BdiService);
+
+  private readonly auth = inject(AuthService);
 
 
   readonly budgetId: string | null =
@@ -96,6 +99,11 @@ export class BudgetBdiPageComponent implements OnInit {
     return this.budget?.status === 'FINALIZED';
   }
 
+  /** Vincular e desvincular: orçamento não finalizado e grupo com permissão (o Revisor só lê). */
+  get canEdit(): boolean {
+    return !this.isFinalized && this.auth.allows('budget-engine/vincular-bdi-orcamento');
+  }
+
   /** BDIs cadastrados que ainda não estão no orçamento. */
   get unlinkedBdis(): Bdi[] {
     const linked = new Set(this.budget?.bdis.map(link => link.bdiId) ?? []);
@@ -131,7 +139,7 @@ export class BudgetBdiPageComponent implements OnInit {
     // Remove o ?bdi= da URL para não revincular ao recarregar a página.
     this.router.navigate(['/orcamentos', budget.id, 'bdi'], { replaceUrl: true });
 
-    if (this.isFinalized || budget.bdis.some(link => link.bdiId === createdBdiId)) {
+    if (!this.canEdit || budget.bdis.some(link => link.bdiId === createdBdiId)) {
       return;
     }
 

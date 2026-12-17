@@ -13,6 +13,7 @@
             [calculation]="calculation"
             [sectionTotals]="sectionTotals"
             [scrollable]="true"
+            [monetaryBaseDate]="budget?.monetaryBaseDate ?? null"
           />
         } @else if (isCalculating) {
           <div class="panel-status">Carregando composição principal...</div>
@@ -58,7 +59,7 @@
                   </tr>
                 </thead>
                 <tbody>
-                  @for (line of transport.lines; track line.item_code + line.via) {
+                  @for (line of transport.lines; track $index) {
                     <tr>
                       <td>
                         <strong>{{ line.item_code }}</strong>
@@ -127,6 +128,7 @@
               [calculation]="selectedCalculation"
               [sectionTotals]="selectedSectionTotals"
               [scrollable]="true"
+              [monetaryBaseDate]="budget?.monetaryBaseDate ?? null"
             />
           }
         </div>

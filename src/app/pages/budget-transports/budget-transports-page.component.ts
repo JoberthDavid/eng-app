@@ -33,6 +33,7 @@ import {
 import {
   BudgetApiService
 } from '../../core/integrations/budget/budget-api.service';
+import { AuthService } from '../../core/auth/auth.service';
 
 
 const PT_BR = 'pt-BR';
@@ -105,6 +106,8 @@ function kmText(value: string | undefined): string {
 })
 export class BudgetTransportsPageComponent implements OnInit {
 
+  private readonly auth = inject(AuthService);
+
   private readonly route = inject(ActivatedRoute);
 
   private readonly api = inject(BudgetApiService);
@@ -165,8 +168,13 @@ export class BudgetTransportsPageComponent implements OnInit {
   // ESTADO
   // ==========================================================
 
-  get readOnly(): boolean {
+  get isFinalized(): boolean {
     return this.data?.budget_status === 'FINALIZED';
+  }
+
+  /** Só consulta: orçamento finalizado ou grupo sem permissão de gravar (Revisor). */
+  get readOnly(): boolean {
+    return this.isFinalized || !this.auth.allows('budget-engine/gravar-rotas-transporte');
   }
 
   get mode(): ApiTransportMode {

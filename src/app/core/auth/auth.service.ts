@@ -12,6 +12,10 @@ import {
 import {
   BehaviorSubject,
   Observable,
+  catchError,
+  finalize,
+  of,
+  shareReplay,
   tap
 } from 'rxjs';
 
@@ -113,8 +117,61 @@ export class AuthService {
     return !!user.is_superuser || this.permissionSet().has(operation);
   }
 
+  /**
+   * Para esconder botões de gravação: antes de o /me chegar, não esconde
+   * (o gateway confere de novo); depois, vale a permissão do grupo. Assim
+   * o Revisor não vê botões que o backend recusaria.
+   */
+  allows(operation: string): boolean {
+    return !this.user() || this.can(operation);
+  }
+
   canAny(...operations: string[]): boolean {
     return operations.some(operation => this.can(operation));
+  }
+
+  /**
+   * Usuário para o guard: o já carregado ou um /me (um só por vez). Falha
+   * vira null: a tela abre e o interceptor cuida do 401.
+   */
+  ensureUser(): Observable<AuthenticatedUser | null> {
+    const user = this.user();
+    if (user) {
+      return of(user);
+    }
+
+    this.pendingMe ??= this.me().pipe(
+      catchError(() => of(null)),
+      finalize(() => {
+        this.pendingMe = null;
+      }),
+      shareReplay(1)
+    );
+
+    return this.pendingMe;
+  }
+
+  private pendingMe: Observable<AuthenticatedUser | null> | null = null;
+
+
+  // ==========================================================
+  // VOLTA À PÁGINA DEPOIS DO LOGIN
+  // ==========================================================
+
+  private readonly RETURN_URL_KEY = 'eng_app_return_url';
+
+  /** Guarda a página pedida sem sessão (ou com a sessão vencida). */
+  rememberReturnUrl(url: string): void {
+    if (isSafeReturnUrl(url)) {
+      sessionStorage.setItem(this.RETURN_URL_KEY, url);
+    }
+  }
+
+  /** Para onde ir depois do login: a página guardada ou a tela inicial. */
+  takeReturnUrl(): string {
+    const url = sessionStorage.getItem(this.RETURN_URL_KEY);
+    sessionStorage.removeItem(this.RETURN_URL_KEY);
+    return url && isSafeReturnUrl(url) ? url : this.homePath();
   }
 
   /** Primeira tela que o usuário pode usar (Cotador cai nas cotações). */
@@ -454,4 +511,15 @@ export class AuthService {
     );
   }
 
+}
+
+
+/**
+ * Só caminhos internos (nada de "//outro-site" nem "https://") e nunca as
+ * telas de login, que levariam de volta ao login.
+ */
+export function isSafeReturnUrl(url: string): boolean {
+  return url.startsWith('/')
+    && !url.startsWith('//')
+    && !/^\/(login|2fa|convite|esqueci-senha|redefinir-senha)(\/|\?|$)/.test(url);
 }

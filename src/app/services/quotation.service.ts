@@ -50,6 +50,7 @@ import {
   OccurrenceSupplier,
   SupplierLocation
 } from '../models/occurrence.models';
+import { formatUnitPrice } from '../core/format/format';
 
 
 const PT_BR = 'pt-BR';
@@ -66,13 +67,9 @@ export const QUOTATION_STATUS_LABEL: Record<QuotationStatus, string> = {
 };
 
 
+/** Preço de insumo cotado: sempre 4 casas (core/format). */
 export function formatQuotationMoney(value: string): string {
-  return new Intl.NumberFormat(PT_BR, {
-    style: 'currency',
-    currency: 'BRL',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 4
-  }).format(Number(value));
+  return formatUnitPrice(value);
 }
 
 

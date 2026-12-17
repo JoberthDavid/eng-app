@@ -5,8 +5,8 @@
 
     <header class="panel-header">
       <div>
-        <h2>
-          {{ composition.code }} -  {{ composition.description }}
+        <h2 data-testid="composition-title">
+          {{ title }}
         </h2>
       </div>
 
@@ -64,8 +64,8 @@
           <div class="calculation-summary-column calculation-summary-column--right">
             <span>
               Data-base monetária do orçamento:
-              <strong>
-                {{ formatMonthYear(composition.referenceDate) }}
+              <strong data-testid="monetary-base-date">
+                {{ formatMonthYear(monetaryBaseDate) }}
               </strong>
             </span>
 
@@ -132,7 +132,7 @@
 
             @for (
               equipment of getCalculatedEquipments();
-              track equipment.code
+              track $index
             ) {
 
               <tr>
@@ -239,7 +239,7 @@
 
             @for (
               labor of getCalculatedLabor();
-              track labor.code
+              track $index
             ) {
 
               <tr>
@@ -338,7 +338,7 @@
 
             @for (
               material of getCalculatedMaterials();
-              track material.code
+              track $index
             ) {
 
               <tr>
@@ -436,7 +436,7 @@
 
             @for (
               auxiliary of getCalculatedAuxiliaryCompositions();
-              track auxiliary.code
+              track $index
             ) {
 
               <tr>
@@ -534,7 +534,7 @@
 
             @for (
               fixedTime of getCalculatedFixedTimeCompositions();
-              track fixedTime.code
+              track $index
             ) {
 
               <tr>

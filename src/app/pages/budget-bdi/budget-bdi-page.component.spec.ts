@@ -10,6 +10,7 @@ import { BudgetBdiPageComponent } from './budget-bdi-page.component';
 import { integrationUrl } from '../../core/api/api-url';
 import { apiBudgetFixture } from '../../core/integrations/budget/budget-api.fixtures';
 import { ApiBudgetBdi } from '../../core/integrations/budget/budget-api.models';
+import { AuthService } from '../../core/auth/auth.service';
 
 const url = (operation: string) => integrationUrl('budget-engine', operation);
 
@@ -141,4 +142,22 @@ describe('BudgetBdiPageComponent', () => {
     expect(fixture.nativeElement.textContent).not.toContain('Vincular BDI');
     expect(fixture.nativeElement.textContent).not.toContain('Desvincular');
   });
+
+  it('o Revisor só consulta: sem vincular nem desvincular', async () => {
+    await setUp(apiBudgetFixture({ bdis: [LINK] }));
+
+    const auth = TestBed.inject(AuthService);
+    auth.user.set({
+      id: '3', email: 'rev@example.com', is_active: true, is_superuser: false,
+      permissions: ['budget-engine/listar-bdis-orcamento']
+    } as never);
+    fixture.detectChanges();
+
+    const element: HTMLElement = fixture.nativeElement;
+    expect(component.canEdit).toBeFalse();
+    expect(element.querySelector('[data-testid="bdi-read-only"]')).not.toBeNull();
+    expect(element.textContent).not.toContain('Vincular BDI');
+    expect(element.textContent).not.toContain('Desvincular');
+  });
 });
+

@@ -32,9 +32,13 @@
       </div>
     </header>
 
-    @if (readOnly) {
+    @if (isFinalized) {
       <p class="alert alert--info" role="status">
         Orçamento finalizado: os transportes estão somente para consulta.
+      </p>
+    } @else if (readOnly) {
+      <p class="alert alert--info" role="status" data-testid="read-only-profile">
+        Seu perfil só consulta os transportes deste orçamento.
       </p>
     }
 

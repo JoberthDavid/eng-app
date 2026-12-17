@@ -19,6 +19,7 @@ import {
 } from '../../../models/bdi.model';
 
 import { BdiService } from '../../../services/bdi.service';
+import { AuthService } from '../../../core/auth/auth.service';
 
 
 @Component({
@@ -29,6 +30,21 @@ import { BdiService } from '../../../services/bdi.service';
   styleUrl: './bdi-page.component.scss'
 })
 export class BdiPageComponent implements OnInit {
+
+  private readonly auth = inject(AuthService);
+
+  /** Botões de gravação conforme o grupo (o Revisor só consulta; o gateway confere de novo). */
+  get canCreate(): boolean {
+    return this.auth.allows('budget-engine/criar-bdi');
+  }
+
+  get canUpdate(): boolean {
+    return this.auth.allows('budget-engine/atualizar-bdi');
+  }
+
+  get canCreateMethod(): boolean {
+    return this.auth.allows('budget-engine/criar-metodo-bdi');
+  }
   private readonly bdiService = inject(BdiService);
   private readonly route = inject(ActivatedRoute);
   readonly router = inject(Router);
@@ -148,7 +164,7 @@ export class BdiPageComponent implements OnInit {
       this.loadBdis();
 
       // Vindo do orçamento com "Novo BDI": já abre o formulário de criação.
-      if (startCreating) {
+      if (startCreating && this.canCreate) {
         this.novoBdi();
       }
 

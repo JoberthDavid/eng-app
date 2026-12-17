@@ -36,7 +36,7 @@
         </div>
         <div class="summary-card">
           <span class="label">Data-base</span>
-          <strong>{{ referenceDate }}</strong>
+          <strong>{{ formatMonthYear(referenceDate) }}</strong>
         </div>
         <div class="summary-card">
           <span class="label">Valor total</span>
@@ -135,7 +135,7 @@
                       <td>{{ item.order }}</td>
                       <td>
                         <strong>{{ item.code }}</strong>
-                        <small class="abc-date">{{ item.referenceDate }}</small>
+                        <small class="abc-date">{{ formatMonthYear(item.referenceDate) }}</small>
                       </td>
                       <td>{{ item.description }}</td>
                       <td>{{ item.unit }}</td>

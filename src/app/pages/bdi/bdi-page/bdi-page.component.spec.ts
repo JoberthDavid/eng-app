@@ -4,6 +4,7 @@ import { of, throwError } from 'rxjs';
 
 import { BdiPageComponent } from './bdi-page.component';
 import { BdiService } from '../../../services/bdi.service';
+import { AuthService } from '../../../core/auth/auth.service';
 
 describe('BdiPageComponent', () => {
   let component: BdiPageComponent;
@@ -33,6 +34,7 @@ describe('BdiPageComponent', () => {
       imports: [BdiPageComponent],
       providers: [
         provideRouter([]),
+        { provide: AuthService, useValue: { allows: () => true } },
         {
           provide: BdiService,
           useValue: bdiServiceMock,

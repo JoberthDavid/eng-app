@@ -67,7 +67,7 @@
                 <td>{{ row.project.code }}</td>
                 <td>{{ row.budget.description || row.budget.id }}</td>
                 <td>{{ row.budget.sourceFileUf }}</td>
-                <td>{{ row.budget.monetaryBaseDate }}</td>
+                <td>{{ formatMonthYear(row.budget.monetaryBaseDate) }}</td>
                 <td>{{ statusLabels[row.budget.status] }}</td>
                 <td>{{ row.budget.totalCost }}</td>
                 <td>

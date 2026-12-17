@@ -34,6 +34,7 @@ import {
 import {
   AbcParetoChartComponent
 } from './abc-pareto-chart/abc-pareto-chart.component';
+import { formatMonthYear } from '../../../core/format/format';
 
 
 const INPUT_GROUP: Partial<Record<AbcTab, AbcInputGroup>> = {
@@ -69,6 +70,9 @@ const GROUP_NOUN: Record<AbcInputGroup, string> = {
   styleUrl: './abc-compositions-page.component.scss'
 })
 export class AbcCompositionsPageComponent {
+
+  /** Data-base em MM/AAAA (core/format). */
+  readonly formatMonthYear = formatMonthYear;
 
   private readonly route = inject(ActivatedRoute);
 

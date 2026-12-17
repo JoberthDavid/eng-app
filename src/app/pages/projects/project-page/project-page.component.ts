@@ -19,6 +19,7 @@ import { BUDGET_STATUS_LABELS } from '../../../models/budget.model';
 import { ProjectService } from '../../../services/project.service';
 import { apiErrorMessage } from '../../../core/api/api-error';
 import { AuthService } from '../../../core/auth/auth.service';
+import { formatMonthYear } from '../../../core/format/format';
 
 
 export { BUDGET_STATUS_LABELS };
@@ -35,6 +36,9 @@ export { BUDGET_STATUS_LABELS };
   styleUrl: './project-page.component.scss'
 })
 export class ProjectPageComponent {
+
+  /** Data-base em MM/AAAA (core/format). */
+  readonly formatMonthYear = formatMonthYear;
 
   private readonly route = inject(ActivatedRoute);
 

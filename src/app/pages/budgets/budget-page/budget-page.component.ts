@@ -82,6 +82,7 @@ import {
   SicroCompositionCatalogService,
   sicroDescription
 } from '../../../services/sicro-composition-catalog.service';
+import { formatMoney, formatMonthYear } from '../../../core/format/format';
 
 
 /** Sugestão da busca de composições (pricebook-engine). */
@@ -1648,6 +1649,9 @@ export class BudgetPageComponent {
   }
 
 
+  /** Data-base em MM/AAAA (core/format). */
+  readonly formatMonthYear = formatMonthYear;
+
   formatMoney(value: string): string {
 
     const normalizedValue = value.trim();
@@ -1661,19 +1665,7 @@ export class BudgetPageComponent {
 
     }
 
-    const amount = Number(normalizedValue);
-
-    if (!Number.isFinite(amount)) {
-      return value;
-    }
-
-    return new Intl.NumberFormat(
-      'pt-BR',
-      {
-        style: 'currency',
-        currency: 'BRL'
-      }
-    ).format(amount);
+    return formatMoney(normalizedValue);
 
   }
 

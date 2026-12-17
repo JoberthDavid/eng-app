@@ -31,6 +31,7 @@ import {
 } from '../../../services/material.service';
 
 import { apiErrorMessage } from '../../../core/api/api-error';
+import { formatUnitPrice } from '../../../core/format/format';
 
 
 /*
@@ -206,18 +207,8 @@ export class MaterialsPageComponent {
     return match ? `${match[2]}/${match[1]}` : value;
   }
 
+  /** Preço do insumo, sempre com 4 casas, como o SICRO publica. */
   formatMoney(value: string): string {
-    const amount = Number(value);
-
-    if (!Number.isFinite(amount)) {
-      return value;
-    }
-
-    return new Intl.NumberFormat('pt-BR', {
-      style: 'currency',
-      currency: 'BRL',
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 4
-    }).format(amount);
+    return formatUnitPrice(value);
   }
 }

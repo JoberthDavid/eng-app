@@ -47,6 +47,7 @@ import {
   NerCalculationResponse,
   NerCalculationStation
 } from '../../../core/integrations/ner/ner-station.models';
+import { AuthService } from '../../../core/auth/auth.service';
 
 
 @Component({
@@ -62,6 +63,8 @@ import {
 })
 export class NerPageComponent
   implements OnInit, AfterViewInit, OnDestroy {
+
+  private readonly auth = inject(AuthService);
 
   private readonly nerStationService =
     inject(NerStationService);
@@ -85,6 +88,16 @@ export class NerPageComponent
   linkedNer: BudgetNer | null = null;
 
   budgetFinalized = false;
+
+  /** Calcular: grupo com permissão (o gateway confere de novo). */
+  get canCalculate(): boolean {
+    return this.auth.allows('budget-engine/criar-calculo-ner');
+  }
+
+  /** Vincular ou desvincular: orçamento não finalizado e grupo com permissão (o Revisor só lê). */
+  get canLink(): boolean {
+    return !this.budgetFinalized && this.auth.allows('budget-engine/vincular-ner-orcamento');
+  }
 
   isUnlinking = false;
 

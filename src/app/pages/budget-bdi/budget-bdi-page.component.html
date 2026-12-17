@@ -31,6 +31,10 @@
       <p class="alert alert--info" role="status">
         Orçamento finalizado: os BDIs estão somente para consulta.
       </p>
+    } @else if (!canEdit) {
+      <p class="alert alert--info" role="status" data-testid="bdi-read-only">
+        Seu perfil só consulta os BDIs deste orçamento.
+      </p>
     }
 
     <section class="table-card bdis-card">
@@ -47,7 +51,7 @@
           </h2>
         </div>
 
-        @if (!isFinalized) {
+        @if (canEdit) {
 
           <div class="section-actions">
 
@@ -131,7 +135,7 @@
                 <td>{{ link.slug }}</td>
                 <td>{{ link.compositionCount }}</td>
                 <td>
-                  @if (!isFinalized) {
+                  @if (canEdit) {
                     <a
                       class="table-action"
                       [routerLink]="['/bdi', link.bdiId]"

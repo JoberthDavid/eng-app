@@ -164,118 +164,137 @@ export const routes: Routes = [
   {
     path: 'projetos',
     component: ProjectsPageComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard],
+    data: { operation: 'budget-engine/listar-projetos' }
   },
 
   {
     path: 'projetos/:id',
     component: ProjectPageComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard],
+    data: { operation: 'budget-engine/listar-projetos' }
   },
 
   {
     path: 'orcamentos',
     component: BudgetsPageComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard],
+    data: { operation: 'budget-engine/listar-orcamentos' }
   },
 
   {
     path: 'orcamentos/:id',
     component: BudgetPageComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard],
+    data: { operation: 'budget-engine/consultar-orcamento' }
   },
 
   {
     path: 'orcamentos/:budgetId/plano-anual',
     component: AnnualWorkPlanBudgetPageComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard],
+    data: { operation: 'budget-engine/consultar-orcamento' }
   },
 
   {
     path: 'orcamentos/:budgetId/curva-abc',
     component: AbcCompositionsPageComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard],
+    data: { operation: 'budget-engine/curva-abc-composicoes' }
   },
 
   {
     path: 'orcamentos/:budgetId/composicoes/:code',
     component: CompositionPageComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard],
+    data: { operation: 'budget-engine/consultar-orcamento' }
   },
 
   {
     path: 'materiais',
     component: MaterialsPageComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard],
+    data: { operation: 'pricebook-engine/buscar-valores-monetarios' }
   },
 
   {
     path: 'cotacao-materiais',
     component: MaterialsQuotationPageComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard],
+    data: { operation: 'budget-engine/listar-cotacoes' }
   },
 
   {
     path: 'materiais-asfalticos',
     component: BituminousMaterialsComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard],
+    data: { operation: 'budget-engine/consultar-materiais-asfalticos' }
   },
 
   {
     path: 'ner',
     loadComponent: () => import('./pages/brush_cutting/ner-page/ner-page.component')
       .then(m => m.NerPageComponent),
-    canActivate: [authGuard]
+    canActivate: [authGuard],
+    data: { operation: ['budget-engine/criar-calculo-ner', 'budget-engine/consultar-ner-orcamento'] }
   },
 
   {
     path: 'bdi',
     component: BdiPageComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard],
+    data: { operation: 'budget-engine/listar-bdis' }
   },
 
   {
     path: 'bdi/:id',
     component: BdiPageComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard],
+    data: { operation: 'budget-engine/atualizar-bdi' }
   },
 
   {
     path: 'fit',
     component: FitPageComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard],
+    data: { operation: 'budget-engine/listar-projetos' }
   },
 
   {
     path: 'ocorrencias',
     component: OccurrencesPageComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard],
+    data: { operation: 'budget-engine/listar-fornecedores' }
   },
 
   {
     path: 'transportes',
     component: TransportsPageComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard],
+    data: { operation: 'budget-engine/listar-projetos' }
   },
 
   {
     path: 'orcamentos/:budgetId/cronograma',
     component: TimelinePageComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard],
+    data: { operation: 'budget-engine/consultar-cronograma' }
   },
 
   {
     path: 'orcamentos/:budgetId/comentarios',
     loadComponent: () => import('./pages/budget-comments/budget-comments-page.component')
       .then(m => m.BudgetCommentsPageComponent),
-    canActivate: [authGuard]
+    canActivate: [authGuard],
+    data: { operation: 'budget-engine/listar-comentarios-orcamento' }
   },
 
   {
     path: 'projetos/:id/equipe',
     loadComponent: () => import('./pages/projects/project-team/project-team-page.component')
       .then(m => m.ProjectTeamPageComponent),
-    canActivate: [authGuard]
+    canActivate: [authGuard],
+    data: { operation: 'budget-engine/listar-projetos' }
   },
 
   {
@@ -288,19 +307,22 @@ export const routes: Routes = [
   {
     path: 'orcamentos/:budgetId/bdi',
     component: BudgetBdiPageComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard],
+    data: { operation: 'budget-engine/listar-bdis-orcamento' }
   },
 
   {
     path: 'orcamentos/:budgetId/materiais-asfalticos',
     component: BituminousMaterialsComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard],
+    data: { operation: 'budget-engine/consultar-materiais-asfalticos' }
   },
 
   {
     path: 'orcamentos/:budgetId/transportes',
     component: BudgetTransportsPageComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard],
+    data: { operation: 'budget-engine/consultar-transportes-orcamento' }
   },
 
 
@@ -331,6 +353,16 @@ export const routes: Routes = [
   { path: 'materials-quotation', redirectTo: 'cotacao-materiais' },
   { path: 'bituminous-materials', redirectTo: 'materiais-asfalticos' },
   { path: 'occurrences', redirectTo: 'ocorrencias' },
-  { path: 'logistics', redirectTo: 'transportes' }
+  { path: 'logistics', redirectTo: 'transportes' },
+
+
+  /*
+   * Qualquer outro endereço: página "não encontrada" (sempre a última).
+   */
+  {
+    path: '**',
+    loadComponent: () => import('./pages/not-found/not-found-page.component')
+      .then(module => module.NotFoundPageComponent)
+  }
 
 ];

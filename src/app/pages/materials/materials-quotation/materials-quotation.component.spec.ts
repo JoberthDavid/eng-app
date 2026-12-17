@@ -15,6 +15,7 @@ import {
   suggestedConversion
 } from './materials-quotation.component';
 import { UnitMassSuggestion } from '../../../models/quotation.models';
+import { AuthService } from '../../../core/auth/auth.service';
 
 
 const budgetUrl = (operation: string) => integrationUrl('budget-engine', operation);
@@ -66,6 +67,31 @@ describe('suggestedConversion', () => {
     code: 'M0028', unit: 'm³', tonsPerUnit: 1.5, consistent: true,
     compositions: 38, agreeing: 38, source: 'analítico SICRO 07/2023', substituted: false
   };
+
+  it('sem permissão de gravar, a lista fica só para consulta', fakeAsync(() => {
+    const { fixture, http } = setup();
+    TestBed.inject(AuthService).user.set({
+      id: '3', email: 'rev@example.com', is_active: true, is_superuser: false,
+      permissions: ['budget-engine/listar-cotacoes']
+    } as never);
+    fixture.detectChanges();
+
+    http.expectOne(r => r.url === pricebookUrl('listar-arquivos-base')).flush({
+      count: 1, results: [{ id: 2, uf: 'DF', data_base: '2023-07-01' }]
+    });
+    tick();
+    http.expectOne(r => r.url === budgetUrl('listar-cotacoes')).flush({
+      compare: { uf: 'DF', data_base: '2023-07-01' }, sicro_error: null, adjustment_error: null,
+      results: [apiQuotation({ status: 'VALID', in_use: false })]
+    });
+    fixture.detectChanges();
+
+    const element: HTMLElement = fixture.nativeElement;
+    expect(element.textContent).toContain('M0084');
+    expect(element.querySelector('[data-testid="new-quotation"]')).toBeNull();
+    expect(element.textContent).not.toContain('Excluir');
+    expect(element.textContent).not.toContain('Cancelar');
+  }));
 
   it('sugere só para cotação em massa contra SICRO em outra unidade', () => {
     expect(suggestedConversion('t', sand)).toBe(1.5);

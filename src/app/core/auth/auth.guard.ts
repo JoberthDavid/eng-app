@@ -6,6 +6,9 @@ import {
   CanActivateFn,
   Router
 } from '@angular/router';
+import {
+  map
+} from 'rxjs';
 
 import {
   AuthService
@@ -42,34 +45,42 @@ import {
  * ============================================================
  */
 
-export const authGuard: CanActivateFn = () => {
-
+export const authGuard: CanActivateFn = (route, state) => {
   const authService =
     inject(AuthService);
-
   const router =
     inject(Router);
 
+  /*
+   * Sem sessão: login, guardando a página para voltar depois.
+   */
+  if (!authService.isAuthenticated()) {
+    authService.rememberReturnUrl(state.url);
+    return router.createUrlTree(['/login']);
+  }
 
   /*
-   * Se existe token local, permitimos a navegação.
-   *
-   * Caso o token esteja expirado, o primeiro request
-   * autenticado receberá 401 e o interceptor cuidará
-   * do redirecionamento.
+   * Rota com operação (data.operation, uma ou uma lista): o grupo do
+   * usuário precisa de pelo menos uma. Sem permissão, vai para a tela
+   * inicial dele (o Cotador cai nas cotações) em vez de abrir uma tela que
+   * só daria erros. O gateway confere de novo.
    */
-  if (authService.isAuthenticated()) {
-
+  const required = route.data?.['operation'] as string | string[] | undefined;
+  if (!required) {
     return true;
   }
 
+  const operations = Array.isArray(required) ? required : [required];
 
-  /*
-   * Não existe sessão.
-   *
-   * Mandamos para login.
-   */
-  return router.createUrlTree([
-    '/login'
-  ]);
+  return authService.ensureUser().pipe(
+    map(user => {
+      if (!user || authService.canAny(...operations)) {
+        return true;
+      }
+      const home = authService.homePath();
+      // A tela inicial também negada (grupo sem projetos nem cotações):
+      // Equipes não pede operação, então não há laço.
+      return router.parseUrl(state.url.split('?')[0] === home ? '/equipes' : home);
+    })
+  );
 };

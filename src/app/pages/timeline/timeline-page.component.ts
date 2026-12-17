@@ -36,6 +36,7 @@ import {
 import {
   TimelineCurveComponent
 } from './timeline-curve/timeline-curve.component';
+import { formatMonthYear } from '../../core/format/format';
 
 
 const MAX_DURATION = 120;
@@ -72,6 +73,9 @@ function nextMonth(): string {
   styleUrl: './timeline-page.component.scss'
 })
 export class TimelinePageComponent implements OnInit {
+
+  /** Data-base em MM/AAAA (core/format). */
+  readonly formatMonthYear = formatMonthYear;
 
   private readonly route = inject(ActivatedRoute);
 

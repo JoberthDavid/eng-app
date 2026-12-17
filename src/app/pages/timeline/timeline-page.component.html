@@ -21,7 +21,7 @@
         <span class="page-eyebrow">CRONOGRAMA</span>
         <h1>Cronograma físico-financeiro</h1>
         <p>
-          Orçamento {{ budgetId }} · Data-base {{ data.monetaryBaseDate }}
+          Orçamento {{ budgetId }} · Data-base {{ formatMonthYear(data.monetaryBaseDate) }}
           · Valores com BDI
         </p>
       </div>
@@ -99,7 +99,7 @@
 
           <div class="form-field">
             <label>Data-base</label>
-            <div class="readonly-field">{{ data.monetaryBaseDate }}</div>
+            <div class="readonly-field">{{ formatMonthYear(data.monetaryBaseDate) }}</div>
           </div>
 
           @if (!readOnly) {

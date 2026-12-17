@@ -135,8 +135,10 @@ export const authInterceptor: HttpInterceptorFn =
         if (error.status === 401) {
 
           /*
-           * Apagamos o token local.
+           * Guardamos a página atual, para voltar a ela depois do novo
+           * login, e apagamos o token local.
            */
+          authService.rememberReturnUrl(router.url);
           authService.clearSession();
 
 

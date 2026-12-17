@@ -31,6 +31,7 @@ import {
   formatNumber,
   kmValue
 } from '../../budget-transports/budget-transports-page.component';
+import { AuthService } from '../../../core/auth/auth.service';
 
 
 const PT_BR = 'pt-BR';
@@ -86,6 +87,8 @@ export function monthLabel(value: string | null | undefined): string {
   styleUrl: './bituminous-materials-page.component.scss'
 })
 export class BituminousMaterialsComponent implements OnInit {
+
+  private readonly auth = inject(AuthService);
 
   private readonly route = inject(ActivatedRoute);
 
@@ -209,8 +212,13 @@ export class BituminousMaterialsComponent implements OnInit {
   // ESTADO
   // ==========================================================
 
-  get readOnly(): boolean {
+  get isFinalized(): boolean {
     return this.data()?.budget_status === 'FINALIZED';
+  }
+
+  /** Só consulta: orçamento finalizado ou grupo sem permissão de gravar (Revisor). */
+  get readOnly(): boolean {
+    return this.isFinalized || !this.auth.allows('budget-engine/atualizar-materiais-asfalticos');
   }
 
   get configDirty(): boolean {

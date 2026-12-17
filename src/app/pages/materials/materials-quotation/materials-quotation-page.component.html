@@ -16,8 +16,8 @@
       @if (budgetId) {
         <a class="back-link" [routerLink]="['/orcamentos', budgetId]">← Orçamento {{ budgetId }}</a>
       }
-      @if (!formOpen) {
-        <button type="button" class="primary-action" (click)="openForm()">Nova cotação</button>
+      @if (!formOpen && canCreate) {
+        <button type="button" class="primary-action" (click)="openForm()" data-testid="new-quotation">Nova cotação</button>
       }
     </div>
   </header>
@@ -358,7 +358,7 @@
                   {{ link.freight.delivered || '—' }}
                 </td>
                 <td class="row-actions">
-                  @if (!current.finalized) {
+                  @if (!current.finalized && canEditBudgetLinks) {
                     <button type="button" class="secondary-action button-small" (click)="openFreight(link)">
                       Frete
                     </button>
@@ -522,12 +522,12 @@
                 } @else if (budget && isInBudget(row)) {
                   <span class="badge badge--info">No orçamento</span>
                 }
-                @if (row.status !== 'CANCELLED') {
+                @if (row.status !== 'CANCELLED' && canUpdate) {
                   <button type="button" class="secondary-action button-small" (click)="invalidate(row)">
                     Cancelar
                   </button>
                 }
-                @if (!row.inUse) {
+                @if (!row.inUse && canDelete) {
                   <button type="button" class="danger-action button-small" (click)="remove(row)">
                     Excluir
                   </button>

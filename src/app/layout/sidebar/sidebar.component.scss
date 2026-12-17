@@ -175,7 +175,8 @@
   font-size: var(--font-size-sm);
 }
 
-.navigation-title {
+.navigation-title,
+.navigation .reference-navigation > summary {
   display: block;
 
   margin: 0 0 var(--space-1);
@@ -185,12 +186,32 @@
 }
 
 
+/* Páginas gerais (cadastros e referências): recolhidas dentro de um
+   projeto ou orçamento; marcador igual ao da árvore de serviços. */
+.reference-navigation {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+}
+
+.navigation .reference-navigation > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 34px;
+  margin: 0;
+  cursor: pointer;
+  list-style: none;
+}
+
 /* Projeto aberto: visão geral, equipe e orçamentos. */
 .context-navigation {
   margin-top: var(--space-5);
 }
 
-.context-navigation a {
+.context-navigation a,
+.reference-navigation a {
   min-height: 34px;
 
   font-size: var(--font-size-sm);
@@ -256,21 +277,25 @@
   list-style: none;
 }
 
-.service-tree summary::-webkit-details-marker {
+.service-tree summary::-webkit-details-marker,
+.reference-navigation summary::-webkit-details-marker {
   display: none;
 }
 
-.service-tree summary::before {
+.service-tree summary::before,
+.reference-navigation summary::before {
   flex: 0 0 auto;
 
   content: "▸";
 }
 
-.service-tree details[open] > summary::before {
+.service-tree details[open] > summary::before,
+.reference-navigation[open] > summary::before {
   content: "▾";
 }
 
-.service-tree summary:hover {
+.service-tree summary:hover,
+.reference-navigation summary:hover {
   background: var(--color-sidebar-hover);
   color: var(--color-sidebar-text);
 }

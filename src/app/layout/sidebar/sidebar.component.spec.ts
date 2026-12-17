@@ -160,3 +160,62 @@ describe('SidebarComponent no orçamento', () => {
       .toBe('/cotacao-materiais?orcamento=12');
   });
 });
+
+
+describe('SidebarComponent: cadastros e referências', () => {
+  async function render(allowed: string[]) {
+    await TestBed.configureTestingModule({
+      imports: [SidebarComponent],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        {
+          provide: AuthService,
+          useValue: {
+            currentUser$: of(null),
+            logout: () => of({}),
+            clearSession: () => undefined,
+            me: () => of(null),
+            can: (operation: string) => allowed.includes(operation),
+            user: () => null,
+            isAuthenticated: () => true
+          }
+        },
+        CompositionNavigationService
+      ]
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(SidebarComponent);
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  const ids = (element: HTMLElement) =>
+    Array.from(element.querySelectorAll('[data-testid="nav-references"] a'))
+      .map(link => link.getAttribute('data-testid'));
+
+  it('mostra as páginas gerais permitidas, aberto fora de um projeto', async () => {
+    const element = await render([
+      'budget-engine/listar-projetos',
+      'pricebook-engine/buscar-valores-monetarios',
+      'budget-engine/listar-cotacoes',
+      'budget-engine/listar-bdis',
+      'budget-engine/criar-calculo-ner',
+      'budget-engine/listar-fornecedores'
+    ]);
+
+    expect(ids(element)).toEqual([
+      'nav-materials', 'nav-quotations', 'nav-bdi', 'nav-ner',
+      'nav-occurrences', 'nav-teams', 'nav-fit'
+    ]);
+    expect((element.querySelector('[data-testid="nav-references"]') as HTMLDetailsElement).open).toBeTrue();
+    expect(element.querySelector('[data-testid="nav-teams"]')?.getAttribute('href')).toBe('/equipes');
+  });
+
+  it('o Cotador vê só Cotações e Equipes', async () => {
+    const element = await render(['budget-engine/listar-cotacoes']);
+
+    expect(ids(element)).toEqual(['nav-quotations', 'nav-teams']);
+    expect(element.querySelector('[data-testid="nav-projects"]')).toBeNull();
+  });
+});

@@ -51,9 +51,13 @@
       </div>
     </header>
 
-    @if (readOnly) {
+    @if (isFinalized) {
       <p class="alert alert--info" role="status">
         Orçamento finalizado: os materiais asfálticos estão somente para consulta.
+      </p>
+    } @else if (readOnly) {
+      <p class="alert alert--info" role="status" data-testid="read-only-profile">
+        Seu perfil só consulta os materiais asfálticos deste orçamento.
       </p>
     }
 
@@ -127,17 +131,19 @@
           />
         </div>
 
-        <div class="config-actions">
-          <button
-            type="button"
-            class="primary-action"
-            data-testid="save-config"
-            [disabled]="readOnly || saving || !configDirty"
-            (click)="saveConfig()"
-          >
-            Gravar parâmetros
-          </button>
-        </div>
+        @if (!readOnly) {
+          <div class="config-actions">
+            <button
+              type="button"
+              class="primary-action"
+              data-testid="save-config"
+              [disabled]="saving || !configDirty"
+              (click)="saveConfig()"
+            >
+              Gravar parâmetros
+            </button>
+          </div>
+        }
       </div>
     </section>
 
@@ -149,15 +155,17 @@
           <h2>Distância de cada origem até a obra (km)</h2>
           <p class="muted">Refinarias e distribuidoras cadastradas no admin do pricebook-engine (Origens).</p>
         </div>
-        <button
-          type="button"
-          class="primary-action"
-          data-testid="save-routes"
-          [disabled]="readOnly || saving || dirty.size === 0 || invalidDrafts"
-          (click)="saveRoutes()"
-        >
-          Gravar distâncias
-        </button>
+        @if (!readOnly) {
+          <button
+            type="button"
+            class="primary-action"
+            data-testid="save-routes"
+            [disabled]="saving || dirty.size === 0 || invalidDrafts"
+            (click)="saveRoutes()"
+          >
+            Gravar distâncias
+          </button>
+        }
       </header>
 
       @if (report.origins.length === 0) {

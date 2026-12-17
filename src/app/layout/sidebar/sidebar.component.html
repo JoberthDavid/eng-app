@@ -34,18 +34,88 @@
       </a>
     }
 
-    @if (can('budget-engine/listar-cotacoes') && !can('budget-engine/listar-projetos')) {
+    <details
+      class="reference-navigation"
+      [open]="!project() && !budgetId()"
+      data-testid="nav-references"
+    >
+      <summary>Cadastros e referências</summary>
+      @if (can('pricebook-engine/buscar-valores-monetarios')) {
+        <a
+          routerLink="/materiais"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="samePage"
+          (click)="closeNavigation()"
+          data-testid="nav-materials"
+        >
+          <span>Materiais</span>
+        </a>
+      }
+      @if (can('budget-engine/listar-cotacoes')) {
+        <a
+          routerLink="/cotacao-materiais"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="samePage"
+          (click)="closeNavigation()"
+          data-testid="nav-quotations"
+        >
+          <span>Cotações</span>
+        </a>
+      }
+      @if (can('budget-engine/listar-bdis')) {
+        <a
+          routerLink="/bdi"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="samePage"
+          (click)="closeNavigation()"
+          data-testid="nav-bdi"
+        >
+          <span>BDI</span>
+        </a>
+      }
+      @if (can('budget-engine/criar-calculo-ner')) {
+        <a
+          routerLink="/ner"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="samePage"
+          (click)="closeNavigation()"
+          data-testid="nav-ner"
+        >
+          <span>NER</span>
+        </a>
+      }
+      @if (can('budget-engine/listar-fornecedores')) {
+        <a
+          routerLink="/ocorrencias"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="samePage"
+          (click)="closeNavigation()"
+          data-testid="nav-occurrences"
+        >
+          <span>Ocorrências</span>
+        </a>
+      }
       <a
-        routerLink="/cotacao-materiais"
+        routerLink="/equipes"
         routerLinkActive="active"
         [routerLinkActiveOptions]="samePage"
         (click)="closeNavigation()"
-        data-testid="nav-quotations"
+        data-testid="nav-teams"
       >
-        <span>Cotações</span>
+        <span>Equipes</span>
       </a>
-    }
-
+      @if (can('budget-engine/listar-projetos')) {
+        <a
+          routerLink="/fit"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="samePage"
+          (click)="closeNavigation()"
+          data-testid="nav-fit"
+        >
+          <span>FIT (demonstração)</span>
+        </a>
+      }
+    </details>
   </nav>
 
   @if (project(); as project) {

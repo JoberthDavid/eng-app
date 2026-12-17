@@ -110,7 +110,7 @@ export class LoginPageComponent {
           this.authService.me().subscribe({
 
             next: () => {
-              this.router.navigateByUrl(this.authService.homePath());
+              this.router.navigateByUrl(this.authService.takeReturnUrl());
             },
 
             error: () => {
