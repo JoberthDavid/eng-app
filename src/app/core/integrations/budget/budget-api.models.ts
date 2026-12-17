@@ -560,3 +560,37 @@ export interface ApiAsphaltRouteInput {
   km_pv: string;
   km_fo: string;
 }
+
+
+// ==========================================================
+// TRANSPORTE DE UMA COMPOSIÇÃO (detalhe da composição, UC10)
+// ==========================================================
+
+export interface ApiCompositionTransportLine {
+  item_code: string;
+  item_description: string;
+  item_unit: string;
+  via: ApiTransportVia;
+  /** t por unidade da composição. */
+  factor: string;
+  km: string;
+  transport_code: string;
+  transport_description: string;
+  transport_unit: string;
+  /** R$/t·km; null sem rota ou sem preço. */
+  transport_unit_cost: string | null;
+  /** R$ por unidade da composição; null sem rota ou sem preço. */
+  cost: string | null;
+  has_route: boolean;
+}
+
+export interface ApiCompositionTransport {
+  mode: ApiTransportMode;
+  service: { id: number; code: string; description: string };
+  composition_id: string;
+  reference_base_date: string;
+  lines: ApiCompositionTransportLine[];
+  /** Soma das linhas: o que o modo EMBEDDED soma ao custo unitário. */
+  transport_unit_cost: string;
+  issues: ApiBudgetCalculationIssue[];
+}

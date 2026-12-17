@@ -37,6 +37,7 @@ import {
   ApiAsphaltRouteInput,
   ApiBudgetAsphaltMaterials,
   ApiBudgetTransports,
+  ApiCompositionTransport,
   ApiProject,
   ApiProjectInput,
   ApiTransportMode,
@@ -349,6 +350,27 @@ export class BudgetApiService {
     return this.http.put<ApiBudgetTransports>(
       operationUrl('gravar-rotas-transporte'),
       { budget_id: budgetId, routes }
+    );
+  }
+
+  /** Transporte de uma composição do orçamento, linha a linha. */
+  getCompositionTransport(
+    budgetId: number | string,
+    compositionId: string,
+    options: { serviceId?: string | null; referenceBaseDate?: string | null } = {}
+  ): Observable<ApiCompositionTransport> {
+    let params = new HttpParams()
+      .set('budget_id', budgetId)
+      .set('composition_id', compositionId);
+    if (options.serviceId) {
+      params = params.set('service_id', options.serviceId);
+    }
+    if (options.referenceBaseDate) {
+      params = params.set('reference_base_date', options.referenceBaseDate);
+    }
+    return this.http.get<ApiCompositionTransport>(
+      operationUrl('detalhar-transporte-composicao'),
+      { params }
     );
   }
 

@@ -6,8 +6,21 @@ import {
 } from '@angular/core';
 
 import {
-  ActivatedRoute
+  ActivatedRoute,
+  RouterLink
 } from '@angular/router';
+
+import {
+  DecimalPipe
+} from '@angular/common';
+
+import {
+  BudgetApiService
+} from '../../../core/integrations/budget/budget-api.service';
+
+import {
+  ApiCompositionTransport
+} from '../../../core/integrations/budget/budget-api.models';
 
 import {
   catchError,
@@ -65,7 +78,9 @@ import {
   selector: 'app-composition-page',
   standalone: true,
   imports: [
-    CompositionPanelComponent
+    CompositionPanelComponent,
+    DecimalPipe,
+    RouterLink
   ],
   templateUrl: './composition-page.component.html',
   styleUrl: './composition-page.component.scss'
@@ -105,6 +120,18 @@ export class CompositionPageComponent
 
   readonly compositionCode =
     this.route.snapshot.paramMap.get('code');
+
+  /** Serviço de onde a composição foi aberta (?servico=): define as rotas. */
+  readonly serviceId: string | null =
+    this.route.snapshot.queryParamMap?.get('servico') ?? null;
+
+  private readonly budgetApi =
+    inject(BudgetApiService);
+
+  /** Transporte da composição no orçamento (momento × preço por via). */
+  transport: ApiCompositionTransport | null = null;
+
+  transportError: string | null = null;
 
 
   budget: Budget | null =
@@ -200,6 +227,54 @@ export class CompositionPageComponent
     this.loadCompositionCatalog();
 
     this.calculateComposition();
+
+    this.loadTransport();
+
+  }
+
+  /**
+   * Transporte da composição no orçamento: no modo EMBEDDED ele entra no
+   * custo unitário, como a seção de transporte do SICRO. Composição de
+   * transporte importada (modo SERVICES) não tem transporte próprio: 404
+   * esconde a seção.
+   */
+  private loadTransport(): void {
+
+    if (!this.budgetId || !this.composition || this.composition.transportParentId) {
+      return;
+    }
+
+    this.budgetApi
+      .getCompositionTransport(this.budgetId, this.composition.code, {
+        serviceId: this.serviceId,
+        referenceBaseDate: this.composition.referenceDate
+      })
+      .subscribe({
+        next: transport => {
+          this.transport = transport.lines.length ? transport : null;
+        },
+        error: (error: { status?: number }) => {
+          this.transport = null;
+          this.transportError = error?.status === 404
+            ? null
+            : apiErrorMessage(error);
+        }
+      });
+
+  }
+
+  get hasLinesWithoutRoute(): boolean {
+    return !!this.transport?.lines.some(line => !line.has_route);
+  }
+
+  /** Custo unitário da composição somado ao transporte (modo EMBEDDED). */
+  get unitCostWithTransport(): number | null {
+
+    if (!this.calculation || !this.transport || this.transport.mode !== 'EMBEDDED') {
+      return null;
+    }
+
+    return Number(this.calculation.unit_cost) + Number(this.transport.transport_unit_cost);
 
   }
 
