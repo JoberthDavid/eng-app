@@ -85,7 +85,7 @@ export function monthLabel(value: string | null | undefined): string {
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './bituminous-materials-page.component.scss',
 })
-export class BituminousMaterialsComponent implements OnInit {
+export class BituminousMaterialsPageComponent implements OnInit {
   private readonly auth = inject(AuthService);
 
   private readonly route = inject(ActivatedRoute);

@@ -209,8 +209,6 @@ export class BdiPageComponent implements OnInit {
   }
 
   loadBdis(): void {
-    console.log('[BDI] loadBdis() iniciado');
-
     this.bdiLoading = true;
     this.bdiError = null;
     this.selectedBdi = null;
@@ -219,21 +217,12 @@ export class BdiPageComponent implements OnInit {
 
     this.bdiService.getBdis().subscribe({
       next: (bdis) => {
-        console.log('[BDI] Callback next executado');
-        console.log('[BDI] Tipo da resposta:', Array.isArray(bdis));
-        console.log('[BDI] Registros recebidos:', bdis);
-
         this.bdis = [...bdis];
-
-        console.log('[BDI] this.bdis:', this.bdis);
-        console.log('[BDI] Quantidade:', this.bdis.length);
 
         this.bdiLoading = false;
       },
 
-      error: (error) => {
-        console.error('[BDI] Callback error executado:', error);
-
+      error: () => {
         this.bdis = [];
         this.selectedBdi = null;
         this.bdiLoading = false;

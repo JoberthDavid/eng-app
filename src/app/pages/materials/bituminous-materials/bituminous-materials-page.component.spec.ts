@@ -16,9 +16,9 @@ import {
 } from '@angular/router';
 
 import {
-  BituminousMaterialsComponent,
+  BituminousMaterialsPageComponent,
   monthLabel,
-} from './bituminous-materials.component';
+} from './bituminous-materials-page.component';
 import { integrationUrl } from '../../../core/api/api-url';
 import {
   ApiAsphaltOriginPrice,
@@ -152,9 +152,9 @@ const DATA: ApiBudgetAsphaltMaterials = {
   ],
 };
 
-describe('BituminousMaterialsComponent', () => {
-  let fixture: ComponentFixture<BituminousMaterialsComponent>;
-  let component: BituminousMaterialsComponent;
+describe('BituminousMaterialsPageComponent', () => {
+  let fixture: ComponentFixture<BituminousMaterialsPageComponent>;
+  let component: BituminousMaterialsPageComponent;
   let http: HttpTestingController;
 
   const text = (): string => fixture.nativeElement.textContent;
@@ -166,7 +166,7 @@ describe('BituminousMaterialsComponent', () => {
     query: Record<string, string> = {},
   ): void {
     TestBed.configureTestingModule({
-      imports: [BituminousMaterialsComponent],
+      imports: [BituminousMaterialsPageComponent],
       providers: [
         provideHttpClient(withXhr()),
         provideHttpClientTesting(),
@@ -183,7 +183,7 @@ describe('BituminousMaterialsComponent', () => {
       ],
     });
     http = TestBed.inject(HttpTestingController);
-    fixture = TestBed.createComponent(BituminousMaterialsComponent);
+    fixture = TestBed.createComponent(BituminousMaterialsPageComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
     http

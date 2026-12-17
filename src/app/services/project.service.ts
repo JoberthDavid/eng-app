@@ -15,7 +15,6 @@ import {
   Budget,
   BudgetBdi,
   BudgetNer,
-  CompositionCatalogItem,
   CompositionItem,
   ServiceItem
 } from '../models/budget.model';
@@ -45,9 +44,6 @@ import {
   toService
 } from '../core/integrations/budget/budget-api.mapper';
 
-import {
-  DEMO_COMPOSITION_CATALOG
-} from './demo-composition-catalog';
 
 
 export interface NewProject {
@@ -547,13 +543,6 @@ export class ProjectService {
     }
 
     return null;
-  }
-
-  /**
-   * Catálogo de demonstração do formulário de composições.
-   */
-  getCompositions(): CompositionCatalogItem[] {
-    return [...DEMO_COMPOSITION_CATALOG];
   }
 
 

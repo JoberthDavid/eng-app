@@ -22,7 +22,7 @@ import {
   MaterialsQuotationPageComponent,
   normalizePrice,
   suggestedConversion,
-} from './materials-quotation.component';
+} from './materials-quotation-page.component';
 import { UnitMassSuggestion } from '../../../models/quotation.models';
 import { AuthService } from '../../../core/auth/auth.service';
 

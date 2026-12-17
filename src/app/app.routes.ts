@@ -132,21 +132,21 @@ export const routes: Routes = [
 
   {
     path: 'cotacao-materiais',
-    loadComponent: () => import('./pages/materials/materials-quotation/materials-quotation.component').then(module => module.MaterialsQuotationPageComponent),
+    loadComponent: () => import('./pages/materials/materials-quotation/materials-quotation-page.component').then(module => module.MaterialsQuotationPageComponent),
     canActivate: [authGuard],
     data: { operation: 'budget-engine/listar-cotacoes' }
   },
 
   {
     path: 'materiais-asfalticos',
-    loadComponent: () => import('./pages/materials/bituminous-materials/bituminous-materials.component').then(module => module.BituminousMaterialsComponent),
+    loadComponent: () => import('./pages/materials/bituminous-materials/bituminous-materials-page.component').then(module => module.BituminousMaterialsPageComponent),
     canActivate: [authGuard],
     data: { operation: 'budget-engine/consultar-materiais-asfalticos' }
   },
 
   {
     path: 'ner',
-    loadComponent: () => import('./pages/brush_cutting/ner-page/ner-page.component')
+    loadComponent: () => import('./pages/brush-cutting/ner-page/ner-page.component')
       .then(m => m.NerPageComponent),
     canActivate: [authGuard],
     data: { operation: ['budget-engine/criar-calculo-ner', 'budget-engine/consultar-ner-orcamento'] }
@@ -226,7 +226,7 @@ export const routes: Routes = [
 
   {
     path: 'orcamentos/:budgetId/materiais-asfalticos',
-    loadComponent: () => import('./pages/materials/bituminous-materials/bituminous-materials.component').then(module => module.BituminousMaterialsComponent),
+    loadComponent: () => import('./pages/materials/bituminous-materials/bituminous-materials-page.component').then(module => module.BituminousMaterialsPageComponent),
     canActivate: [authGuard],
     data: { operation: 'budget-engine/consultar-materiais-asfalticos' }
   },

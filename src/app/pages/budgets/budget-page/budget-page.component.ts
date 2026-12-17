@@ -335,20 +335,12 @@ export class BudgetPageComponent {
   }
 
   /**
-   * Monta as opções disponíveis no formulário.
-   *
-   * Além do catálogo demonstrativo, inclui as composições
-   * que já estão vinculadas aos serviços deste orçamento.
-   *
-   * Isso permite selecionar uma composição existente mesmo
-   * quando ela ainda não está no catálogo demonstrativo.
+   * Composições já vinculadas aos serviços deste orçamento: sugestões sem
+   * rede no formulário (a busca principal é no catálogo SICRO do
+   * pricebook) e a data de referência já usada para o mesmo código.
    */
   private buildCompositionOptions(): CompositionCatalogItem[] {
     const options = new Map<string, CompositionCatalogItem>();
-
-    for (const composition of this.projectService.getCompositions()) {
-      options.set(composition.code, composition);
-    }
 
     for (const service of this.budget?.services ?? []) {
       for (const composition of service.compositions) {
@@ -1116,10 +1108,8 @@ export class BudgetPageComponent {
     let request: CompositionCalculationRequest;
 
     /*
-     * Converte as datas para o formato esperado pelo backend.
-     *
-     * Atualmente, os dados demonstrativos do frontend usam
-     * DD/MM/AAAA, enquanto o Composition Engine recebe AAAA-MM-DD.
+     * O Composition Engine recebe AAAA-MM-DD; o campo da tela aceita
+     * também DD/MM/AAAA.
      */
     try {
       request = {
