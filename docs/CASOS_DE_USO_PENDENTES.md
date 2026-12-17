@@ -205,7 +205,7 @@ Fases de revisão (Volta 4), sem caso de uso próprio:
 |---|---|---|---|---|---|---|---|
 | R1 | Correções visíveis no eng-app | Fácil/médio | — | — | ✅ | — | ✅ |
 | R2 | Segurança e plataforma | Médio | ✅ | ✅ | ✅ | ✅ | ✅ |
-| R3 | Dívida técnica do eng-app | Médio | — | — | — | — | ❌ |
+| R3 | Dívida técnica do eng-app | Médio | — | — | — | — | ✅ |
 
 ---
 
@@ -728,32 +728,39 @@ Como ficou:
 
 Antes do FIT e do PATO, que mexem nas mesmas telas.
 
-- [ ] Tirar os `console.log` de depuração de
+- [x] Tirar os `console.log` de depuração de
   `pages/bdi/bdi-page/bdi-page.component.ts` (em `loadBdis()` e vizinhos).
-- [ ] Apagar o catálogo de demonstração
-  (`services/demo-composition-catalog.ts`). Ele ainda entra nas opções do
-  formulário de composição (`ProjectService.getCompositions()`, com
-  `COMP-001` etc.), junto com o comentário sobre datas DD/MM/AAAA.
-- [ ] Dividir as telas grandes: `budget-page.component.ts` (1.880 linhas)
-  e `bdi-page.component.ts` (1.006), em componentes de serviços, formulário
-  de composição e cálculo.
-- [ ] Terminar a troca dos formatadores: a R1 criou `core/format/format.ts`
-  e trocou os de moeda e data-base; faltam os de número (quantidade,
-  porcentagem) e os das telas de BDI, NER e transportes.
-- [ ] Testes nas telas, serviços e utilitários sem spec, a começar por
-  `core/integrations/budget/budget-api.service.ts`, login e 2FA (o guard e
-  o `api-error` ganharam spec na R1 e na R2).
+- [x] Apagar o catálogo de demonstração
+  (`services/demo-composition-catalog.ts`) e `ProjectService.getCompositions()`.
+  As opções do formulário de composição são só as composições que já estão
+  no orçamento (alternativa quando o catálogo SICRO não responde).
+- [x] Dividir as telas grandes. O orçamento (1.880 linhas na avaliação,
+  hoje 733) ganhou `composition-form/` (busca no SICRO, data-base de
+  referência e cálculo da composição) e `edit-form/` (dados do orçamento).
+  O BDI ganhou `quota-table/` (parcelas, totais por grupo e geral) e
+  `result/` (BDI sobre PV, sobre CD e PV/CD).
+- [x] Terminar a troca dos formatadores: `core/format/format.ts` ganhou
+  `formatNumber` e `formatPercent`, e as telas e serviços (BDI, NER,
+  transportes, cronograma, curvas ABC, cotação, materiais asfálticos)
+  deixaram de montar `toLocaleString`/`Intl` próprios.
+- [x] Testes que faltavam: `budget-api.service` (os 37 métodos, com
+  método, operação, parâmetros e corpo, e um teste que reprova se um método
+  novo ficar sem caso), login e 2FA. O eng-app passou de 209 para 276
+  testes.
 - [x] Bundle inicial acima do limite: todas as rotas carregam sob demanda
-  desde a R2 (456 kB).
-- [ ] `<button>` sem `type` (101) viram submit dentro de formulários; trocar
-  os 12 `confirm()`/`alert()` nativos por um diálogo do app.
-- [ ] Padronizar nomes de arquivos: `materials-quotation.component.ts` com
-  `materials-quotation-page.component.html`, e a pasta `brush_cutting`.
-- [ ] Passar as telas para `OnPush` (o padrão do Angular 22). A R2 marcou
-  as 36 existentes com `ChangeDetectionStrategy.Eager` e desligou a regra
-  `prefer-on-push-component-change-detection` no `eslint.config.js`;
-  religar a regra ao terminar. As que guardam estado em propriedades
-  comuns precisam de signals ou `markForCheck`.
+  desde a R2 (458 kB).
+- [x] Diálogo do app (`core/dialog/`) no lugar dos 12 `confirm()` nativos;
+  ações destrutivas com o botão em vermelho. Na R3 já não havia
+  `<button>` sem `type`.
+- [x] Padronizar nomes de arquivos: `materials-quotation-page.component.ts`,
+  `bituminous-materials-page.component.ts` e a pasta `brush-cutting`.
+- [x] Todas as telas em `OnPush`, sem `ChangeDetectionStrategy.Eager`, e a
+  regra `prefer-on-push-component-change-detection` religada. As respostas
+  assíncronas marcam a tela com o operador `refreshView`
+  (`core/view/refresh-view.ts`); `confirmThen` recebe a view de quem chama.
+  Nos testes, `detectOnPush` marca a view antes de `detectChanges`.
+  Conferido no navegador: as 24 rotas carregam os dados, a busca de
+  composição, o diálogo e o recálculo do BDI redesenham a tela.
 
 ---
 
@@ -761,29 +768,25 @@ Antes do FIT e do PATO, que mexem nas mesmas telas.
 
 **Feitos:** 1, 2, 3, 5, 4, 6, 7, 8 (com o reajuste por índice), 10
 (transportes), 8b (cotação posta na obra), 11 (materiais asfálticos), 14
-(usuários e permissões) e as revisões R1 e R2.
+(usuários e permissões) e as revisões R1, R2 e R3.
 
 **Daqui em diante:**
 
 ```
-R3 → 13a → 9 → 12 → 15 → 16 → 13b
+13a → 9 → 12 → 15 → 16 → 13b
 ```
 
-1. **R3:** limpa e divide as telas do orçamento antes de o FIT e o PATO
-   mexerem nelas, e passa as telas para `OnPush`. (A R1 corrigiu o que o
-   usuário via errado; a R2 fechou o login sem limite e saiu das versões
-   sem suporte.)
-2. **13a, snapshots ao finalizar:** um orçamento finalizado precisa ficar
+1. **13a, snapshots ao finalizar:** um orçamento finalizado precisa ficar
    igual mesmo que o pricebook mude; o PATO vai gerar orçamentos.
-3. **9, FIT:** muda a produção das equipes; o PATO depende dele.
-4. **12, PATO:** depende do 4, 5, 9 e, de preferência, do 6 e do 13a.
-5. **15, Ocorrências:** dá a origem dos materiais ao 8b e ao 10 e prepara o
+2. **9, FIT:** muda a produção das equipes; o PATO depende dele.
+3. **12, PATO:** depende do 4, 5, 9 e, de preferência, do 6 e do 13a.
+4. **15, Ocorrências:** dá a origem dos materiais ao 8b e ao 10 e prepara o
    16.
-6. **16, Mobilização de equipamentos:** tira a última tela de
+5. **16, Mobilização de equipamentos:** tira a última tela de
    demonstração.
-7. **13b, Overrides:** quando o orçamento precisar de cenários próprios.
+6. **13b, Overrides:** quando o orçamento precisar de cenários próprios.
 
-Ordem já cumprida: 1 → 2 → 3 → 5 → 4 → 6 → 7 → 8 → 10 → 8b → 11 → 14 → R1 → R2. O 5
+Ordem já cumprida: 1 → 2 → 3 → 5 → 4 → 6 → 7 → 8 → 10 → 8b → 11 → 14 → R1 → R2 → R3. O 5
 (BDI) veio antes do 4 porque o preço com BDI é usado pelo cronograma, pelo
 PATO e pelas curvas; os transportes (10) destravaram a cotação completa e
 os materiais asfálticos.

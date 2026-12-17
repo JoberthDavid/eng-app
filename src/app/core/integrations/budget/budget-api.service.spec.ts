@@ -1,0 +1,119 @@
+import { TestBed } from '@angular/core/testing';
+import { provideHttpClient, withXhr } from '@angular/common/http';
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+} from '@angular/common/http/testing';
+import { Observable } from 'rxjs';
+
+import { BudgetApiService } from './budget-api.service';
+import { integrationUrl } from '../../api/api-url';
+
+/**
+ * Cada método chama uma operação do budget-engine pelo gateway: os ids vão
+ * na query em GET e DELETE e no corpo em POST, PUT e PATCH.
+ */
+interface Case {
+  name: string;
+  call: (api: BudgetApiService) => Observable<unknown>;
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+  operation: string;
+  params?: Record<string, string>;
+  body?: Record<string, unknown>;
+}
+
+const CASES: Case[] = [
+  { name: 'listProjects', call: (a) => a.listProjects(), method: 'GET', operation: 'listar-projetos', params: {} },
+  { name: 'getProject', call: (a) => a.getProject(3), method: 'GET', operation: 'consultar-projeto', params: { project_id: '3' } },
+  { name: 'createProject', call: (a) => a.createProject({ code: 'P-1', name: 'Rodovia' } as never), method: 'POST', operation: 'criar-projeto', body: { code: 'P-1', name: 'Rodovia' } },
+  { name: 'updateProject', call: (a) => a.updateProject(3, { name: 'Nova' } as never), method: 'PATCH', operation: 'atualizar-projeto', body: { project_id: 3, name: 'Nova' } },
+  { name: 'deleteProject', call: (a) => a.deleteProject(3), method: 'DELETE', operation: 'excluir-projeto', params: { project_id: '3' } },
+  { name: 'listBudgets', call: (a) => a.listBudgets(3), method: 'GET', operation: 'listar-orcamentos', params: { project_id: '3' } },
+  { name: 'getBudget', call: (a) => a.getBudget(10), method: 'GET', operation: 'consultar-orcamento', params: { budget_id: '10' } },
+  { name: 'createBudget', call: (a) => a.createBudget(3, { description: 'Orç.' } as never), method: 'POST', operation: 'criar-orcamento', body: { project_id: 3, description: 'Orç.' } },
+  { name: 'updateBudget', call: (a) => a.updateBudget(10, { status: 'ACTIVE' } as never), method: 'PATCH', operation: 'atualizar-orcamento', body: { budget_id: 10, status: 'ACTIVE' } },
+  { name: 'deleteBudget', call: (a) => a.deleteBudget(10), method: 'DELETE', operation: 'excluir-orcamento', params: { budget_id: '10' } },
+  { name: 'createService', call: (a) => a.createService(10, { code: 'S-1' } as never), method: 'POST', operation: 'criar-servico', body: { budget_id: 10, code: 'S-1' } },
+  { name: 'updateService', call: (a) => a.updateService(7, { quantity: '2' } as never), method: 'PATCH', operation: 'atualizar-servico', body: { service_id: 7, quantity: '2' } },
+  { name: 'deleteService', call: (a) => a.deleteService(7), method: 'DELETE', operation: 'excluir-servico', params: { service_id: '7' } },
+  { name: 'linkBdi', call: (a) => a.linkBdi(10, 2), method: 'POST', operation: 'vincular-bdi-orcamento', body: { budget_id: 10, bdi_id: 2 } },
+  { name: 'unlinkBdi', call: (a) => a.unlinkBdi(5), method: 'DELETE', operation: 'desvincular-bdi-orcamento', params: { budget_bdi_id: '5' } },
+  { name: 'addComposition', call: (a) => a.addComposition(7, { composition_id: '4011209' } as never), method: 'POST', operation: 'adicionar-composicao', body: { service_id: 7, composition_id: '4011209' } },
+  { name: 'updateComposition', call: (a) => a.updateComposition(8, { factor: '2' } as never), method: 'PATCH', operation: 'atualizar-composicao-orcamento', body: { budget_composition_id: 8, factor: '2' } },
+  { name: 'removeComposition', call: (a) => a.removeComposition(8), method: 'DELETE', operation: 'remover-composicao', params: { budget_composition_id: '8' } },
+  { name: 'linkNer', call: (a) => a.linkNer(10, 4), method: 'PUT', operation: 'vincular-ner-orcamento', body: { budget_id: 10, calculation_id: 4 } },
+  { name: 'unlinkNer', call: (a) => a.unlinkNer(10), method: 'DELETE', operation: 'desvincular-ner-orcamento', params: { budget_id: '10' } },
+  { name: 'abcCompositions sem limites', call: (a) => a.abcCompositions(10), method: 'GET', operation: 'curva-abc-composicoes', params: { budget_id: '10' } },
+  { name: 'abcCompositions com limites', call: (a) => a.abcCompositions(10, { a: 80, b: 95 }), method: 'GET', operation: 'curva-abc-composicoes', params: { budget_id: '10', a_limit: '80', b_limit: '95' } },
+  { name: 'abcInputs', call: (a) => a.abcInputs(10), method: 'GET', operation: 'curva-abc-insumos', params: { budget_id: '10' } },
+  { name: 'abcInputs refazendo o cache', call: (a) => a.abcInputs(10, true), method: 'GET', operation: 'curva-abc-insumos', params: { budget_id: '10', refresh: 'true' } },
+  { name: 'getSchedule', call: (a) => a.getSchedule(10), method: 'GET', operation: 'consultar-cronograma', params: { budget_id: '10' } },
+  { name: 'saveSchedule', call: (a) => a.saveSchedule(10, { duration_months: 2 } as never), method: 'PUT', operation: 'atualizar-cronograma', body: { budget_id: 10, duration_months: 2 } },
+  { name: 'deleteSchedule', call: (a) => a.deleteSchedule(10), method: 'DELETE', operation: 'excluir-cronograma', params: { budget_id: '10' } },
+  { name: 'getTransports', call: (a) => a.getTransports(10), method: 'GET', operation: 'consultar-transportes-orcamento', params: { budget_id: '10' } },
+  { name: 'getTransports refazendo', call: (a) => a.getTransports(10, true), method: 'GET', operation: 'consultar-transportes-orcamento', params: { budget_id: '10', refresh: 'true' } },
+  { name: 'updateTransportMode', call: (a) => a.updateTransportMode(10, 'B' as never), method: 'PATCH', operation: 'atualizar-modo-transporte', body: { budget_id: 10, mode: 'B' } },
+  { name: 'saveTransportRoutes', call: (a) => a.saveTransportRoutes(10, []), method: 'PUT', operation: 'gravar-rotas-transporte', body: { budget_id: 10, routes: [] } },
+  { name: 'listComments', call: (a) => a.listComments('10'), method: 'GET', operation: 'listar-comentarios-orcamento', params: { budget_id: '10' } },
+  { name: 'createComment', call: (a) => a.createComment('10', { text: 'Rever' } as never), method: 'POST', operation: 'criar-comentario-orcamento', body: { budget_id: 10, text: 'Rever' } },
+  { name: 'resolveComment sem resposta', call: (a) => a.resolveComment('10', 6, 'ACCEPTED' as never), method: 'PATCH', operation: 'responder-comentario-orcamento', body: { budget_id: 10, comment_id: 6, status: 'ACCEPTED' } },
+  { name: 'resolveComment com resposta', call: (a) => a.resolveComment(10, 6, 'REJECTED' as never, 'Não procede'), method: 'PATCH', operation: 'responder-comentario-orcamento', body: { budget_id: 10, comment_id: 6, status: 'REJECTED', response: 'Não procede' } },
+  { name: 'getCompositionTransport', call: (a) => a.getCompositionTransport(10, '0307731', { serviceId: '7', referenceBaseDate: '2023-07-01' }), method: 'GET', operation: 'detalhar-transporte-composicao', params: { budget_id: '10', composition_id: '0307731', service_id: '7', reference_base_date: '2023-07-01' } },
+  { name: 'getCompositionTransport sem opções', call: (a) => a.getCompositionTransport(10, '0307731'), method: 'GET', operation: 'detalhar-transporte-composicao', params: { budget_id: '10', composition_id: '0307731' } },
+  { name: 'generateTransportServices', call: (a) => a.generateTransportServices(10), method: 'POST', operation: 'gerar-servicos-transporte', body: { budget_id: 10 } },
+  { name: 'getAsphaltMaterials', call: (a) => a.getAsphaltMaterials(10), method: 'GET', operation: 'consultar-materiais-asfalticos', params: { budget_id: '10' } },
+  { name: 'updateAsphaltConfig', call: (a) => a.updateAsphaltConfig(10, { icms_mode: 'X' } as never), method: 'PATCH', operation: 'atualizar-materiais-asfalticos', body: { budget_id: 10, icms_mode: 'X' } },
+  { name: 'saveAsphaltRoutes', call: (a) => a.saveAsphaltRoutes(10, []), method: 'PUT', operation: 'gravar-rotas-materiais-asfalticos', body: { budget_id: 10, routes: [] } },
+  { name: 'calculateBudget', call: (a) => a.calculateBudget({ budget_id: 10 } as never), method: 'POST', operation: 'calcular-orcamento', body: { budget_id: 10 } },
+];
+
+describe('BudgetApiService', () => {
+  let api: BudgetApiService;
+  let http: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(withXhr()), provideHttpClientTesting()],
+    });
+    api = TestBed.inject(BudgetApiService);
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => http.verify());
+
+  for (const item of CASES) {
+    it(`${item.name}: ${item.method} ${item.operation}`, () => {
+      let answered = false;
+      item.call(api).subscribe(() => (answered = true));
+
+      const request = http.expectOne(
+        (req) => req.url === integrationUrl('budget-engine', item.operation),
+      );
+
+      expect(request.request.method).toBe(item.method);
+
+      if (item.params) {
+        const params = Object.fromEntries(
+          request.request.params.keys().map((key) => [key, request.request.params.get(key)]),
+        );
+        expect(params).toEqual(item.params);
+      }
+
+      if (item.body) {
+        expect(request.request.body).toEqual(item.body);
+      }
+
+      request.flush({});
+      expect(answered).toBeTrue();
+    });
+  }
+
+  it('cobre todos os métodos públicos do serviço', () => {
+    const methods = Object.getOwnPropertyNames(BudgetApiService.prototype).filter(
+      (name) => name !== 'constructor',
+    );
+    const covered = new Set(CASES.map((item) => item.name.split(' ')[0]));
+
+    expect(methods.filter((name) => !covered.has(name))).toEqual([]);
+  });
+});
