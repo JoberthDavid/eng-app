@@ -58,6 +58,7 @@ import {
   sicroDescription,
 } from '../../../services/sicro-composition-catalog.service';
 import { formatMoney, formatMonthYear } from '../../../core/format/format';
+import { ConfirmDialogService } from '../../../core/dialog/confirm-dialog.service';
 
 /** Sugestão da busca de composições (pricebook-engine). */
 export interface CompositionSuggestion {
@@ -106,6 +107,8 @@ export class BudgetPageComponent {
   private readonly sicroCatalog = inject(SicroCompositionCatalogService);
 
   private readonly destroyRef = inject(DestroyRef);
+
+  private readonly dialog = inject(ConfirmDialogService);
 
   budget: Budget | null = null;
 
@@ -440,7 +443,9 @@ export class BudgetPageComponent {
   }
 
   deleteService(service: ServiceItem): void {
-    if (!this.budget || this.isSavingContent) {
+    const budget = this.budget;
+
+    if (!budget || this.isSavingContent) {
       return;
     }
 
@@ -450,16 +455,17 @@ export class BudgetPageComponent {
       `Excluir o serviço ${service.code}` +
       (compositions > 0 ? ` e as suas ${compositions} composição(ões)?` : '?');
 
-    if (!this.confirmAction(message)) {
-      return;
-    }
-
-    this.runContentChange(
-      this.projectService.deleteService(this.budget.id, service),
+    this.dialog.confirmThen(
+      message,
       () => {
-        if (this.expandedServiceCode === service.code) {
-          this.expandedServiceCode = null;
-        }
+        this.runContentChange(
+          this.projectService.deleteService(budget.id, service),
+          () => {
+            if (this.expandedServiceCode === service.code) {
+              this.expandedServiceCode = null;
+            }
+          },
+        );
       },
     );
   }
@@ -512,24 +518,23 @@ export class BudgetPageComponent {
   }
 
   removeComposition(service: ServiceItem, composition: CompositionItem): void {
-    if (!this.budget || this.isSavingContent) {
+    const budget = this.budget;
+
+    if (!budget || this.isSavingContent) {
       return;
     }
 
-    if (
-      !this.confirmAction(
-        `Remover a composição ${composition.code} do serviço ${service.code}?`,
-      )
-    ) {
-      return;
-    }
-
-    this.runContentChange(
-      this.projectService.removeComposition(
-        this.budget.id,
-        service,
-        composition,
-      ),
+    this.dialog.confirmThen(
+      `Remover a composição ${composition.code} do serviço ${service.code}?`,
+      () => {
+        this.runContentChange(
+          this.projectService.removeComposition(
+            budget.id,
+            service,
+            composition,
+          ),
+        );
+      },
     );
   }
 
@@ -603,17 +608,17 @@ export class BudgetPageComponent {
       return;
     }
 
-    if (
-      status === 'FINALIZED' &&
-      !this.confirmAction(
-        'Finalizar o orçamento? Depois de finalizado, ele não pode mais ' +
-          'ser alterado nem voltar a rascunho.',
-      )
-    ) {
+    if (status !== 'FINALIZED') {
+      this.saveBudget({ status });
       return;
     }
 
-    this.saveBudget({ status });
+    this.dialog.confirmThen(
+      'Finalizar o orçamento? Depois de finalizado, ele não pode mais ' +
+        'ser alterado nem voltar a rascunho.',
+      () => this.saveBudget({ status }),
+      { confirmLabel: 'Finalizar' },
+    );
   }
 
   openEditBudget(): void {
@@ -737,36 +742,28 @@ export class BudgetPageComponent {
       return;
     }
 
-    if (
-      !this.confirmAction(
-        'Excluir este orçamento, com todos os serviços e composições?',
-      )
-    ) {
-      return;
-    }
+    this.dialog.confirmThen(
+      'Excluir este orçamento, com todos os serviços e composições?',
+      () => {
+        this.isSavingBudget = true;
 
-    this.isSavingBudget = true;
+        this.budgetError = null;
 
-    this.budgetError = null;
+        this.projectService.deleteBudget(budget.id).subscribe({
+          next: () => {
+            this.isSavingBudget = false;
 
-    this.projectService.deleteBudget(budget.id).subscribe({
-      next: () => {
-        this.isSavingBudget = false;
+            this.router.navigate(['/projetos', budget.projectId]);
+          },
 
-        this.router.navigate(['/projetos', budget.projectId]);
+          error: (error: unknown) => {
+            this.budgetError = apiErrorMessage(error);
+
+            this.isSavingBudget = false;
+          },
+        });
       },
-
-      error: (error: unknown) => {
-        this.budgetError = apiErrorMessage(error);
-
-        this.isSavingBudget = false;
-      },
-    });
-  }
-
-  /** Confirmação do usuário antes de ações destrutivas. */
-  private confirmAction(message: string): boolean {
-    return window.confirm(message);
+    );
   }
 
   /**

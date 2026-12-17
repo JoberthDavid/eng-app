@@ -9,13 +9,14 @@ import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 
 import { filter } from 'rxjs';
 
+import { ConfirmDialogComponent } from './core/dialog/confirm-dialog.component';
 import { SidebarComponent } from './layout/sidebar/sidebar.component';
 
 type ThemePreference = 'light' | 'dark' | 'system';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, SidebarComponent],
+  imports: [RouterOutlet, SidebarComponent, ConfirmDialogComponent],
   templateUrl: './app.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './app.component.scss',

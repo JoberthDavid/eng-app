@@ -17,6 +17,8 @@ import {
   apiBudgetFixture,
   apiProjectFixture,
 } from '../../../core/integrations/budget/budget-api.fixtures';
+import { ConfirmDialogService } from '../../../core/dialog/confirm-dialog.service';
+import { of } from 'rxjs';
 
 const url = (operation: string) => integrationUrl('budget-engine', operation);
 
@@ -136,7 +138,7 @@ describe('ProjectPageComponent', () => {
   });
 
   it('exclui o projeto sem orçamentos e volta à lista', () => {
-    spyOn(window, 'confirm').and.returnValue(true);
+    spyOn(TestBed.inject(ConfirmDialogService), 'confirm').and.returnValue(of(true));
     const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(
       true,
     );
@@ -151,7 +153,7 @@ describe('ProjectPageComponent', () => {
   });
 
   it('mostra a recusa ao excluir projeto com orçamentos', () => {
-    spyOn(window, 'confirm').and.returnValue(true);
+    spyOn(TestBed.inject(ConfirmDialogService), 'confirm').and.returnValue(of(true));
 
     component.deleteProject();
     http
@@ -175,7 +177,7 @@ describe('ProjectPageComponent', () => {
     component.createBudget();
     http.expectOne(url('criar-orcamento')).flush(apiBudgetFixture());
     fixture.detectChanges();
-    spyOn(window, 'confirm').and.returnValue(true);
+    spyOn(TestBed.inject(ConfirmDialogService), 'confirm').and.returnValue(of(true));
 
     component.deleteBudget(component.project()!.budgets[0]);
     http.expectOne((req) => req.url === url('excluir-orcamento')).flush(null);

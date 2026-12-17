@@ -31,6 +31,7 @@ import {
 
 import { TimelineCurveComponent } from './timeline-curve/timeline-curve.component';
 import { formatMonthYear } from '../../core/format/format';
+import { ConfirmDialogService } from '../../core/dialog/confirm-dialog.service';
 
 const MAX_DURATION = 120;
 
@@ -66,6 +67,8 @@ export class TimelinePageComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
 
   private readonly timelineService = inject(TimelineService);
+
+  private readonly dialog = inject(ConfirmDialogService);
 
   readonly budgetId: string | null =
     this.route.snapshot.paramMap.get('budgetId');
@@ -261,18 +264,19 @@ export class TimelinePageComponent implements OnInit {
     const configuration = this.configurationForm.getRawValue();
     const current = this.schedule;
 
-    if (
-      current &&
-      configuration.durationMonths !== current.durationMonths &&
-      !this.confirmAction(
-        'Mudar o prazo redistribui todos os serviços igualmente pelos meses. Continuar?',
-      )
-    ) {
+    const budgetId = this.data.budgetId;
+    const save = () =>
+      this.run(this.timelineService.saveTimeline(budgetId, configuration));
+
+    if (!current || configuration.durationMonths === current.durationMonths) {
+      save();
       return;
     }
 
-    this.run(
-      this.timelineService.saveTimeline(this.data.budgetId, configuration),
+    this.dialog.confirmThen(
+      'Mudar o prazo redistribui todos os serviços igualmente pelos meses. Continuar?',
+      save,
+      { confirmLabel: 'Mudar o prazo' },
     );
   }
 
@@ -281,27 +285,29 @@ export class TimelinePageComponent implements OnInit {
       return;
     }
 
-    if (!this.confirmAction('Excluir o cronograma deste orçamento?')) {
-      return;
-    }
-
     const budgetId = this.data.budgetId;
 
-    this.saving = true;
-    this.actionError = '';
+    this.dialog.confirmThen(
+      'Excluir o cronograma deste orçamento?',
+      () => {
 
-    this.timelineService.deleteTimeline(budgetId).subscribe({
-      next: () => {
-        this.saving = false;
-        this.selectedYear = '';
-        this.configurationForm.reset();
-        this.load();
+        this.saving = true;
+        this.actionError = '';
+
+        this.timelineService.deleteTimeline(budgetId).subscribe({
+          next: () => {
+            this.saving = false;
+            this.selectedYear = '';
+            this.configurationForm.reset();
+            this.load();
+          },
+          error: (error) => {
+            this.saving = false;
+            this.actionError = apiErrorMessage(error);
+          },
+        });
       },
-      error: (error) => {
-        this.saving = false;
-        this.actionError = apiErrorMessage(error);
-      },
-    });
+    );
   }
 
   // ==========================================================
@@ -400,10 +406,6 @@ export class TimelinePageComponent implements OnInit {
   // ==========================================================
   // APOIO
   // ==========================================================
-
-  confirmAction(message: string): boolean {
-    return window.confirm(message);
-  }
 
   private run(request: ReturnType<TimelineService['saveTimeline']>): void {
     this.saving = true;

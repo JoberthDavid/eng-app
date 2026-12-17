@@ -55,6 +55,7 @@ import {
   VIAS,
 } from '../../../services/quotation.service';
 import { AuthService } from '../../../core/auth/auth.service';
+import { ConfirmDialogService } from '../../../core/dialog/confirm-dialog.service';
 
 /** Material escolhido no formulário (catálogo SICRO do pricebook). */
 interface MaterialChoice {
@@ -145,6 +146,8 @@ export class MaterialsQuotationPageComponent implements OnInit {
   private readonly materialService = inject(MaterialService);
 
   private readonly destroyRef = inject(DestroyRef);
+
+  private readonly dialog = inject(ConfirmDialogService);
 
   readonly statusLabel = QUOTATION_STATUS_LABEL;
 
@@ -750,21 +753,21 @@ export class MaterialsQuotationPageComponent implements OnInit {
   }
 
   invalidate(row: QuotationRow): void {
-    if (
-      !confirm(`Cancelar a cotação de ${row.materialCode} de ${row.supplier}?`)
-    ) {
-      return;
-    }
-    this.runAction(this.quotationService.setStatus(row.id, 'CANCELLED'), false);
+    this.dialog.confirmThen(
+      `Cancelar a cotação de ${row.materialCode} de ${row.supplier}?`,
+      () => {
+        this.runAction(this.quotationService.setStatus(row.id, 'CANCELLED'), false);
+      }, { confirmLabel: 'Cancelar a cotação', danger: true },
+    );
   }
 
   remove(row: QuotationRow): void {
-    if (
-      !confirm(`Excluir a cotação de ${row.materialCode} de ${row.supplier}?`)
-    ) {
-      return;
-    }
-    this.runAction(this.quotationService.delete(row.id), false);
+    this.dialog.confirmThen(
+      `Excluir a cotação de ${row.materialCode} de ${row.supplier}?`,
+      () => {
+        this.runAction(this.quotationService.delete(row.id), false);
+      },
+    );
   }
 
   private runAction(action: Observable<unknown>, budgetChanged: boolean): void {

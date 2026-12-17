@@ -33,6 +33,7 @@ import {
 
 import { BdiService } from '../../../services/bdi.service';
 import { AuthService } from '../../../core/auth/auth.service';
+import { ConfirmDialogService } from '../../../core/dialog/confirm-dialog.service';
 
 @Component({
   selector: 'app-bdi-page',
@@ -43,6 +44,8 @@ import { AuthService } from '../../../core/auth/auth.service';
 })
 export class BdiPageComponent implements OnInit {
   private readonly auth = inject(AuthService);
+
+  private readonly dialog = inject(ConfirmDialogService);
 
   /** Botões de gravação conforme o grupo (o Revisor só consulta; o gateway confere de novo). */
   get canCreate(): boolean {
@@ -508,51 +511,50 @@ export class BdiPageComponent implements OnInit {
   }
 
   deleteBdi(): void {
-    if (!this.selectedBdi) {
+    const bdi = this.selectedBdi;
+
+    if (!bdi) {
       return;
     }
 
-    const confirmed = window.confirm(
-      `Confirma a exclusão do BDI "${this.selectedBdi.name}"?`,
+    this.dialog.confirmThen(
+      `Excluir o BDI "${bdi.name}"?`,
+      () => {
+        const id = bdi.id;
+
+        this.isDeleting = true;
+
+        this.bdiService
+          .deleteBdi(id)
+          .pipe(
+            finalize(() => {
+              this.isDeleting = false;
+            }),
+          )
+          .subscribe({
+            next: () => {
+              this.bdis = this.bdis.filter((item) => item.id !== id);
+
+              if (this.returnBudgetId) {
+                this.returnToBudget();
+
+                return;
+              }
+
+              this.router.navigate(['/bdi']);
+            },
+
+            error: (error) => {
+              console.error(error);
+
+              this.bdiError = this.getApiErrorMessage(
+                error,
+                'Não foi possível excluir o BDI.',
+              );
+            },
+          });
+      },
     );
-
-    if (!confirmed) {
-      return;
-    }
-
-    const id = this.selectedBdi.id;
-
-    this.isDeleting = true;
-
-    this.bdiService
-      .deleteBdi(id)
-      .pipe(
-        finalize(() => {
-          this.isDeleting = false;
-        }),
-      )
-      .subscribe({
-        next: () => {
-          this.bdis = this.bdis.filter((item) => item.id !== id);
-
-          if (this.returnBudgetId) {
-            this.returnToBudget();
-
-            return;
-          }
-
-          this.router.navigate(['/bdi']);
-        },
-
-        error: (error) => {
-          console.error(error);
-
-          this.bdiError = this.getApiErrorMessage(
-            error,
-            'Não foi possível excluir o BDI.',
-          );
-        },
-      });
   }
 
   /**

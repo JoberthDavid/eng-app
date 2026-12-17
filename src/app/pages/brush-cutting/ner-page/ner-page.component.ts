@@ -31,6 +31,7 @@ import {
   NerCalculationStation,
 } from '../../../core/integrations/ner/ner-station.models';
 import { AuthService } from '../../../core/auth/auth.service';
+import { ConfirmDialogService } from '../../../core/dialog/confirm-dialog.service';
 
 @Component({
   selector: 'app-ner-page',
@@ -45,6 +46,8 @@ export class NerPageComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly nerStationService = inject(NerStationService);
 
   private readonly projectService = inject(ProjectService);
+
+  private readonly dialog = inject(ConfirmDialogService);
 
   /**
    * Orçamento de origem (query param `orcamento`). Com ele, a tela
@@ -456,30 +459,33 @@ export class NerPageComponent implements OnInit, AfterViewInit, OnDestroy {
     if (
       !budgetId ||
       !this.linkedNer ||
-      this.isUnlinking ||
-      (typeof confirm === 'function' &&
-        !confirm('Desvincular o NER deste orçamento?'))
+      this.isUnlinking
     ) {
       return;
     }
 
-    this.isUnlinking = true;
+    this.dialog.confirmThen(
+      'Desvincular o NER deste orçamento?',
+      () => {
+        this.isUnlinking = true;
 
-    this.linkError = null;
+        this.linkError = null;
 
-    this.linkNotice = null;
+        this.linkNotice = null;
 
-    this.projectService.unlinkNerFromBudget(budgetId).subscribe({
-      next: () => {
-        this.isUnlinking = false;
-        this.linkedNer = null;
-        this.linkNotice = 'NER desvinculado do orçamento.';
-      },
-      error: (error: unknown) => {
-        this.isUnlinking = false;
-        this.linkError = apiErrorMessage(error);
-      },
-    });
+        this.projectService.unlinkNerFromBudget(budgetId).subscribe({
+          next: () => {
+            this.isUnlinking = false;
+            this.linkedNer = null;
+            this.linkNotice = 'NER desvinculado do orçamento.';
+          },
+          error: (error: unknown) => {
+            this.isUnlinking = false;
+            this.linkError = apiErrorMessage(error);
+          },
+        });
+      }, { confirmLabel: 'Desvincular', danger: true },
+    );
   }
 
   /*

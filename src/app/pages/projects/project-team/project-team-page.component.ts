@@ -15,6 +15,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { Project } from '../../../models/project.model';
 import { ProjectService } from '../../../services/project.service';
 import { Team, TeamService } from '../../../services/team.service';
+import { ConfirmDialogService } from '../../../core/dialog/confirm-dialog.service';
 
 /**
  * Equipe do projeto (/projetos/:id/equipe): qual equipe é dona do projeto
@@ -32,6 +33,8 @@ export class ProjectTeamPageComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly projects = inject(ProjectService);
   private readonly teams = inject(TeamService);
+
+  private readonly dialog = inject(ConfirmDialogService);
   private readonly auth = inject(AuthService);
 
   readonly project = signal<Project | null>(null);
@@ -143,22 +146,24 @@ export class ProjectTeamPageComponent implements OnInit {
     const question = leaving
       ? `Sair da equipe ${team.name}?`
       : 'Retirar este membro da equipe?';
-    if (!window.confirm(question)) {
-      return;
-    }
-    this.run(this.teams.removeMember(team.id, userId), () => {
-      if (leaving) {
-        this.myTeams.update((list) =>
-          list.filter((item) => item.id !== team.id),
-        );
-        this.auth.me().subscribe({ error: () => undefined });
-      } else {
-        this.replace({
-          ...team,
-          members: team.members.filter((member) => member.user_id !== userId),
+    this.dialog.confirmThen(
+      question,
+      () => {
+        this.run(this.teams.removeMember(team.id, userId), () => {
+          if (leaving) {
+            this.myTeams.update((list) =>
+              list.filter((item) => item.id !== team.id),
+            );
+            this.auth.me().subscribe({ error: () => undefined });
+          } else {
+            this.replace({
+              ...team,
+              members: team.members.filter((member) => member.user_id !== userId),
+            });
+          }
         });
-      }
-    });
+      },
+    );
   }
 
   private assign(teamId: number | null): void {

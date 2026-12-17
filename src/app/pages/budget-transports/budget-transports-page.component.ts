@@ -24,6 +24,7 @@ import {
 
 import { BudgetApiService } from '../../core/integrations/budget/budget-api.service';
 import { AuthService } from '../../core/auth/auth.service';
+import { ConfirmDialogService } from '../../core/dialog/confirm-dialog.service';
 
 const PT_BR = 'pt-BR';
 
@@ -100,6 +101,8 @@ export class BudgetTransportsPageComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
 
   private readonly api = inject(BudgetApiService);
+
+  private readonly dialog = inject(ConfirmDialogService);
 
   readonly budgetId: string | null =
     this.route.snapshot.paramMap.get('budgetId');
@@ -304,20 +307,26 @@ export class BudgetTransportsPageComponent implements OnInit {
     if (!this.budgetId || mode === this.mode) {
       return;
     }
+    const budgetId = Number(this.budgetId);
+    const change = () =>
+      this.run(
+        this.api.updateTransportMode(budgetId, mode),
+        mode === 'EMBEDDED'
+          ? 'O transporte entra no custo unitário das composições.'
+          : 'Importe os transportes para incluí-los nos serviços do orçamento.',
+      );
+
     if (
-      mode === 'EMBEDDED' &&
-      (this.data?.transport_compositions.length ?? 0) > 0 &&
-      !confirm(
-        'As composições de transporte importadas serão excluídas dos serviços. Continuar?',
-      )
+      mode !== 'EMBEDDED' ||
+      (this.data?.transport_compositions.length ?? 0) === 0
     ) {
+      change();
       return;
     }
-    this.run(
-      this.api.updateTransportMode(Number(this.budgetId), mode),
-      mode === 'EMBEDDED'
-        ? 'O transporte entra no custo unitário das composições.'
-        : 'Importe os transportes para incluí-los nos serviços do orçamento.',
+
+    this.dialog.confirmThen(
+      'As composições de transporte importadas serão excluídas dos serviços. Continuar?',
+      change,
     );
   }
 

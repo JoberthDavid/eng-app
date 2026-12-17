@@ -23,6 +23,7 @@ import { integrationUrl } from '../../../core/api/api-url';
 import { apiBudgetFixture } from '../../../core/integrations/budget/budget-api.fixtures';
 import { ApiBudgetBdi } from '../../../core/integrations/budget/budget-api.models';
 import { SicroItem } from '../../../models/sicro.models';
+import { ConfirmDialogService } from '../../../core/dialog/confirm-dialog.service';
 
 const url = (operation: string) => integrationUrl('budget-engine', operation);
 
@@ -739,7 +740,7 @@ describe('BudgetPageComponent', () => {
 
     it('exclui o serviço após confirmação', async () => {
       await setUp();
-      spyOn(window, 'confirm').and.returnValue(true);
+      spyOn(TestBed.inject(ConfirmDialogService), 'confirm').and.returnValue(of(true));
 
       component.deleteService(component.budget!.services[0]);
 
@@ -755,7 +756,7 @@ describe('BudgetPageComponent', () => {
 
     it('não exclui o serviço sem confirmação', async () => {
       await setUp();
-      spyOn(window, 'confirm').and.returnValue(false);
+      spyOn(TestBed.inject(ConfirmDialogService), 'confirm').and.returnValue(of(false));
 
       component.deleteService(component.budget!.services[0]);
 
@@ -812,7 +813,7 @@ describe('BudgetPageComponent', () => {
 
     it('remove a composição e limpa o total quando não sobra nenhuma', async () => {
       await openWithComposition();
-      spyOn(window, 'confirm').and.returnValue(true);
+      spyOn(TestBed.inject(ConfirmDialogService), 'confirm').and.returnValue(of(true));
       const service = component.budget!.services[0];
 
       component.removeComposition(service, service.compositions[0]);
@@ -830,7 +831,7 @@ describe('BudgetPageComponent', () => {
 
     it('mostra a recusa do budget-engine', async () => {
       await setUp();
-      spyOn(window, 'confirm').and.returnValue(true);
+      spyOn(TestBed.inject(ConfirmDialogService), 'confirm').and.returnValue(of(true));
 
       component.deleteService(component.budget!.services[0]);
       http
@@ -863,12 +864,12 @@ describe('BudgetPageComponent', () => {
 
     it('pede confirmação antes de finalizar', async () => {
       await setUp(apiBudgetFixture({ status: 'ACTIVE' }));
-      const confirm = spyOn(window, 'confirm').and.returnValue(false);
+      const confirm = spyOn(TestBed.inject(ConfirmDialogService), 'confirm').and.returnValue(of(false));
 
       component.changeStatus('FINALIZED');
       http.expectNone(url('atualizar-orcamento'));
 
-      confirm.and.returnValue(true);
+      confirm.and.returnValue(of(true));
       component.changeStatus('FINALIZED');
       http
         .expectOne(url('atualizar-orcamento'))
@@ -932,7 +933,7 @@ describe('BudgetPageComponent', () => {
 
     it('exclui o orçamento rascunho e volta ao projeto', async () => {
       await setUp();
-      spyOn(window, 'confirm').and.returnValue(true);
+      spyOn(TestBed.inject(ConfirmDialogService), 'confirm').and.returnValue(of(true));
       const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(
         true,
       );

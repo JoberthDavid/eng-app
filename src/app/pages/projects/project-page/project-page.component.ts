@@ -21,6 +21,7 @@ import { ProjectService } from '../../../services/project.service';
 import { apiErrorMessage } from '../../../core/api/api-error';
 import { AuthService } from '../../../core/auth/auth.service';
 import { formatMonthYear } from '../../../core/format/format';
+import { ConfirmDialogService } from '../../../core/dialog/confirm-dialog.service';
 
 export { BUDGET_STATUS_LABELS };
 
@@ -40,6 +41,8 @@ export class ProjectPageComponent {
   private readonly router = inject(Router);
 
   private readonly auth = inject(AuthService);
+
+  private readonly dialog = inject(ConfirmDialogService);
 
   /** Equipes do usuário (escolha da equipe dona do projeto). */
   readonly teams = () => this.auth.user()?.teams ?? [];
@@ -284,57 +287,57 @@ export class ProjectPageComponent {
   deleteProject(): void {
     const project = this.project();
 
-    if (
-      !project ||
-      this.isSavingProject() ||
-      !window.confirm(`Excluir o projeto ${project.code}?`)
-    ) {
+    if (!project || this.isSavingProject()) {
       return;
     }
 
-    this.isSavingProject.set(true);
-    this.projectError.set(null);
+    this.dialog.confirmThen(
+      `Excluir o projeto ${project.code}?`,
+      () => {
+        this.isSavingProject.set(true);
+        this.projectError.set(null);
 
-    this.projectService.deleteProject(project.id).subscribe({
-      next: () => {
-        this.isSavingProject.set(false);
-        this.router.navigate(['/projetos']);
+        this.projectService.deleteProject(project.id).subscribe({
+          next: () => {
+            this.isSavingProject.set(false);
+            this.router.navigate(['/projetos']);
+          },
+          error: (error: unknown) => {
+            this.projectError.set(apiErrorMessage(error));
+            this.isSavingProject.set(false);
+          },
+        });
       },
-      error: (error: unknown) => {
-        this.projectError.set(apiErrorMessage(error));
-        this.isSavingProject.set(false);
-      },
-    });
+    );
   }
 
   /** Só orçamento em rascunho pode ser excluído. */
   deleteBudget(budget: Budget): void {
     const project = this.project();
 
-    if (
-      !project ||
-      this.isSavingProject() ||
-      !window.confirm(
-        `Excluir o orçamento ${budget.description || budget.id}, ` +
-          'com todos os serviços e composições?',
-      )
-    ) {
+    if (!project || this.isSavingProject()) {
       return;
     }
 
-    this.isSavingProject.set(true);
-    this.projectError.set(null);
+    this.dialog.confirmThen(
+      `Excluir o orçamento ${budget.description || budget.id}, ` +
+        'com todos os serviços e composições?',
+      () => {
+        this.isSavingProject.set(true);
+        this.projectError.set(null);
 
-    this.projectService.deleteBudget(budget.id).subscribe({
-      next: () => {
-        // O serviço já tirou o orçamento do projeto em cache.
-        this.project.set({ ...project });
-        this.isSavingProject.set(false);
+        this.projectService.deleteBudget(budget.id).subscribe({
+          next: () => {
+            // O serviço já tirou o orçamento do projeto em cache.
+            this.project.set({ ...project });
+            this.isSavingProject.set(false);
+          },
+          error: (error: unknown) => {
+            this.projectError.set(apiErrorMessage(error));
+            this.isSavingProject.set(false);
+          },
+        });
       },
-      error: (error: unknown) => {
-        this.projectError.set(apiErrorMessage(error));
-        this.isSavingProject.set(false);
-      },
-    });
+    );
   }
 }

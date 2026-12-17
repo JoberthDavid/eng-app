@@ -16,6 +16,8 @@ import {
 } from './timeline-page.component';
 import { integrationUrl } from '../../core/api/api-url';
 import { ApiBudgetSchedule } from '../../core/integrations/budget/budget-api.models';
+import { ConfirmDialogService } from '../../core/dialog/confirm-dialog.service';
+import { of } from 'rxjs';
 
 const GET_URL = integrationUrl('budget-engine', 'consultar-cronograma');
 const PUT_URL = integrationUrl('budget-engine', 'atualizar-cronograma');
@@ -225,7 +227,7 @@ describe('TimelinePageComponent', () => {
 
   it('pede confirmação antes de mudar o prazo', () => {
     flushGet();
-    const confirm = spyOn(component, 'confirmAction').and.returnValue(false);
+    const confirm = spyOn(TestBed.inject(ConfirmDialogService), 'confirm').and.returnValue(of(false));
     component.configurationForm.controls.durationMonths.setValue(3);
     component.saveConfiguration();
     expect(confirm).toHaveBeenCalled();
@@ -248,7 +250,7 @@ describe('TimelinePageComponent', () => {
 
   it('exclui o cronograma depois de confirmar', () => {
     flushGet();
-    spyOn(component, 'confirmAction').and.returnValue(true);
+    spyOn(TestBed.inject(ConfirmDialogService), 'confirm').and.returnValue(of(true));
     component.deleteSchedule();
     const request = http.expectOne((r) => r.url === DELETE_URL);
     expect(request.request.params.get('budget_id')).toBe('1');

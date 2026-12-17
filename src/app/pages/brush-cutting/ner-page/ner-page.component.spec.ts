@@ -39,6 +39,7 @@ import {
   HttpErrorResponse
 } from '@angular/common/http';
 import { AuthService } from '../../../core/auth/auth.service';
+import { ConfirmDialogService } from '../../../core/dialog/confirm-dialog.service';
 
 
 describe('NerPageComponent', () => {
@@ -375,7 +376,7 @@ describe('NerPageComponent aberto a partir de um orçamento', () => {
 
   it('desvincula o NER do orçamento', () => {
 
-    spyOn(window, 'confirm').and.returnValue(true);
+    spyOn(TestBed.inject(ConfirmDialogService), 'confirm').and.returnValue(of(true));
     projectService.unlinkNerFromBudget.and.returnValue(of(undefined));
     component.ngOnInit();
 

@@ -9,6 +9,7 @@ import { FormsModule } from '@angular/forms';
 import { apiErrorMessage } from '../../core/api/api-error';
 import { AuthService } from '../../core/auth/auth.service';
 import { Team, TeamService } from '../../services/team.service';
+import { ConfirmDialogService } from '../../core/dialog/confirm-dialog.service';
 
 /**
  * Equipes do usuário (/equipes). Qualquer usuário cria uma equipe e entra
@@ -26,6 +27,8 @@ export class TeamsPageComponent implements OnInit {
   private readonly teams = inject(TeamService);
 
   private readonly auth = inject(AuthService);
+
+  private readonly dialog = inject(ConfirmDialogService);
 
   list: Team[] = [];
 
@@ -100,34 +103,33 @@ export class TeamsPageComponent implements OnInit {
     const question = leaving
       ? `Sair da equipe ${team.name}?`
       : 'Retirar este membro da equipe?';
-    if (typeof confirm === 'function' && !confirm(question)) {
-      return;
-    }
-    this.run(this.teams.removeMember(team.id, userId), (updated) => {
-      if (leaving) {
-        this.list = this.list.filter((item) => item.id !== team.id);
-        this.notice = `Você saiu de ${team.name}.`;
-        this.refreshUser();
-      } else {
-        this.replace(updated as Team);
-      }
-    });
+    this.dialog.confirmThen(
+      question,
+      () => {
+        this.run(this.teams.removeMember(team.id, userId), (updated) => {
+          if (leaving) {
+            this.list = this.list.filter((item) => item.id !== team.id);
+            this.notice = `Você saiu de ${team.name}.`;
+            this.refreshUser();
+          } else {
+            this.replace(updated as Team);
+          }
+        });
+      },
+    );
   }
 
   removeTeam(team: Team): void {
-    if (
-      typeof confirm === 'function' &&
-      !confirm(
-        `Apagar a equipe ${team.name}? Os projetos dela voltam a ser vistos só pelos donos.`,
-      )
-    ) {
-      return;
-    }
-    this.run(this.teams.remove(team.id), () => {
-      this.list = this.list.filter((item) => item.id !== team.id);
-      this.notice = `Equipe ${team.name} apagada.`;
-      this.refreshUser();
-    });
+    this.dialog.confirmThen(
+      `Apagar a equipe ${team.name}? Os projetos dela voltam a ser vistos só pelos donos.`,
+      () => {
+        this.run(this.teams.remove(team.id), () => {
+          this.list = this.list.filter((item) => item.id !== team.id);
+          this.notice = `Equipe ${team.name} apagada.`;
+          this.refreshUser();
+        });
+      },
+    );
   }
 
   private replace(team: Team): void {
