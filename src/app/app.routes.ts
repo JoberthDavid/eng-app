@@ -44,19 +44,6 @@ import {
   BudgetPageComponent
 } from './pages/budgets/budget-page/budget-page.component';
 
-import {
-  BudgetCommentsPageComponent
-} from './pages/budget-comments/budget-comments-page.component';
-
-import {
-  TeamsPageComponent
-} from './pages/teams/teams-page.component';
-
-import {
-  ForgotPasswordPageComponent,
-  InvitePageComponent,
-  ResetPasswordPageComponent
-} from './pages/auth/password/password-pages';
 
 import {
   BudgetBdiPageComponent
@@ -82,9 +69,6 @@ import {
   BituminousMaterialsComponent
 } from './pages/materials/bituminous-materials/bituminous-materials.component';
 
-import {
-  NerPageComponent
-} from './pages/brush_cutting/ner-page/ner-page.component';
 
 import {
   BdiPageComponent
@@ -136,17 +120,20 @@ export const routes: Routes = [
   // Links dos e-mails de convite e de redefinição de senha.
   {
     path: 'convite',
-    component: InvitePageComponent
+    loadComponent: () => import('./pages/auth/password/password-pages')
+      .then(m => m.InvitePageComponent)
   },
 
   {
     path: 'esqueci-senha',
-    component: ForgotPasswordPageComponent
+    loadComponent: () => import('./pages/auth/password/password-pages')
+      .then(m => m.ForgotPasswordPageComponent)
   },
 
   {
     path: 'redefinir-senha',
-    component: ResetPasswordPageComponent
+    loadComponent: () => import('./pages/auth/password/password-pages')
+      .then(m => m.ResetPasswordPageComponent)
   },
 
 
@@ -236,7 +223,8 @@ export const routes: Routes = [
 
   {
     path: 'ner',
-    component: NerPageComponent,
+    loadComponent: () => import('./pages/brush_cutting/ner-page/ner-page.component')
+      .then(m => m.NerPageComponent),
     canActivate: [authGuard]
   },
 
@@ -278,13 +266,15 @@ export const routes: Routes = [
 
   {
     path: 'orcamentos/:budgetId/comentarios',
-    component: BudgetCommentsPageComponent,
+    loadComponent: () => import('./pages/budget-comments/budget-comments-page.component')
+      .then(m => m.BudgetCommentsPageComponent),
     canActivate: [authGuard]
   },
 
   {
     path: 'equipes',
-    component: TeamsPageComponent,
+    loadComponent: () => import('./pages/teams/teams-page.component')
+      .then(m => m.TeamsPageComponent),
     canActivate: [authGuard]
   },
 
