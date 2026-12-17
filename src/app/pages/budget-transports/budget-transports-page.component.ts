@@ -294,8 +294,8 @@ export class BudgetTransportsPageComponent implements OnInit {
     }
     if (
       mode === 'EMBEDDED'
-      && (this.data?.generated_services.length ?? 0) > 0
-      && !confirm('Os serviços de transporte gerados serão excluídos do orçamento. Continuar?')
+      && (this.data?.transport_compositions.length ?? 0) > 0
+      && !confirm('As composições de transporte importadas serão excluídas dos serviços. Continuar?')
     ) {
       return;
     }
@@ -303,7 +303,7 @@ export class BudgetTransportsPageComponent implements OnInit {
       this.api.updateTransportMode(Number(this.budgetId), mode),
       mode === 'EMBEDDED'
         ? 'O transporte entra no custo unitário das composições.'
-        : 'Gere os serviços de transporte para incluí-los no orçamento.'
+        : 'Importe os transportes para incluí-los nos serviços do orçamento.'
     );
   }
 
@@ -313,7 +313,7 @@ export class BudgetTransportsPageComponent implements OnInit {
     }
     this.run(
       this.api.generateTransportServices(Number(this.budgetId)),
-      'Serviços de transporte atualizados no orçamento.'
+      'Composições de transporte atualizadas nos serviços.'
     );
   }
 

@@ -90,10 +90,10 @@
             data-testid="mode-services"
           />
           <span>
-            <strong>Serviços de transporte no orçamento</strong>
+            <strong>Composições de transporte nos serviços</strong>
             <small>
-              As composições ficam sem transporte; o orçamento recebe um serviço por
-              composição de transporte, com quantidade = momento (t·km) deste relatório.
+              As composições ficam sem transporte; cada serviço recebe as composições de
+              transporte da sua composição principal, com o momento (t·km) deste relatório.
             </small>
           </span>
         </label>
@@ -296,7 +296,7 @@
             <h2>Quantidades por composição de transporte</h2>
             <p>
               @if (mode === 'SERVICES') {
-                Quantidades dos serviços de transporte do orçamento.
+                Momento das composições de transporte importadas nos serviços.
               } @else {
                 No modo atual, o custo vai nas composições; estas quantidades são informativas.
               }
@@ -308,11 +308,11 @@
                 type="button"
                 class="primary-action"
                 [disabled]="saving || dirty.size > 0 || !data.complete"
-                [title]="dirty.size ? 'Salve as rotas antes de gerar' : ''"
+                [title]="dirty.size ? 'Salve as rotas antes de importar' : ''"
                 (click)="generateServices()"
                 data-testid="generate-services"
               >
-                {{ data.generated_services.length ? 'Atualizar' : 'Gerar' }} serviços de transporte
+                {{ data.transport_compositions.length ? 'Atualizar' : 'Importar' }} transportes nos serviços
               </button>
             </div>
           }
@@ -345,14 +345,19 @@
           </table>
         </div>
 
-        @if (data.generated_services.length) {
+        @if (data.transport_compositions.length) {
           <div class="generated">
-            <h3>Serviços de transporte no orçamento</h3>
+            <h3>Composições de transporte nos serviços</h3>
             <ul data-testid="generated-services">
-              @for (service of data.generated_services; track service.service_id) {
+              @for (item of data.transport_compositions; track item.id) {
                 <li>
-                  <span class="code">{{ service.label }} · {{ service.code }}</span>
-                  {{ service.description }} — {{ format(service.quantity, 2) }} {{ service.unit }}
+                  <span class="code">{{ item.service_label }}.{{ item.label }} · {{ item.composition_id }}</span>
+                  {{ item.transport_description }} — {{ format(item.momentum, 2) }} t·km
+                  <small>
+                    (serviço {{ item.service_code }}, transporte da composição
+                    {{ item.service_label }}.{{ item.parent_label }} · {{ item.parent_composition_id }};
+                    fator {{ format(item.factor, 6) }} t·km por unidade)
+                  </small>
                 </li>
               }
             </ul>

@@ -122,3 +122,14 @@
     }
   }
 }
+
+/* Composição de transporte importada (UC10), logo abaixo da principal. */
+.transport-composition td:first-child {
+  padding-left: var(--space-5);
+}
+
+.transport-tag {
+  display: block;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+}

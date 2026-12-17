@@ -71,7 +71,7 @@ const REPORT: ApiBudgetTransports = {
   transports: [
     { transport_code: '5914389', transport_description: 'Basculante PV', transport_unit: 'tkm', via: 'PV', momentum: '4500.000000' }
   ],
-  generated_services: [],
+  transport_compositions: [],
   issues: [
     { code: 'TRANSPORT_WITHOUT_ROUTE', severity: 'WARNING', entity: 'TransportItem', entity_id: 'M0082',
       message: 'M0082 (Areia média lavada) sem distância em 1 de 2 serviço(s).' }
@@ -183,7 +183,7 @@ describe('BudgetTransportsPageComponent', () => {
     expect(input.classList).toContain('invalid');
   }));
 
-  it('muda para serviços de transporte e gera os serviços', () => {
+  it('muda para transporte nos serviços e importa as composições', () => {
     flushGet();
     (element('[data-testid="mode-services"]') as HTMLInputElement).click();
 
@@ -199,14 +199,20 @@ describe('BudgetTransportsPageComponent', () => {
     generate.flush({
       ...REPORT,
       mode: 'SERVICES',
-      generated_services: [
-        { service_id: 9, label: 3, code: '5914389', description: 'Basculante PV', unit: 'tkm', quantity: '4500.000000' }
-      ]
+      transport_compositions: [{
+        id: 31, service_id: 7, service_label: 1, service_code: 'S1', label: 2,
+        composition_id: '5914389', transport_description: 'Basculante PV', reference_base_date: '2023-07-01',
+        factor: '45.000000', momentum: '4500.000000', parent_id: 30, parent_label: 1, parent_composition_id: '4011209'
+      }]
     });
     fixture.detectChanges();
 
-    expect(element('[data-testid="generated-services"]').textContent).toContain('4.500,00 tkm');
-    expect(text()).toContain('Atualizar serviços de transporte');
+    const imported = element('[data-testid="generated-services"]').textContent;
+    expect(imported).toContain('1.2 · 5914389');
+    expect(imported).toContain('4.500,00 t·km');
+    expect(imported).toContain('transporte da composição');
+    expect(imported).toContain('1.1 · 4011209');
+    expect(text()).toContain('Atualizar transportes nos serviços');
   });
 
   it('orçamento finalizado fica só para consulta', fakeAsync(() => {

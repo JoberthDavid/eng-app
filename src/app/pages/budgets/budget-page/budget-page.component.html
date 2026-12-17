@@ -846,11 +846,20 @@
             <tbody>
               @for (
                 composition of service.compositions;
-                track composition.code
+                track composition.id ?? composition.code
               ) {
-                <tr>
+                <tr [class.transport-composition]="composition.transportParentId">
                   <td>
                     <strong>{{ composition.code }}</strong>
+                    @if (composition.transportParentCode) {
+                      <small
+                        class="transport-tag"
+                        title="Importada pelos transportes do orçamento; é refeita a cada importação"
+                        data-testid="transport-tag"
+                      >
+                        Transporte de {{ composition.transportParentCode }}
+                      </small>
+                    }
                   </td>
 
                   <td>

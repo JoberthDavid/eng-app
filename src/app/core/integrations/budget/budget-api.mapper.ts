@@ -100,10 +100,36 @@ export function toService(api: ApiBudgetService): ServiceItem {
     description: api.description,
     unit: api.unit,
     quantity,
-    compositions: api.compositions.map(
-      composition => toComposition(composition, quantity)
+    compositions: withTransportsAfterParents(
+      api.compositions.map(composition => toComposition(composition, quantity))
     )
   };
+}
+
+
+/**
+ * Cada composição de transporte importada (UC10) logo depois da composição
+ * principal que ela transporta, com o código da principal.
+ */
+export function withTransportsAfterParents(compositions: CompositionItem[]): CompositionItem[] {
+  const byId = new Map(compositions.map(item => [item.id, item]));
+  const children = new Map<string, CompositionItem[]>();
+  const ordered: CompositionItem[] = [];
+
+  for (const item of compositions) {
+    const parent = item.transportParentId ? byId.get(item.transportParentId) : undefined;
+    if (parent?.id) {
+      item.transportParentCode = parent.code;
+      children.set(parent.id, [...(children.get(parent.id) ?? []), item]);
+    }
+  }
+  for (const item of compositions) {
+    if (item.transportParentId && item.transportParentCode) {
+      continue;
+    }
+    ordered.push(item, ...(item.id ? children.get(item.id) ?? [] : []));
+  }
+  return ordered;
 }
 
 
@@ -118,6 +144,8 @@ export function toComposition(
     code: api.composition_id,
     budgetBdiId:
       api.budget_bdi_id === null ? null : String(api.budget_bdi_id),
+    transportParentId:
+      api.transport_parent_id ? String(api.transport_parent_id) : null,
     // A descrição vem do catálogo; o orçamento guarda só o código.
     description: api.composition_id,
     referenceDate: api.reference_base_date,

@@ -87,6 +87,9 @@ export interface CompositionItem extends CompositionCatalogItem {
   id?: string;
   /** Id do vínculo de BDI do orçamento; null quando não definido. */
   budgetBdiId?: string | null;
+  /** Composição de transporte importada (UC10): id e código da principal. */
+  transportParentId?: string | null;
+  transportParentCode?: string;
   quantity: number;
   /** Do cálculo do orçamento: BDI (%) e preços com BDI; '—' até lá. */
   bdiPercent?: string | null;

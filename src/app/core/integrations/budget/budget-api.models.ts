@@ -48,6 +48,11 @@ export interface ApiBudgetComposition {
   reference_base_date: string;
   factor: string;
   budget_bdi_id: number | null;
+  /**
+   * Composição principal do mesmo serviço quando esta é uma composição de
+   * transporte importada pelos transportes do orçamento (UC10).
+   */
+  transport_parent_id?: number | null;
 }
 
 export interface ApiBudgetService {
@@ -57,7 +62,7 @@ export interface ApiBudgetService {
   description: string;
   unit: string;
   quantity: string;
-  /** Serviço de transporte gerado pelo UC10 (código do transporte); '' nos do usuário. */
+  /** Serviço de transporte do comportamento antigo do UC10 (um serviço por transporte); '' nos do usuário. */
   generated_transport_code?: string;
   compositions: ApiBudgetComposition[];
 }
@@ -428,13 +433,25 @@ export interface ApiTransportTotal {
   momentum: string;
 }
 
-export interface ApiGeneratedTransportService {
+/**
+ * Composição de transporte importada no serviço da composição principal
+ * (modo SERVICES): fator = momento por unidade do serviço (t·km).
+ */
+export interface ApiImportedTransportComposition {
+  id: number;
   service_id: number;
+  service_label: number;
+  service_code: string;
   label: number;
-  code: string;
-  description: string;
-  unit: string;
-  quantity: string;
+  composition_id: string;
+  transport_description: string;
+  reference_base_date: string;
+  factor: string;
+  /** Quantidade do serviço × fator (t·km). */
+  momentum: string;
+  parent_id: number;
+  parent_label: number;
+  parent_composition_id: string;
 }
 
 export interface ApiBudgetTransports {
@@ -447,7 +464,7 @@ export interface ApiBudgetTransports {
   services: ApiTransportService[];
   materials: ApiTransportMaterial[];
   transports: ApiTransportTotal[];
-  generated_services: ApiGeneratedTransportService[];
+  transport_compositions: ApiImportedTransportComposition[];
   issues: ApiBudgetCalculationIssue[];
 }
 
