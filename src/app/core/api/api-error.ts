@@ -6,6 +6,8 @@ import { HttpErrorResponse } from '@angular/common/http';
  * Os motores respondem:
  *   400 -> { code, message, details: { campo: [mensagens] } }
  *   403, 404, 409 -> { detail }
+ * As rotas próprias do manifold (equipes, convite) usam o formato do DRF:
+ *   400 -> { campo: [mensagens] }
  */
 export function apiErrorMessage(error: unknown): string {
   if (!(error instanceof HttpErrorResponse)) {
@@ -37,6 +39,14 @@ export function apiErrorMessage(error: unknown): string {
       if (typeof record[key] === 'string') {
         return record[key] as string;
       }
+    }
+
+    const fieldMessages = Object.values(record)
+      .flatMap(value => Array.isArray(value) ? value : [])
+      .filter((value): value is string => typeof value === 'string');
+
+    if (fieldMessages.length > 0) {
+      return fieldMessages.join(' ');
     }
   }
 
