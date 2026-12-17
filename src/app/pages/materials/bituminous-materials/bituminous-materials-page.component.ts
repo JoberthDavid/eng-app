@@ -29,12 +29,10 @@ import { IndexSeriesOption } from '../../../models/quotation.models';
 
 import {
   VIAS,
-  formatNumber,
   kmValue,
 } from '../../budget-transports/budget-transports-page.component';
 import { AuthService } from '../../../core/auth/auth.service';
-
-const PT_BR = 'pt-BR';
+import { formatNumber } from '../../../core/format/format';
 
 type KmField = 'km_ln' | 'km_rp' | 'km_pv' | 'km_fo';
 
@@ -51,12 +49,7 @@ export interface AsphaltRow {
 
 function kmText(value: string | undefined): string {
   const number = Number(value ?? 0);
-  return number
-    ? number.toLocaleString(PT_BR, {
-        maximumFractionDigits: 3,
-        useGrouping: false,
-      })
-    : '';
+  return number ? formatNumber(number, 0, 3, { grouping: false }) : '';
 }
 
 /** "2023-05-01" → "05/2023". */

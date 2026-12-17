@@ -7,6 +7,7 @@ import {
 } from '@angular/core';
 
 import { AbcClass, AbcCurveItem } from '../../../../models/abc.models';
+import { formatNumber } from '../../../../core/format/format';
 
 const WIDTH = 960;
 const HEIGHT = 300;
@@ -68,11 +69,6 @@ function barPath(x: number, top: number, width: number): string {
     'Z',
   ].join(' ');
 }
-
-const PERCENT = new Intl.NumberFormat('pt-BR', {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
 
 /**
  * Curva ABC (gráfico de Pareto): a participação de cada item em
@@ -221,6 +217,6 @@ export class AbcParetoChartComponent {
   }
 
   private formatLimit(value: number): string {
-    return Number.isInteger(value) ? String(value) : PERCENT.format(value);
+    return Number.isInteger(value) ? String(value) : formatNumber(value);
   }
 }

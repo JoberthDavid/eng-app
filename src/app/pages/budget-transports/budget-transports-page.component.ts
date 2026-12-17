@@ -26,7 +26,7 @@ import { BudgetApiService } from '../../core/integrations/budget/budget-api.serv
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmDialogService } from '../../core/dialog/confirm-dialog.service';
 
-const PT_BR = 'pt-BR';
+import { formatNumber as formatDecimal } from '../../core/format/format';
 
 export const VIAS: { via: ApiTransportVia; label: string; short: string }[] = [
   { via: 'LN', label: 'Leito natural', short: 'LN' },
@@ -68,24 +68,13 @@ export function formatNumber(
   value: string | null | undefined,
   digits = 2,
 ): string {
-  if (value === null || value === undefined || value === '') {
-    return '—';
-  }
-  return Number(value).toLocaleString(PT_BR, {
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits,
-  });
+  return formatDecimal(value, digits);
 }
 
 /** Distância gravada para o campo: "35.500" → "35,5"; zero → "". */
 function kmText(value: string | undefined): string {
   const number = Number(value ?? 0);
-  return number
-    ? number.toLocaleString(PT_BR, {
-        maximumFractionDigits: 3,
-        useGrouping: false,
-      })
-    : '';
+  return number ? formatDecimal(number, 0, 3, { grouping: false }) : '';
 }
 
 @Component({

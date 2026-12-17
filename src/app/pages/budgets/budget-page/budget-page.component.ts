@@ -57,7 +57,7 @@ import {
   SicroCompositionCatalogService,
   sicroDescription,
 } from '../../../services/sicro-composition-catalog.service';
-import { formatMoney, formatMonthYear } from '../../../core/format/format';
+import { formatMoney, formatMonthYear, formatNumber } from '../../../core/format/format';
 import { ConfirmDialogService } from '../../../core/dialog/confirm-dialog.service';
 
 /** Sugestão da busca de composições (pricebook-engine). */
@@ -315,16 +315,8 @@ export class BudgetPageComponent {
 
   /** Percentual em pt-BR (ex.: 22,45 %); '—' sem valor. */
   formatPercent(value: string | null | undefined): string {
-    const amount = Number(value);
-
-    if (value === null || value === undefined || !Number.isFinite(amount)) {
-      return '—';
-    }
-
-    return `${amount.toLocaleString('pt-BR', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    })} %`;
+    const text = formatNumber(value);
+    return text === '—' ? text : `${text} %`;
   }
 
   bdiName(budgetBdiId: string | null | undefined): string {

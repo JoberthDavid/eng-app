@@ -210,7 +210,7 @@
             @if (suggestedFactor !== null) {
               <small class="field-hint" data-testid="mass-suggestion">
                 {{ factorIsSuggested ? 'Sugerido' : 'Sugestão' }} pelo {{ mass.source }}:
-                {{ mass.tonsPerUnit.toLocaleString('pt-BR', { maximumFractionDigits: 6 }) }} t por {{ mass.unit }}
+                {{ formatNumber(mass.tonsPerUnit, 0, 6) }} t por {{ mass.unit }}
                 ({{ mass.compositions }} {{ mass.compositions === 1 ? 'composição' : 'composições' }}).
                 @if (mass.substituted) { O material não está no analítico da data-base da comparação. }
                 Confira com o fornecedor.

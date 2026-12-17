@@ -1,4 +1,4 @@
-import { formatMoney, formatMonthYear, formatUnitPrice } from './format';
+import { formatMoney, formatMonthYear, formatNumber, formatPercent, formatUnitPrice } from './format';
 
 
 describe('formatação comum', () => {
@@ -26,5 +26,28 @@ describe('formatação comum', () => {
     expect(formatMonthYear('2023-07')).toBe('07/2023');
     expect(formatMonthYear('')).toBe('—');
     expect(formatMonthYear('jul/2023')).toBe('jul/2023');
+  });
+});
+
+describe('formatNumber e formatPercent', () => {
+  it('casas fixas ou faixa, com milhar', () => {
+    expect(formatNumber(1234.5)).toBe('1.234,50');
+    expect(formatNumber('2.5', 0, 4)).toBe('2,5');
+    expect(formatNumber(0.1234567, 6)).toBe('0,123457');
+  });
+
+  it('sem separador de milhar para campos de formulário', () => {
+    expect(formatNumber(1234.5, 0, 3, { grouping: false })).toBe('1234,5');
+  });
+
+  it('vazio ou não numérico vira travessão', () => {
+    expect(formatNumber(null)).toBe('—');
+    expect(formatNumber('abc')).toBe('—');
+    expect(formatPercent(undefined)).toBe('—');
+  });
+
+  it('percentual com duas casas', () => {
+    expect(formatPercent(12.3456)).toBe('12,35%');
+    expect(formatPercent('7')).toBe('7,00%');
   });
 });

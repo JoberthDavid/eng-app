@@ -56,6 +56,7 @@ import {
 } from '../../../services/quotation.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ConfirmDialogService } from '../../../core/dialog/confirm-dialog.service';
+import { formatNumber } from '../../../core/format/format';
 
 /** Material escolhido no formulário (catálogo SICRO do pricebook). */
 interface MaterialChoice {
@@ -102,10 +103,7 @@ export function suggestedConversion(
 
 /** Fator para o campo do formulário: vírgula decimal, sem separador de milhar. */
 function factorText(value: number): string {
-  return value.toLocaleString('pt-BR', {
-    maximumFractionDigits: 6,
-    useGrouping: false,
-  });
+  return formatNumber(value, 0, 6, { grouping: false });
 }
 
 /** Km: vazio, inteiro ou decimal com vírgula ou ponto. */
@@ -137,6 +135,8 @@ export function normalizePrice(value: string): string {
   styleUrl: './materials-quotation-page.component.scss',
 })
 export class MaterialsQuotationPageComponent implements OnInit {
+  readonly formatNumber = formatNumber;
+
   private readonly auth = inject(AuthService);
 
   private readonly route = inject(ActivatedRoute);

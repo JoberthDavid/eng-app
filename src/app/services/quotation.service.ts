@@ -50,7 +50,7 @@ import {
   OccurrenceSupplier,
   SupplierLocation
 } from '../models/occurrence.models';
-import { formatUnitPrice } from '../core/format/format';
+import { formatMonthYear, formatNumber, formatPercent, formatUnitPrice } from '../core/format/format';
 
 
 const PT_BR = 'pt-BR';
@@ -85,18 +85,13 @@ export function formatQuotationDate(value: string | null): string {
 
 /** AAAA-MM-DD → MM/AAAA. */
 function formatMonth(value: string): string {
-  const [year, month] = value.split('-');
-  return `${month}/${year}`;
+  return formatMonthYear(value);
 }
 
 
 function signedPercent(value: string): string {
   const number = Number(value);
-  const text = Math.abs(number).toLocaleString(PT_BR, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
-  });
-  return `${number > 0 ? '+' : number < 0 ? '−' : ''}${text}%`;
+  return `${number > 0 ? '+' : number < 0 ? '−' : ''}${formatPercent(Math.abs(number))}`;
 }
 
 
@@ -134,8 +129,8 @@ function toConversion(value: ApiUnitConversion | null): UnitConversionView | nul
   }
   const factor = Number(value.factor);
   return {
-    factor: factor.toLocaleString(PT_BR, { minimumFractionDigits: 6, maximumFractionDigits: 6 }),
-    equivalence: `1 ${value.to_unit} = ${factor.toLocaleString(PT_BR, { maximumFractionDigits: 6 })} ${value.from_unit}`,
+    factor: formatNumber(factor, 6),
+    equivalence: `1 ${value.to_unit} = ${formatNumber(factor, 0, 6)} ${value.from_unit}`,
     convertedPrice: formatQuotationMoney(value.converted_unit_price),
     toUnit: value.to_unit
   };
@@ -143,10 +138,7 @@ function toConversion(value: ApiUnitConversion | null): UnitConversionView | nul
 
 
 function formatIndex(value: string): string {
-  return Number(value).toLocaleString(PT_BR, {
-    minimumFractionDigits: 3,
-    maximumFractionDigits: 3
-  });
+  return formatNumber(value, 3);
 }
 
 
@@ -162,9 +154,7 @@ function toAdjustment(value: ApiAdjustment | null): AdjustmentView | null {
       value.quotation_index && value.target_index
         ? `${formatIndex(value.quotation_index)} → ${formatIndex(value.target_index)}`
         : '',
-    factor: value.factor
-      ? Number(value.factor).toLocaleString(PT_BR, { minimumFractionDigits: 6, maximumFractionDigits: 6 })
-      : '',
+    factor: value.factor ? formatNumber(value.factor, 6) : '',
     adjustedPrice: value.adjusted_unit_price ? formatQuotationMoney(value.adjusted_unit_price) : '',
     error: value.error ?? ''
   };
@@ -207,7 +197,7 @@ const ZERO_KM: ViaKm = { LN: '0', RP: '0', PV: '0', FO: '0' };
 
 
 function kmText(value: string): string {
-  return Number(value).toLocaleString(PT_BR, { maximumFractionDigits: 3 });
+  return formatNumber(value, 0, 3);
 }
 
 

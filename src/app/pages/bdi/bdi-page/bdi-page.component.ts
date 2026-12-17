@@ -34,6 +34,7 @@ import {
 import { BdiService } from '../../../services/bdi.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ConfirmDialogService } from '../../../core/dialog/confirm-dialog.service';
+import { formatNumber } from '../../../core/format/format';
 
 @Component({
   selector: 'app-bdi-page',
@@ -737,10 +738,7 @@ export class BdiPageComponent implements OnInit {
   }
 
   formatNumber(value: number, digits = 2): string {
-    return value.toLocaleString('pt-BR', {
-      minimumFractionDigits: digits,
-      maximumFractionDigits: digits,
-    });
+    return formatNumber(value, digits);
   }
 
   private resetCalculation(): void {

@@ -32,6 +32,7 @@ import {
 } from '../../../core/integrations/ner/ner-station.models';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ConfirmDialogService } from '../../../core/dialog/confirm-dialog.service';
+import { formatNumber } from '../../../core/format/format';
 
 @Component({
   selector: 'app-ner-page',
@@ -604,13 +605,6 @@ export class NerPageComponent implements OnInit, AfterViewInit, OnDestroy {
    */
 
   formatNumber(value: number | null, digits = 2): string {
-    if (value === null || !Number.isFinite(value)) {
-      return '—';
-    }
-
-    return value.toLocaleString('pt-BR', {
-      minimumFractionDigits: digits,
-      maximumFractionDigits: digits,
-    });
+    return formatNumber(value, digits);
   }
 }

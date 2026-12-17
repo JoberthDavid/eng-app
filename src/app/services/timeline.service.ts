@@ -27,10 +27,9 @@ import {
   TimelineConfiguration,
   TimelineData
 } from '../models/timeline.models';
-import { formatMoney } from '../core/format/format';
+import { formatMoney, formatMonthYear, formatNumber, formatPercent } from '../core/format/format';
 
 
-const PT_BR = 'pt-BR';
 
 const ISSUE_ORDER: Record<string, number> = { CRITICAL: 0, WARNING: 1 };
 
@@ -41,25 +40,18 @@ export function formatTimelineMoney(value: string): string {
 
 
 export function formatTimelinePercent(value: number): string {
-  return `${value.toLocaleString(PT_BR, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
-  })}%`;
+  return formatPercent(value);
 }
 
 
 /** "2027-01-01" → "01/2027" */
 function monthYear(value: string): string {
-  const [year, month] = value.split('-');
-  return year && month ? `${month}/${year}` : value;
+  return formatMonthYear(value);
 }
 
 
 function formatQuantity(value: string): string {
-  return Number(value).toLocaleString(PT_BR, {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 4
-  });
+  return formatNumber(value, 0, 4);
 }
 
 

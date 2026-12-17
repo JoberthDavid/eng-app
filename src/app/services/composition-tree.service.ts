@@ -11,6 +11,7 @@ import {
 import {
   CompositionReferenceLineResponse
 } from '../core/integrations/composition/composition.models';
+import { formatMoney } from '../core/format/format';
 
 @Injectable({
   providedIn: 'root'
@@ -58,9 +59,7 @@ export class CompositionTreeService {
   private formatUnitCost(
     value: number
   ): string {
-    return (
-      `R$ ${value.toFixed(2).replace('.', ',')}`
-    );
+    return formatMoney(value);
   }
 
   buildTreeFromReferences(

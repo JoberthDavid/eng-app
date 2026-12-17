@@ -7,6 +7,7 @@ import {
 } from '@angular/core';
 
 import { TimelineMonth } from '../../../models/timeline.models';
+import { formatPercent } from '../../../core/format/format';
 
 const WIDTH = 960;
 const HEIGHT = 280;
@@ -65,11 +66,6 @@ function barPath(x: number, top: number, width: number): string {
     'Z',
   ].join(' ');
 }
-
-const PERCENT = new Intl.NumberFormat('pt-BR', {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
 
 /**
  * Curva S do cronograma: o percentual executado em cada mês em barras e o
@@ -183,7 +179,7 @@ export class TimelineCurveComponent {
   });
 
   percent(value: number | undefined): string {
-    return `${PERCENT.format(value ?? 0)}%`;
+    return formatPercent(value ?? 0);
   }
 
   show(index: number): void {
