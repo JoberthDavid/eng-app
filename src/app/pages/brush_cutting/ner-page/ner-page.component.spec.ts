@@ -32,6 +32,10 @@ import {
 } from '../../../services/project.service';
 
 import {
+  Budget
+} from '../../../models/budget.model';
+
+import {
   HttpErrorResponse
 } from '@angular/common/http';
 
@@ -314,8 +318,13 @@ describe('NerPageComponent aberto a partir de um orçamento', () => {
 
     projectService = jasmine.createSpyObj<ProjectService>(
       'ProjectService',
-      ['linkNerToBudget']
+      ['linkNerToBudget', 'unlinkNerFromBudget', 'loadBudget']
     );
+    projectService.loadBudget.and.returnValue(of({
+      id: '10',
+      status: 'DRAFT',
+      ner: { calculationId: 5, ner: 3, locationName: 'Ponto antigo' }
+    } as Budget));
 
     TestBed.configureTestingModule({
       imports: [NerPageComponent],
@@ -339,9 +348,13 @@ describe('NerPageComponent aberto a partir de um orçamento', () => {
 
   });
 
-  it('vincula o cálculo ao orçamento e volta para ele', () => {
+  it('mostra o NER vinculado e o substitui pelo cálculo atual, sem sair da tela', () => {
 
     const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    component.ngOnInit();
+    expect(projectService.loadBudget).toHaveBeenCalledWith('10');
+    expect(component.linkedNer?.calculationId).toBe(5);
+
     projectService.linkNerToBudget.and.returnValue(
       of({ calculationId: 1, ner: 4, locationName: 'Teste NER' })
     );
@@ -351,7 +364,22 @@ describe('NerPageComponent aberto a partir de um orçamento', () => {
 
     expect(component.returnBudgetId).toBe('10');
     expect(projectService.linkNerToBudget).toHaveBeenCalledWith('10', 1);
-    expect(navigate).toHaveBeenCalledWith(['/orcamentos', '10']);
+    expect(component.linkedNer?.ner).toBe(4);
+    expect(component.linkNotice).toContain('vinculado');
+    expect(navigate).not.toHaveBeenCalled();
+
+  });
+
+  it('desvincula o NER do orçamento', () => {
+
+    spyOn(window, 'confirm').and.returnValue(true);
+    projectService.unlinkNerFromBudget.and.returnValue(of(undefined));
+    component.ngOnInit();
+
+    component.unlinkFromBudget();
+
+    expect(projectService.unlinkNerFromBudget).toHaveBeenCalledWith('10');
+    expect(component.linkedNer).toBeNull();
 
   });
 

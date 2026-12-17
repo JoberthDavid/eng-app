@@ -76,7 +76,8 @@ describe('SidebarComponent no orçamento', () => {
     expect(links).toEqual([
       'Serviços', 'BDI', 'NER', 'Curva ABC', 'Cronograma', 'Transportes', 'Cotações', 'Materiais asfálticos'
     ]);
-    expect(element.querySelector('[data-testid="budget-nav-bdi"]')?.getAttribute('href')).toBe('/orcamentos/12#bdi');
+    expect(element.querySelector('[data-testid="budget-nav-bdi"]')?.getAttribute('href')).toBe('/orcamentos/12/bdi');
+    expect(element.querySelector('[data-testid="budget-nav-ner"]')?.getAttribute('href')).toBe('/ner?orcamento=12');
     expect(element.querySelector('[data-testid="budget-nav-quotations"]')?.getAttribute('href'))
       .toBe('/cotacao-materiais?orcamento=12');
   });

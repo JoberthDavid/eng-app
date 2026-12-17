@@ -1,0 +1,181 @@
+@if (loading) {
+
+  <p class="state-message" role="status">Carregando BDIs do orçamento…</p>
+
+} @else if (loadError) {
+
+  <div class="state-message state-message--error" role="alert">
+    <p>{{ loadError }}</p>
+  </div>
+
+} @else if (budget; as budget) {
+
+  <div class="page">
+
+    <header class="page-header">
+      <div>
+        <span class="page-eyebrow">BDI</span>
+        <h1>BDIs do orçamento</h1>
+        <p>
+          Orçamento {{ budget.id }} · Vincule os BDIs cadastrados que as
+          composições deste orçamento vão usar.
+        </p>
+      </div>
+
+      <div class="header-actions">
+        <a class="secondary-action" [routerLink]="['/orcamentos', budget.id]">← Orçamento</a>
+      </div>
+    </header>
+
+    @if (isFinalized) {
+      <p class="alert alert--info" role="status">
+        Orçamento finalizado: os BDIs estão somente para consulta.
+      </p>
+    }
+
+    <section class="table-card bdis-card">
+
+      <div class="section-header">
+
+        <div>
+          <span class="page-eyebrow">
+            BDI
+          </span>
+
+          <h2>
+            BDIs do orçamento
+          </h2>
+        </div>
+
+        @if (!isFinalized) {
+
+          <div class="section-actions">
+
+            <div class="form-field">
+              <select
+                aria-label="BDI a vincular"
+                [formControl]="bdiToLink"
+              >
+                <option [ngValue]="null">
+                  Selecione um BDI cadastrado
+                </option>
+
+                @for (bdi of unlinkedBdis; track bdi.id) {
+                  <option [ngValue]="bdi.id">
+                    {{ bdi.name }}
+                  </option>
+                }
+              </select>
+            </div>
+
+            <button
+              type="button"
+              class="primary-action"
+              [disabled]="bdiToLink.value === null || isSavingBdi"
+              (click)="linkBdi()"
+            >
+              Vincular BDI
+            </button>
+
+            <a
+              class="secondary-action"
+              [routerLink]="['/bdi']"
+              [queryParams]="{ novo: 1, orcamento: budget.id }"
+              title="Cadastrar um BDI e voltar a este orçamento"
+            >
+              + Novo BDI
+            </a>
+
+          </div>
+
+        }
+
+      </div>
+
+      @if (bdiError) {
+        <p role="alert" class="form-error">
+          {{ bdiError }}
+        </p>
+      }
+
+      @if (bdiNotice) {
+        <p role="status" class="form-success">
+          {{ bdiNotice }}
+        </p>
+      }
+
+      @if (budget.bdis.length > 0) {
+
+        <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>BDI</th>
+              <th>Identificador</th>
+              <th>Composições</th>
+              <th>Ação</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (link of budget.bdis; track link.id) {
+              <tr>
+                <td>
+                  <a
+                    [routerLink]="['/bdi', link.bdiId]"
+                    [queryParams]="{ orcamento: budget.id }"
+                  >
+                    <strong>{{ link.name }}</strong>
+                  </a>
+                </td>
+                <td>{{ link.slug }}</td>
+                <td>{{ link.compositionCount }}</td>
+                <td>
+                  @if (!isFinalized) {
+                    <a
+                      class="table-action"
+                      [routerLink]="['/bdi', link.bdiId]"
+                      [queryParams]="{ orcamento: budget.id }"
+                      title="Editar o BDI e voltar a este orçamento"
+                    >
+                      Editar
+                    </a>
+
+                    <button
+                      type="button"
+                      class="table-action"
+                      [disabled]="link.compositionCount > 0 || isSavingBdi"
+                      [title]="
+                        link.compositionCount > 0
+                          ? 'Usado por composições do orçamento'
+                          : 'Desvincular do orçamento'
+                      "
+                      (click)="unlinkBdi(link)"
+                    >
+                      Desvincular
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        </div>
+
+      } @else {
+
+        <div class="empty-state">
+          <strong>
+            Nenhum BDI vinculado.
+          </strong>
+          <span>
+            Vincule um BDI cadastrado para aplicá-lo às composições.
+          </span>
+        </div>
+
+      }
+
+    </section>
+
+  </div>
+}

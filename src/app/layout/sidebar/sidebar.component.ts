@@ -43,8 +43,8 @@ import {
 } from '../../core/auth/auth.service';
 
 /**
- * Orçamento aberto na URL: /orcamentos/:id/... ou ?orcamento=:id (cotações
- * e materiais asfálticos). Sem orçamento, o menu do orçamento some.
+ * Orçamento aberto na URL: /orcamentos/:id/... ou ?orcamento=:id (NER,
+ * cotações e materiais asfálticos). Sem orçamento, o menu do orçamento some.
  */
 export function budgetIdFromUrl(url: string): string | null {
   const [path, query = ''] = url.split('#')[0].split('?');
@@ -64,14 +64,6 @@ const SAME_PAGE: IsActiveMatchOptions = {
   paths: 'exact',
   queryParams: 'ignored',
   fragment: 'ignored',
-  matrixParams: 'ignored'
-};
-
-/** BDI e NER: a mesma tela do orçamento, com #bdi ou #ner. */
-const SAME_FRAGMENT: IsActiveMatchOptions = {
-  paths: 'exact',
-  queryParams: 'ignored',
-  fragment: 'exact',
   matrixParams: 'ignored'
 };
 
@@ -99,8 +91,6 @@ export class SidebarComponent {
   readonly budgetId = signal<string | null>(budgetIdFromUrl(this.router.url));
 
   readonly samePage = SAME_PAGE;
-
-  readonly sameFragment = SAME_FRAGMENT;
 
   constructor() {
     const subscription = this.router.events

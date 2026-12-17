@@ -667,7 +667,7 @@ export class BdiPageComponent implements OnInit {
     }
 
     this.router.navigate(
-      ['/orcamentos', this.returnBudgetId],
+      ['/orcamentos', this.returnBudgetId, 'bdi'],
       createdBdiId
         ? { queryParams: { bdi: createdBdiId } }
         : {}

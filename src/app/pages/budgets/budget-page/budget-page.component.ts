@@ -42,7 +42,6 @@ import {
 import {
   BUDGET_STATUS_LABELS,
   Budget,
-  BudgetBdi,
   BudgetStatus,
   ServiceItem,
   CompositionCatalogItem,
@@ -74,14 +73,6 @@ import {
 import {
   apiErrorMessage
 } from '../../../core/api/api-error';
-
-import {
-  Bdi
-} from '../../../models/bdi.model';
-
-import {
-  BdiService
-} from '../../../services/bdi.service';
 
 import {
   SicroCompositionCatalogService,
@@ -144,9 +135,6 @@ export class BudgetPageComponent {
   private readonly compositionService =
     inject(CompositionService);
 
-  private readonly bdiService =
-    inject(BdiService);
-
   private readonly sicroCatalog =
     inject(SicroCompositionCatalogService);
 
@@ -181,16 +169,6 @@ export class BudgetPageComponent {
 
   serviceSaveError: string | null = null;
 
-  /** BDIs cadastrados (tela de BDI), para vincular ao orçamento. */
-  bdiCatalog: Bdi[] = [];
-
-  isSavingBdi = false;
-
-  bdiError: string | null = null;
-
-  /** Aviso exibido ao voltar da tela de BDI com um BDI recém-criado. */
-  bdiNotice: string | null = null;
-
   /**
    * Data-base de referência que a composição escolhida já usa neste
    * orçamento. Enquanto definida, o campo fica travado nela: a mesma
@@ -205,8 +183,6 @@ export class BudgetPageComponent {
 
   /** Avisos do cálculo que não o impedem (ex.: composição sem BDI). */
   costWarnings: string[] = [];
-
-  readonly bdiToLink = new FormControl<number | null>(null);
 
   readonly statusLabels = BUDGET_STATUS_LABELS;
 
@@ -250,11 +226,6 @@ export class BudgetPageComponent {
     }),
     budgetBdiId: new FormControl('', { nonNullable: true })
   });
-
-  /* NER vinculado (UC4). */
-  isSavingNer = false;
-
-  nerError: string | null = null;
 
   /** Gravação de serviço ou composição (editar, excluir). */
   isSavingContent = false;
@@ -314,13 +285,7 @@ export class BudgetPageComponent {
 
         this.loadCompositionDescriptions();
 
-        this.loadBdiCatalog();
-
-        this.linkBdiCreatedOnBdiPage();
-
         this.calculateCosts();
-
-        this.scrollToFragment();
 
       },
 
@@ -410,18 +375,6 @@ export class BudgetPageComponent {
   }
 
 
-  /** BDIs cadastrados que ainda não estão no orçamento. */
-  get unlinkedBdis(): Bdi[] {
-
-    const linked = new Set(
-      this.budget?.bdis.map(link => link.bdiId) ?? []
-    );
-
-    return this.bdiCatalog.filter(bdi => !linked.has(bdi.id));
-
-  }
-
-
   /** Percentual em pt-BR (ex.: 22,45 %); '—' sem valor. */
   formatPercent(value: string | null | undefined): string {
 
@@ -449,154 +402,6 @@ export class BudgetPageComponent {
       this.budget?.bdis.find(link => link.id === budgetBdiId)?.name ??
       '—'
     );
-
-  }
-
-
-  private loadBdiCatalog(): void {
-
-    this.bdiService.getBdis().subscribe({
-
-      next: bdis => {
-
-        this.bdiCatalog = bdis;
-
-      },
-
-      error: (error: unknown) => {
-
-        this.bdiError =
-          'Não foi possível carregar os BDIs cadastrados: ' +
-          apiErrorMessage(error);
-
-      }
-
-    });
-
-  }
-
-
-  /**
-   * Volta da tela de BDI (`?bdi=<id>`) após criar um BDI a partir
-   * deste orçamento: vincula-o automaticamente e limpa a URL.
-   */
-  private linkBdiCreatedOnBdiPage(): void {
-
-    const budget = this.budget;
-
-    const createdBdiId =
-      Number(this.route.snapshot.queryParamMap.get('bdi'));
-
-    if (!budget || !createdBdiId) {
-      return;
-    }
-
-    // Remove o ?bdi= da URL para não revincular ao recarregar a página.
-    this.router.navigate(['/orcamentos', budget.id], { replaceUrl: true });
-
-    if (
-      this.isFinalized ||
-      budget.bdis.some(link => link.bdiId === createdBdiId)
-    ) {
-      return;
-    }
-
-    this.isSavingBdi = true;
-
-    this.bdiError = null;
-
-    this.projectService.linkBdiToBudget(budget.id, createdBdiId).subscribe({
-
-      next: link => {
-
-        this.bdiNotice =
-          `BDI "${link.name}" criado e vinculado ao orçamento.`;
-
-        this.isSavingBdi = false;
-
-      },
-
-      error: (error: unknown) => {
-
-        this.bdiError =
-          'BDI criado, mas não foi possível vinculá-lo ao orçamento: ' +
-          apiErrorMessage(error);
-
-        this.isSavingBdi = false;
-
-      }
-
-    });
-
-  }
-
-
-  linkBdi(): void {
-
-    const budget = this.budget;
-
-    const bdiId = this.bdiToLink.value;
-
-    if (!budget || bdiId === null || this.isSavingBdi) {
-      return;
-    }
-
-    this.isSavingBdi = true;
-
-    this.bdiError = null;
-
-    this.projectService.linkBdiToBudget(budget.id, Number(bdiId)).subscribe({
-
-      next: () => {
-
-        this.bdiToLink.setValue(null);
-
-        this.isSavingBdi = false;
-
-      },
-
-      error: (error: unknown) => {
-
-        this.bdiError = apiErrorMessage(error);
-
-        this.isSavingBdi = false;
-
-      }
-
-    });
-
-  }
-
-
-  unlinkBdi(link: BudgetBdi): void {
-
-    const budget = this.budget;
-
-    if (!budget || this.isSavingBdi) {
-      return;
-    }
-
-    this.isSavingBdi = true;
-
-    this.bdiError = null;
-
-    this.projectService.unlinkBdiFromBudget(budget.id, link.id).subscribe({
-
-      next: () => {
-
-        this.isSavingBdi = false;
-
-      },
-
-      error: (error: unknown) => {
-
-        this.bdiError = apiErrorMessage(error);
-
-        this.isSavingBdi = false;
-
-      }
-
-    });
 
   }
 
@@ -905,44 +710,6 @@ export class BudgetPageComponent {
         this.contentError = apiErrorMessage(error);
 
         this.isSavingContent = false;
-
-      }
-
-    });
-
-  }
-
-
-  /** Desvincula o NER (o cálculo continua salvo no budget-engine). */
-  unlinkNer(): void {
-
-    const budget = this.budget;
-
-    if (
-      !budget ||
-      this.isSavingNer ||
-      !this.confirmAction('Desvincular o NER deste orçamento?')
-    ) {
-      return;
-    }
-
-    this.isSavingNer = true;
-
-    this.nerError = null;
-
-    this.projectService.unlinkNerFromBudget(budget.id).subscribe({
-
-      next: () => {
-
-        this.isSavingNer = false;
-
-      },
-
-      error: (error: unknown) => {
-
-        this.nerError = apiErrorMessage(error);
-
-        this.isSavingNer = false;
 
       }
 
@@ -1753,39 +1520,6 @@ export class BudgetPageComponent {
    * guarda só código, data de referência e fator de cada composição;
    * os custos vêm deste cálculo, ao abrir a tela e a cada inclusão.
    */
-  /**
-   * Os atalhos BDI e NER do menu lateral abrem esta tela com #bdi ou
-   * #ner: depois de carregar, a seção vai para o topo. Um clique no menu
-   * com a tela já aberta só muda o fragmento.
-   */
-  private scrollToFragment(): void {
-
-    const fragments = this.route.fragment;
-
-    if (!fragments || this.fragmentSubscribed) {
-      return;
-    }
-
-    this.fragmentSubscribed = true;
-
-    fragments.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(fragment => {
-
-      if (!fragment || typeof document === 'undefined') {
-        return;
-      }
-
-      // Depois do desenho da tela, para a seção existir.
-      setTimeout(() =>
-        document.getElementById(fragment)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-      );
-
-    });
-
-  }
-
-  private fragmentSubscribed = false;
-
-
   /**
    * O orçamento guarda só o código de cada composição: a descrição vem do
    * catálogo SICRO (pricebook-engine), na data-base de referência dela.

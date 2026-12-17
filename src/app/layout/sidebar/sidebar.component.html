@@ -47,10 +47,8 @@
       </a>
 
       <a
-        [routerLink]="['/orcamentos', id]"
-        fragment="bdi"
+        [routerLink]="['/orcamentos', id, 'bdi']"
         routerLinkActive="active"
-        [routerLinkActiveOptions]="sameFragment"
         (click)="closeNavigation()"
         data-testid="budget-nav-bdi"
       >
@@ -58,10 +56,10 @@
       </a>
 
       <a
-        [routerLink]="['/orcamentos', id]"
-        fragment="ner"
+        routerLink="/ner"
+        [queryParams]="{ orcamento: id }"
         routerLinkActive="active"
-        [routerLinkActiveOptions]="sameFragment"
+        [routerLinkActiveOptions]="samePage"
         (click)="closeNavigation()"
         data-testid="budget-nav-ner"
       >

@@ -22,6 +22,62 @@
   </header>
 
 
+  <!-- NER DO ORÇAMENTO -->
+
+  <section *ngIf="returnBudgetId" class="table-card budget-ner" data-testid="budget-ner">
+
+    <div class="section-header">
+      <div>
+        <h2>NER do orçamento {{ returnBudgetId }}</h2>
+        <p>
+          O NER (DNIT 182/2018) é a referência para as quantidades dos
+          serviços de roçada. Calcule abaixo e use "Usar no orçamento" para
+          vincular ou substituir.
+        </p>
+      </div>
+
+      <button
+        *ngIf="linkedNer && !budgetFinalized"
+        type="button"
+        class="secondary-action"
+        [disabled]="isUnlinking"
+        (click)="unlinkFromBudget()"
+      >
+        Desvincular
+      </button>
+    </div>
+
+    <p *ngIf="linkNotice" role="status" class="form-success">{{ linkNotice }}</p>
+
+    <div *ngIf="linkedNer; else noLinkedNer" class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>NER</th>
+            <th>Local</th>
+            <th>Cálculo</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong data-testid="linked-ner-value">{{ linkedNer.ner }}</strong> roçada(s) por ano</td>
+            <td>{{ linkedNer.locationName }}</td>
+            <td>#{{ linkedNer.calculationId }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <ng-template #noLinkedNer>
+      <div class="empty-state">
+        <strong>Nenhum NER vinculado.</strong>
+        <span>Calcule o NER abaixo e use-o no orçamento.</span>
+      </div>
+    </ng-template>
+
+  </section>
+
+
   <!-- PONTO DE CÁLCULO -->
 
   <section class="table-card">
@@ -456,7 +512,7 @@
         <button
           type="button"
           class="primary-action"
-          [disabled]="isLinking"
+          [disabled]="isLinking || budgetFinalized"
           (click)="useInBudget()"
         >
           Usar no orçamento

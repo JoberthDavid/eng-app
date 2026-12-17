@@ -186,6 +186,7 @@ export class AppComponent {
       ['/composicoes/', 'Composições'],
       ['/curva-abc', 'Curva ABC'],
       ['/cronograma', 'Cronograma'],
+      ['/bdi', 'BDI'],
       ['/transportes', 'Transportes'],
       ['/materiais-asfalticos', 'Materiais asfálticos'],
       ['/plano-anual', 'Plano anual de trabalho']

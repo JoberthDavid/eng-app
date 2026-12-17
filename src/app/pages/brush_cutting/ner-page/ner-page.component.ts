@@ -2,6 +2,7 @@ import {
   AfterViewInit,
   Component,
   OnDestroy,
+  OnInit,
   inject
 } from '@angular/core';
 
@@ -15,7 +16,6 @@ import {
 
 import {
   ActivatedRoute,
-  Router,
   RouterLink
 } from '@angular/router';
 
@@ -33,6 +33,10 @@ import {
 import {
   ProjectService
 } from '../../../services/project.service';
+
+import {
+  BudgetNer
+} from '../../../models/budget.model';
 
 import {
   apiErrorMessage
@@ -57,16 +61,13 @@ import {
   styleUrl: './ner-page.component.scss'
 })
 export class NerPageComponent
-  implements AfterViewInit, OnDestroy {
+  implements OnInit, AfterViewInit, OnDestroy {
 
   private readonly nerStationService =
     inject(NerStationService);
 
   private readonly projectService =
     inject(ProjectService);
-
-  private readonly router =
-    inject(Router);
 
   /**
    * Orçamento de origem (query param `orcamento`). Com ele, a tela
@@ -79,6 +80,15 @@ export class NerPageComponent
   isLinking = false;
 
   linkError: string | null = null;
+
+  /** NER vinculado ao orçamento de origem (null: nenhum). */
+  linkedNer: BudgetNer | null = null;
+
+  budgetFinalized = false;
+
+  isUnlinking = false;
+
+  linkNotice: string | null = null;
 
   /*
    * MAPA
@@ -138,6 +148,27 @@ export class NerPageComponent
   /*
    * CICLO DE VIDA
    */
+
+  ngOnInit(): void {
+
+    const budgetId = this.returnBudgetId;
+
+    if (!budgetId) {
+      return;
+    }
+
+    this.projectService.loadBudget(budgetId).subscribe({
+      next: budget => {
+        this.linkedNer = budget.ner ?? null;
+        this.budgetFinalized = budget.status === 'FINALIZED';
+      },
+      error: (error: unknown) => {
+        this.linkError = apiErrorMessage(error);
+      }
+    });
+
+  }
+
 
   ngAfterViewInit(): void {
 
@@ -482,7 +513,7 @@ export class NerPageComponent
     };
 
 
-  /** Vincula o cálculo atual ao orçamento de origem e volta para ele. */
+  /** Vincula o cálculo atual ao orçamento de origem (substitui o anterior). */
   useInBudget(): void {
 
     const budgetId = this.returnBudgetId;
@@ -500,15 +531,51 @@ export class NerPageComponent
     this.projectService
       .linkNerToBudget(budgetId, calculationId)
       .subscribe({
-        next: () => {
+        next: ner => {
           this.isLinking = false;
-          this.router.navigate(['/orcamentos', budgetId]);
+          this.linkedNer = ner;
+          this.linkNotice = 'NER vinculado ao orçamento.';
         },
         error: (error: unknown) => {
           this.isLinking = false;
           this.linkError = apiErrorMessage(error);
         }
       });
+
+  }
+
+
+  /** Desvincula o NER do orçamento (o cálculo continua salvo no budget-engine). */
+  unlinkFromBudget(): void {
+
+    const budgetId = this.returnBudgetId;
+
+    if (
+      !budgetId ||
+      !this.linkedNer ||
+      this.isUnlinking ||
+      (typeof confirm === 'function' && !confirm('Desvincular o NER deste orçamento?'))
+    ) {
+      return;
+    }
+
+    this.isUnlinking = true;
+
+    this.linkError = null;
+
+    this.linkNotice = null;
+
+    this.projectService.unlinkNerFromBudget(budgetId).subscribe({
+      next: () => {
+        this.isUnlinking = false;
+        this.linkedNer = null;
+        this.linkNotice = 'NER desvinculado do orçamento.';
+      },
+      error: (error: unknown) => {
+        this.isUnlinking = false;
+        this.linkError = apiErrorMessage(error);
+      }
+    });
 
   }
 

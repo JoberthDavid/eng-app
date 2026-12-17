@@ -240,7 +240,7 @@ describe('BdiPageComponent', () => {
       );
 
       expect(router.navigate).toHaveBeenCalledWith(
-        ['/orcamentos', '10'],
+        ['/orcamentos', '10', 'bdi'],
         { queryParams: { bdi: 7 } }
       );
     });
@@ -251,13 +251,13 @@ describe('BdiPageComponent', () => {
       component.selectedBdi = structuredClone(BDI);
       component.updateBdi();
 
-      expect(router.navigate).toHaveBeenCalledWith(['/orcamentos', '10'], {});
+      expect(router.navigate).toHaveBeenCalledWith(['/orcamentos', '10', 'bdi'], {});
     });
 
     it('volta ao orçamento ao cancelar', () => {
       component.cancel();
 
-      expect(router.navigate).toHaveBeenCalledWith(['/orcamentos', '10'], {});
+      expect(router.navigate).toHaveBeenCalledWith(['/orcamentos', '10', 'bdi'], {});
     });
 
   });

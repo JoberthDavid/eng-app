@@ -28,11 +28,6 @@ const LINK: ApiBudgetBdi = {
   created_at: '2026-12-11T10:00:00Z'
 };
 
-const CATALOG = [
-  { id: 3, name: 'BDI padrão', slug: 'bdi-padrao', method: { id: 1, method: 'SICRO' }, observation: '', quotas: [] },
-  { id: 4, name: 'BDI reduzido', slug: 'bdi-reduzido', method: { id: 1, method: 'SICRO' }, observation: '', quotas: [] }
-];
-
 /** Resposta do calcular-orcamento com um serviço e uma composição. */
 const calculated = (unitCost: string, totalCost: string) => ({
   calculation_id: 'c-1',
@@ -97,7 +92,6 @@ describe('BudgetPageComponent', () => {
     fixture.detectChanges();
 
     http.expectOne(req => req.url === url('consultar-orcamento')).flush(budget);
-    http.expectOne(url('listar-bdis')).flush(CATALOG);
     flushDescriptions();
     fixture.detectChanges();
   }
@@ -129,7 +123,6 @@ describe('BudgetPageComponent', () => {
     fixture.detectChanges();
 
     http.expectOne(req => req.url === url('consultar-orcamento')).flush(budget);
-    http.expectOne(url('listar-bdis')).flush(CATALOG);
     flushDescriptions();
     fixture.detectChanges();
   }
@@ -143,78 +136,6 @@ describe('BudgetPageComponent', () => {
   beforeEach(() => (catalogItems = []));
 
   afterEach(() => http.verify());
-
-  it('oferece só os BDIs cadastrados que ainda não estão no orçamento', async () => {
-    await setUp(apiBudgetFixture({ bdis: [LINK] }));
-
-    expect(component.unlinkedBdis.map(bdi => bdi.id)).toEqual([4]);
-    expect(fixture.nativeElement.textContent).toContain('BDI padrão');
-  });
-
-  it('vincula um BDI ao orçamento', async () => {
-    await setUp();
-
-    expect(fixture.nativeElement.textContent).toContain('Nenhum BDI vinculado');
-
-    component.bdiToLink.setValue(3);
-    component.linkBdi();
-
-    const request = http.expectOne(url('vincular-bdi-orcamento'));
-    expect(request.request.body).toEqual({ budget_id: 10, bdi_id: 3 });
-    request.flush(LINK);
-    fixture.detectChanges();
-
-    expect(component.budget?.bdis.map(link => link.id)).toEqual(['5']);
-    expect(component.bdiToLink.value).toBeNull();
-    expect(component.unlinkedBdis.map(bdi => bdi.id)).toEqual([4]);
-  });
-
-  it('vincula automaticamente o BDI criado na tela de BDI (?bdi=)', async () => {
-    await setUp(apiBudgetFixture(), { bdi: '3' });
-
-    const request = http.expectOne(url('vincular-bdi-orcamento'));
-    expect(request.request.body).toEqual({ budget_id: 10, bdi_id: 3 });
-    request.flush(LINK);
-    fixture.detectChanges();
-
-    expect(component.budget?.bdis.map(link => link.bdiId)).toEqual([3]);
-    expect(component.bdiNotice).toContain('BDI padrão');
-  });
-
-  it('não revincula BDI que já está no orçamento ao voltar da tela de BDI', async () => {
-    await setUp(apiBudgetFixture({ bdis: [LINK] }), { bdi: '3' });
-
-    http.expectNone(url('vincular-bdi-orcamento'));
-    expect(component.bdiNotice).toBeNull();
-  });
-
-  it('abre a tela de BDI com o orçamento de origem', async () => {
-    await setUp(apiBudgetFixture({ bdis: [LINK] }));
-
-    const links: HTMLAnchorElement[] =
-      Array.from(fixture.nativeElement.querySelectorAll('a'));
-
-    const hrefs = links.map(link => link.getAttribute('href'));
-
-    expect(hrefs).toContain('/bdi?novo=1&orcamento=10');
-    expect(hrefs).toContain('/bdi/3?orcamento=10');
-  });
-
-  it('mostra a recusa ao desvincular BDI usado', async () => {
-    await setUp(apiBudgetFixture({ bdis: [LINK] }));
-
-    component.unlinkBdi(component.budget!.bdis[0]);
-
-    http
-      .expectOne(req => req.url === url('desvincular-bdi-orcamento'))
-      .flush(
-        { detail: 'O BDI é usado por composições do orçamento.' },
-        { status: 409, statusText: 'Conflict' }
-      );
-
-    expect(component.bdiError).toContain('usado por composições');
-    expect(component.budget?.bdis.length).toBe(1);
-  });
 
   it('grava a composição com o BDI escolhido', async () => {
     await setUp(apiBudgetFixture({ bdis: [LINK] }));
@@ -872,61 +793,6 @@ describe('BudgetPageComponent', () => {
       expect(navigate).toHaveBeenCalledWith(['/projetos', '1']);
     });
 
-  });
-
-  describe('NER do orçamento (UC4)', () => {
-
-    const NER = { calculation_id: 7, ner: 4, location_name: 'Trecho BR-060' };
-
-    it('mostra o NER vinculado', async () => {
-      await setUp(apiBudgetFixture({ ner: NER }));
-
-      expect(component.budget!.ner).toEqual({
-        calculationId: 7,
-        ner: 4,
-        locationName: 'Trecho BR-060'
-      });
-      const text = fixture.nativeElement.textContent;
-      expect(fixture.nativeElement.querySelector('[data-testid="ner-value"]').textContent).toContain('4');
-      expect(text).toContain('Trecho BR-060');
-      expect(text).toContain('Recalcular NER');
-    });
-
-    it('oferece o cálculo do NER com volta ao orçamento', async () => {
-      await setUp();
-
-      const link: HTMLAnchorElement = Array.from(
-        fixture.nativeElement.querySelectorAll('a') as NodeListOf<HTMLAnchorElement>
-      ).find(item => item.textContent?.includes('Calcular NER'))!;
-
-      expect(fixture.nativeElement.textContent).toContain('Nenhum NER vinculado');
-      expect(link.getAttribute('href')).toBe('/ner?orcamento=10');
-    });
-
-    it('desvincula o NER', async () => {
-      await setUp(apiBudgetFixture({ ner: NER }));
-      spyOn(window, 'confirm').and.returnValue(true);
-
-      component.unlinkNer();
-
-      const request = http.expectOne(req => req.url === url('desvincular-ner-orcamento'));
-      expect(request.request.method).toBe('DELETE');
-      expect(request.request.params.get('budget_id')).toBe('10');
-      request.flush(null);
-      fixture.detectChanges();
-
-      expect(component.budget!.ner).toBeNull();
-      expect(fixture.nativeElement.textContent).toContain('Nenhum NER vinculado');
-    });
-
-  });
-
-  it('esconde as ações de BDI em orçamento finalizado', async () => {
-    await setUp(apiBudgetFixture({ status: 'FINALIZED', bdis: [LINK] }));
-
-    expect(component.isFinalized).toBeTrue();
-    expect(fixture.nativeElement.textContent).not.toContain('Vincular BDI');
-    expect(fixture.nativeElement.textContent).not.toContain('Desvincular');
   });
 });
 

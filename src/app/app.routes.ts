@@ -45,6 +45,10 @@ import {
 } from './pages/budgets/budget-page/budget-page.component';
 
 import {
+  BudgetBdiPageComponent
+} from './pages/budget-bdi/budget-bdi-page.component';
+
+import {
   BudgetTransportsPageComponent
 } from './pages/budget-transports/budget-transports-page.component';
 
@@ -239,6 +243,12 @@ export const routes: Routes = [
   {
     path: 'orcamentos/:budgetId/cronograma',
     component: TimelinePageComponent,
+    canActivate: [authGuard]
+  },
+
+  {
+    path: 'orcamentos/:budgetId/bdi',
+    component: BudgetBdiPageComponent,
     canActivate: [authGuard]
   },
 
