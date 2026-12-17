@@ -27,7 +27,8 @@
     <button type="button" class="secondary-action" (click)="load()">Tentar novamente</button>
   </div>
 
-} @else if (data(); as report) {
+} @else if (data()) {
+  @let report = data()!;
 
   <div class="page">
 
