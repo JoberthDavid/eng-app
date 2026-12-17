@@ -472,3 +472,91 @@ export interface ApiTransportRouteInput extends ApiTransportRoute {
   service_id: number;
   item_code: string;
 }
+
+
+// ==========================================================
+// MATERIAIS ASFÁLTICOS (UC11)
+// ==========================================================
+
+export interface ApiAsphaltOrigin {
+  id: number;
+  name: string;
+  municipality: string;
+  uf: string;
+  /** Materiais SICRO fornecidos; vazio = todos. */
+  material_codes: string[];
+  km_ln: string;
+  km_rp: string;
+  km_pv: string;
+  km_fo: string;
+  total_km: string;
+}
+
+export interface ApiAsphaltFreightLine {
+  via: ApiTransportVia;
+  km: string;
+  transport_code: string;
+  transport_description: string;
+  unit_cost: string;
+  cost: string;
+}
+
+/** Um material numa origem: decimais como texto, nulos quando falta algo. */
+export interface ApiAsphaltOriginPrice {
+  origin_id: number;
+  icms: string | null;
+  anp_month: string | null;
+  anp_locality: string | null;
+  anp_price: string | null;
+  adjustment_factor: string | null;
+  adjusted_price: string | null;
+  price_with_taxes: string | null;
+  freight_lines: ApiAsphaltFreightLine[];
+  freight: string | null;
+  freight_with_taxes: string | null;
+  delivered_price: string | null;
+  adopted: boolean;
+  error: string | null;
+}
+
+export interface ApiAsphaltMaterial {
+  code: string;
+  description: string;
+  unit: string;
+  adopted_origin_id: number | null;
+  adopted_price: string | null;
+  origins: ApiAsphaltOriginPrice[];
+}
+
+export interface ApiBudgetAsphaltMaterials {
+  budget_id: number;
+  budget_status: string;
+  uf: string;
+  monetary_base_date: string;
+  target_month: string;
+  config: {
+    budget_bdi_id: number | null;
+    adjustment_index_id: number | null;
+    destination: string;
+  };
+  bdi: { budget_bdi_id: number; name: string; factor: string; percent: string } | null;
+  budget_bdis: { id: number; name: string }[];
+  adjustment_index: { id: number; name: string; label: string } | null;
+  origins: ApiAsphaltOrigin[];
+  materials: ApiAsphaltMaterial[];
+  messages: string[];
+}
+
+export interface ApiAsphaltConfigInput {
+  budget_bdi_id?: number | null;
+  adjustment_index_id?: number | null;
+  destination?: string;
+}
+
+export interface ApiAsphaltRouteInput {
+  origin_id: number;
+  km_ln: string;
+  km_rp: string;
+  km_pv: string;
+  km_fo: string;
+}

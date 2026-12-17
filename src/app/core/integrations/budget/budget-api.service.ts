@@ -33,6 +33,9 @@ import {
   ApiBudgetScheduleInput,
   ApiBudgetService,
   ApiBudgetServiceInput,
+  ApiAsphaltConfigInput,
+  ApiAsphaltRouteInput,
+  ApiBudgetAsphaltMaterials,
   ApiBudgetTransports,
   ApiProject,
   ApiProjectInput,
@@ -353,6 +356,38 @@ export class BudgetApiService {
     return this.http.post<ApiBudgetTransports>(
       operationUrl('gerar-servicos-transporte'),
       { budget_id: budgetId }
+    );
+  }
+
+
+  // ==========================================================
+  // MATERIAIS ASFÁLTICOS (UC11)
+  // ==========================================================
+
+  getAsphaltMaterials(budgetId: number): Observable<ApiBudgetAsphaltMaterials> {
+    return this.http.get<ApiBudgetAsphaltMaterials>(
+      operationUrl('consultar-materiais-asfalticos'),
+      { params: new HttpParams().set('budget_id', budgetId) }
+    );
+  }
+
+  updateAsphaltConfig(
+    budgetId: number,
+    changes: ApiAsphaltConfigInput
+  ): Observable<ApiBudgetAsphaltMaterials> {
+    return this.http.patch<ApiBudgetAsphaltMaterials>(
+      operationUrl('atualizar-materiais-asfalticos'),
+      { budget_id: budgetId, ...changes }
+    );
+  }
+
+  saveAsphaltRoutes(
+    budgetId: number,
+    routes: ApiAsphaltRouteInput[]
+  ): Observable<ApiBudgetAsphaltMaterials> {
+    return this.http.put<ApiBudgetAsphaltMaterials>(
+      operationUrl('gravar-rotas-materiais-asfalticos'),
+      { budget_id: budgetId, routes }
     );
   }
 

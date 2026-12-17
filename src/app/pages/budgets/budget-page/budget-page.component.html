@@ -708,6 +708,17 @@
             Cotações
           </a>
 
+          <a
+            class="secondary-action"
+            [routerLink]="[
+              '/orcamentos',
+              budget.id,
+              'materiais-asfalticos'
+            ]"
+          >
+            Materiais asfálticos
+          </a>
+
           @if (!isFinalized) {
             <button
               type="button"

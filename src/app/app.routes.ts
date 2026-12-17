@@ -243,6 +243,12 @@ export const routes: Routes = [
   },
 
   {
+    path: 'orcamentos/:budgetId/materiais-asfalticos',
+    component: BituminousMaterialsComponent,
+    canActivate: [authGuard]
+  },
+
+  {
     path: 'orcamentos/:budgetId/transportes',
     component: BudgetTransportsPageComponent,
     canActivate: [authGuard]

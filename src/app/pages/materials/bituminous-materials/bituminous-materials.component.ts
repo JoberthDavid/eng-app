@@ -1,322 +1,281 @@
 import {
-  ChangeDetectionStrategy,
   Component,
+  OnInit,
   computed,
+  inject,
   signal
 } from '@angular/core';
 
-import { CommonModule } from '@angular/common';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { Observable } from 'rxjs';
 
-interface BituminousMaterialRow {
-  code: string;
-  material: string;
+import { apiErrorMessage } from '../../../core/api/api-error';
 
-  /**
-   * Valores decimais provenientes da API.
-   * Permanecem como string para preservar precisão.
-   */
-  icms: string;
+import {
+  ApiAsphaltConfigInput,
+  ApiAsphaltMaterial,
+  ApiAsphaltOrigin,
+  ApiAsphaltOriginPrice,
+  ApiAsphaltRouteInput,
+  ApiBudgetAsphaltMaterials,
+  ApiTransportVia
+} from '../../../core/integrations/budget/budget-api.models';
 
-  state: string;
-  origin: string;
+import { BudgetApiService } from '../../../core/integrations/budget/budget-api.service';
+import { QuotationService } from '../../../services/quotation.service';
+import { IndexSeriesOption } from '../../../models/quotation.models';
 
-  values: string[];
+import {
+  VIAS,
+  formatNumber,
+  kmValue
+} from '../../budget-transports/budget-transports-page.component';
 
-  adopted: boolean;
+
+const PT_BR = 'pt-BR';
+
+type KmField = 'km_ln' | 'km_rp' | 'km_pv' | 'km_fo';
+
+type KmDraft = Record<KmField, string>;
+
+/** Uma linha da tabela: um material numa origem. */
+export interface AsphaltRow {
+  material: ApiAsphaltMaterial;
+  origin: ApiAsphaltOrigin;
+  price: ApiAsphaltOriginPrice;
+  first: boolean;
+  span: number;
 }
 
+
+function kmText(value: string | undefined): string {
+  const number = Number(value ?? 0);
+  return number ? number.toLocaleString(PT_BR, { maximumFractionDigits: 3, useGrouping: false }) : '';
+}
+
+
+/** "2023-05-01" → "05/2023". */
+export function monthLabel(value: string | null | undefined): string {
+  if (!value) {
+    return '—';
+  }
+  const [year, month] = value.split('-');
+  return `${month}/${year}`;
+}
+
+
+/**
+ * Materiais asfálticos do orçamento (UC11): preço posto na obra de cada
+ * material SICRO por refinaria ou distribuidora. O budget-engine faz todas
+ * as contas (preço ANP reajustado, ICMS "por dentro" da UF da origem e
+ * BDI sobre preço e frete); a tela só escolhe o BDI e a série e informa os
+ * km de cada origem até a obra.
+ *
+ * Abre por orcamentos/:budgetId/materiais-asfalticos ou
+ * materiais-asfalticos?orcamento=<id>.
+ */
 @Component({
   selector: 'app-bituminous-materials',
   standalone: true,
   imports: [
-    CommonModule,
+    RouterLink,
     FormsModule
   ],
   templateUrl: './bituminous-materials-page.component.html',
-  styleUrl: './bituminous-materials-page.component.scss',
-  changeDetection: ChangeDetectionStrategy.OnPush
+  styleUrl: './bituminous-materials-page.component.scss'
 })
-export class BituminousMaterialsComponent {
+export class BituminousMaterialsComponent implements OnInit {
+
+  private readonly route = inject(ActivatedRoute);
+
+  private readonly api = inject(BudgetApiService);
+
+  private readonly quotations = inject(QuotationService);
+
+
+  readonly budgetId: number | null = (() => {
+    const value = Number(
+      this.route.snapshot.paramMap.get('budgetId')
+      ?? this.route.snapshot.queryParamMap.get('orcamento')
+    );
+    return Number.isInteger(value) && value > 0 ? value : null;
+  })();
+
+  readonly vias = VIAS;
+
+  readonly format = formatNumber;
+
+  readonly monthLabel = monthLabel;
+
+  readonly data = signal<ApiBudgetAsphaltMaterials | null>(null);
 
   readonly search = signal('');
 
-  /**
-   * Dados provisórios exclusivamente para construção da interface.
-   *
-   * IMPORTANTE:
-   * - valores decimais permanecem como string;
-   * - nenhum cálculo de negócio é realizado no frontend;
-   * - os dados definitivos serão fornecidos pela API.
-   */
-  readonly rows = signal<BituminousMaterialRow[]>([
-    {
-      code: 'M0104',
-      material: 'Asfalto diluído CM 30',
-      icms: '19.000000',
-      state: 'BA',
-      origin: 'Distribuidora de Asfalto / Refinaria - Candeias/BA',
-      values: [
-        '4395.16381',
-        '4395.16381',
-        '4561.66457',
-        '6476.43',
-        '1344',
-        '0',
-        '0',
-        '761.84',
-        '0',
-        '761.84',
-        '1081.62',
-        '7558.05'
-      ],
-      adopted: false
-    },
+  readonly onlyAdopted = signal(false);
 
-    {
-      code: 'M0104',
-      material: 'Asfalto diluído CM 30',
-      icms: '19.000000',
-      state: 'CE',
-      origin: 'Distribuidora de Asfalto / Refinaria - Maracanaú/CE',
-      values: [
-        '4888.12695',
-        '4888.12695',
-        '5073.30249',
-        '7202.83',
-        '100',
-        '0',
-        '0',
-        '139.96',
-        '0',
-        '139.96',
-        '191.70',
-        '7401.53'
-      ],
-      adopted: false
-    },
+  indexOptions: IndexSeriesOption[] = [];
 
-    {
-      code: 'M0104',
-      material: 'Asfalto diluído CM 30',
-      icms: '19.000000',
-      state: 'GO',
-      origin: 'Distribuidora de Asfalto / Refinaria - Aparecida de Goiânia/GO',
-      values: [
-        '4142.47353',
-        '4142.47353',
-        '4289.00484',
-        '6104.68',
-        '371',
-        '0',
-        '0',
-        '290.78',
-        '0',
-        '290.78',
-        '356.04',
-        '6460.72'
-      ],
-      adopted: true
-    },
+  loading = true;
 
-    {
-      code: 'M1946',
-      material: 'Emulsão asfáltica RR-1C',
-      icms: '19.000000',
-      state: 'BA',
-      origin: 'Distribuidora de Asfalto / Refinaria - Candeias/BA',
-      values: [
-        '5112.91393',
-        '5112.91393',
-        '5305.63377',
-        '7534.00',
-        '1211',
-        '0',
-        '0',
-        '633.93',
-        '0',
-        '633.93',
-        '793.49',
-        '8311.02'
-      ],
-      adopted: false
-    },
+  loadError = '';
 
-    {
-      code: 'M1947',
-      material: 'Emulsão asfáltica RM-1C',
-      icms: '19.000000',
-      state: 'GO',
-      origin: 'Distribuidora de Asfalto / Refinaria - Aparecida de Goiânia/GO',
-      values: [
-        '3040.43309',
-        '3040.43309',
-        '3154.78338',
-        '4482.68',
-        '371',
-        '0',
-        '0',
-        '250.78',
-        '0',
-        '250.78',
-        '356.04',
-        '4838.72'
-      ],
-      adopted: true
-    },
+  saving = false;
 
-    {
-      code: 'M1950',
-      material: 'Emulsão com polímero para micro revestimento a frio',
-      icms: '19.000000',
-      state: 'GO',
-      origin: 'Distribuidora de Asfalto / Refinaria - Aparecida de Goiânia/GO',
-      values: [
-        '3300.41017',
-        '3300.41017',
-        '3424.77902',
-        '4870.18',
-        '371',
-        '0',
-        '0',
-        '250.78',
-        '0',
-        '250.78',
-        '356.04',
-        '5226.22'
-      ],
-      adopted: true
-    },
+  actionError = '';
 
-    {
-      code: 'M2097',
-      material: 'Emulsão asfáltica RR-2C',
-      icms: '19.000000',
-      state: 'GO',
-      origin: 'Distribuidora de Asfalto / Refinaria - Aparecida de Goiânia/GO',
-      values: [
-        '2531.69815',
-        '2531.69815',
-        '2626.93638',
-        '3738.53',
-        '371',
-        '0',
-        '0',
-        '139.96',
-        '0',
-        '139.96',
-        '190.72',
-        '3929.25'
-      ],
-      adopted: true
-    },
+  message = '';
 
-    {
-      code: 'M2092',
-      material: 'Emulsão asfáltica para serviço de imprimação',
-      icms: '19.000000',
-      state: 'GO',
-      origin: 'Distribuidora de Asfalto / Refinaria - Aparecida de Goiânia/GO',
-      values: [
-        '2249.03500',
-        '2249.03500',
-        '2333.23578',
-        '3320.12',
-        '371',
-        '0',
-        '0',
-        '250.78',
-        '0',
-        '250.78',
-        '356.04',
-        '3676.16'
-      ],
-      adopted: true
-    },
+  /** Formulário do BDI, série e destino. */
+  config = { budget_bdi_id: '', adjustment_index_id: '', destination: '' };
 
-    {
-      code: 'M1943-0',
-      material: 'Cimento asfáltico CAP 30/45',
-      icms: '19.000000',
-      state: 'GO',
-      origin: 'Distribuidora de Asfalto / Refinaria - Aparecida de Goiânia/GO',
-      values: [
-        '3563.07772',
-        '3563.07772',
-        '3696.97828',
-        '5250.12',
-        '371',
-        '0',
-        '0',
-        '250.78',
-        '0',
-        '250.78',
-        '356.04',
-        '5606.16'
-      ],
-      adopted: true
-    },
+  /** km em edição, por origem. */
+  drafts = new Map<number, KmDraft>();
 
-    {
-      code: 'M1943-1',
-      material: 'Cimento asfáltico CAP 50/70',
-      icms: '19.000000',
-      state: 'GO',
-      origin: 'Distribuidora de Asfalto / Refinaria - Aparecida de Goiânia/GO',
-      values: [
-        '3219.15364',
-        '3219.15364',
-        '3340.27100',
-        '4743.54',
-        '371',
-        '0',
-        '0',
-        '250.78',
-        '0',
-        '250.78',
-        '356.04',
-        '5099.58'
-      ],
-      adopted: true
+  dirty = new Set<number>();
+
+  /** Material com o detalhe do frete aberto: "código|origem". */
+  expanded: string | null = null;
+
+
+  readonly rows = computed<AsphaltRow[]>(() => {
+    const data = this.data();
+    if (!data) {
+      return [];
     }
-  ]);
+    const origins = new Map(data.origins.map(origin => [origin.id, origin]));
+    const term = this.search().trim().toLowerCase();
+    const rows: AsphaltRow[] = [];
 
-  readonly filteredRows = computed(() => {
-    const term = this.search()
-      .trim()
-      .toLowerCase();
-
-    if (!term) {
-      return this.rows();
+    for (const material of data.materials) {
+      let prices = material.origins.filter(price => origins.has(price.origin_id));
+      if (this.onlyAdopted()) {
+        prices = prices.filter(price => price.adopted);
+      }
+      if (term) {
+        const materialMatch = `${material.code} ${material.description}`.toLowerCase().includes(term);
+        prices = prices.filter(price => {
+          const origin = origins.get(price.origin_id) as ApiAsphaltOrigin;
+          return materialMatch
+            || `${origin.name} ${origin.municipality} ${origin.uf}`.toLowerCase().includes(term);
+        });
+      }
+      prices.forEach((price, index) => rows.push({
+        material,
+        origin: origins.get(price.origin_id) as ApiAsphaltOrigin,
+        price,
+        first: index === 0,
+        span: prices.length
+      }));
     }
-
-    return this.rows().filter(row =>
-      row.code.toLowerCase().includes(term) ||
-      row.material.toLowerCase().includes(term) ||
-      row.state.toLowerCase().includes(term) ||
-      row.origin.toLowerCase().includes(term)
-    );
+    return rows;
   });
 
-  /**
-   * Contagem de materiais distintos.
-   *
-   * Isto é estado da interface, não cálculo de domínio.
-   */
-  readonly materialCount = computed(() => {
-    return new Set(
-      this.filteredRows().map(row => row.code)
-    ).size;
-  });
+  readonly materialCount = computed(() => new Set(this.rows().map(row => row.material.code)).size);
 
-  /**
-   * Contagem das origens marcadas como adotadas.
-   */
-  readonly adoptedCount = computed(() => {
-    return this.filteredRows()
-      .filter(row => row.adopted)
-      .length;
-  });
+  readonly adoptedCount = computed(() => this.rows().filter(row => row.price.adopted).length);
+
+
+  ngOnInit(): void {
+    this.quotations.indexOptions().subscribe({
+      next: options => this.indexOptions = options,
+      error: () => this.indexOptions = []
+    });
+    this.load();
+  }
+
+
+  load(): void {
+    if (!this.budgetId) {
+      this.loading = false;
+      return;
+    }
+    this.loading = true;
+    this.loadError = '';
+    this.api.getAsphaltMaterials(this.budgetId).subscribe({
+      next: data => {
+        this.loading = false;
+        this.apply(data);
+      },
+      error: error => {
+        this.loading = false;
+        this.loadError = apiErrorMessage(error);
+      }
+    });
+  }
+
+
+  // ==========================================================
+  // ESTADO
+  // ==========================================================
+
+  get readOnly(): boolean {
+    return this.data()?.budget_status === 'FINALIZED';
+  }
+
+  get configDirty(): boolean {
+    const current = this.data()?.config;
+    if (!current) {
+      return false;
+    }
+    return this.config.budget_bdi_id !== String(current.budget_bdi_id ?? '')
+      || this.config.adjustment_index_id !== String(current.adjustment_index_id ?? '')
+      || this.config.destination.trim() !== current.destination;
+  }
+
+  kmField(via: ApiTransportVia): KmField {
+    return `km_${via.toLowerCase()}` as KmField;
+  }
+
+  draft(origin: ApiAsphaltOrigin): KmDraft {
+    let draft = this.drafts.get(origin.id);
+    if (!draft) {
+      draft = {
+        km_ln: kmText(origin.km_ln),
+        km_rp: kmText(origin.km_rp),
+        km_pv: kmText(origin.km_pv),
+        km_fo: kmText(origin.km_fo)
+      };
+      this.drafts.set(origin.id, draft);
+    }
+    return draft;
+  }
+
+  kmInvalid(origin: ApiAsphaltOrigin, via: ApiTransportVia): boolean {
+    return kmValue(this.draft(origin)[this.kmField(via)]) === null;
+  }
+
+  touch(origin: ApiAsphaltOrigin): void {
+    this.dirty.add(origin.id);
+    this.message = '';
+  }
+
+  get invalidDrafts(): boolean {
+    for (const id of this.dirty) {
+      const draft = this.drafts.get(id);
+      if (draft && VIAS.some(({ via }) => kmValue(draft[this.kmField(via)]) === null)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  materialsOf(origin: ApiAsphaltOrigin): string {
+    return origin.material_codes.length ? origin.material_codes.join(', ') : 'Todos';
+  }
+
+  totalKm(price: ApiAsphaltOriginPrice): string {
+    return price.freight_lines.reduce((sum, line) => sum + Number(line.km), 0).toString();
+  }
+
+  rowKey(row: AsphaltRow): string {
+    return `${row.material.code}|${row.origin.id}`;
+  }
+
+  toggle(row: AsphaltRow): void {
+    const key = this.rowKey(row);
+    this.expanded = this.expanded === key ? null : key;
+  }
 
   updateSearch(value: string): void {
     this.search.set(value);
@@ -326,10 +285,65 @@ export class BituminousMaterialsComponent {
     this.search.set('');
   }
 
-  trackByRow(
-    index: number,
-    row: BituminousMaterialRow
-  ): string {
-    return `${row.code}-${row.state}-${row.origin}-${index}`;
+
+  // ==========================================================
+  // AÇÕES
+  // ==========================================================
+
+  saveConfig(): void {
+    if (!this.budgetId || !this.configDirty) {
+      return;
+    }
+    const changes: ApiAsphaltConfigInput = {
+      budget_bdi_id: this.config.budget_bdi_id ? Number(this.config.budget_bdi_id) : null,
+      adjustment_index_id: this.config.adjustment_index_id ? Number(this.config.adjustment_index_id) : null,
+      destination: this.config.destination.trim()
+    };
+    this.run(this.api.updateAsphaltConfig(this.budgetId, changes), 'BDI, reajuste e destino gravados.');
+  }
+
+  saveRoutes(): void {
+    if (!this.budgetId || this.dirty.size === 0 || this.invalidDrafts) {
+      return;
+    }
+    const routes: ApiAsphaltRouteInput[] = [...this.dirty].map(id => {
+      const draft = this.drafts.get(id) as KmDraft;
+      return {
+        origin_id: id,
+        km_ln: kmValue(draft.km_ln) as string,
+        km_rp: kmValue(draft.km_rp) as string,
+        km_pv: kmValue(draft.km_pv) as string,
+        km_fo: kmValue(draft.km_fo) as string
+      };
+    });
+    this.run(this.api.saveAsphaltRoutes(this.budgetId, routes), `Distâncias de ${routes.length} origem(ns) gravadas.`);
+  }
+
+  private run(request: Observable<ApiBudgetAsphaltMaterials>, message: string): void {
+    this.saving = true;
+    this.actionError = '';
+    this.message = '';
+    request.subscribe({
+      next: data => {
+        this.saving = false;
+        this.apply(data);
+        this.message = message;
+      },
+      error: error => {
+        this.saving = false;
+        this.actionError = apiErrorMessage(error);
+      }
+    });
+  }
+
+  private apply(data: ApiBudgetAsphaltMaterials): void {
+    this.data.set(data);
+    this.config = {
+      budget_bdi_id: String(data.config.budget_bdi_id ?? ''),
+      adjustment_index_id: String(data.config.adjustment_index_id ?? ''),
+      destination: data.config.destination
+    };
+    this.drafts.clear();
+    this.dirty.clear();
   }
 }

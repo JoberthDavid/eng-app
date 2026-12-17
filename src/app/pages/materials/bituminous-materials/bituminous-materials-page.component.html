@@ -1,203 +1,338 @@
-<div class="page">
+@if (!budgetId) {
 
-  <header class="page-header">
+  <div class="page">
+    <header class="page-header">
+      <div>
+        <span class="page-eyebrow">CUSTOS REFERENCIAIS</span>
+        <h1>Materiais asfálticos</h1>
+        <p>
+          O preço posto na obra depende do orçamento (UF, data-base e BDI).
+          Abra um orçamento e use o botão <strong>Materiais asfálticos</strong>.
+        </p>
+      </div>
+      <div class="header-actions">
+        <a class="primary-action" routerLink="/projetos">Ir para os projetos</a>
+      </div>
+    </header>
+  </div>
 
-    <div>
-      <div class="eyebrow">
-        CUSTOS REFERENCIAIS
+} @else if (loading) {
+
+  <p class="state-message" role="status">Carregando materiais asfálticos…</p>
+
+} @else if (loadError) {
+
+  <div class="state-message state-message--error" role="alert">
+    <p>{{ loadError }}</p>
+    <button type="button" class="secondary-action" (click)="load()">Tentar novamente</button>
+  </div>
+
+} @else if (data(); as report) {
+
+  <div class="page">
+
+    <header class="page-header">
+      <div>
+        <span class="page-eyebrow">MATERIAIS ASFÁLTICOS</span>
+        <h1>Preço posto na obra</h1>
+        <p>
+          Orçamento {{ budgetId }} · data-base {{ monthLabel(report.target_month) }}.
+          Preço da ANP na UF da origem, reajustado até a data-base, com ICMS
+          "por dentro" e BDI sobre o preço e o frete. Adotada: a origem de menor
+          preço posto na obra.
+        </p>
+      </div>
+      <div class="header-actions">
+        <a class="secondary-action" [routerLink]="['/orcamentos', budgetId]">← Orçamento</a>
+        <button type="button" class="secondary-action" [disabled]="saving" (click)="load()">
+          Atualizar
+        </button>
+      </div>
+    </header>
+
+    @if (readOnly) {
+      <p class="alert alert--info" role="status">
+        Orçamento finalizado: os materiais asfálticos estão somente para consulta.
+      </p>
+    }
+
+    @if (actionError) {
+      <p class="alert alert--danger" role="alert">{{ actionError }}</p>
+    }
+
+    @if (message) {
+      <p class="alert alert--success" role="status" data-testid="asphalt-message">{{ message }}</p>
+    }
+
+    @for (text of report.messages; track $index) {
+      <p class="alert alert--warning" role="status" data-testid="asphalt-warning">{{ text }}</p>
+    }
+
+    <!-- BDI E REAJUSTE -->
+    <section class="table-card config-card">
+      <header class="section-header">
+        <div>
+          <span class="page-eyebrow">PARÂMETROS</span>
+          <h2>BDI e reajuste</h2>
+        </div>
+      </header>
+
+      <div class="config-grid">
+        <div class="form-field">
+          <label for="asphalt-bdi">BDI dos materiais</label>
+          <select
+            id="asphalt-bdi"
+            [(ngModel)]="config.budget_bdi_id"
+            [disabled]="readOnly || saving"
+          >
+            <option value="">Escolha um BDI do orçamento</option>
+            @for (bdi of report.budget_bdis; track bdi.id) {
+              <option [value]="'' + bdi.id">{{ bdi.name }}</option>
+            }
+          </select>
+          @if (report.bdi) {
+            <small>BDI {{ format(report.bdi.percent) }} % · fator {{ format(report.bdi.factor, 4) }}</small>
+          } @else if (report.budget_bdis.length === 0) {
+            <small>Vincule um BDI ao orçamento na tela do orçamento.</small>
+          }
+        </div>
+
+        <div class="form-field">
+          <label for="asphalt-index">Série do reajuste</label>
+          <select
+            id="asphalt-index"
+            [(ngModel)]="config.adjustment_index_id"
+            [disabled]="readOnly || saving"
+          >
+            <option value="">Padrão (IGP-DI)</option>
+            @for (option of indexOptions; track option.id) {
+              <option [value]="'' + option.id">{{ option.label }}</option>
+            }
+          </select>
+          @if (report.adjustment_index) {
+            <small>Em uso: {{ report.adjustment_index.label }}</small>
+          }
+        </div>
+
+        <div class="form-field">
+          <label for="asphalt-destination">Destino</label>
+          <input
+            id="asphalt-destination"
+            type="text"
+            maxlength="200"
+            placeholder="Canteiro, usina…"
+            [(ngModel)]="config.destination"
+            [disabled]="readOnly || saving"
+          />
+        </div>
+
+        <div class="config-actions">
+          <button
+            type="button"
+            class="primary-action"
+            data-testid="save-config"
+            [disabled]="readOnly || saving || !configDirty"
+            (click)="saveConfig()"
+          >
+            Gravar parâmetros
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ORIGENS -->
+    <section class="table-card">
+      <header class="section-header">
+        <div>
+          <span class="page-eyebrow">ORIGENS</span>
+          <h2>Distância de cada origem até a obra (km)</h2>
+          <p class="muted">Refinarias e distribuidoras cadastradas no admin do budget-engine.</p>
+        </div>
+        <button
+          type="button"
+          class="primary-action"
+          data-testid="save-routes"
+          [disabled]="readOnly || saving || dirty.size === 0 || invalidDrafts"
+          (click)="saveRoutes()"
+        >
+          Gravar distâncias
+        </button>
+      </header>
+
+      @if (report.origins.length === 0) {
+        <p class="state-message">Nenhuma origem cadastrada.</p>
+      } @else {
+        <div class="table-scroll">
+          <table class="table--grid origins-table">
+            <thead>
+              <tr>
+                <th>Origem</th>
+                <th>Município/UF</th>
+                <th>Materiais</th>
+                @for (v of vias; track v.via) {
+                  <th class="numeric" [title]="v.label">{{ v.short }}</th>
+                }
+                <th class="numeric">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (origin of report.origins; track origin.id) {
+                @let km = draft(origin);
+                <tr>
+                  <td class="origin-name">{{ origin.name }}</td>
+                  <td>{{ origin.municipality }}/{{ origin.uf }}</td>
+                  <td class="muted">{{ materialsOf(origin) }}</td>
+                  @for (v of vias; track v.via) {
+                    <td class="numeric">
+                      <input
+                        type="text"
+                        inputmode="decimal"
+                        class="km-input"
+                        [class.invalid]="kmInvalid(origin, v.via)"
+                        [attr.aria-label]="v.label + ' (km) de ' + origin.name"
+                        [attr.data-testid]="'km-' + v.via + '-' + origin.id"
+                        [(ngModel)]="km[kmField(v.via)]"
+                        (ngModelChange)="touch(origin)"
+                        [disabled]="readOnly"
+                      />
+                    </td>
+                  }
+                  <td class="numeric">{{ format(origin.total_km, 1) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+
+    <!-- PREÇOS -->
+    <section class="toolbar">
+      <div class="form-field search-box">
+        <label for="material-search">Pesquisar</label>
+        <input
+          id="material-search"
+          type="search"
+          [ngModel]="search()"
+          (ngModelChange)="updateSearch($event)"
+          placeholder="Código, material, origem ou UF..."
+        />
       </div>
 
-      <h1>
-        Materiais asfálticos
-      </h1>
-
-      <p>
-        Pesquisa e composição dos custos de materiais asfálticos.
-      </p>
-    </div>
-
-  </header>
-
-
-  <section class="toolbar">
-
-    <div class="form-field search-box">
-
-      <label for="material-search">
-        Pesquisar
+      <label class="checkbox">
+        <input type="checkbox" [ngModel]="onlyAdopted()" (ngModelChange)="onlyAdopted.set($event)" />
+        Só as adotadas
       </label>
 
-      <input
-        id="material-search"
-        type="search"
-        [ngModel]="search()"
-        (ngModelChange)="updateSearch($event)"
-        placeholder="Código, material, estado ou cidade..."
-      />
+      <div class="counts">
+        <span class="badge">{{ materialCount() }} materiais</span>
+        <span class="badge">{{ adoptedCount() }} adotados</span>
+      </div>
+    </section>
 
-    </div>
-
-
-    <div class="counts">
-
-      <span class="badge">
-        {{ materialCount() }} materiais
-      </span>
-
-      <span class="badge">
-        {{ adoptedCount() }} adotados
-      </span>
-
-    </div>
-
-  </section>
-
-
-  <section class="table-card">
-
-    <div class="table-scroll table-scroll--sticky">
-
-      <table class="table--grid bituminous-table">
-
-        <thead>
-
-          <tr>
-
-            <th class="sticky-code">
-              CÓDIGO
-            </th>
-
-            <th class="sticky-material">
-              MATERIAL
-            </th>
-
-            <th class="icms">
-              ICMS
-            </th>
-
-            <th class="state">
-              ESTADO ORIGEM
-            </th>
-
-            <th class="origin">
-              CIDADE / ORIGEM
-            </th>
-
-            <th>COLUNA 01</th>
-            <th>COLUNA 02</th>
-            <th>COLUNA 03</th>
-            <th>COLUNA 04</th>
-            <th>COLUNA 05</th>
-            <th>COLUNA 06</th>
-            <th>COLUNA 07</th>
-            <th>COLUNA 08</th>
-            <th>COLUNA 09</th>
-            <th>COLUNA 10</th>
-            <th>COLUNA 11</th>
-            <th>COLUNA 12</th>
-
-            <th class="adopted-header">
-              ADOTADO
-            </th>
-
-          </tr>
-
-        </thead>
-
-
-        <tbody>
-
-          @for (
-            row of filteredRows();
-            track trackByRow($index, row)
-          ) {
-
-            <tr [class.row-adopted]="row.adopted">
-
-              <td class="sticky-code code-cell">
-                {{ row.code }}
-              </td>
-
-
-              <td class="sticky-material material-cell">
-                {{ row.material }}
-              </td>
-
-
-              <td class="icms-cell numeric-cell">
-                {{ row.icms }}
-              </td>
-
-
-              <td class="state-cell">
-                {{ row.state }}
-              </td>
-
-
-              <td class="origin-cell">
-                {{ row.origin }}
-              </td>
-
-
-              @for (
-                value of row.values;
-                track $index
-              ) {
-
-                <td class="numeric-cell">
-                  {{ value }}
-                </td>
-
-              }
-
-
-              <td class="adopted-cell">
-
-                @if (row.adopted) {
-
-                  <span
-                    class="adopted-badge"
-                    aria-label="Material adotado"
-                  >
-                    ✓
-                  </span>
-
-                } @else {
-
-                  <span class="not-adopted">
-                    —
-                  </span>
-
-                }
-
-              </td>
-
-            </tr>
-
-          }
-
-
-          @if (filteredRows().length === 0) {
-
+    <section class="table-card">
+      <div class="table-scroll table-scroll--sticky">
+        <table class="table--grid bituminous-table">
+          <thead>
             <tr>
-
-              <td
-                class="empty-state"
-                colspan="18"
-              >
-                Nenhum material encontrado.
-              </td>
-
+              <th class="sticky-code">Código</th>
+              <th class="sticky-material">Material</th>
+              <th class="origin">Origem</th>
+              <th class="numeric">ICMS (%)</th>
+              <th class="numeric" title="Mês e local do preço da ANP">Mês ANP</th>
+              <th class="numeric" title="Preço da ANP sem tributos, na unidade do SICRO">Preço ANP</th>
+              <th class="numeric" title="Reajuste do mês da ANP até a data-base">Reajuste</th>
+              <th class="numeric">Preço reajustado</th>
+              <th class="numeric" title="Preço reajustado ÷ (1 − ICMS) × (1 + BDI)">Preço c/ ICMS e BDI</th>
+              <th class="numeric">km</th>
+              <th class="numeric" title="Σ km × custo da composição de transporte do SICRO">Frete</th>
+              <th class="numeric" title="Frete ÷ (1 − ICMS) × (1 + BDI)">Frete c/ ICMS e BDI</th>
+              <th class="numeric">Posto na obra</th>
+              <th class="adopted-header">Adotado</th>
             </tr>
+          </thead>
 
-          }
+          <tbody>
+            @for (row of rows(); track rowKey(row)) {
+              <tr
+                [class.row-adopted]="row.price.adopted"
+                [class.group-start]="row.first"
+                [attr.data-testid]="'row-' + row.material.code + '-' + row.origin.id"
+              >
+                <td class="sticky-code code-cell">{{ row.first ? row.material.code : '' }}</td>
+                <td class="sticky-material material-cell" [title]="row.material.description">
+                  @if (row.first) {
+                    {{ row.material.description }} <span class="muted">({{ row.material.unit }})</span>
+                  }
+                </td>
+                <td class="origin-cell">
+                  {{ row.origin.name }} <span class="muted">· {{ row.origin.municipality }}/{{ row.origin.uf }}</span>
+                  @if (row.price.error) {
+                    <small class="row-error">{{ row.price.error }}</small>
+                  }
+                </td>
+                <td class="numeric">{{ format(row.price.icms) }}</td>
+                <td class="numeric">
+                  {{ monthLabel(row.price.anp_month) }}
+                  @if (row.price.anp_locality && row.price.anp_locality !== row.origin.uf) {
+                    <small class="muted">{{ row.price.anp_locality }}</small>
+                  }
+                </td>
+                <td class="numeric">{{ format(row.price.anp_price) }}</td>
+                <td class="numeric">{{ format(row.price.adjustment_factor, 6) }}</td>
+                <td class="numeric">{{ format(row.price.adjusted_price) }}</td>
+                <td class="numeric">{{ format(row.price.price_with_taxes) }}</td>
+                <td class="numeric">
+                  @if (row.price.freight_lines.length) {
+                    <button type="button" class="link-button" (click)="toggle(row)"
+                            [attr.aria-expanded]="expanded === rowKey(row)">
+                      {{ format(totalKm(row.price), 1) }}
+                    </button>
+                  } @else {
+                    —
+                  }
+                </td>
+                <td class="numeric">{{ format(row.price.freight) }}</td>
+                <td class="numeric">{{ format(row.price.freight_with_taxes) }}</td>
+                <td class="numeric delivered">{{ format(row.price.delivered_price) }}</td>
+                <td class="adopted-cell">
+                  @if (row.price.adopted) {
+                    <span class="badge badge--success">Adotado</span>
+                  } @else {
+                    <span class="not-adopted">—</span>
+                  }
+                </td>
+              </tr>
 
-        </tbody>
+              @if (expanded === rowKey(row)) {
+                <tr class="freight-detail">
+                  <td class="sticky-code"></td>
+                  <td class="sticky-material"></td>
+                  <td colspan="12">
+                    @for (line of row.price.freight_lines; track line.via) {
+                      <div>
+                        {{ line.via }} · {{ format(line.km, 1) }} km × {{ format(line.unit_cost, 4) }} R$/t·km
+                        = {{ format(line.cost) }} R$/t
+                        <span class="muted">({{ line.transport_code }} {{ line.transport_description }})</span>
+                      </div>
+                    }
+                  </td>
+                </tr>
+              }
+            } @empty {
+              <tr>
+                <td class="empty-state" colspan="14">Nenhum material encontrado.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
 
-      </table>
+    <p class="muted footnote">
+      Valores em R$ por unidade do SICRO. O preço adotado ainda não substitui o
+      custo do material nas composições do orçamento.
+    </p>
 
-    </div>
-
-  </section>
-
-</div>
+  </div>
+}

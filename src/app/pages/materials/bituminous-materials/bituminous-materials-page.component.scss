@@ -1,6 +1,7 @@
-/* Materiais asfálticos. Layout, filtros, contadores e tabela em grade
-   com cabeçalho fixo vêm de src/styles; aqui ficam as duas colunas
-   fixas à esquerda (código e material) e a linha adotada. */
+/* Materiais asfálticos (UC11). Layout, filtros, contadores e tabela em
+   grade com cabeçalho fixo vêm de src/styles; aqui ficam os parâmetros,
+   as distâncias das origens, as duas colunas fixas à esquerda (código e
+   material), a linha adotada e o detalhe do frete. */
 @use 'styles/mixins' as *;
 
 $code-width: 78px;
@@ -95,27 +96,14 @@ $material-width: 230px;
   font-weight: var(--font-weight-semibold);
 }
 
-.icms,
-.icms-cell {
-  min-width: 92px;
-}
-
-.state {
-  min-width: 120px;
-}
-
-.state-cell {
-  min-width: 90px;
-  text-align: center;
-}
-
 .origin,
 .origin-cell {
-  min-width: 330px;
+  min-width: 260px;
+  white-space: normal;
 }
 
-td.numeric-cell {
-  min-width: 100px;
+td.numeric {
+  min-width: 96px;
 }
 
 .adopted-header,
@@ -132,4 +120,105 @@ td.empty-state {
   display: table-cell;
   height: 120px;
   vertical-align: middle;
+}
+
+.muted {
+  color: var(--color-text-muted);
+}
+
+.config-card {
+  margin-bottom: var(--space-5);
+}
+
+.config-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-4);
+  align-items: end;
+  padding: 0 var(--space-5) var(--space-5);
+
+  small {
+    display: block;
+    margin-top: var(--space-1);
+    color: var(--color-text-muted);
+  }
+}
+
+.config-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.origins-table {
+  td,
+  th {
+    padding-left: var(--space-2);
+    padding-right: var(--space-2);
+  }
+}
+
+.origin-name {
+  font-weight: var(--font-weight-semibold);
+}
+
+.km-input {
+  @include control;
+  width: 72px;
+  min-height: var(--control-height-sm);
+  padding: 0 var(--space-2);
+  text-align: right;
+
+  &.invalid {
+    border-color: var(--color-danger);
+  }
+}
+
+.checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-sm);
+}
+
+.bituminous-table {
+  tbody tr.group-start > td {
+    border-top: 2px solid var(--color-border);
+  }
+
+  small {
+    display: block;
+  }
+}
+
+.row-error {
+  margin-top: var(--space-1);
+  color: var(--color-warning-text, var(--color-text-muted));
+  white-space: normal;
+}
+
+td.delivered {
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text);
+}
+
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-link);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.freight-detail td {
+  background: var(--color-surface-muted, var(--color-surface));
+  font-size: var(--font-size-sm);
+  height: auto;
+  white-space: normal;
+}
+
+.footnote {
+  margin-top: var(--space-4);
+  font-size: var(--font-size-sm);
 }
