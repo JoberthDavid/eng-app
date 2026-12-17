@@ -16,8 +16,11 @@ import {
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import { of } from 'rxjs';
+import { By } from '@angular/platform-browser';
 
 import { BudgetPageComponent, latestIsoDate } from './budget-page.component';
+import { BudgetCompositionFormComponent } from './composition-form/budget-composition-form.component';
+import { BudgetEditFormComponent } from './edit-form/budget-edit-form.component';
 import { CompositionService } from '../../../core/integrations/composition/composition.service';
 import { integrationUrl } from '../../../core/api/api-url';
 import { apiBudgetFixture } from '../../../core/integrations/budget/budget-api.fixtures';
@@ -158,6 +161,21 @@ describe('BudgetPageComponent', () => {
       );
   }
 
+  /** Abre o formulário de composição e devolve o componente filho. */
+  function openForm(): BudgetCompositionFormComponent {
+    fixture.detectChanges();
+    return fixture.debugElement.query(
+      By.directive(BudgetCompositionFormComponent),
+    ).componentInstance;
+  }
+
+  /** Abre o formulário de dados do orçamento e devolve o filho. */
+  function openEditForm(): BudgetEditFormComponent {
+    fixture.detectChanges();
+    return fixture.debugElement.query(By.directive(BudgetEditFormComponent))
+      .componentInstance;
+  }
+
   beforeEach(() => (catalogItems = []));
 
   afterEach(() => http.verify());
@@ -182,15 +200,16 @@ describe('BudgetPageComponent', () => {
     ];
 
     component.openAddComposition(component.budget!.services[0]);
+    const form = openForm();
 
     // Com um único BDI no orçamento, ele já vem escolhido.
-    expect(component.compositionForm.controls.budgetBdiId.value).toBe('5');
+    expect(form.compositionForm.controls.budgetBdiId.value).toBe('5');
 
-    component.compositionForm.patchValue({
+    form.compositionForm.patchValue({
       code: '4805751',
       referenceDate: '2025-04-01',
     });
-    component.addComposition();
+    form.addComposition();
 
     const request = http.expectOne(url('adicionar-composicao'));
     expect(request.request.body.budget_bdi_id).toBe(5);
@@ -442,24 +461,25 @@ describe('BudgetPageComponent', () => {
       );
 
       component.openAddComposition(component.budget!.services[0]);
+      let form = openForm();
 
       // O catálogo sugere uma data mais recente; vale a do orçamento.
-      component.selectComposition({
+      form.selectComposition({
         code: '1416201',
         description: 'Corte de barras',
         latestReferenceDate: '2025-01-01',
       });
       fixture.detectChanges();
 
-      const control = component.compositionForm.controls.referenceDate;
+      const control = form.compositionForm.controls.referenceDate;
       expect(control.value).toBe('2023-07-01');
       expect(control.disabled).toBeTrue();
-      expect(component.lockedReferenceDate).toBe('2023-07-01');
+      expect(form.lockedReferenceDate).toBe('2023-07-01');
       expect(fixture.nativeElement.textContent).toContain(
         'já está no orçamento com esta data-base',
       );
 
-      component.addComposition();
+      form.addComposition();
 
       expect(compositionServiceMock.calculate).toHaveBeenCalledWith(
         jasmine.objectContaining({ reference_base_date: '2023-07-01' }),
@@ -480,15 +500,17 @@ describe('BudgetPageComponent', () => {
 
       // Composição nova volta a ter a data livre.
       component.openAddComposition(component.budget!.services[0]);
-      component.selectComposition({
+      form = openForm();
+      form.selectComposition({
         code: '4011209',
         description: 'Tapa buraco',
         latestReferenceDate: '2025-01-01',
       });
 
-      expect(control.enabled).toBeTrue();
-      expect(control.value).toBe('2025-01-01');
-      expect(component.lockedReferenceDate).toBeNull();
+      const freshControl = form.compositionForm.controls.referenceDate;
+      expect(freshControl.enabled).toBeTrue();
+      expect(freshControl.value).toBe('2025-01-01');
+      expect(form.lockedReferenceDate).toBeNull();
     });
 
     it('não calcula orçamento sem composições', async () => {
@@ -515,7 +537,8 @@ describe('BudgetPageComponent', () => {
       setUpSync();
 
       component.openAddComposition(component.budget!.services[0]);
-      component.compositionSearch.setValue('tapa');
+      const form = openForm();
+      form.compositionSearch.setValue('tapa');
       tick(300);
 
       const request = http.expectOne((req) => req.url === SEARCH_URL);
@@ -528,7 +551,7 @@ describe('BudgetPageComponent', () => {
         results: [SICRO('4011209', 'Tapa buraco com CBUQ')],
       });
 
-      expect(component.compositionSuggestions).toEqual([
+      expect(form.compositionSuggestions).toEqual([
         {
           code: '4011209',
           description: 'Tapa buraco com CBUQ',
@@ -536,24 +559,25 @@ describe('BudgetPageComponent', () => {
         },
       ]);
 
-      component.selectComposition(component.compositionSuggestions[0]);
+      form.selectComposition(form.compositionSuggestions[0]);
 
-      expect(component.compositionForm.controls.code.value).toBe('4011209');
-      expect(component.compositionSearch.value).toBe(
+      expect(form.compositionForm.controls.code.value).toBe('4011209');
+      expect(form.compositionSearch.value).toBe(
         '4011209 — Tapa buraco com CBUQ',
       );
       // Sem data conhecida, usa a data-base do orçamento.
-      expect(component.compositionForm.controls.referenceDate.value).not.toBe(
+      expect(form.compositionForm.controls.referenceDate.value).not.toBe(
         '',
       );
-      expect(component.showCompositionSuggestions).toBeFalse();
+      expect(form.showCompositionSuggestions).toBeFalse();
     }));
 
     it('preenche a data-base mais recente em que a composição existe', fakeAsync(() => {
       setUpSync();
 
       component.openAddComposition(component.budget!.services[0]);
-      component.compositionSearch.setValue('4011');
+      const form = openForm();
+      form.compositionSearch.setValue('4011');
       tick(300);
 
       http
@@ -572,24 +596,24 @@ describe('BudgetPageComponent', () => {
           ],
         });
 
-      expect(component.compositionSuggestions[0].latestReferenceDate).toBe(
+      expect(form.compositionSuggestions[0].latestReferenceDate).toBe(
         '2025-01-01',
       );
 
-      component.selectComposition(component.compositionSuggestions[0]);
-      expect(component.compositionForm.controls.referenceDate.value).toBe(
+      form.selectComposition(form.compositionSuggestions[0]);
+      expect(form.compositionForm.controls.referenceDate.value).toBe(
         '2025-01-01',
       );
 
       // Trocar de composição troca também a data-base sugerida.
-      component.selectComposition(
-        component.compositionSuggestions[1] ?? {
+      form.selectComposition(
+        form.compositionSuggestions[1] ?? {
           code: '4011210',
           description: 'Tapa buraco com PMF',
           latestReferenceDate: '2022-01-01',
         },
       );
-      expect(component.compositionForm.controls.referenceDate.value).toBe(
+      expect(form.compositionForm.controls.referenceDate.value).toBe(
         '2022-01-01',
       );
     }));
@@ -598,7 +622,8 @@ describe('BudgetPageComponent', () => {
       setUpSync();
 
       component.openAddComposition(component.budget!.services[0]);
-      component.compositionSearch.setValue('4');
+      const form = openForm();
+      form.compositionSearch.setValue('4');
       tick(300);
 
       http.expectNone((req) => req.url === SEARCH_URL);
@@ -608,11 +633,12 @@ describe('BudgetPageComponent', () => {
       setUpSync();
 
       component.openAddComposition(component.budget!.services[0]);
-      component.selectComposition({
+      const form = openForm();
+      form.selectComposition({
         code: '4011209',
         description: 'Tapa buraco',
       });
-      component.compositionSearch.setValue('4011');
+      form.compositionSearch.setValue('4011');
       tick(300);
       http
         .expectOne((req) => req.url === SEARCH_URL)
@@ -623,8 +649,8 @@ describe('BudgetPageComponent', () => {
           results: [],
         });
 
-      expect(component.selectedComposition).toBeNull();
-      expect(component.compositionForm.controls.code.value).toBe('');
+      expect(form.selectedComposition).toBeNull();
+      expect(form.compositionForm.controls.code.value).toBe('');
     }));
 
     it('usa as composições conhecidas quando o catálogo falha', fakeAsync(() => {
@@ -638,14 +664,15 @@ describe('BudgetPageComponent', () => {
         } as never,
       ];
       component.openAddComposition(component.budget!.services[0]);
-      component.compositionSearch.setValue('roçada');
+      const form = openForm();
+      form.compositionSearch.setValue('roçada');
       tick(300);
       http
         .expectOne((req) => req.url === SEARCH_URL)
         .flush({}, { status: 502, statusText: 'Bad Gateway' });
 
-      expect(component.compositionSearchError).toContain('Não foi possível');
-      expect(component.compositionSuggestions.map((s) => s.code)).toEqual([
+      expect(form.compositionSearchError).toContain('Não foi possível');
+      expect(form.compositionSuggestions.map((s) => s.code)).toEqual([
         '4805751',
       ]);
     }));
@@ -653,22 +680,23 @@ describe('BudgetPageComponent', () => {
     it('navega pelas sugestões com o teclado e escolhe com Enter', () => {
       setUpSync();
       component.openAddComposition(component.budget!.services[0]);
-      component.compositionSuggestions = [
+      const form = openForm();
+      form.compositionSuggestions = [
         { code: '1', description: 'A' },
         { code: '2', description: 'B' },
       ];
-      component.showCompositionSuggestions = true;
-      component.activeSuggestionIndex = 0;
+      form.showCompositionSuggestions = true;
+      form.activeSuggestionIndex = 0;
 
-      component.onCompositionSearchKeydown(
+      form.onCompositionSearchKeydown(
         new KeyboardEvent('keydown', { key: 'ArrowDown' }),
       );
-      expect(component.activeSuggestionIndex).toBe(1);
+      expect(form.activeSuggestionIndex).toBe(1);
 
-      component.onCompositionSearchKeydown(
+      form.onCompositionSearchKeydown(
         new KeyboardEvent('keydown', { key: 'Enter' }),
       );
-      expect(component.compositionForm.controls.code.value).toBe('2');
+      expect(form.compositionForm.controls.code.value).toBe('2');
     });
   });
 
@@ -886,8 +914,9 @@ describe('BudgetPageComponent', () => {
       await openWithComposition();
 
       component.openEditBudget();
-      component.budgetEditForm.patchValue({ monetaryBaseDate: '2026-10-01' });
-      component.updateBudget();
+      const form = openEditForm();
+      form.form.patchValue({ monetaryBaseDate: '2026-10-01' });
+      form.submit();
 
       const request = http.expectOne(url('atualizar-orcamento'));
       expect(request.request.body).toEqual({
@@ -911,13 +940,14 @@ describe('BudgetPageComponent', () => {
 
     it('com o orçamento ativo, envia só a descrição', async () => {
       await setUp(apiBudgetFixture({ status: 'ACTIVE' }));
-
+      component.openEditBudget();
+      const form = openEditForm();
       component.openEditBudget();
       expect(
-        component.budgetEditForm.controls.sourceFileUf.disabled,
+        form.form.controls.sourceFileUf.disabled,
       ).toBeTrue();
-      component.budgetEditForm.patchValue({ description: 'Nova descrição' });
-      component.updateBudget();
+      form.form.patchValue({ description: 'Nova descrição' });
+      form.submit();
 
       const request = http.expectOne(url('atualizar-orcamento'));
       expect(request.request.body).toEqual({
