@@ -48,6 +48,12 @@ export class BudgetCommentsPageComponent implements OnInit {
   readonly comments = signal<ApiBudgetComment[]>([]);
 
   readonly filter = signal<'ALL' | ApiCommentStatus>('OPEN');
+  readonly filterOptions: { value: 'ALL' | ApiCommentStatus; label: string }[] = [
+    { value: 'OPEN', label: COMMENT_STATUS_LABELS.OPEN },
+    { value: 'ACCEPTED', label: COMMENT_STATUS_LABELS.ACCEPTED },
+    { value: 'REJECTED', label: COMMENT_STATUS_LABELS.REJECTED },
+    { value: 'ALL', label: 'Todos' }
+  ];
 
   readonly visible = computed(() => {
     const wanted = this.filter();

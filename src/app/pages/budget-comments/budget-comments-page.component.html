@@ -48,14 +48,14 @@
   }
 
   <div class="filters" role="group" aria-label="Situação">
-    @for (option of ['OPEN', 'ACCEPTED', 'REJECTED', 'ALL']; track option) {
+    @for (option of filterOptions; track option.value) {
       <button
         type="button"
         class="secondary-action"
-        [class.active]="filter() === option"
-        (click)="filter.set($any(option))"
+        [class.active]="filter() === option.value"
+        (click)="filter.set(option.value)"
       >
-        {{ option === 'ALL' ? 'Todos' : statusLabels[$any(option)] }}
+        {{ option.label }}
       </button>
     }
   </div>
