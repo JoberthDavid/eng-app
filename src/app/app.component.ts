@@ -166,6 +166,7 @@ export class AppComponent {
       ['/bdi', 'BDI'],
       ['/comentarios', 'Comentários'],
       ['/transportes', 'Transportes'],
+      ['/mobilizacao', 'Mobilização de equipamentos'],
       ['/materiais-asfalticos', 'Materiais asfálticos'],
       ['/plano-anual', 'Plano anual de trabalho'],
     ];
@@ -183,7 +184,6 @@ export class AppComponent {
       ['/materiais-asfalticos', 'Materiais asfálticos'],
       ['/materiais', 'Materiais'],
       ['/ocorrencias', 'Mapa de ocorrências'],
-      ['/transportes', 'Transportes'],
       ['/ner', 'NER'],
       ['/equipes', 'Equipes'],
       ['/fit', 'FIT'],

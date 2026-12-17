@@ -482,6 +482,97 @@ export interface ApiTransportRouteInput extends ApiTransportRoute {
 
 
 // ==========================================================
+// MOBILIZAÇÃO DE EQUIPAMENTOS (UC16)
+// ==========================================================
+
+/** Em conjunto transportador, por meios próprios ou fora da mobilização. */
+export type ApiMobilizationMode = 'TRANSPORTED' | 'SELF_PROPELLED' | 'EXCLUDED';
+
+export interface ApiMobilizationTransporter {
+  code: string;
+  description: string;
+  /** CHP (R$/h) na UF, data-base e desoneração do orçamento. */
+  productive_price: string | null;
+}
+
+export interface ApiMobilizationRoute {
+  origin: string;
+  supplier_location_id: number | null;
+  destination: string;
+  km_ln: string;
+  km_rp: string;
+  km_pv: string;
+  total_km: string;
+  /** km/h. */
+  speed_ln: string;
+  speed_rp: string;
+  speed_pv: string;
+  /** Carga e descarga por viagem (h). */
+  loading_hours: string;
+  one_way_hours: string;
+}
+
+export interface ApiMobilizationEquipment {
+  code: string;
+  description: string;
+  productive_price: string | null;
+  unproductive_price: string | null;
+  composition_codes: string[];
+  quantity: number;
+  mode: ApiMobilizationMode;
+  /** Ainda nos padrões (nada gravado para ele). */
+  default: boolean;
+  transporter: ApiMobilizationTransporter | null;
+  transporter_hours: string;
+  equipment_hours: string;
+  trip_cost: string | null;
+  mobilization_cost: string | null;
+  demobilization_cost: string | null;
+  total_cost: string | null;
+}
+
+export interface ApiBudgetMobilization {
+  budget_id: number;
+  budget_status: string;
+  monetary_base_date: string;
+  complete: boolean;
+  route: ApiMobilizationRoute;
+  default_transporter_code: string;
+  transporters: ApiMobilizationTransporter[];
+  equipments: ApiMobilizationEquipment[];
+  mobilization_cost: string | null;
+  demobilization_cost: string | null;
+  total_cost: string | null;
+  issues: ApiBudgetCalculationIssue[];
+}
+
+export interface ApiMobilizationEquipmentInput {
+  code: string;
+  /** true volta o equipamento aos padrões. */
+  default?: boolean;
+  quantity?: number;
+  mode?: ApiMobilizationMode;
+  /** Vazio = transportador padrão do orçamento. */
+  transporter_code?: string;
+}
+
+export interface ApiMobilizationInput {
+  origin?: string;
+  supplier_location_id?: number | null;
+  destination?: string;
+  km_ln?: string;
+  km_rp?: string;
+  km_pv?: string;
+  speed_ln?: string;
+  speed_rp?: string;
+  speed_pv?: string;
+  loading_hours?: string;
+  default_transporter_code?: string;
+  equipments?: ApiMobilizationEquipmentInput[];
+}
+
+
+// ==========================================================
 // MATERIAIS ASFÁLTICOS (UC11)
 // ==========================================================
 

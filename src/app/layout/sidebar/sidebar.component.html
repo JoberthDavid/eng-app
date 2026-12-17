@@ -240,6 +240,17 @@
         </a>
       }
 
+      @if (can('budget-engine/consultar-mobilizacao-orcamento')) {
+        <a
+          [routerLink]="['/orcamentos', id, 'mobilizacao']"
+          routerLinkActive="active"
+          (click)="closeNavigation()"
+          data-testid="budget-nav-mobilization"
+        >
+          <span>Mobilização</span>
+        </a>
+      }
+
       @if (can('budget-engine/consultar-materiais-asfalticos')) {
         <a
           [routerLink]="['/orcamentos', id, 'materiais-asfalticos']"

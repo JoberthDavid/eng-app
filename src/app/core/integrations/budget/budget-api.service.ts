@@ -44,7 +44,9 @@ import {
   ApiProject,
   ApiProjectInput,
   ApiTransportMode,
-  ApiTransportRouteInput
+  ApiTransportRouteInput,
+  ApiBudgetMobilization,
+  ApiMobilizationInput
 } from './budget-api.models';
 
 
@@ -343,6 +345,28 @@ export class BudgetApiService {
     return this.http.patch<ApiBudgetTransports>(
       operationUrl('atualizar-modo-transporte'),
       { budget_id: budgetId, mode }
+    );
+  }
+
+  // ==========================================================
+  // MOBILIZAÇÃO DE EQUIPAMENTOS (UC16)
+  // ==========================================================
+
+  getMobilization(budgetId: number, refresh = false): Observable<ApiBudgetMobilization> {
+    let params = new HttpParams().set('budget_id', budgetId);
+    if (refresh) {
+      params = params.set('refresh', 'true');
+    }
+    return this.http.get<ApiBudgetMobilization>(
+      operationUrl('consultar-mobilizacao-orcamento'),
+      { params }
+    );
+  }
+
+  saveMobilization(budgetId: number, input: ApiMobilizationInput): Observable<ApiBudgetMobilization> {
+    return this.http.put<ApiBudgetMobilization>(
+      operationUrl('gravar-mobilizacao-orcamento'),
+      { budget_id: budgetId, ...input }
     );
   }
 

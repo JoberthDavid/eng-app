@@ -1,0 +1,289 @@
+@if (loading) {
+
+  <p class="state-message" role="status">Carregando mobilização…</p>
+
+} @else if (loadError) {
+
+  <div class="state-message state-message--error mobilization-error" role="alert">
+    <p>{{ loadError }}</p>
+    <button type="button" class="secondary-action" (click)="load()">Tentar novamente</button>
+  </div>
+
+} @else if (data && routeDraft && budgetId) {
+
+  <div class="page mobilization-page">
+
+    <header class="page-header">
+      <div>
+        <span class="page-eyebrow">MOBILIZAÇÃO</span>
+        <h1>Mobilização e desmobilização de equipamentos</h1>
+        <p>
+          Orçamento {{ budgetId }} · Equipamentos das composições, levados da base até a obra
+          e de volta. Custos horários do SICRO na data-base do orçamento.
+        </p>
+      </div>
+
+      <div class="header-actions">
+        <a class="secondary-action" [routerLink]="['/orcamentos', budgetId]">← Orçamento</a>
+        <button type="button" class="secondary-action" [disabled]="saving" (click)="load(true)">
+          Recalcular
+        </button>
+      </div>
+    </header>
+
+    @if (isFinalized) {
+      <p class="alert alert--info" role="status">
+        Orçamento finalizado: a mobilização está somente para consulta.
+      </p>
+    } @else if (readOnly) {
+      <p class="alert alert--info" role="status" data-testid="read-only-profile">
+        Seu perfil só consulta a mobilização deste orçamento.
+      </p>
+    }
+
+    @if (actionError) {
+      <p class="alert alert--danger" role="alert">{{ actionError }}</p>
+    }
+    @if (message) {
+      <p class="alert alert--success" role="status" data-testid="mobilization-message">{{ message }}</p>
+    }
+    @for (issue of criticalIssues; track $index) {
+      <p class="alert alert--danger" role="alert">{{ issue.message }}</p>
+    }
+    @for (issue of warnings; track $index) {
+      <p class="alert alert--warning" role="status">{{ issue.message }}</p>
+    }
+
+    <section class="summary" data-testid="mobilization-summary">
+      <article class="summary-card">
+        <span>Equipamentos a mobilizar</span>
+        <strong>{{ moving }} de {{ data.equipments.length }}</strong>
+      </article>
+      <article class="summary-card">
+        <span>Mobilização</span>
+        <strong>{{ data.mobilization_cost === null ? '—' : money(data.mobilization_cost) }}</strong>
+      </article>
+      <article class="summary-card">
+        <span>Desmobilização</span>
+        <strong>{{ data.demobilization_cost === null ? '—' : money(data.demobilization_cost) }}</strong>
+      </article>
+      <article class="summary-card">
+        <span>Total</span>
+        <strong data-testid="mobilization-total">{{ data.total_cost === null ? '—' : money(data.total_cost) }}</strong>
+      </article>
+    </section>
+
+    <!-- ROTA -->
+    <section class="table-card route-card" aria-labelledby="route-title">
+      <header class="section-header">
+        <div>
+          <span class="page-eyebrow">ROTA</span>
+          <h2 id="route-title">Da base até a obra</h2>
+          <p>Uma rota para todos os equipamentos. Tempo de ida: {{ number(data.route.one_way_hours, 2, 4) }} h.</p>
+        </div>
+      </header>
+
+      <div class="form-grid route-grid">
+        @if (locations.length) {
+          <div class="form-field">
+            <label for="mobilization-location">Local cadastrado</label>
+            <select id="mobilization-location" [ngModel]="routeDraft.supplier_location_id"
+                    (ngModelChange)="chooseLocation($event)" [disabled]="readOnly">
+              <option [ngValue]="null">Origem digitada</option>
+              @for (location of locations; track location.id) {
+                <option [ngValue]="location.id">{{ locationLabel(location) }}</option>
+              }
+            </select>
+          </div>
+        }
+        <div class="form-field">
+          <label for="mobilization-origin">Origem (base)</label>
+          <input id="mobilization-origin" type="text" maxlength="200" [(ngModel)]="routeDraft.origin"
+                 (ngModelChange)="touchRoute()" [disabled]="readOnly" placeholder="Ex.: base da empresa" />
+        </div>
+        <div class="form-field">
+          <label for="mobilization-destination">Destino</label>
+          <input id="mobilization-destination" type="text" maxlength="200" [(ngModel)]="routeDraft.destination"
+                 (ngModelChange)="touchRoute()" [disabled]="readOnly" placeholder="Ex.: canteiro da obra" />
+        </div>
+        <div class="form-field">
+          <label for="mobilization-loading">Carga e descarga por viagem (h)</label>
+          <input id="mobilization-loading" type="text" inputmode="decimal" class="numeric"
+                 [class.invalid]="loadingInvalid" [(ngModel)]="routeDraft.loading_hours"
+                 (ngModelChange)="touchRoute()" [disabled]="readOnly" placeholder="0" />
+        </div>
+      </div>
+
+      <div class="table-scroll">
+        <table class="data-table vias-table">
+          <thead>
+            <tr>
+              <th scope="col">Via</th>
+              <th scope="col" class="numeric">Distância (km)</th>
+              <th scope="col" class="numeric">Velocidade média (km/h)</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of vias; track item.via) {
+              <tr>
+                <th scope="row">{{ item.label }}</th>
+                <td class="numeric">
+                  <input type="text" inputmode="decimal" class="cell-input"
+                         [attr.aria-label]="'Distância em ' + item.label"
+                         [attr.data-testid]="'km-' + item.via" [class.invalid]="kmInvalid(item.via)"
+                         [(ngModel)]="routeDraft[item.km]" (ngModelChange)="touchRoute()"
+                         [disabled]="readOnly" placeholder="0" />
+                </td>
+                <td class="numeric">
+                  <input type="text" inputmode="decimal" class="cell-input"
+                         [attr.aria-label]="'Velocidade em ' + item.label"
+                         [attr.data-testid]="'speed-' + item.via" [class.invalid]="speedInvalid(item.via)"
+                         [(ngModel)]="routeDraft[item.speed]" (ngModelChange)="touchRoute()"
+                         [disabled]="readOnly" />
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="form-grid route-grid">
+        <div class="form-field form-field-wide">
+          <label for="mobilization-transporter">Transportador padrão</label>
+          <select id="mobilization-transporter" [(ngModel)]="routeDraft.default_transporter_code"
+                  (ngModelChange)="touchRoute()" [disabled]="readOnly">
+            @for (transporter of data.transporters; track transporter.code) {
+              <option [value]="transporter.code">{{ transporterLabel(transporter) }}</option>
+            }
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- EQUIPAMENTOS -->
+    <section class="table-card" aria-labelledby="equipments-title">
+      <header class="section-header">
+        <div>
+          <span class="page-eyebrow">EQUIPAMENTOS</span>
+          <h2 id="equipments-title">Equipamentos das composições</h2>
+          <p>
+            Caminhões e veículos vão por meios próprios; os demais, em conjunto transportador.
+            Ferramentas e o que já está na obra ficam fora.
+          </p>
+        </div>
+      </header>
+
+      @if (data.equipments.length === 0) {
+        <p class="state-message">As composições deste orçamento não têm equipamentos.</p>
+      } @else {
+        <div class="table-scroll">
+          <table class="data-table equipments-table" data-testid="equipments-table">
+            <thead>
+              <tr>
+                <th scope="col">Equipamento</th>
+                <th scope="col" class="numeric">CHP / CHI</th>
+                <th scope="col" class="numeric">Qtd.</th>
+                <th scope="col">Modo</th>
+                <th scope="col">Transportador</th>
+                <th scope="col" class="numeric">Horas por viagem</th>
+                <th scope="col" class="numeric">Por viagem</th>
+                <th scope="col" class="numeric">Mob. + desmob.</th>
+                @if (!readOnly) {
+                  <th scope="col"><span class="visually-hidden">Ações</span></th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of data.equipments; track item.code) {
+                @let row = draft(item);
+                <tr [class.dirty]="dirty.has(item.code)" [class.excluded]="row.mode === 'EXCLUDED'">
+                  <td>
+                    <span class="code">{{ item.code }}</span>{{ item.description }}
+                    <small class="muted">Composições {{ item.composition_codes.join(', ') }}</small>
+                  </td>
+                  <td class="numeric nowrap">
+                    {{ money(item.productive_price) }}<br />
+                    <small class="muted">{{ money(item.unproductive_price) }}</small>
+                  </td>
+                  <td class="numeric">
+                    <input type="text" inputmode="numeric" class="cell-input quantity-input"
+                           [attr.aria-label]="'Quantidade de ' + item.code"
+                           [attr.data-testid]="'quantity-' + item.code"
+                           [class.invalid]="quantityInvalid(item.code)"
+                           [(ngModel)]="row.quantity" (ngModelChange)="touch(item)" [disabled]="readOnly" />
+                  </td>
+                  <td>
+                    <select class="cell-input mode-select" [attr.aria-label]="'Modo de ' + item.code"
+                            [attr.data-testid]="'mode-' + item.code"
+                            [(ngModel)]="row.mode" (ngModelChange)="touch(item)" [disabled]="readOnly">
+                      @for (option of modes; track option.mode) {
+                        <option [value]="option.mode">{{ option.label }}</option>
+                      }
+                    </select>
+                  </td>
+                  <td>
+                    @if (row.mode === 'TRANSPORTED') {
+                      <select class="cell-input" [attr.aria-label]="'Transportador de ' + item.code"
+                              [attr.data-testid]="'transporter-' + item.code"
+                              [(ngModel)]="row.transporter_code" (ngModelChange)="touch(item)" [disabled]="readOnly">
+                        <option value="">Padrão ({{ defaultTransporter?.code }})</option>
+                        @for (transporter of data.transporters; track transporter.code) {
+                          <option [value]="transporter.code">{{ transporter.code }} · {{ transporter.description }}</option>
+                        }
+                      </select>
+                    } @else {
+                      <span class="muted">—</span>
+                    }
+                  </td>
+                  <td class="numeric nowrap">
+                    @if (item.mode === 'TRANSPORTED') {
+                      {{ number(item.transporter_hours, 2, 4) }} h
+                      <small class="muted">equip. {{ number(item.equipment_hours, 2, 4) }} h</small>
+                    } @else if (item.mode === 'SELF_PROPELLED') {
+                      {{ number(item.equipment_hours, 2, 4) }} h
+                    } @else {
+                      —
+                    }
+                  </td>
+                  <td class="numeric nowrap">{{ item.trip_cost === null ? '—' : money(item.trip_cost) }}</td>
+                  <td class="numeric nowrap">
+                    <strong>{{ item.total_cost === null ? '—' : money(item.total_cost) }}</strong>
+                  </td>
+                  @if (!readOnly) {
+                    <td class="actions">
+                      @if (!item.default && !dirty.has(item.code)) {
+                        <button type="button" class="table-action" [disabled]="saving"
+                                [attr.data-testid]="'reset-' + item.code" (click)="reset(item)">
+                          Padrão
+                        </button>
+                      }
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      <p class="form-hint formula">
+        Em conjunto transportador: (2 × ida + carga e descarga) × CHP do transportador +
+        (ida + carga e descarga) × CHI do equipamento, que fica parado. Por meios próprios:
+        ida × CHP do equipamento. Um transportador leva um equipamento por viagem; a
+        desmobilização custa o mesmo que a mobilização.
+      </p>
+    </section>
+
+    @if (!readOnly) {
+      <div class="save-bar">
+        @if (invalid) {
+          <span class="form-error" role="alert">Confira os campos marcados.</span>
+        }
+        <button type="button" class="primary-action" data-testid="save-mobilization"
+                [disabled]="saving || !hasChanges || invalid" (click)="save()">
+          {{ saving ? 'Gravando…' : 'Gravar mobilização' }}
+        </button>
+      </div>
+    }
+  </div>
+}

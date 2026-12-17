@@ -191,6 +191,7 @@ describe('SidebarComponent no orçamento', () => {
       'NER',
       'BDI',
       'Transportes',
+      'Mobilização',
       'Cotações',
       'Cronograma',
       'Curva ABC',

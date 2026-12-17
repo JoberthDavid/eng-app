@@ -51,7 +51,7 @@ Legenda: ✅ pronto · 🟡 parcial · ❌ não existe · — não se aplica
 | `/cotacao-materiais` | Materiais cotados com reajuste por índice, comparação com o SICRO e preço posto na obra | ✅ budget-engine, pricebook, composition-engine (UC 8 e 8b) |
 | `/fit` | Fator de Interferência do Tráfego | ❌ demonstração (dados provisórios na tela); no menu como "FIT (demonstração)" |
 | `/orcamentos/:budgetId/transportes` | Relatório auxiliar de transportes: rotas por serviço, momento e DMT, forma de orçar | ✅ budget-engine, composition-engine (UC 10) |
-| `/transportes` | Mobilização de equipamentos e rotas antigas | ❌ demonstração (`TransportService`), fora do menu; os transportes de materiais estão na tela do orçamento (UC 16) |
+| `/orcamentos/:budgetId/mobilizacao` | Mobilização e desmobilização de equipamentos: rota da base até a obra, modo e transportador por equipamento | ✅ budget-engine, pricebook, composition-engine (UC 16); a antiga `/transportes` (demonstração) saiu e redireciona para `/orcamentos` |
 | `/orcamentos/:budgetId/materiais-asfalticos` | Materiais asfálticos: preço posto na obra por origem e a adotada | ✅ budget-engine, pricebook, composition-engine (UC 11); `/materiais-asfalticos` sem orçamento só orienta a abrir um |
 | `/orcamentos/:budgetId/plano-anual` | Plano Anual de Trabalho e Orçamento (PATO) | ❌ demonstração (`AnnualWorkPlanBudgetService`) |
 
@@ -114,9 +114,9 @@ Legenda: ✅ pronto · 🟡 parcial · ❌ não existe · — não se aplica
     comentários, equipes, convite e senha ligadas às APIs.
   - Menu lateral por projeto (Projeto → Orçamento → Serviços →
     Composições), conforme as permissões do usuário.
-  - FIT, PATO e a tela antiga `/transportes`
-    (mobilização de equipamentos) ainda com dados de demonstração; as
-    ocorrências ainda têm parte em mock.
+  - FIT e PATO ainda com dados de demonstração. A mobilização de
+    equipamentos (antiga `/transportes`) e as ocorrências já usam as APIs
+    (UC 16 e 15).
 
 ## Volta 3: dependências entre os casos de uso
 
@@ -195,7 +195,7 @@ URL inexistente (não há página "não encontrada").
 | 13b | Overrides (cenário do usuário) | Muito difícil | ❌ | ❌ | ❌ | ❌ | ❌ |
 | 14 | Usuários: convite, senha, grupos, equipes e comentários de revisão | Médio/difícil | — | — | ✅ | ✅ | ✅ |
 | 15 | Ocorrências: cadastro de fornecedores e locais pela tela, mapa | Médio | — | — | ✅ | ✅ | ✅ |
-| 16 | Mobilização e desmobilização de equipamentos | Médio/difícil | ❌ | ❌ | ❌ | ❌ | 🟡 |
+| 16 | Mobilização e desmobilização de equipamentos | Médio/difícil | ✅ | — | ✅ | ✅ | ✅ |
 
 "🟡 no eng-app" quer dizer que a tela existe, mas com dados de demonstração.
 
@@ -455,7 +455,7 @@ informado à mão (VGeo/mapa fica para depois).
 - [x] **eng-app:**
   - [x] Tela `orcamentos/:id/transportes` (link "Transportes" no orçamento): forma de orçar, DMT por material, rotas por serviço (só as vias previstas no SICRO ficam abertas, "Copiar para todos"), momento por transporte e serviços gerados.
   - [x] Testes.
-- [ ] Depois: origem e destino no mapa e distâncias pela API VGeo do DNIT; abrir o transporte na curva ABC de insumos; a tela antiga `/transportes` (mobilização de equipamentos) segue de demonstração e virou o UC 16.
+- [ ] Depois: origem e destino no mapa e distâncias pela API VGeo do DNIT; abrir o transporte na curva ABC de insumos; a tela antiga `/transportes` (mobilização de equipamentos) virou o UC 16, feito.
 
 ### 11. Materiais asfálticos — Difícil
 
@@ -575,14 +575,31 @@ cotação (8b) e nas rotas de transporte (10).
 
 ### 16. Mobilização e desmobilização de equipamentos — Médio/difícil
 
-A tela antiga `/transportes` (`TransportService`, demonstração) ficou sem
-caso de uso quando os transportes de materiais foram para o orçamento
-(UC 10).
+Concluído em 17/12/2026. A tela antiga `/transportes` (`TransportService`,
+demonstração) foi apagada; a mobilização ficou dentro do orçamento.
 
-- [ ] **pricebook-engine:** composições de transporte de equipamentos do SICRO (cavalo mecânico com prancha etc.), se faltar algo nas já carregadas.
-- [ ] **budget-engine:** lista de equipamentos a mobilizar por orçamento, distância e custo, com testes.
-- [ ] **manifold-api:** operações de consulta e gravação.
-- [ ] **eng-app:** trocar o `TransportService` pela API, levar a tela para dentro do orçamento e apagar a demonstração.
+**Cálculo** (por unidade de equipamento e por viagem; a desmobilização custa o mesmo):
+
+- Em conjunto transportador: (2 × ida + carga e descarga) × CHP do
+  transportador + (ida + carga e descarga) × CHI do equipamento, que fica
+  parado. Um transportador leva um equipamento por viagem.
+- Por meios próprios (caminhões, veículos, cavalos mecânicos): ida × CHP
+  do equipamento.
+- Fora da mobilização: zero (ferramentas, o que já está na obra).
+- Ida = Σ km da via ÷ velocidade média da via (LN, RP e PV). As velocidades
+  começam em 15, 25 e 40 km/h (as da tela antiga) e são editáveis por
+  orçamento.
+
+- [x] **pricebook-engine:** nada a mudar. Os custos horários (CHP e CHI) dos equipamentos e dos conjuntos transportadores (caminhão carroceria de 4, 9 e 15 t; cavalo mecânico com semirreboque de 35, 45, 74 e 216 t) já estavam carregados e saem pelo `buscar-valores-monetarios`.
+- [x] **budget-engine:**
+  - App `mobilization`: os equipamentos vêm dos insumos EQ das composições do orçamento (mesma valorização e cache da curva ABC de insumos).
+  - Rota única da base até a obra; a origem pode ser um local das ocorrências (UC 15).
+  - Por equipamento: quantidade, modo e transportador. O modo padrão sai da descrição SICRO.
+  - `GET/PUT budgets/<id>/mobilization`; orçamento finalizado não muda (409).
+  - Testes do cálculo, da API e do adaptador do pricebook.
+- [x] **manifold-api:** `consultar-mobilizacao-orcamento` e `gravar-mobilizacao-orcamento`. O Revisor consulta; só o Orçamentista grava.
+- [x] **eng-app:** tela `/orcamentos/:id/mobilizacao` ("Mobilização" no menu do orçamento); `TransportService`, modelos e tela de demonstração apagados (`/transportes` e `/logistics` redirecionam para `/orcamentos`); specs e E2E conferidos com conta independente.
+- [ ] Depois: levar o custo da mobilização para o total do orçamento (como item de administração local ou serviço próprio), quando o orçamento aceitar itens que não são composições SICRO.
 
 ---
 
@@ -771,7 +788,7 @@ Antes do FIT e do PATO, que mexem nas mesmas telas.
 
 **Feitos:** 1, 2, 3, 5, 4, 6, 7, 8 (com o reajuste por índice), 10
 (transportes), 8b (cotação posta na obra), 11 (materiais asfálticos), 14
-(usuários e permissões), as revisões R1, R2 e R3 e o 15 (ocorrências).
+(usuários e permissões), as revisões R1, R2 e R3, o 15 (ocorrências) e o 16 (mobilização de equipamentos).
 
 **Daqui em diante** (ordem definida em 17/12/2026):
 
@@ -780,15 +797,14 @@ Antes do FIT e do PATO, que mexem nas mesmas telas.
 ```
 
 1. ~~**15, Ocorrências:**~~ feito em 17/12/2026.
-2. **16, Mobilização de equipamentos:** usa as ocorrências e tira a última
-   tela de demonstração.
+2. ~~**16, Mobilização de equipamentos:**~~ feito em 17/12/2026.
 3. **9, FIT:** muda a produção das equipes; o PATO depende dele.
 4. **12, PATO:** depende do 4, 5, 9 e, de preferência, do 6.
 5. **13a, snapshots ao finalizar:** um orçamento finalizado fica igual
    mesmo que o pricebook mude, inclusive os gerados pelo PATO.
 6. **13b, Overrides:** quando o orçamento precisar de cenários próprios.
 
-Ordem já cumprida: 1 → 2 → 3 → 5 → 4 → 6 → 7 → 8 → 10 → 8b → 11 → 14 → R1 → R2 → R3 → 15. O 5
+Ordem já cumprida: 1 → 2 → 3 → 5 → 4 → 6 → 7 → 8 → 10 → 8b → 11 → 14 → R1 → R2 → R3 → 15 → 16. O 5
 (BDI) veio antes do 4 porque o preço com BDI é usado pelo cronograma, pelo
 PATO e pelas curvas; os transportes (10) destravaram a cotação completa e
 os materiais asfálticos.

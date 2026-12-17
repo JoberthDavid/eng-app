@@ -180,12 +180,11 @@ export const routes: Routes = [
     data: { operation: 'budget-engine/listar-fornecedores' }
   },
 
-  {
-    path: 'transportes',
-    loadComponent: () => import('./pages/transports/transports-page.component').then(module => module.TransportsPageComponent),
-    canActivate: [authGuard],
-    data: { operation: 'budget-engine/listar-projetos' }
-  },
+  /*
+   * A tela antiga de transportes (demonstração) saiu: os transportes de
+   * materiais e a mobilização de equipamentos ficam dentro do orçamento.
+   */
+  { path: 'transportes', redirectTo: 'orcamentos' },
 
   {
     path: 'orcamentos/:budgetId/cronograma',
@@ -232,6 +231,13 @@ export const routes: Routes = [
   },
 
   {
+    path: 'orcamentos/:budgetId/mobilizacao',
+    loadComponent: () => import('./pages/budget-mobilization/budget-mobilization-page.component').then(module => module.BudgetMobilizationPageComponent),
+    canActivate: [authGuard],
+    data: { operation: 'budget-engine/consultar-mobilizacao-orcamento' }
+  },
+
+  {
     path: 'orcamentos/:budgetId/transportes',
     loadComponent: () => import('./pages/budget-transports/budget-transports-page.component').then(module => module.BudgetTransportsPageComponent),
     canActivate: [authGuard],
@@ -266,7 +272,7 @@ export const routes: Routes = [
   { path: 'materials-quotation', redirectTo: 'cotacao-materiais' },
   { path: 'bituminous-materials', redirectTo: 'materiais-asfalticos' },
   { path: 'occurrences', redirectTo: 'ocorrencias' },
-  { path: 'logistics', redirectTo: 'transportes' },
+  { path: 'logistics', redirectTo: 'orcamentos' },
 
 
   /*
