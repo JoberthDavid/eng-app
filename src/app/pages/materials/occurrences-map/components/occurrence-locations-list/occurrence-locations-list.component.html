@@ -1,20 +1,16 @@
 <section class="locations-list">
-
   <header class="list-header">
     <div>
       <h2>Locais cadastrados</h2>
       <p>Consulta de jazidas, pedreiras, areais e unidades produtoras.</p>
     </div>
 
-    <span class="record-count">
-      {{ filteredLocations.length }} registros
-    </span>
+    <span class="record-count"> {{ filteredLocations.length }} registros </span>
   </header>
 
   <!-- Indicadores -->
 
   <section class="summary">
-
     <article class="summary-card">
       <span>Total de locais</span>
       <strong>{{ totalLocations }}</strong>
@@ -34,13 +30,11 @@
       <span>Sem coordenadas</span>
       <strong>{{ withoutCoordinates }}</strong>
     </article>
-
   </section>
 
   <!-- Filtros compartilhados -->
 
   <section class="filters">
-
     <div class="search-field">
       <label for="location-search">Pesquisar</label>
 
@@ -49,7 +43,8 @@
         type="search"
         [ngModel]="searchTerm"
         (ngModelChange)="searchTerm = $event; applyFilters()"
-        placeholder="Nome, fornecedor, CNPJ ou endereço">
+        placeholder="Nome, fornecedor, CNPJ ou endereço"
+      />
     </div>
 
     <div>
@@ -58,16 +53,15 @@
       <select
         id="location-state"
         [ngModel]="selectedState"
-        (ngModelChange)="selectedState = $event; applyFilters()">
-
+        (ngModelChange)="selectedState = $event; applyFilters()"
+      >
         <option value="">Todas</option>
 
-        <option
-          *ngFor="let state of states"
-          [value]="state">
-          {{ state }}
-        </option>
-
+        @for (state of states; track state) {
+          <option [value]="state">
+            {{ state }}
+          </option>
+        }
       </select>
     </div>
 
@@ -77,16 +71,15 @@
       <select
         id="location-municipality"
         [ngModel]="selectedMunicipality"
-        (ngModelChange)="selectedMunicipality = $event; applyFilters()">
-
+        (ngModelChange)="selectedMunicipality = $event; applyFilters()"
+      >
         <option value="">Todos</option>
 
-        <option
-          *ngFor="let municipality of municipalities"
-          [value]="municipality">
-          {{ municipality }}
-        </option>
-
+        @for (municipality of municipalities; track municipality) {
+          <option [value]="municipality">
+            {{ municipality }}
+          </option>
+        }
       </select>
     </div>
 
@@ -96,16 +89,15 @@
       <select
         id="location-supplier"
         [ngModel]="selectedSupplier"
-        (ngModelChange)="selectedSupplier = $event; applyFilters()">
-
+        (ngModelChange)="selectedSupplier = $event; applyFilters()"
+      >
         <option value="">Todos</option>
 
-        <option
-          *ngFor="let supplier of suppliers"
-          [value]="supplier.id">
-          {{ supplier.trade_name || supplier.legal_name }}
-        </option>
-
+        @for (supplier of suppliers; track supplier.id) {
+          <option [value]="supplier.id">
+            {{ supplier.trade_name || supplier.legal_name }}
+          </option>
+        }
       </select>
     </div>
 
@@ -115,16 +107,15 @@
       <select
         id="location-material"
         [ngModel]="selectedMaterial"
-        (ngModelChange)="selectedMaterial = $event; applyFilters()">
-
+        (ngModelChange)="selectedMaterial = $event; applyFilters()"
+      >
         <option value="">Todos</option>
 
-        <option
-          *ngFor="let material of materials"
-          [value]="material.id">
-          {{ material.description }}
-        </option>
-
+        @for (material of materials; track $index) {
+          <option [value]="material.id">
+            {{ material.description }}
+          </option>
+        }
       </select>
     </div>
 
@@ -134,16 +125,15 @@
       <select
         id="location-nature"
         [ngModel]="selectedNature"
-        (ngModelChange)="selectedNature = $event; applyFilters()">
-
+        (ngModelChange)="selectedNature = $event; applyFilters()"
+      >
         <option value="">Todas</option>
 
-        <option
-          *ngFor="let nature of natures"
-          [value]="nature.id">
-          {{ nature.name }}
-        </option>
-
+        @for (nature of natures; track $index) {
+          <option [value]="nature.id">
+            {{ nature.name }}
+          </option>
+        }
       </select>
     </div>
 
@@ -153,181 +143,152 @@
       <select
         id="location-status"
         [ngModel]="selectedStatus"
-        (ngModelChange)="selectedStatus = $event; applyFilters()">
-
+        (ngModelChange)="selectedStatus = $event; applyFilters()"
+      >
         <option value="all">Todas</option>
         <option value="active">Ativos</option>
         <option value="inactive">Inativos</option>
-
       </select>
     </div>
 
-    <button
-      type="button"
-      class="secondary-action"
-      (click)="clearFilters()">
+    <button type="button" class="secondary-action" (click)="clearFilters()">
       Limpar filtros
     </button>
-
   </section>
 
   <!-- Carregamento -->
 
-  <div *ngIf="loading" class="state-message">
-    Carregando locais...
-  </div>
+  @if (loading) {
+    <div class="state-message">Carregando locais...</div>
+  }
 
   <!-- Erro -->
 
-  <div *ngIf="!loading && errorMessage" class="alert alert--danger">
-    {{ errorMessage }}
-  </div>
+  @if (!loading && errorMessage) {
+    <div class="alert alert--danger">
+      {{ errorMessage }}
+    </div>
+  }
 
   <!-- Tabela -->
 
-  <div
-    *ngIf="!loading && !errorMessage"
-    class="table-card table-container">
-
-    <table>
-
-      <thead>
-        <tr>
-          <th>Local</th>
-          <th>Fornecedor</th>
-          <th>Município / UF</th>
-          <th>Endereço</th>
-          <th>Coordenadas</th>
-          <th>Materiais</th>
-          <th>Situação</th>
-          <th></th>
-        </tr>
-      </thead>
-
-      <tbody>
-
-        <tr
-          *ngFor="let location of paginatedLocations"
-          [class.selected]="location.id === selectedLocationId"
-          [attr.aria-selected]="location.id === selectedLocationId"
-          (click)="selectLocation(location)">
-
-          <td>
-            <strong>{{ location.name }}</strong>
-          </td>
-
-          <td>
-            {{ getSupplierName(location.supplier) }}
-          </td>
-
-          <td>
-            {{ location.municipality }} / {{ location.state }}
-          </td>
-
-          <td>
-            {{ getAddress(location) || 'Não informado' }}
-          </td>
-
-          <td>
-            {{ formatCoordinates(location) }}
-          </td>
-
-          <td>
-            <span
-              *ngFor="let material of location.materials"
-              class="tag">
-              {{ material.description }}
-            </span>
-
-            <span *ngIf="!location.materials?.length">
-              —
-            </span>
-          </td>
-
-          <td>
-            <span
-              class="badge"
-              [class.badge--success]="location.active">
-
-              {{ location.active ? 'Ativo' : 'Inativo' }}
-
-            </span>
-          </td>
-
-          <td>
-            <button
-              type="button"
-              class="secondary-action button-small"
-              [disabled]="!hasCoordinates(location)"
-              (click)="selectLocation(location); $event.stopPropagation()"
-              title="Localizar no mapa">
-              Mapa
-            </button>
-          </td>
-
-        </tr>
-
-        <tr *ngIf="filteredLocations.length === 0">
-
-          <td colspan="8" class="empty-state">
-            Nenhum local encontrado para os filtros selecionados.
-          </td>
-
-        </tr>
-
-      </tbody>
-
-    </table>
-
-  </div>
+  @if (!loading && !errorMessage) {
+    <div class="table-card table-container">
+      <table>
+        <thead>
+          <tr>
+            <th>Local</th>
+            <th>Fornecedor</th>
+            <th>Município / UF</th>
+            <th>Endereço</th>
+            <th>Coordenadas</th>
+            <th>Materiais</th>
+            <th>Situação</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (location of paginatedLocations; track location.id) {
+            <tr
+              [class.selected]="location.id === selectedLocationId"
+              [attr.aria-selected]="location.id === selectedLocationId"
+              (click)="selectLocation(location)"
+            >
+              <td>
+                <strong>{{ location.name }}</strong>
+              </td>
+              <td>
+                {{ getSupplierName(location.supplier) }}
+              </td>
+              <td>{{ location.municipality }} / {{ location.state }}</td>
+              <td>
+                {{ getAddress(location) || "Não informado" }}
+              </td>
+              <td>
+                {{ formatCoordinates(location) }}
+              </td>
+              <td>
+                @for (material of location.materials; track $index) {
+                  <span class="tag">
+                    {{ material.description }}
+                  </span>
+                }
+                @if (!location.materials.length) {
+                  <span> — </span>
+                }
+              </td>
+              <td>
+                <span class="badge" [class.badge--success]="location.active">
+                  {{ location.active ? "Ativo" : "Inativo" }}
+                </span>
+              </td>
+              <td>
+                <button
+                  type="button"
+                  class="secondary-action button-small"
+                  [disabled]="!hasCoordinates(location)"
+                  (click)="selectLocation(location); $event.stopPropagation()"
+                  title="Localizar no mapa"
+                >
+                  Mapa
+                </button>
+              </td>
+            </tr>
+          }
+          @if (filteredLocations.length === 0) {
+            <tr>
+              <td colspan="8" class="empty-state">
+                Nenhum local encontrado para os filtros selecionados.
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
 
   <!-- Paginação -->
 
-  <footer
-    *ngIf="!loading && !errorMessage"
-    class="pagination">
-
-    <div>
-      Exibindo
-      {{ filteredLocations.length === 0 ? 0 : (currentPage - 1) * pageSize + 1 }}
-      –
-      {{ Math.min(currentPage * pageSize, filteredLocations.length) }}
-      de {{ filteredLocations.length }}
-    </div>
-
-    <div class="pagination-controls">
-
-      <label for="location-page-size">Registros:</label>
-
-      <select
-        id="location-page-size"
-        [value]="pageSize"
-        (change)="changePageSize($any($event.target).value)">
-
-        <option *ngFor="let size of pageSizes" [value]="size">
-          {{ size }}
-        </option>
-
-      </select>
-
-      <button
-        type="button"
-        (click)="previousPage()"
-        [disabled]="currentPage <= 1">
-        Anterior
-      </button>
-
-      <span>{{ currentPage }} / {{ totalPages }}</span>
-
-      <button
-        type="button"
-        (click)="nextPage()"
-        [disabled]="currentPage >= totalPages">
-        Próxima
-      </button>
-
-    </div>
-
-  </footer>
-
+  @if (!loading && !errorMessage) {
+    <footer class="pagination">
+      <div>
+        Exibindo
+        {{
+          filteredLocations.length === 0 ? 0 : (currentPage - 1) * pageSize + 1
+        }}
+        –
+        {{ Math.min(currentPage * pageSize, filteredLocations.length) }}
+        de {{ filteredLocations.length }}
+      </div>
+      <div class="pagination-controls">
+        <label for="location-page-size">Registros:</label>
+        <select
+          id="location-page-size"
+          [value]="pageSize"
+          (change)="changePageSize($any($event.target).value)"
+        >
+          @for (size of pageSizes; track size) {
+            <option [value]="size">
+              {{ size }}
+            </option>
+          }
+        </select>
+        <button
+          type="button"
+          (click)="previousPage()"
+          [disabled]="currentPage <= 1"
+        >
+          Anterior
+        </button>
+        <span>{{ currentPage }} / {{ totalPages }}</span>
+        <button
+          type="button"
+          (click)="nextPage()"
+          [disabled]="currentPage >= totalPages"
+        >
+          Próxima
+        </button>
+      </div>
+    </footer>
+  }
 </section>

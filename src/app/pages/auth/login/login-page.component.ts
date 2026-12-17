@@ -1,27 +1,17 @@
-import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
-import {
-  FormBuilder,
-  ReactiveFormsModule,
-  Validators
-} from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 
 import { AuthService } from '../../../core/auth/auth.service';
 import { AuthenticationStatus } from '../../../core/auth/auth.models';
 
 @Component({
-    selector: 'app-login-page',
-    imports: [
-        RouterLink,
-        CommonModule,
-        ReactiveFormsModule
-    ],
-    templateUrl: './login-page.component.html',
-    styleUrl: './login-page.component.scss'
+  selector: 'app-login-page',
+  imports: [RouterLink, ReactiveFormsModule],
+  templateUrl: './login-page.component.html',
+  styleUrl: './login-page.component.scss',
 })
 export class LoginPageComponent {
-
   // ------------------------------------------------------------
   // Dependências da página
   // ------------------------------------------------------------
@@ -45,20 +35,9 @@ export class LoginPageComponent {
   // ------------------------------------------------------------
 
   loginForm = this.fb.nonNullable.group({
-    email: [
-      '',
-      [
-        Validators.required,
-        Validators.email
-      ]
-    ],
+    email: ['', [Validators.required, Validators.email]],
 
-    password: [
-      '',
-      [
-        Validators.required
-      ]
-    ]
+    password: ['', [Validators.required]],
   });
 
   // ------------------------------------------------------------
@@ -66,7 +45,6 @@ export class LoginPageComponent {
   // ------------------------------------------------------------
 
   submit(): void {
-
     // Limpa mensagens anteriores.
     this.errorMessage = '';
 
@@ -88,9 +66,7 @@ export class LoginPageComponent {
     // ----------------------------------------------------------
 
     this.authService.login(credentials).subscribe({
-
       next: (response) => {
-
         this.loading = false;
 
         // ------------------------------------------------------
@@ -98,7 +74,6 @@ export class LoginPageComponent {
         // ------------------------------------------------------
 
         if (response.status === 'AUTHENTICATED') {
-
           // Busca os dados do usuário autenticado.
           //
           // O interceptor adicionará automaticamente:
@@ -107,7 +82,6 @@ export class LoginPageComponent {
           //
           // à requisição /me/.
           this.authService.me().subscribe({
-
             next: () => {
               this.router.navigateByUrl(this.authService.takeReturnUrl());
             },
@@ -115,7 +89,7 @@ export class LoginPageComponent {
             error: () => {
               this.errorMessage =
                 'Login realizado, mas não foi possível carregar os dados do usuário.';
-            }
+            },
           });
 
           return;
@@ -138,7 +112,6 @@ export class LoginPageComponent {
       },
 
       error: (error) => {
-
         this.loading = false;
 
         // ------------------------------------------------------
@@ -146,8 +119,7 @@ export class LoginPageComponent {
         // ------------------------------------------------------
 
         if (error.status === 401) {
-          this.errorMessage =
-            'E-mail ou senha inválidos.';
+          this.errorMessage = 'E-mail ou senha inválidos.';
           return;
         }
 
@@ -158,14 +130,13 @@ export class LoginPageComponent {
         }
 
         if (error.status === 0) {
-          this.errorMessage =
-            'Não foi possível conectar ao servidor.';
+          this.errorMessage = 'Não foi possível conectar ao servidor.';
           return;
         }
 
         this.errorMessage =
           'Não foi possível realizar o login. Tente novamente.';
-      }
+      },
     });
   }
 
@@ -173,30 +144,22 @@ export class LoginPageComponent {
   // Tratamento dos estados retornados pelo Manifold
   // ------------------------------------------------------------
 
-  private handleAuthenticationStatus(
-    status: AuthenticationStatus
-  ): void {
-
+  private handleAuthenticationStatus(status: AuthenticationStatus): void {
     switch (status) {
-
       case 'INVALID_CREDENTIALS':
-        this.errorMessage =
-          'E-mail ou senha inválidos.';
+        this.errorMessage = 'E-mail ou senha inválidos.';
         break;
 
       case 'INACTIVE_USER':
-        this.errorMessage =
-          'Este usuário está inativo.';
+        this.errorMessage = 'Este usuário está inativo.';
         break;
 
       case 'EMAIL_DELIVERY_FAILED':
-        this.errorMessage =
-          'Não foi possível enviar o código de autenticação.';
+        this.errorMessage = 'Não foi possível enviar o código de autenticação.';
         break;
 
       default:
-        this.errorMessage =
-          'Não foi possível concluir a autenticação.';
+        this.errorMessage = 'Não foi possível concluir a autenticação.';
         break;
     }
   }

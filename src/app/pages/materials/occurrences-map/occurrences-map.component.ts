@@ -6,26 +6,25 @@ import {
   OnChanges,
   OnDestroy,
   Output,
-  SimpleChanges
+  SimpleChanges,
 } from '@angular/core';
 
-import { CommonModule } from '@angular/common';
 import * as L from 'leaflet';
 
 import {
   OccurrenceSupplier,
-  SupplierLocation
+  SupplierLocation,
 } from '../../../models/occurrence.models';
 
 @Component({
-    selector: 'app-occurrences-map',
-    imports: [CommonModule],
-    templateUrl: './occurrences-map.component.html',
-    styleUrl: './occurrences-map.component.scss'
+  selector: 'app-occurrences-map',
+  imports: [],
+  templateUrl: './occurrences-map.component.html',
+  styleUrl: './occurrences-map.component.scss',
 })
 export class OccurrencesMapComponent
-  implements AfterViewInit, OnChanges, OnDestroy {
-
+  implements AfterViewInit, OnChanges, OnDestroy
+{
   @Input()
   locations: SupplierLocation[] = [];
 
@@ -44,8 +43,7 @@ export class OccurrencesMapComponent
   @Output()
   locationSelected = new EventEmitter<number>();
 
-  private markersByLocationId =
-    new Map<number, L.CircleMarker>();
+  private markersByLocationId = new Map<number, L.CircleMarker>();
 
   private map!: L.Map;
   private markerLayer!: L.LayerGroup;
@@ -59,11 +57,7 @@ export class OccurrencesMapComponent
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-
-    if (
-      changes['locations'] ||
-      changes['suppliers']
-    ) {
+    if (changes['locations'] || changes['suppliers']) {
       this.renderMarkers();
     }
 
@@ -82,18 +76,11 @@ export class OccurrencesMapComponent
    * Inicializa o mapa Leaflet.
    */
   private createMap(): void {
+    this.map = L.map('map').setView([-16.6, -49.25], 10);
 
-    this.map = L.map('map').setView(
-      [-16.60, -49.25],
-      10
-    );
-
-    L.tileLayer(
-      'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-      {
-        attribution: '&copy; OpenStreetMap contributors'
-      }
-    ).addTo(this.map);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors',
+    }).addTo(this.map);
 
     this.markerLayer = L.layerGroup().addTo(this.map);
   }
@@ -101,10 +88,7 @@ export class OccurrencesMapComponent
   /**
    * Verifica se o local possui coordenadas válidas.
    */
-  private hasValidCoordinates(
-    location: SupplierLocation
-  ): boolean {
-
+  private hasValidCoordinates(location: SupplierLocation): boolean {
     const latitude = Number(location.latitude);
     const longitude = Number(location.longitude);
 
@@ -126,7 +110,6 @@ export class OccurrencesMapComponent
    * Renderiza os marcadores dos locais recebidos pelo componente pai.
    */
   private renderMarkers(): void {
-
     if (!this.map || !this.markerLayer) {
       return;
     }
@@ -136,14 +119,13 @@ export class OccurrencesMapComponent
 
     this.locationCount = this.locations.length;
 
-    this.mappedLocationCount = this.locations.filter(
-      location => this.hasValidCoordinates(location)
+    this.mappedLocationCount = this.locations.filter((location) =>
+      this.hasValidCoordinates(location),
     ).length;
 
     const bounds: L.LatLng[] = [];
 
-    this.locations.forEach(location => {
-
+    this.locations.forEach((location) => {
       if (!this.hasValidCoordinates(location)) {
         return;
       }
@@ -151,25 +133,19 @@ export class OccurrencesMapComponent
       const latitude = Number(location.latitude);
       const longitude = Number(location.longitude);
 
-      const marker = L.circleMarker(
-        [latitude, longitude],
-        {
-          radius: 8,
-          color: '#ffffff',
-          weight: 2,
-          fillColor: '#2563eb',
-          fillOpacity: 0.9
-        }
-      );
+      const marker = L.circleMarker([latitude, longitude], {
+        radius: 8,
+        color: '#ffffff',
+        weight: 2,
+        fillColor: '#2563eb',
+        fillOpacity: 0.9,
+      });
 
-      marker.bindPopup(
-        this.createPopupContent(location),
-        {
-          autoPan: false,
-          closeButton: true,
-          maxWidth: 300
-        }
-      );
+      marker.bindPopup(this.createPopupContent(location), {
+        autoPan: false,
+        closeButton: true,
+        maxWidth: 300,
+      });
 
       marker.on('click', () => {
         this.locationSelected.emit(location.id);
@@ -177,32 +153,18 @@ export class OccurrencesMapComponent
 
       marker.addTo(this.markerLayer);
 
-      this.markersByLocationId.set(
-        location.id,
-        marker
-      );
+      this.markersByLocationId.set(location.id, marker);
 
-      bounds.push(
-        L.latLng(latitude, longitude)
-      );
+      bounds.push(L.latLng(latitude, longitude));
     });
 
     if (bounds.length > 0) {
-
-      this.map.fitBounds(
-        L.latLngBounds(bounds),
-        {
-          padding: [30, 30],
-          maxZoom: 13
-        }
-      );
-
+      this.map.fitBounds(L.latLngBounds(bounds), {
+        padding: [30, 30],
+        maxZoom: 13,
+      });
     } else {
-
-      this.map.setView(
-        [-16.60, -49.25],
-        10
-      );
+      this.map.setView([-16.6, -49.25], 10);
     }
 
     this.focusSelectedLocation();
@@ -213,7 +175,6 @@ export class OccurrencesMapComponent
    * e abre seu popup.
    */
   private focusSelectedLocation(): void {
-
     if (
       !this.map ||
       this.selectedLocationId === null ||
@@ -223,12 +184,10 @@ export class OccurrencesMapComponent
     }
 
     const location = this.locations.find(
-      item => item.id === this.selectedLocationId
+      (item) => item.id === this.selectedLocationId,
     );
 
-    const marker = this.markersByLocationId.get(
-      this.selectedLocationId
-    );
+    const marker = this.markersByLocationId.get(this.selectedLocationId);
 
     if (!location || !marker) {
       return;
@@ -246,17 +205,13 @@ export class OccurrencesMapComponent
     // Atualiza as dimensões internas do Leaflet.
     this.map.invalidateSize({
       pan: false,
-      animate: false
+      animate: false,
     });
 
     // Centraliza o marcador.
-    this.map.setView(
-      target,
-      14,
-      {
-        animate: true
-      }
-    );
+    this.map.setView(target, 14, {
+      animate: true,
+    });
 
     // Abre o popup sem deslocar o mapa.
     marker.openPopup();
@@ -266,10 +221,7 @@ export class OccurrencesMapComponent
    * Monta o popup utilizando textContent.
    * Os dados recebidos da API não são interpretados como HTML.
    */
-  private createPopupContent(
-    location: SupplierLocation
-  ): HTMLElement {
-
+  private createPopupContent(location: SupplierLocation): HTMLElement {
     const container = document.createElement('div');
 
     const title = document.createElement('strong');
@@ -278,7 +230,7 @@ export class OccurrencesMapComponent
     container.appendChild(title);
 
     const supplier = this.suppliers.find(
-      item => item.id === location.supplier
+      (item) => item.id === location.supplier,
     );
 
     this.appendPopupLine(
@@ -286,13 +238,13 @@ export class OccurrencesMapComponent
       'Fornecedor',
       supplier
         ? supplier.trade_name || supplier.legal_name
-        : `Fornecedor #${location.supplier}`
+        : `Fornecedor #${location.supplier}`,
     );
 
     this.appendPopupLine(
       container,
       'Município',
-      `${location.municipality}/${location.state}`
+      `${location.municipality}/${location.state}`,
     );
 
     const materials = location.materials ?? [];
@@ -301,8 +253,8 @@ export class OccurrencesMapComponent
       container,
       'Materiais',
       materials.length
-        ? materials.map(material => material.description).join(', ')
-        : 'Não informado'
+        ? materials.map((material) => material.description).join(', ')
+        : 'Não informado',
     );
 
     const natures = location.natures ?? [];
@@ -311,15 +263,11 @@ export class OccurrencesMapComponent
       container,
       'Naturezas',
       natures.length
-        ? natures.map(nature => nature.name).join(', ')
-        : 'Não informado'
+        ? natures.map((nature) => nature.name).join(', ')
+        : 'Não informado',
     );
 
-    this.appendPopupLine(
-      container,
-      'Origem',
-      location.source
-    );
+    this.appendPopupLine(container, 'Origem', location.source);
 
     return container;
   }
@@ -330,9 +278,8 @@ export class OccurrencesMapComponent
   private appendPopupLine(
     container: HTMLElement,
     label: string,
-    value: string
+    value: string,
   ): void {
-
     const line = document.createElement('div');
 
     const strong = document.createElement('strong');

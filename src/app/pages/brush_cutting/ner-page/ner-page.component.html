@@ -1,5 +1,4 @@
 <div class="page">
-
   <header class="page-header">
     <div>
       <div class="eyebrow">Conservação rodoviária</div>
@@ -7,97 +6,93 @@
       <h1>Nível de Esforço de Roçada</h1>
 
       <p>
-        Cálculo do NER a partir das estações pluviométricas
-        mais próximas do ponto informado.
+        Cálculo do NER a partir das estações pluviométricas mais próximas do
+        ponto informado.
       </p>
     </div>
 
-    <a
-      *ngIf="returnBudgetId"
-      class="back-link"
-      [routerLink]="['/orcamentos', returnBudgetId]"
-    >
-      ← Voltar ao orçamento
-    </a>
+    @if (returnBudgetId) {
+      <a class="back-link" [routerLink]="['/orcamentos', returnBudgetId]">
+        ← Voltar ao orçamento
+      </a>
+    }
   </header>
-
 
   <!-- NER DO ORÇAMENTO -->
 
-  <section *ngIf="returnBudgetId" class="table-card budget-ner" data-testid="budget-ner">
-
-    <div class="section-header">
-      <div>
-        <h2>NER do orçamento {{ returnBudgetId }}</h2>
-        <p>
-          O NER (DNIT 182/2018) é a referência para as quantidades dos
-          serviços de roçada. Calcule abaixo e use "Usar no orçamento" para
-          vincular ou substituir.
-        </p>
+  @if (returnBudgetId) {
+    <section class="table-card budget-ner" data-testid="budget-ner">
+      <div class="section-header">
+        <div>
+          <h2>NER do orçamento {{ returnBudgetId }}</h2>
+          <p>
+            O NER (DNIT 182/2018) é a referência para as quantidades dos
+            serviços de roçada. Calcule abaixo e use "Usar no orçamento" para
+            vincular ou substituir.
+          </p>
+        </div>
+        @if (linkedNer && canLink) {
+          <button
+            type="button"
+            class="secondary-action"
+            [disabled]="isUnlinking"
+            (click)="unlinkFromBudget()"
+          >
+            Desvincular
+          </button>
+        }
       </div>
-
-      <button
-        *ngIf="linkedNer && canLink"
-        type="button"
-        class="secondary-action"
-        [disabled]="isUnlinking"
-        (click)="unlinkFromBudget()"
-      >
-        Desvincular
-      </button>
-    </div>
-
-    <p *ngIf="linkNotice" role="status" class="form-success">{{ linkNotice }}</p>
-
-    <div *ngIf="linkedNer; else noLinkedNer" class="table-scroll">
-      <table>
-        <thead>
-          <tr>
-            <th>NER</th>
-            <th>Local</th>
-            <th>Cálculo</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><strong data-testid="linked-ner-value">{{ linkedNer.ner }}</strong> roçada(s) por ano</td>
-            <td>{{ linkedNer.locationName }}</td>
-            <td>#{{ linkedNer.calculationId }}</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <ng-template #noLinkedNer>
-      <div class="empty-state">
-        <strong>Nenhum NER vinculado.</strong>
-        <span>Calcule o NER abaixo e use-o no orçamento.</span>
-      </div>
-    </ng-template>
-
-  </section>
-
+      @if (linkNotice) {
+        <p role="status" class="form-success">{{ linkNotice }}</p>
+      }
+      @if (linkedNer) {
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>NER</th>
+                <th>Local</th>
+                <th>Cálculo</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>
+                  <strong data-testid="linked-ner-value">{{
+                    linkedNer.ner
+                  }}</strong>
+                  roçada(s) por ano
+                </td>
+                <td>{{ linkedNer.locationName }}</td>
+                <td>#{{ linkedNer.calculationId }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <div class="empty-state">
+          <strong>Nenhum NER vinculado.</strong>
+          <span>Calcule o NER abaixo e use-o no orçamento.</span>
+        </div>
+      }
+    </section>
+  }
 
   <!-- PONTO DE CÁLCULO -->
 
   <section class="table-card">
-
     <div class="section-header">
       <div>
         <h2>Ponto de cálculo</h2>
 
         <p>
-          Clique no mapa para definir o ponto geográfico
-          utilizado no cálculo.
+          Clique no mapa para definir o ponto geográfico utilizado no cálculo.
         </p>
       </div>
     </div>
 
-
     <div class="point-layout">
-
       <div class="coordinates">
-
         <div class="field">
           <label for="latitude">Latitude</label>
 
@@ -111,7 +106,6 @@
             (change)="onCoordinatesChange()"
           />
         </div>
-
 
         <div class="field">
           <label for="longitude">Longitude</label>
@@ -127,402 +121,271 @@
           />
         </div>
 
-
         <div class="coordinate-help">
           <strong>Como definir o ponto?</strong>
 
           <span>
-            Clique diretamente no mapa ou informe
-            latitude e longitude.
+            Clique diretamente no mapa ou informe latitude e longitude.
           </span>
         </div>
 
+        @if (canCalculate) {
+          <button
+            class="primary-action"
+            type="button"
+            data-testid="ner-calculate"
+            [disabled]="
+              isCalculating ||
+              latitude === null ||
+              longitude === null ||
+              latitude < -90 ||
+              latitude > 90 ||
+              longitude < -180 ||
+              longitude > 180
+            "
+            (click)="calculate()"
+          >
+            {{ isCalculating ? "Calculando..." : "Calcular nível de esforço" }}
+          </button>
+        }
 
-        <button
-          *ngIf="canCalculate"
-          class="primary-action"
-          type="button"
-          data-testid="ner-calculate"
-          [disabled]="
-            isCalculating ||
-            latitude === null ||
-            longitude === null ||
-            latitude < -90 ||
-            latitude > 90 ||
-            longitude < -180 ||
-            longitude > 180
-          "
-          (click)="calculate()"
-        >
-          {{ isCalculating
-            ? 'Calculando...'
-            : 'Calcular nível de esforço'
-          }}
-        </button>
-
-
-        <div
-          *ngIf="calculationError"
-          class="alert alert--danger ner-warning"
-          role="alert"
-        >
-          {{ calculationError }}
-        </div>
-
+        @if (calculationError) {
+          <div class="alert alert--danger ner-warning" role="alert">
+            {{ calculationError }}
+          </div>
+        }
       </div>
 
-
       <div id="ner-map" class="map"></div>
-
     </div>
-
   </section>
-
 
   <!-- CONFIGURAÇÃO -->
 
   <section class="table-card">
-
     <div class="section-header">
       <div>
         <h2>Parâmetros do cálculo</h2>
 
         <p>
-          A seleção das estações e os cálculos são
-          realizados pelo Budget Engine.
+          A seleção das estações e os cálculos são realizados pelo Budget
+          Engine.
         </p>
       </div>
     </div>
 
-
     <div class="parameters">
-
       <div class="field">
-
-        <label for="station-count">
-          Estações consideradas
-        </label>
+        <label for="station-count"> Estações consideradas </label>
 
         <select
           id="station-count"
           [(ngModel)]="stationCount"
           (change)="onStationCountChange()"
         >
-          <option
-            *ngFor="let count of stationCountOptions"
-            [ngValue]="count"
-          >
-            {{ count }}
-          </option>
+          @for (count of stationCountOptions; track count) {
+            <option [ngValue]="count">
+              {{ count }}
+            </option>
+          }
         </select>
 
         <small>
-          Selecione entre duas e cinco estações.
-          O backend selecionará as mais próximas.
+          Selecione entre duas e cinco estações. O backend selecionará as mais
+          próximas.
         </small>
 
-        <div
-          class="alert alert--info ner-warning"
-          role="status"
-        >
+        <div class="alert alert--info ner-warning" role="status">
           <strong>Limite normativo.</strong>
 
-          A metodologia adotada considera no máximo
-          cinco estações pluviométricas.
+          A metodologia adotada considera no máximo cinco estações
+          pluviométricas.
         </div>
-
       </div>
 
-
       <div class="field">
-
-        <label for="adjustment">
-          Ajuste técnico
-        </label>
+        <label for="adjustment"> Ajuste técnico </label>
 
         <select
           id="adjustment"
           [(ngModel)]="adjustment"
           (change)="onAdjustmentChange()"
         >
-          <option [ngValue]="-1">
-            -1 — reduzir um nível
-          </option>
+          <option [ngValue]="-1">-1 — reduzir um nível</option>
 
-          <option [ngValue]="0">
-            0 — sem ajuste
-          </option>
+          <option [ngValue]="0">0 — sem ajuste</option>
 
-          <option [ngValue]="1">
-            +1 — aumentar um nível
-          </option>
+          <option [ngValue]="1">+1 — aumentar um nível</option>
         </select>
 
-        <small>
-          Aplicável mediante justificativa técnica.
-        </small>
-
+        <small> Aplicável mediante justificativa técnica. </small>
       </div>
-
     </div>
-
   </section>
-
 
   <!-- ESTAÇÕES EFETIVAMENTE UTILIZADAS -->
 
-  <section
-    class="table-card"
-    *ngIf="calculated"
-  >
-
-    <div class="section-header">
-
-      <div>
-        <h2>Estações consideradas</h2>
-
-        <p>
-          Estações selecionadas pelo Budget Engine
-          para o cálculo oficial.
-        </p>
+  @if (calculated) {
+    <section class="table-card">
+      <div class="section-header">
+        <div>
+          <h2>Estações consideradas</h2>
+          <p>
+            Estações selecionadas pelo Budget Engine para o cálculo oficial.
+          </p>
+        </div>
+        <span class="badge"> {{ consideredStations.length }} estações </span>
       </div>
-
-      <span class="badge">
-        {{ consideredStations.length }} estações
-      </span>
-
-    </div>
-
-
-    <div class="table-wrapper">
-
-      <table>
-
-        <thead>
-          <tr>
-            <th>Estação</th>
-            <th>NERE</th>
-            <th>ND</th>
-            <th>Distância</th>
-            <th>1 / di</th>
-            <th>NERE × 1 / di</th>
-          </tr>
-        </thead>
-
-
-        <tbody>
-
-          <tr
-            *ngFor="let station of consideredStations"
-          >
-            <td>
-              <span class="code">
-                {{ station.code }}
-              </span>
-
-              <small>
-                {{ station.name }}
-              </small>
-            </td>
-
-            <td class="number">
-              {{ formatNumber(station.nere) }}
-            </td>
-
-            <td class="number">
-              {{
-                station.nd === null
-                  ? '—'
-                  : formatNumber(station.nd, 6)
-              }}
-            </td>
-
-            <td class="number">
-              {{ formatNumber(station.distanceKm, 6) }} km
-            </td>
-
-            <td class="number">
-              {{ station.weight | number:'1.6-6' }}
-            </td>
-
-            <td class="number">
-              {{ station.weightedNere | number:'1.6-6' }}
-            </td>
-          </tr>
-
-        </tbody>
-
-
-        <tfoot>
-          <tr>
-            <td colspan="4">
-              Totais
-            </td>
-
-            <td class="number">
-              {{ sumWeights | number:'1.6-6' }}
-            </td>
-
-            <td class="number">
-              {{ sumWeightedNere | number:'1.6-6' }}
-            </td>
-          </tr>
-        </tfoot>
-
-      </table>
-
-    </div>
-
-  </section>
-
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Estação</th>
+              <th>NERE</th>
+              <th>ND</th>
+              <th>Distância</th>
+              <th>1 / di</th>
+              <th>NERE × 1 / di</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (station of consideredStations; track $index) {
+              <tr>
+                <td>
+                  <span class="code">
+                    {{ station.code }}
+                  </span>
+                  <small>
+                    {{ station.name }}
+                  </small>
+                </td>
+                <td class="number">
+                  {{ formatNumber(station.nere) }}
+                </td>
+                <td class="number">
+                  {{ station.nd === null ? "—" : formatNumber(station.nd, 6) }}
+                </td>
+                <td class="number">
+                  {{ formatNumber(station.distanceKm, 6) }} km
+                </td>
+                <td class="number">
+                  {{ station.weight | number: "1.6-6" }}
+                </td>
+                <td class="number">
+                  {{ station.weightedNere | number: "1.6-6" }}
+                </td>
+              </tr>
+            }
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="4">Totais</td>
+              <td class="number">
+                {{ sumWeights | number: "1.6-6" }}
+              </td>
+              <td class="number">
+                {{ sumWeightedNere | number: "1.6-6" }}
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+  }
 
   <!-- RESULTADO -->
 
-  <section
-    class="result-grid"
-    *ngIf="calculated"
-  >
-
-    <div class="card calculation-card">
-
-      <div class="card-title">
-        Memória de cálculo
+  @if (calculated) {
+    <section class="result-grid">
+      <div class="card calculation-card">
+        <div class="card-title">Memória de cálculo</div>
+        <div class="formula">NERP = Σ(NERE × 1/di) / Σ(1/di)</div>
+        <div class="calculation-line">
+          <span>Σ(NERE × 1/di)</span>
+          <strong>
+            {{ sumWeightedNere | number: "1.6-6" }}
+          </strong>
+        </div>
+        <div class="calculation-line">
+          <span>Σ(1/di)</span>
+          <strong>
+            {{ sumWeights | number: "1.6-6" }}
+          </strong>
+        </div>
+        <div class="calculation-line total">
+          <span>NERP calculado</span>
+          <strong>
+            {{ formatNumber(nerp) }}
+          </strong>
+        </div>
       </div>
-
-      <div class="formula">
-        NERP = Σ(NERE × 1/di) / Σ(1/di)
+      <div class="card ner-card">
+        <div class="card-title">Nível de esforço</div>
+        <div class="ner-value">
+          {{ ner ?? "—" }}
+        </div>
+        <div class="ner-label">NER adotado</div>
+        @if (adjustment !== 0) {
+          <div class="adjustment">
+            Ajuste aplicado:
+            {{ adjustment > 0 ? "+" : "" }}{{ adjustment }}
+          </div>
+        }
       </div>
-
-
-      <div class="calculation-line">
-        <span>Σ(NERE × 1/di)</span>
-
-        <strong>
-          {{ sumWeightedNere | number:'1.6-6' }}
-        </strong>
-      </div>
-
-
-      <div class="calculation-line">
-        <span>Σ(1/di)</span>
-
-        <strong>
-          {{ sumWeights | number:'1.6-6' }}
-        </strong>
-      </div>
-
-
-      <div class="calculation-line total">
-        <span>NERP calculado</span>
-
-        <strong>
-          {{ formatNumber(nerp) }}
-        </strong>
-      </div>
-
-    </div>
-
-
-    <div class="card ner-card">
-
-      <div class="card-title">
-        Nível de esforço
-      </div>
-
-      <div class="ner-value">
-        {{ ner ?? '—' }}
-      </div>
-
-      <div class="ner-label">
-        NER adotado
-      </div>
-
-
-      <div
-        class="adjustment"
-        *ngIf="adjustment !== 0"
-      >
-        Ajuste aplicado:
-        {{ adjustment > 0 ? '+' : '' }}{{ adjustment }}
-      </div>
-
-    </div>
-
-  </section>
-
+    </section>
+  }
 
   <!-- IDENTIFICAÇÃO DO REGISTRO -->
 
-  <section
-    class="table-card"
-    *ngIf="calculated && calculationResult"
-  >
-
-    <div class="section-header">
-      <div>
-        <h2>Registro do cálculo</h2>
-
-        <p>
-          Resultado persistido pelo Budget Engine.
-        </p>
+  @if (calculated && calculationResult) {
+    <section class="table-card">
+      <div class="section-header">
+        <div>
+          <h2>Registro do cálculo</h2>
+          <p>Resultado persistido pelo Budget Engine.</p>
+        </div>
       </div>
-    </div>
-
-
-    <div class="calculation-line">
-      <span>Identificador</span>
-
-      <strong>
-        #{{ calculationResult.id }}
-      </strong>
-    </div>
-
-
-    <div class="calculation-line">
-      <span>Método</span>
-
-      <strong>
-        {{ calculationResult.calculation_method }}
-      </strong>
-    </div>
-
-
-    <div class="calculation-line">
-      <span>Referência normativa</span>
-
-      <strong>
-        {{ calculationResult.norm_reference }}
-      </strong>
-    </div>
-
-
-    <div class="calculation-line">
-      <span>Data do cálculo</span>
-
-      <strong>
-        {{ calculationResult.calculated_at | date:'dd/MM/yyyy HH:mm:ss' }}
-      </strong>
-    </div>
-
-    <ng-container *ngIf="returnBudgetId">
-
-      <p *ngIf="linkError" role="alert" class="form-error">
-        {{ linkError }}
-      </p>
-
-      <div *ngIf="canLink" class="use-in-budget" data-testid="use-in-budget">
-        <button
-          type="button"
-          class="primary-action"
-          [disabled]="isLinking"
-          (click)="useInBudget()"
-        >
-          Usar no orçamento
-        </button>
+      <div class="calculation-line">
+        <span>Identificador</span>
+        <strong> #{{ calculationResult.id }} </strong>
       </div>
-
-    </ng-container>
-
-  </section>
-
+      <div class="calculation-line">
+        <span>Método</span>
+        <strong>
+          {{ calculationResult.calculation_method }}
+        </strong>
+      </div>
+      <div class="calculation-line">
+        <span>Referência normativa</span>
+        <strong>
+          {{ calculationResult.norm_reference }}
+        </strong>
+      </div>
+      <div class="calculation-line">
+        <span>Data do cálculo</span>
+        <strong>
+          {{ calculationResult.calculated_at | date: "dd/MM/yyyy HH:mm:ss" }}
+        </strong>
+      </div>
+      @if (returnBudgetId) {
+        @if (linkError) {
+          <p role="alert" class="form-error">
+            {{ linkError }}
+          </p>
+        }
+        @if (canLink) {
+          <div class="use-in-budget" data-testid="use-in-budget">
+            <button
+              type="button"
+              class="primary-action"
+              [disabled]="isLinking"
+              (click)="useInBudget()"
+            >
+              Usar no orçamento
+            </button>
+          </div>
+        }
+      }
+    </section>
+  }
 </div>

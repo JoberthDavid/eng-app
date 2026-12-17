@@ -1,11 +1,4 @@
-import {
-  Component,
-  OnDestroy,
-  OnInit,
-  inject
-} from '@angular/core';
-
-import { CommonModule } from '@angular/common';
+import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 
 import { forkJoin, Subscription } from 'rxjs';
 
@@ -13,7 +6,7 @@ import {
   OccurrenceMaterial,
   OccurrenceNature,
   OccurrenceSupplier,
-  SupplierLocation
+  SupplierLocation,
 } from '../../../../models/occurrence.models';
 
 import { OccurrenceService } from '../../../../services/occurrence.service';
@@ -22,21 +15,16 @@ import { OccurrencesMapComponent } from '../occurrences-map.component';
 
 import {
   OccurrenceLocationsListComponent,
-  OccurrenceLocationFilters
+  OccurrenceLocationFilters,
 } from '../components/occurrence-locations-list/occurrence-locations-list.component';
 
 @Component({
-    selector: 'app-occurrences-page',
-    imports: [
-        CommonModule,
-        OccurrencesMapComponent,
-        OccurrenceLocationsListComponent
-    ],
-    templateUrl: './occurrences-page.component.html',
-    styleUrl: './occurrences-page.component.scss'
+  selector: 'app-occurrences-page',
+  imports: [OccurrencesMapComponent, OccurrenceLocationsListComponent],
+  templateUrl: './occurrences-page.component.html',
+  styleUrl: './occurrences-page.component.scss',
 })
 export class OccurrencesPageComponent implements OnInit, OnDestroy {
-
   private readonly service = inject(OccurrenceService);
 
   private dataSubscription?: Subscription;
@@ -89,17 +77,14 @@ export class OccurrencesPageComponent implements OnInit, OnDestroy {
    * Consulta locais e fornecedores pelo Manifold.
    */
   private loadData(): void {
-
     this.loading = true;
     this.errorMessage = null;
 
     this.dataSubscription = forkJoin({
       locations: this.service.getLocations(),
-      suppliers: this.service.getSuppliers()
+      suppliers: this.service.getSuppliers(),
     }).subscribe({
-
       next: ({ locations, suppliers }) => {
-
         this.locations = locations;
         this.suppliers = suppliers;
 
@@ -108,29 +93,21 @@ export class OccurrencesPageComponent implements OnInit, OnDestroy {
         this.loading = false;
       },
 
-      error: error => {
-
-        console.error(
-          'Erro ao carregar ocorrências:',
-          error
-        );
+      error: (error) => {
+        console.error('Erro ao carregar ocorrências:', error);
 
         this.errorMessage =
           'Não foi possível carregar os locais e fornecedores.';
 
         this.loading = false;
-      }
+      },
     });
   }
 
   private updateFilteredLocations(): void {
+    const search = this.searchTerm.trim().toLocaleLowerCase('pt-BR');
 
-    const search = this.searchTerm
-      .trim()
-      .toLocaleLowerCase('pt-BR');
-
-    this.filteredLocations = this.locations.filter(location => {
-
+    this.filteredLocations = this.locations.filter((location) => {
       const supplier = this.getSupplier(location.supplier);
       const address = this.getAddress(location);
 
@@ -141,7 +118,7 @@ export class OccurrencesPageComponent implements OnInit, OnDestroy {
         address,
         supplier?.legal_name,
         supplier?.trade_name,
-        supplier?.cnpj
+        supplier?.cnpj,
       ]
         .filter(Boolean)
         .join(' ')
@@ -172,7 +149,7 @@ export class OccurrencesPageComponent implements OnInit, OnDestroy {
       if (
         this.selectedMaterial &&
         !location.materials?.some(
-          material => material.id === Number(this.selectedMaterial)
+          (material) => material.id === Number(this.selectedMaterial),
         )
       ) {
         return false;
@@ -181,7 +158,7 @@ export class OccurrencesPageComponent implements OnInit, OnDestroy {
       if (
         this.selectedNature &&
         !location.natures?.some(
-          nature => nature.id === Number(this.selectedNature)
+          (nature) => nature.id === Number(this.selectedNature),
         )
       ) {
         return false;
@@ -207,15 +184,12 @@ export class OccurrencesPageComponent implements OnInit, OnDestroy {
   }
 
   get activeLocations(): number {
-    return this.locations.filter(
-      location => location.active
-    ).length;
+    return this.locations.filter((location) => location.active).length;
   }
 
   get georeferencedLocations(): number {
-    return this.locations.filter(
-      location => this.hasCoordinates(location)
-    ).length;
+    return this.locations.filter((location) => this.hasCoordinates(location))
+      .length;
   }
 
   get withoutCoordinates(): number {
@@ -227,90 +201,76 @@ export class OccurrencesPageComponent implements OnInit, OnDestroy {
   }
 
   get activeSuppliers(): number {
-    return this.suppliers.filter(
-      supplier => supplier.active
-    ).length;
+    return this.suppliers.filter((supplier) => supplier.active).length;
   }
 
   /**
    * Opções dos filtros.
    */
   get states(): string[] {
-
-    return [...new Set(
-      this.locations
-        .map(location => location.state)
-        .filter(Boolean)
-    )].sort();
+    return [
+      ...new Set(
+        this.locations.map((location) => location.state).filter(Boolean),
+      ),
+    ].sort();
   }
 
   get municipalities(): string[] {
-
-    return [...new Set(
-      this.locations
-        .filter(location =>
-          !this.selectedState ||
-          location.state === this.selectedState
-        )
-        .map(location => location.municipality)
-        .filter(Boolean)
-    )].sort();
+    return [
+      ...new Set(
+        this.locations
+          .filter(
+            (location) =>
+              !this.selectedState || location.state === this.selectedState,
+          )
+          .map((location) => location.municipality)
+          .filter(Boolean),
+      ),
+    ].sort();
   }
 
   get materials(): OccurrenceMaterial[] {
-
     const map = new Map<number, OccurrenceMaterial>();
 
-    this.locations.forEach(location => {
-
-      location.materials?.forEach(material => {
+    this.locations.forEach((location) => {
+      location.materials?.forEach((material) => {
         map.set(material.id, material);
       });
-
     });
 
-    return [...map.values()].sort(
-      (a, b) => a.description.localeCompare(b.description)
+    return [...map.values()].sort((a, b) =>
+      a.description.localeCompare(b.description),
     );
   }
 
   get natures(): OccurrenceNature[] {
-
     const map = new Map<number, OccurrenceNature>();
 
-    this.locations.forEach(location => {
-
-      location.natures?.forEach(nature => {
+    this.locations.forEach((location) => {
+      location.natures?.forEach((nature) => {
         map.set(nature.id, nature);
       });
-
     });
 
-    return [...map.values()].sort(
-      (a, b) => a.name.localeCompare(b.name)
-    );
+    return [...map.values()].sort((a, b) => a.name.localeCompare(b.name));
   }
 
   /**
    * Localiza um fornecedor.
    */
   getSupplier(supplierId: number): OccurrenceSupplier | undefined {
-
-    return this.suppliers.find(
-      supplier => supplier.id === supplierId
-    );
+    return this.suppliers.find((supplier) => supplier.id === supplierId);
   }
 
   /**
    * Formata o endereço de um local.
    */
   getAddress(location: SupplierLocation): string {
-
     return [
       location.street,
       location.number,
       location.complement,
-      location.neighborhood
+      location.neighborhood,
     ]
       .filter(Boolean)
       .join(', ');
@@ -320,7 +280,6 @@ export class OccurrencesPageComponent implements OnInit, OnDestroy {
    * Verifica coordenadas geográficas válidas.
    */
   hasCoordinates(location: SupplierLocation): boolean {
-
     const latitude = Number(location.latitude);
     const longitude = Number(location.longitude);
 
@@ -342,7 +301,6 @@ export class OccurrencesPageComponent implements OnInit, OnDestroy {
    * Recebe alterações dos filtros da listagem.
    */
   onFiltersChange(filters: OccurrenceLocationFilters): void {
-
     this.searchTerm = filters.searchTerm;
     this.selectedState = filters.selectedState;
     this.selectedMunicipality = filters.selectedMunicipality;
@@ -359,7 +317,6 @@ export class OccurrencesPageComponent implements OnInit, OnDestroy {
    * Recebe seleção originada na tabela.
    */
   onLocationSelected(location: SupplierLocation): void {
-
     this.selectedLocationId = location.id;
   }
 
@@ -367,7 +324,6 @@ export class OccurrencesPageComponent implements OnInit, OnDestroy {
    * Recebe seleção originada no mapa.
    */
   onMarkerSelected(locationId: number): void {
-
     this.selectedLocationId = locationId;
   }
 
@@ -376,13 +332,12 @@ export class OccurrencesPageComponent implements OnInit, OnDestroy {
    * ao conjunto de locais filtrados.
    */
   private validateSelectedLocation(): void {
-
     if (this.selectedLocationId === null) {
       return;
     }
 
     const stillVisible = this.filteredLocations.some(
-      location => location.id === this.selectedLocationId
+      (location) => location.id === this.selectedLocationId,
     );
 
     if (!stillVisible) {

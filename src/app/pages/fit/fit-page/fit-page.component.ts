@@ -1,29 +1,19 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  signal
-} from '@angular/core';
-
-import { CommonModule } from '@angular/common';
+import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 
 import {
   FitCalculation,
   FitStretch,
-  FitUrbanCenter
+  FitUrbanCenter,
 } from '../../../models/fit.models';
 
-
 @Component({
-    selector: 'app-fit-page',
-    imports: [
-        CommonModule
-    ],
-    templateUrl: './fit-page.component.html',
-    styleUrl: './fit-page.component.scss',
-    changeDetection: ChangeDetectionStrategy.OnPush
+  selector: 'app-fit-page',
+  imports: [],
+  templateUrl: './fit-page.component.html',
+  styleUrl: './fit-page.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FitPageComponent {
-
   /**
    * Dados provisórios para construção da interface.
    *
@@ -32,7 +22,6 @@ export class FitPageComponent {
    * Grandezas decimais permanecem como string.
    */
   readonly calculation = signal<FitCalculation>({
-
     proximityUrbanCenters: '0.15%',
 
     weightedVmd: '3.058',
@@ -46,32 +35,29 @@ export class FitPageComponent {
     weightedFit: '1.78%',
 
     urbanCenters: [
-
       {
         city: 'São Gabriel de Goiás',
         perimeterExtensionKm: '1,5 km',
         proportion: '0,66%',
-        interference: '0,03%'
+        interference: '0,03%',
       },
 
       {
         city: 'São João d’Aliança',
         perimeterExtensionKm: '2,8 km',
         proportion: '1,23%',
-        interference: '0,06%'
+        interference: '0,06%',
       },
 
       {
         city: 'Alto Paraíso de Goiás',
         perimeterExtensionKm: '2,8 km',
         proportion: '1,23%',
-        interference: '0,06%'
-      }
-
+        interference: '0,06%',
+      },
     ],
 
     stretches: [
-
       {
         snv: '010BG00090',
         start: 'ENTR GO-118(A) (DIV DF/GO)',
@@ -81,7 +67,7 @@ export class FitPageComponent {
         vmd2024: '3485',
         stretchProportion: '2,25%',
         stretchFit: '2,48%',
-        weightedFit: '0,06%'
+        weightedFit: '0,06%',
       },
 
       {
@@ -93,7 +79,7 @@ export class FitPageComponent {
         vmd2024: '3883',
         stretchProportion: '1,54%',
         stretchFit: '3,14%',
-        weightedFit: '0,05%'
+        weightedFit: '0,05%',
       },
 
       {
@@ -105,7 +91,7 @@ export class FitPageComponent {
         vmd2024: '3774',
         stretchProportion: '10,13%',
         stretchFit: '2,96%',
-        weightedFit: '0,30%'
+        weightedFit: '0,30%',
       },
 
       {
@@ -117,7 +103,7 @@ export class FitPageComponent {
         vmd2024: '3774',
         stretchProportion: '2,73%',
         stretchFit: '2,96%',
-        weightedFit: '0,08%'
+        weightedFit: '0,08%',
       },
 
       {
@@ -129,7 +115,7 @@ export class FitPageComponent {
         vmd2024: '2944',
         stretchProportion: '12,60%',
         stretchFit: '1,57%',
-        weightedFit: '0,20%'
+        weightedFit: '0,20%',
       },
 
       {
@@ -141,7 +127,7 @@ export class FitPageComponent {
         vmd2024: '2945',
         stretchProportion: '11,50%',
         stretchFit: '1,58%',
-        weightedFit: '0,18%'
+        weightedFit: '0,18%',
       },
 
       {
@@ -153,7 +139,7 @@ export class FitPageComponent {
         vmd2024: '2945',
         stretchProportion: '0,71%',
         stretchFit: '1,58%',
-        weightedFit: '0,01%'
+        weightedFit: '0,01%',
       },
 
       {
@@ -165,7 +151,7 @@ export class FitPageComponent {
         vmd2024: '3383',
         stretchProportion: '5,02%',
         stretchFit: '2,31%',
-        weightedFit: '0,12%'
+        weightedFit: '0,12%',
       },
 
       {
@@ -177,7 +163,7 @@ export class FitPageComponent {
         vmd2024: '2952',
         stretchProportion: '24,41%',
         stretchFit: '1,59%',
-        weightedFit: '0,39%'
+        weightedFit: '0,39%',
       },
 
       {
@@ -189,7 +175,7 @@ export class FitPageComponent {
         vmd2024: '2796',
         stretchProportion: '0,44%',
         stretchFit: '1,33%',
-        weightedFit: '0,01%'
+        weightedFit: '0,01%',
       },
 
       {
@@ -201,32 +187,20 @@ export class FitPageComponent {
         vmd2024: '2796',
         stretchProportion: '28,68%',
         stretchFit: '1,33%',
-        weightedFit: '0,38%'
-      }
-
-    ]
-
+        weightedFit: '0,38%',
+      },
+    ],
   });
-
 
   readonly urbanCenters = this.calculation().urbanCenters;
 
   readonly stretches = this.calculation().stretches;
 
-
-  trackUrbanCenter(
-    index: number,
-    center: FitUrbanCenter
-  ): string {
+  trackUrbanCenter(index: number, center: FitUrbanCenter): string {
     return `${center.city}-${index}`;
   }
 
-
-  trackStretch(
-    index: number,
-    stretch: FitStretch
-  ): string {
+  trackStretch(index: number, stretch: FitStretch): string {
     return `${stretch.snv}-${index}`;
   }
-
 }

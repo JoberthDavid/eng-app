@@ -4,17 +4,16 @@ import {
   Input,
   Output,
   OnChanges,
-  SimpleChanges
+  SimpleChanges,
 } from '@angular/core';
 
-import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
 import {
   OccurrenceMaterial,
   OccurrenceNature,
   OccurrenceSupplier,
-  SupplierLocation
+  SupplierLocation,
 } from '../../../../../models/occurrence.models';
 
 export interface OccurrenceLocationFilters {
@@ -28,16 +27,12 @@ export interface OccurrenceLocationFilters {
 }
 
 @Component({
-    selector: 'app-occurrence-locations-list',
-    imports: [
-        CommonModule,
-        FormsModule
-    ],
-    templateUrl: './occurrence-locations-list.component.html',
-    styleUrl: './occurrence-locations-list.component.scss'
+  selector: 'app-occurrence-locations-list',
+  imports: [FormsModule],
+  templateUrl: './occurrence-locations-list.component.html',
+  styleUrl: './occurrence-locations-list.component.scss',
 })
 export class OccurrenceLocationsListComponent implements OnChanges {
-
   /**
    * Locais já filtrados pelo componente pai.
    */
@@ -120,7 +115,6 @@ export class OccurrenceLocationsListComponent implements OnChanges {
   readonly Math = Math;
 
   ngOnChanges(changes: SimpleChanges): void {
-
     if (changes['locations']) {
       this.currentPage = 1;
     }
@@ -138,20 +132,15 @@ export class OccurrenceLocationsListComponent implements OnChanges {
   }
 
   get paginatedLocations(): SupplierLocation[] {
-
     const start = (this.currentPage - 1) * this.pageSize;
 
-    return this.filteredLocations.slice(
-      start,
-      start + this.pageSize
-    );
+    return this.filteredLocations.slice(start, start + this.pageSize);
   }
 
   get totalPages(): number {
-
     return Math.max(
       1,
-      Math.ceil(this.filteredLocations.length / this.pageSize)
+      Math.ceil(this.filteredLocations.length / this.pageSize),
     );
   }
 
@@ -163,15 +152,12 @@ export class OccurrenceLocationsListComponent implements OnChanges {
   }
 
   get activeLocations(): number {
-    return this.allLocations.filter(
-      item => item.active
-    ).length;
+    return this.allLocations.filter((item) => item.active).length;
   }
 
   get georeferencedLocations(): number {
-    return this.allLocations.filter(
-      location => this.hasCoordinates(location)
-    ).length;
+    return this.allLocations.filter((location) => this.hasCoordinates(location))
+      .length;
   }
 
   get withoutCoordinates(): number {
@@ -182,31 +168,28 @@ export class OccurrenceLocationsListComponent implements OnChanges {
    * Identifica o fornecedor de um local.
    */
   getSupplier(supplierId: number): OccurrenceSupplier | undefined {
-
-    return this.suppliers.find(
-      supplier => supplier.id === supplierId
-    );
+    return this.suppliers.find((supplier) => supplier.id === supplierId);
   }
 
   getSupplierName(supplierId: number): string {
-
     const supplier = this.getSupplier(supplierId);
 
-    return supplier?.trade_name ||
+    return (
+      supplier?.trade_name ||
       supplier?.legal_name ||
-      `Fornecedor #${supplierId}`;
+      `Fornecedor #${supplierId}`
+    );
   }
 
   /**
    * Formata o endereço do local.
    */
   getAddress(location: SupplierLocation): string {
-
     return [
       location.street,
       location.number,
       location.complement,
-      location.neighborhood
+      location.neighborhood,
     ]
       .filter(Boolean)
       .join(', ');
@@ -216,7 +199,6 @@ export class OccurrenceLocationsListComponent implements OnChanges {
    * Verifica se as coordenadas são válidas.
    */
   hasCoordinates(location: SupplierLocation): boolean {
-
     const latitude = Number(location.latitude);
     const longitude = Number(location.longitude);
 
@@ -238,21 +220,19 @@ export class OccurrenceLocationsListComponent implements OnChanges {
    * Formata as coordenadas geográficas.
    */
   formatCoordinates(location: SupplierLocation): string {
-
     if (!this.hasCoordinates(location)) {
       return 'Não informado';
     }
 
-    return `${Number(location.latitude).toFixed(5)}, ${
-      Number(location.longitude).toFixed(5)
-    }`;
+    return `${Number(location.latitude).toFixed(5)}, ${Number(
+      location.longitude,
+    ).toFixed(5)}`;
   }
 
   /**
    * Emite os filtros atualizados para o componente pai.
    */
   applyFilters(): void {
-
     this.currentPage = 1;
 
     this.filtersChange.emit({
@@ -262,7 +242,7 @@ export class OccurrenceLocationsListComponent implements OnChanges {
       selectedSupplier: this.selectedSupplier,
       selectedMaterial: this.selectedMaterial,
       selectedNature: this.selectedNature,
-      selectedStatus: this.selectedStatus
+      selectedStatus: this.selectedStatus,
     });
   }
 
@@ -270,7 +250,6 @@ export class OccurrenceLocationsListComponent implements OnChanges {
    * Solicita ao componente pai a limpeza dos filtros.
    */
   clearFilters(): void {
-
     this.searchTerm = '';
     this.selectedState = '';
     this.selectedMunicipality = '';
@@ -286,20 +265,17 @@ export class OccurrenceLocationsListComponent implements OnChanges {
    * Altera a quantidade de registros por página.
    */
   changePageSize(value: string): void {
-
     this.pageSize = Number(value);
     this.currentPage = 1;
   }
 
   previousPage(): void {
-
     if (this.currentPage > 1) {
       this.currentPage--;
     }
   }
 
   nextPage(): void {
-
     if (this.currentPage < this.totalPages) {
       this.currentPage++;
     }
@@ -309,13 +285,12 @@ export class OccurrenceLocationsListComponent implements OnChanges {
    * Mantém o local selecionado visível na página atual.
    */
   private ensureSelectedLocationVisible(): void {
-
     if (this.selectedLocationId === null) {
       return;
     }
 
     const index = this.filteredLocations.findIndex(
-      location => location.id === this.selectedLocationId
+      (location) => location.id === this.selectedLocationId,
     );
 
     if (index < 0) {
