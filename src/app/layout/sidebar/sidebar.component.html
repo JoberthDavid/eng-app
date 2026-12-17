@@ -110,12 +110,12 @@
 
       @if (budget(); as budget) {
         <div class="service-tree" data-testid="budget-nav-services">
-          @for (service of budget.services; track service.id ?? service.code) {
+          @for (service of budget.services; track $index) {
             <details [open]="isServiceOpen(service)">
               <summary [title]="service.code + ' — ' + service.description">
                 <span class="ellipsis">{{ service.code }} — {{ service.description }}</span>
               </summary>
-              @for (composition of service.compositions; track composition.id ?? composition.code) {
+              @for (composition of service.compositions; track $index) {
                 <a
                   class="nested composition-link"
                   [routerLink]="['/orcamentos', id, 'composicoes', composition.code]"
