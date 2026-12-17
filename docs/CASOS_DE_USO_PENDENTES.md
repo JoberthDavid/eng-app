@@ -2,7 +2,9 @@
 
 Levantamento feito em 12/12/2026 percorrendo as rotas do eng-app e, para
 cada caso de uso, os cinco sistemas sempre na mesma ordem. Atualizado em
-17/12/2026, depois do caso de uso 11.
+17/12/2026, depois do caso de uso 14 e de uma avaliação do código dos
+cinco sistemas (Volta 4: testes, lint, build, teste de ponta a ponta das
+telas e revisão), que gerou as fases de revisão R1 a R3.
 
 ```
 pricebook-engine → composition-engine → budget-engine → manifold-api → eng-app
@@ -17,6 +19,9 @@ num nível mais fundo que a anterior.
    (modelo, endpoint, operação no gateway, chamada no front).
 3. **Volta 3, dependências:** que caso de uso precisa de outro antes, para
    a ordem de implementação.
+4. **Volta 4, código:** testes, lint e build de cada sistema, todas as
+   telas abertas no navegador (computador e celular) e revisão do código;
+   os problemas viram as fases de revisão R1 a R3.
 
 Os casos de uso estão numerados **do mais fácil para o mais difícil**. Ao
 implementar um, marque os itens e atualize a tabela de situação.
@@ -30,20 +35,24 @@ Legenda: ✅ pronto · 🟡 parcial · ❌ não existe · — não se aplica
 | Rota | Tela | Origem dos dados hoje |
 |---|---|---|
 | `/login`, `/2fa` | Login e segundo fator | ✅ manifold-api |
+| `/convite`, `/esqueci-senha`, `/redefinir-senha` | Convite e senha | ✅ manifold-api (UC 14) |
+| `/equipes`, `/projetos/:id/equipe` | Equipes e equipe do projeto | ✅ manifold-api, budget-engine (UC 14); `/equipes` fora do menu (R1) |
 | `/projetos`, `/projetos/:id` | Projetos e orçamentos do projeto | ✅ budget-engine (criar, listar, editar, excluir) |
-| `/orcamentos`, `/orcamentos/:id` | Orçamento: serviços, composições, BDI, NER, status, custos | ✅ budget-engine, composition-engine, pricebook |
+| `/orcamentos`, `/orcamentos/:id` | Orçamento: serviços, composições, status, custos | ✅ budget-engine, composition-engine, pricebook |
+| `/orcamentos/:budgetId/bdi` | BDIs do orçamento | ✅ budget-engine (UC 5) |
+| `/orcamentos/:budgetId/comentarios` | Comentários do revisor | ✅ budget-engine (UC 14) |
 | `/orcamentos/:budgetId/composicoes/:code` | Detalhe da composição e filhas | ✅ composition-engine, pricebook |
-| `/bdi`, `/bdi/:id` | Cadastro de BDI e método | ✅ budget-engine grava e calcula (UC 5) |
+| `/bdi`, `/bdi/:id` | Cadastro de BDI e método | ✅ budget-engine grava e calcula (UC 5); fora do menu (R1) |
 | `/ner` | Nível de esforço de roçada | ✅ budget-engine calcula e vincula ao orçamento; estações no pricebook (UC 4) |
-| `/ocorrencias` | Mapa de fornecedores e locais | 🟡 budget-engine (só leitura; cadastro pelo admin) |
-| `/materiais` | Catálogo de materiais | ✅ pricebook (UC 2) |
+| `/ocorrencias` | Mapa de fornecedores e locais | 🟡 budget-engine (só leitura; cadastro pelo admin; parte ainda é mock no `OccurrenceService`); fora do menu (UC 15) |
+| `/materiais` | Catálogo de materiais | ✅ pricebook (UC 2); fora do menu (R1) |
 | `/orcamentos/:budgetId/curva-abc` | Curvas ABC de composições e de insumos (materiais, equipamentos, mão de obra) | ✅ budget-engine, composition-engine, pricebook (UC 3 e 7) |
 | `/orcamentos/:budgetId/cronograma` | Cronograma físico-financeiro e curva S | ✅ budget-engine (UC 6) |
 | `/cotacao-materiais` | Materiais cotados com reajuste por índice, comparação com o SICRO e preço posto na obra | ✅ budget-engine, pricebook, composition-engine (UC 8 e 8b) |
-| `/fit` | Fator de Interferência do Tráfego | ❌ demonstração (dados provisórios na tela) |
+| `/fit` | Fator de Interferência do Tráfego | ❌ demonstração (dados provisórios na tela); fora do menu |
 | `/orcamentos/:budgetId/transportes` | Relatório auxiliar de transportes: rotas por serviço, momento e DMT, forma de orçar | ✅ budget-engine, composition-engine (UC 10) |
-| `/transportes` | Mobilização de equipamentos e rotas antigas | ❌ demonstração (`TransportService`); os transportes de materiais estão na tela do orçamento |
-| `/orcamentos/:budgetId/materiais-asfalticos` | Materiais asfálticos: preço posto na obra por origem e a adotada | ✅ budget-engine, pricebook, composition-engine (UC 11) |
+| `/transportes` | Mobilização de equipamentos e rotas antigas | ❌ demonstração (`TransportService`), fora do menu; os transportes de materiais estão na tela do orçamento (UC 16) |
+| `/orcamentos/:budgetId/materiais-asfalticos` | Materiais asfálticos: preço posto na obra por origem e a adotada | ✅ budget-engine, pricebook, composition-engine (UC 11); `/materiais-asfalticos` sem orçamento só orienta a abrir um |
 | `/orcamentos/:budgetId/plano-anual` | Plano Anual de Trabalho e Orçamento (PATO) | ❌ demonstração (`AnnualWorkPlanBudgetService`) |
 
 ## Volta 2: o que cada sistema já tem
@@ -101,10 +110,13 @@ Legenda: ✅ pronto · 🟡 parcial · ❌ não existe · — não se aplica
   - Não há operações para FIT ou PATO.
 - **eng-app:**
   - Telas de projeto, orçamento, BDI, NER, materiais, curvas ABC,
-    cronograma, cotação de materiais e transportes do orçamento ligadas
-    às APIs.
+    cronograma, cotação de materiais, transportes, materiais asfálticos,
+    comentários, equipes, convite e senha ligadas às APIs.
+  - Menu lateral por projeto (Projeto → Orçamento → Serviços →
+    Composições), conforme as permissões do usuário.
   - FIT, PATO e a tela antiga `/transportes`
-    (mobilização de equipamentos) ainda com dados de demonstração.
+    (mobilização de equipamentos) ainda com dados de demonstração; as
+    ocorrências ainda têm parte em mock.
 
 ## Volta 3: dependências entre os casos de uso
 
@@ -118,8 +130,47 @@ Legenda: ✅ pronto · 🟡 parcial · ❌ não existe · — não se aplica
 8 Cotação + reajuste + conversão ──► 8b transporte ◄── 10 Transportes
 9 FIT ─────────────────────────────────────────► 12 PATO (produção)
 10 Transportes ──► 11 Materiais asfálticos, 8b
-13 Overrides e snapshots (transversal)
+13a Snapshots ao finalizar ──► 12 PATO (orçamento gerado precisa ficar fixo)
+13b Overrides (transversal)
+15 Ocorrências ──► 8b e 10 (origem dos materiais), 16 Mobilização
+R1, R2, R3 (revisões) ──► antes de 9 e 12, que mexem nas mesmas telas
 ```
+
+## Volta 4: avaliação do código (17/12/2026)
+
+Feita sem alterar código, no `main` de cada repositório nesta data. Os
+backends rodaram com os mesmos comandos do CI; o eng-app também foi aberto
+no navegador, com os cinco sistemas no ar, em todas as rotas (computador,
+1440 px, e celular, 390 px).
+
+| Sistema | Testes | Lint | Outras verificações | Resultado |
+|---|---|---|---|---|
+| pricebook-engine | 712 passaram (2 min 46 s) | ruff ok | `check` e migrations ok | ✅ |
+| composition-engine | 302 passaram | ruff ok | — | ✅ |
+| budget-engine | 453 passaram | ruff ok | `check` e migrations ok | ✅ |
+| manifold-api | 376 passaram com `config.settings.test`; 27 falham com o settings de desenvolvimento (R2) | ruff ok | `check` e migrations ok; script de sincronização ok | 🟡 |
+| eng-app | 183 passaram (Karma) | ng lint ok | build ok com 3 avisos: bundle inicial 523,68 kB (limite 500 kB), SCSS do PATO acima do limite, Leaflet não ESM | 🟡 |
+
+**Teste de ponta a ponta:** as 23 rotas abriram sem erro HTTP, sem erro de
+JavaScript e sem rolagem horizontal da página no celular. Avisos: chaves
+duplicadas no `track` do detalhe da composição (NG0955) e erro NG04002 numa
+URL inexistente (não há página "não encontrada").
+
+**O que está bem:**
+
+- Os quatro backends têm boa cobertura de testes, lint limpo e nenhuma
+  migration pendente.
+- A visibilidade por projeto do budget-engine (`security/access.py`) vale
+  para todas as rotas com id na URL; comentários e cotações do orçamento
+  conferem que o item é do orçamento da URL.
+- O eng-app não usa `any`, passa no lint e tem testes na maioria das
+  telas novas (transportes, cotação, BDI do orçamento, comentários); falta
+  a de materiais asfálticos.
+
+**Problemas encontrados:** estão nas fases de revisão
+[R1](#r1-correções-visíveis-no-eng-app--prioridade-alta) (telas),
+[R2](#r2-segurança-e-plataforma--prioridade-alta) (segurança e plataforma) e
+[R3](#r3-dívida-técnica-do-eng-app) (dívida técnica do eng-app).
 
 ---
 
@@ -140,10 +191,21 @@ Legenda: ✅ pronto · 🟡 parcial · ❌ não existe · — não se aplica
 | 10 | Transportes (DMT e momento de transporte) | Difícil | ✅ | ✅ | ✅ | ✅ | ✅ |
 | 11 | Materiais asfálticos | Difícil | ✅ | — | ✅ | ✅ | ✅ |
 | 12 | PATO — Plano Anual de Trabalho e Orçamento | Muito difícil | — | ❌ | ❌ | ❌ | 🟡 |
-| 13 | Overrides e snapshots (cenário do usuário, reprodutibilidade) | Muito difícil | ❌ | ❌ | ❌ | ❌ | ❌ |
+| 13a | Snapshots ao finalizar o orçamento (reprodutibilidade) | Difícil | ❌ | — | ❌ | — | ❌ |
+| 13b | Overrides (cenário do usuário) | Muito difícil | ❌ | ❌ | ❌ | ❌ | ❌ |
 | 14 | Usuários: convite, senha, grupos, equipes e comentários de revisão | Médio/difícil | — | — | ✅ | ✅ | ✅ |
+| 15 | Ocorrências: cadastro de fornecedores e locais pela tela, mapa | Médio | — | — | 🟡 | 🟡 | 🟡 |
+| 16 | Mobilização e desmobilização de equipamentos | Médio/difícil | ❌ | ❌ | ❌ | ❌ | 🟡 |
 
 "🟡 no eng-app" quer dizer que a tela existe, mas com dados de demonstração.
+
+Fases de revisão (Volta 4), sem caso de uso próprio:
+
+| Fase | Assunto | Dificuldade | pricebook | composition | budget | manifold | eng-app |
+|---|---|---|---|---|---|---|---|
+| R1 | Correções visíveis no eng-app | Fácil/médio | — | — | 🟡 | — | ❌ |
+| R2 | Segurança e plataforma | Médio | ❌ | ❌ | ❌ | ❌ | ❌ |
+| R3 | Dívida técnica do eng-app | Médio | — | — | — | — | ❌ |
 
 ---
 
@@ -393,7 +455,7 @@ informado à mão (VGeo/mapa fica para depois).
 - [x] **eng-app:**
   - [x] Tela `orcamentos/:id/transportes` (link "Transportes" no orçamento): forma de orçar, DMT por material, rotas por serviço (só as vias previstas no SICRO ficam abertas, "Copiar para todos"), momento por transporte e serviços gerados.
   - [x] Testes.
-- [ ] Depois: origem e destino no mapa e distâncias pela API VGeo do DNIT; abrir o transporte na curva ABC de insumos; a tela antiga `/transportes` (mobilização de equipamentos) segue de demonstração.
+- [ ] Depois: origem e destino no mapa e distâncias pela API VGeo do DNIT; abrir o transporte na curva ABC de insumos; a tela antiga `/transportes` (mobilização de equipamentos) segue de demonstração e virou o UC 16.
 
 ### 11. Materiais asfálticos — Difícil
 
@@ -417,7 +479,7 @@ na tela; ICMS por UF da origem.
 
 ### 12. PATO — Plano Anual de Trabalho e Orçamento — Muito difícil
 
-Depende de: 1, 4 (NER), 5 (BDI), 9 (FIT) e, de preferência, 6.
+Depende de: 1, 4 (NER), 5 (BDI), 9 (FIT) e, de preferência, 6 e 13a (snapshots).
 
 - [ ] **composition-engine:** produção ajustada por FIT, vinda do UC 9.
 - [ ] **budget-engine:**
@@ -436,18 +498,33 @@ Depende de: 1, 4 (NER), 5 (BDI), 9 (FIT) e, de preferência, 6.
   - [ ] Ações "calcular quantidades", "atualizar orçamento" e "relatório".
   - [ ] Testes.
 
-### 13. Overrides e snapshots — Muito difícil (transversal, sem rota própria)
+### 13. Overrides e snapshots — transversal, sem rota própria
 
 Previsto na especificação conceitual (`budget-engine/composition_engine_especificacao_conceitual_v1.1.md`, seções 5, 6, 8 e 9). Hoje o adapter do budget-engine recusa overrides.
 
+Dividido em duas partes na Volta 4. O budget-engine recalcula o orçamento a
+cada pedido, inclusive o finalizado: se o pricebook mudar um dado já
+carregado (a ANP reprocessa preços preliminares, o que fica em
+`AsphaltPriceRevision`), o orçamento finalizado muda junto. Só as cotações
+guardam cópias. Por isso o 13a vem antes do PATO, que gera orçamentos.
+
+#### 13a. Snapshots ao finalizar — Difícil
+
 - [ ] **pricebook-engine:** snapshots imutáveis de composição, insumo e valor monetário, com deduplicação (seção 6).
+- [ ] **budget-engine:**
+  - [ ] Congelar o resultado do cálculo ao finalizar (custos, BDI, transportes, asfálticos, cronograma), com referência aos snapshots.
+  - [ ] Orçamento finalizado lê o congelado e não recalcula; voltar a rascunho descarta o congelado.
+  - [ ] Testes: mudar um preço no pricebook não muda o finalizado.
+- [ ] **eng-app:** indicar na tela que os valores são os da finalização, com a data.
+
+#### 13b. Overrides — Muito difícil
+
 - [ ] **composition-engine:**
   - [ ] Aplicar overrides de composição, insumo e valor monetário (seção 8).
   - [ ] Objeto efetivo (seção 9).
   - [ ] Resolver (seção 10).
 - [ ] **budget-engine:**
   - [ ] Guardar os overrides do cenário do usuário.
-  - [ ] Congelar snapshots ao finalizar o orçamento, para reprodutibilidade.
   - [ ] Enviar os overrides no cálculo.
 - [ ] **manifold-api:** repassar os overrides no corpo das operações de cálculo.
 - [ ] **eng-app:** editar quantidade, preço ou insumo da composição dentro do orçamento, mostrando o que difere do oficial.
@@ -475,20 +552,164 @@ Cotador (só cotações); projetos antigos ficam com o usuário principal.
   - [x] Comentários do orçamento; orçamento só leitura para o Revisor.
 - [x] Testes.
 
-Pendente: o código do projeto continua único no sistema todo.
+Pendente: o código do projeto continua único no sistema todo (vai para a R2).
+
+### 15. Ocorrências: fornecedores e locais — Médio
+
+Hoje o budget-engine só lê; o cadastro é pelo admin, e o
+`OccurrenceService` do eng-app ainda tem uma lista "MOCK TEMPORÁRIO". As
+ocorrências são a origem natural dos materiais no 8b e no 10, onde a
+origem é digitada.
+
+- [ ] **budget-engine:** gravar, editar e desativar fornecedores e locais (com coordenadas e materiais), com testes.
+- [ ] **manifold-api:** operações de gravação, liberadas ao Orçamentista e ao Cotador.
+- [ ] **eng-app:**
+  - [ ] Tirar o mock do `OccurrenceService`.
+  - [ ] Cadastro pela tela e pelo mapa; link no menu.
+  - [ ] Escolher a ocorrência como origem na cotação (8b) e nas rotas (10).
+  - [ ] Testes.
+
+### 16. Mobilização e desmobilização de equipamentos — Médio/difícil
+
+A tela antiga `/transportes` (`TransportService`, demonstração) ficou sem
+caso de uso quando os transportes de materiais foram para o orçamento
+(UC 10).
+
+- [ ] **pricebook-engine:** composições de transporte de equipamentos do SICRO (cavalo mecânico com prancha etc.), se faltar algo nas já carregadas.
+- [ ] **budget-engine:** lista de equipamentos a mobilizar por orçamento, distância e custo, com testes.
+- [ ] **manifold-api:** operações de consulta e gravação.
+- [ ] **eng-app:** trocar o `TransportService` pela API, levar a tela para dentro do orçamento e apagar a demonstração.
+
+---
+
+## Fases de revisão (Volta 4)
+
+Problemas encontrados na avaliação de 17/12/2026. Cada item diz onde está,
+para conferir antes de corrigir.
+
+### R1. Correções visíveis no eng-app — prioridade alta
+
+O sistema já está publicado; estes itens afetam quem usa hoje.
+
+- [ ] **Menu sem as páginas gerais.** O menu lateral só tem Projetos e
+  Orçamentos (e Cotações para o Cotador). Materiais, BDI (cadastro),
+  Ocorrências, FIT, **Equipes** (UC 14) e Materiais asfálticos só abrem pela
+  URL (`layout/sidebar/sidebar.component.html`).
+- [ ] **Data-base errada no detalhe da composição.** "Data-base monetária
+  do orçamento" mostra a data de referência da composição
+  (`components/composition-panel/composition-panel.component.html`, linha
+  66, usa `composition.referenceDate`). No orçamento de teste, com preços
+  de 01/2017, a tela mostra jul/2023.
+- [ ] **Título do detalhe da composição sem descrição.** Aparece
+  "0307731 - 0307731", embora o pricebook tenha a descrição.
+- [ ] **Chaves duplicadas no `track`.** O detalhe da composição avisa
+  NG0955: `track fixedTime.code` e similares no `composition-panel` repetem
+  o código quando o mesmo item aparece duas vezes. O Angular pode trocar
+  linhas ao atualizar.
+- [ ] **Página "não encontrada".** Não há rota curinga: uma URL
+  inexistente dá NG04002 no console e cai na tela inicial sem aviso.
+- [ ] **Casas decimais.** O catálogo de materiais mostra de 2 a 4 casas
+  ("R$ 7,688" parece sete mil reais). Definir uma regra (4 casas em preço
+  unitário do SICRO, 2 em totais) e aplicar em todas as telas. Hoje há 7
+  formatadores de moeda diferentes.
+- [ ] **Datas em ISO.** A tela do orçamento mostra "2017-01-01" no
+  cabeçalho e no card Data-base; usar mm/aaaa, como nas outras telas.
+- [ ] **Revisor vê botões de gravar.** BDI do orçamento, NER e Cotações não
+  consultam `auth.can(...)`. O backend recusa a gravação, mas a tela
+  deveria ficar só leitura, como já ficam o orçamento, os transportes e os
+  asfálticos.
+- [ ] **Guard só confere o token.** O Cotador consegue abrir `/projetos`
+  pela URL e recebe erros. Criar um guard por operação. Além disso, o 401
+  manda para `/login` sem guardar a página para voltar depois.
+- [ ] **budget-engine:** nada a mudar; só conferir os dados que as telas
+  acima pedem (descrição, data-base).
+- [ ] Testes de cada correção.
+
+### R2. Segurança e plataforma — prioridade alta
+
+- [ ] **Python 3.10 fora do suporte** (fim em outubro de 2026). Ele está no
+  CI dos quatro backends e nos Dockerfiles do pricebook, do budget e do
+  manifold; o composition-engine já usa 3.12 no Docker, mas 3.10 no CI.
+  Padronizar em 3.12 (ou 3.13). No budget-engine, `psycopg[binary]==3.2.1`
+  não instala no 3.13: atualizar junto.
+- [ ] **Angular 18 fora do suporte** (o eng-app está no 18.2): atualizar
+  para uma versão com suporte, uma versão maior por vez.
+- [ ] **manifold-api: sem limite de tentativas** em login, convite e
+  "esqueci a senha". Cada login também envia um e-mail de 2FA. Limitar por
+  IP e por e-mail (throttle do DRF ou bloqueio temporário).
+- [ ] **manifold-api: settings dos testes.** O `pytest` só passa com
+  `DJANGO_SETTINGS_MODULE=config.settings.test`, que só o CI define. Com o
+  settings de desenvolvimento, 27 testes do admin falham (manifest do
+  whitenoise). Fixar o settings no `pyproject.toml`/`pytest.ini`.
+- [ ] **manifold-api: testes que usam a rede.** Os testes de gateway e de
+  autenticação tentam conectar em `api.example.com`. Simular a resposta.
+- [ ] **budget-engine: código do projeto único no sistema todo** (pendente
+  do UC 14). Um usuário descobre que outro já usa um código. Tornar único
+  por dono ou equipe.
+- [ ] **budget-engine: teste de acesso em todas as rotas.**
+  `security/access.py` confere o projeto pelos ids da URL; uma rota nova
+  com outro id passaria sem checagem. Criar um teste que percorra todas as
+  rotas com um usuário sem acesso e espere 404.
+- [ ] **pricebook-engine:** marcar os testes lentos dos parsers (a suíte
+  leva quase 3 min) para o CI rodar em paralelo ou separado.
+
+### R3. Dívida técnica do eng-app
+
+Antes do FIT e do PATO, que mexem nas mesmas telas.
+
+- [ ] Tirar os `console.log` de depuração de
+  `pages/bdi/bdi-page/bdi-page.component.ts` (linhas 210–253).
+- [ ] Apagar o catálogo de demonstração
+  (`services/demo-composition-catalog.ts`). Ele ainda entra nas opções do
+  formulário de composição (`ProjectService.getCompositions()`, com
+  `COMP-001` etc.), junto com o comentário sobre datas DD/MM/AAAA.
+- [ ] Dividir as telas grandes: `budget-page.component.ts` (1.880 linhas)
+  e `bdi-page.component.ts` (1.006), em componentes de serviços, formulário
+  de composição e cálculo.
+- [ ] Um utilitário (ou pipe) comum para moeda, número e data, no lugar
+  dos formatadores repetidos em cada tela (ligado à R1).
+- [ ] Testes nos arquivos sem spec (26, entre telas, serviços e utilitários), a começar por
+  `core/integrations/budget/budget-api.service.ts`, `core/auth/auth.guard.ts`,
+  login, 2FA e `bituminous-materials.component.ts` (UC 11).
+- [ ] Bundle inicial de 523,68 kB, acima do limite de 500 kB: carregar sob
+  demanda as rotas que ainda entram no bundle inicial (só 5 telas são lazy).
+- [ ] `<button>` sem `type` (101) viram submit dentro de formulários; trocar
+  os 12 `confirm()`/`alert()` nativos por um diálogo do app.
+- [ ] Padronizar nomes de arquivos: `materials-quotation.component.ts` com
+  `materials-quotation-page.component.html`, e a pasta `brush_cutting`.
+- [ ] Reduzir o trabalho de detecção de mudanças: só 1 de 34 componentes
+  usa `OnPush`.
 
 ---
 
 ## Ordem sugerida
 
-1 → 2 → 3 → 5 → 4 → 6 → 7 → 8 → 10 → 8b → 11 → 9 → 12, com o 13 quando o
-orçamento precisar de cenários próprios.
-
 **Feitos:** 1, 2, 3, 5, 4, 6, 7, 8 (com o reajuste por índice), 10
 (transportes), 8b (cotação posta na obra), 11 (materiais asfálticos) e 14
 (usuários e permissões).
-**Próximo:** 9 (FIT).
 
-O 5 (BDI) veio antes do 4 porque o preço com BDI é usado pelo cronograma,
-pelo PATO e pelas curvas. Os transportes (10) destravam a cotação completa
-e os materiais asfálticos.
+**Daqui em diante:**
+
+```
+R1 + R2 → R3 → 13a → 9 → 12 → 15 → 16 → 13b
+```
+
+1. **R1 e R2** (podem andar juntas): o sistema já está publicado. A R1
+   corrige o que o usuário vê errado (menu, data-base, valores), e a R2
+   fecha o login sem limite e sai das versões sem suporte.
+2. **R3:** limpa e divide as telas do orçamento antes de o FIT e o PATO
+   mexerem nelas.
+3. **13a, snapshots ao finalizar:** um orçamento finalizado precisa ficar
+   igual mesmo que o pricebook mude; o PATO vai gerar orçamentos.
+4. **9, FIT:** muda a produção das equipes; o PATO depende dele.
+5. **12, PATO:** depende do 4, 5, 9 e, de preferência, do 6 e do 13a.
+6. **15, Ocorrências:** dá a origem dos materiais ao 8b e ao 10 e prepara o
+   16.
+7. **16, Mobilização de equipamentos:** tira a última tela de
+   demonstração.
+8. **13b, Overrides:** quando o orçamento precisar de cenários próprios.
+
+Ordem já cumprida: 1 → 2 → 3 → 5 → 4 → 6 → 7 → 8 → 10 → 8b → 11 → 14. O 5
+(BDI) veio antes do 4 porque o preço com BDI é usado pelo cronograma, pelo
+PATO e pelas curvas; os transportes (10) destravaram a cotação completa e
+os materiais asfálticos.
