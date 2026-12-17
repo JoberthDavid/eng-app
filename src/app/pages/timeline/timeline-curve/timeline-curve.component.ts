@@ -76,7 +76,7 @@ function barPath(x: number, top: number, width: number): string {
   selector: 'app-timeline-curve',
   standalone: true,
   templateUrl: './timeline-curve.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './timeline-curve.component.scss',
 })
 export class TimelineCurveComponent {

@@ -14,7 +14,7 @@ import { CompositionTreeNodeComponent } from '../composition-tree-node/compositi
   selector: 'app-composition-tree',
   imports: [CompositionTreeNodeComponent],
   templateUrl: './composition-tree.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './composition-tree.component.scss',
 })
 export class CompositionTreeComponent {

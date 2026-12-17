@@ -5,6 +5,7 @@ import {
   inject,
   signal,
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -16,6 +17,7 @@ import { Project } from '../../../models/project.model';
 import { ProjectService } from '../../../services/project.service';
 import { Team, TeamService } from '../../../services/team.service';
 import { ConfirmDialogService } from '../../../core/dialog/confirm-dialog.service';
+import { refreshView } from '../../../core/view/refresh-view';
 
 /**
  * Equipe do projeto (/projetos/:id/equipe): qual equipe é dona do projeto
@@ -26,10 +28,12 @@ import { ConfirmDialogService } from '../../../core/dialog/confirm-dialog.servic
   selector: 'app-project-team-page',
   imports: [FormsModule, RouterLink],
   templateUrl: './project-team-page.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../../teams/teams-page.component.scss',
 })
 export class ProjectTeamPageComponent implements OnInit {
+  private readonly cdr = inject(ChangeDetectorRef);
+
   private readonly route = inject(ActivatedRoute);
   private readonly projects = inject(ProjectService);
   private readonly teams = inject(TeamService);
@@ -77,7 +81,7 @@ export class ProjectTeamPageComponent implements OnInit {
 
   ngOnInit(): void {
     const projectId = this.route.snapshot.paramMap.get('id') ?? '';
-    this.projects.loadProject(projectId).subscribe({
+    this.projects.loadProject(projectId).pipe(refreshView(this.cdr)).subscribe({
       next: (project) => {
         this.project.set(project);
         this.selectedTeamId = project.teamId ?? null;
@@ -88,7 +92,7 @@ export class ProjectTeamPageComponent implements OnInit {
         this.loading.set(false);
       },
     });
-    this.teams.list().subscribe({
+    this.teams.list().pipe(refreshView(this.cdr)).subscribe({
       next: (list) => this.myTeams.set(list),
       error: (error) => this.error.set(apiErrorMessage(error)),
     });
@@ -124,7 +128,7 @@ export class ProjectTeamPageComponent implements OnInit {
       this.myTeams.update((list) => [...list, team]);
       this.newName = '';
       this.newMembers = '';
-      this.auth.me().subscribe({ error: () => undefined });
+      this.auth.me().pipe(refreshView(this.cdr)).subscribe({ error: () => undefined });
       this.assign(team.id);
     });
   }
@@ -154,7 +158,7 @@ export class ProjectTeamPageComponent implements OnInit {
             this.myTeams.update((list) =>
               list.filter((item) => item.id !== team.id),
             );
-            this.auth.me().subscribe({ error: () => undefined });
+            this.auth.me().pipe(refreshView(this.cdr)).subscribe({ error: () => undefined });
           } else {
             this.replace({
               ...team,
@@ -163,6 +167,7 @@ export class ProjectTeamPageComponent implements OnInit {
           }
         });
       },
+      { view: this.cdr },
     );
   }
 
@@ -201,7 +206,7 @@ export class ProjectTeamPageComponent implements OnInit {
     this.saving.set(true);
     this.error.set('');
     this.notice.set('');
-    request.subscribe({
+    request.pipe(refreshView(this.cdr)).subscribe({
       next: (value) => {
         this.saving.set(false);
         done(value);

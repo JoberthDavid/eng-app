@@ -20,7 +20,7 @@ import { formatNumber } from '../../../../core/format/format';
   imports: [FormsModule],
   templateUrl: './bdi-quota-table.component.html',
   styleUrl: './bdi-quota-table.component.scss',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BdiQuotaTableComponent {
   readonly rows = input.required<BdiRow[]>();

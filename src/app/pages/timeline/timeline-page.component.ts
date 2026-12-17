@@ -3,6 +3,7 @@ import {
   OnInit,
   inject,
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
 } from '@angular/core';
 
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -32,6 +33,7 @@ import {
 import { TimelineCurveComponent } from './timeline-curve/timeline-curve.component';
 import { formatMonthYear } from '../../core/format/format';
 import { ConfirmDialogService } from '../../core/dialog/confirm-dialog.service';
+import { refreshView } from '../../core/view/refresh-view';
 
 const MAX_DURATION = 120;
 
@@ -57,10 +59,12 @@ function nextMonth(): string {
   selector: 'app-timeline-page',
   imports: [RouterLink, ReactiveFormsModule, TimelineCurveComponent],
   templateUrl: './timeline-page.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './timeline-page.component.scss',
 })
 export class TimelinePageComponent implements OnInit {
+  private readonly cdr = inject(ChangeDetectorRef);
+
   /** Data-base em MM/AAAA (core/format). */
   readonly formatMonthYear = formatMonthYear;
 
@@ -123,7 +127,7 @@ export class TimelinePageComponent implements OnInit {
     this.loading = true;
     this.loadError = '';
 
-    this.timelineService.getTimeline(this.budgetId).subscribe({
+    this.timelineService.getTimeline(this.budgetId).pipe(refreshView(this.cdr)).subscribe({
       next: (data) => {
         this.loading = false;
         if (data === null) {
@@ -276,7 +280,7 @@ export class TimelinePageComponent implements OnInit {
     this.dialog.confirmThen(
       'Mudar o prazo redistribui todos os serviços igualmente pelos meses. Continuar?',
       save,
-      { confirmLabel: 'Mudar o prazo' },
+      { confirmLabel: 'Mudar o prazo', danger: false, view: this.cdr },
     );
   }
 
@@ -294,7 +298,7 @@ export class TimelinePageComponent implements OnInit {
         this.saving = true;
         this.actionError = '';
 
-        this.timelineService.deleteTimeline(budgetId).subscribe({
+        this.timelineService.deleteTimeline(budgetId).pipe(refreshView(this.cdr)).subscribe({
           next: () => {
             this.saving = false;
             this.selectedYear = '';
@@ -307,6 +311,7 @@ export class TimelinePageComponent implements OnInit {
           },
         });
       },
+      { view: this.cdr },
     );
   }
 
@@ -411,7 +416,7 @@ export class TimelinePageComponent implements OnInit {
     this.saving = true;
     this.actionError = '';
 
-    request.subscribe({
+    request.pipe(refreshView(this.cdr)).subscribe({
       next: (data) => {
         this.saving = false;
         this.apply(data);

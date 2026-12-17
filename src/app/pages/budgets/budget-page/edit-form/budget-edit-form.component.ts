@@ -25,7 +25,7 @@ import { ApiBudgetInput } from '../../../../core/integrations/budget/budget-api.
   selector: 'app-budget-edit-form',
   imports: [ReactiveFormsModule],
   templateUrl: './budget-edit-form.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BudgetEditFormComponent implements OnInit {
   readonly budget = input.required<Budget>();

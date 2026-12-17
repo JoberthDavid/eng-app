@@ -4,6 +4,7 @@ import {
   OnDestroy,
   inject,
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
 } from '@angular/core';
 
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -46,15 +47,18 @@ import {
   CompositionCatalogData,
   CompositionCatalogService,
 } from '../../../services/composition-catalog.service';
+import { refreshView } from '../../../core/view/refresh-view';
 
 @Component({
   selector: 'app-composition-page',
   imports: [CompositionPanelComponent, DecimalPipe, RouterLink],
   templateUrl: './composition-page.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './composition-page.component.scss',
 })
 export class CompositionPageComponent implements OnDestroy {
+  private readonly cdr = inject(ChangeDetectorRef);
+
   private readonly route = inject(ActivatedRoute);
 
   private readonly projectService = inject(ProjectService);
@@ -145,7 +149,7 @@ export class CompositionPageComponent implements OnDestroy {
       return;
     }
 
-    this.projectService.loadBudget(this.budgetId).subscribe({
+    this.projectService.loadBudget(this.budgetId).pipe(refreshView(this.cdr)).subscribe({
       next: (budget) => {
         this.budget = budget;
         this.startWithBudget();
@@ -192,6 +196,7 @@ export class CompositionPageComponent implements OnDestroy {
         serviceId: this.serviceId,
         referenceBaseDate: this.composition.referenceDate,
       })
+      .pipe(refreshView(this.cdr))
       .subscribe({
         next: (transport) => {
           this.transport = transport.lines.length ? transport : null;
@@ -235,6 +240,7 @@ export class CompositionPageComponent implements OnDestroy {
         this.composition.code,
         this.composition.referenceDate,
       )
+      .pipe(refreshView(this.cdr))
       .subscribe({
         next: (catalog) => {
           this.compositionCatalog = catalog;
@@ -270,7 +276,7 @@ export class CompositionPageComponent implements OnDestroy {
 
     this.calculationError = null;
 
-    this.compositionService.calculateDetail(request).subscribe({
+    this.compositionService.calculateDetail(request).pipe(refreshView(this.cdr)).subscribe({
       next: (response) => {
         this.calculation = response;
 
@@ -332,7 +338,7 @@ export class CompositionPageComponent implements OnDestroy {
           }),
         ),
       calculation: this.compositionService.calculateDetail(request),
-    }).subscribe({
+    }).pipe(refreshView(this.cdr)).subscribe({
       next: (response) => {
         this.selectedCompositionCatalog = response.catalog;
         this.selectedCalculation = response.calculation;

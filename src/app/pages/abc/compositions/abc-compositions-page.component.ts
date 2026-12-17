@@ -3,6 +3,7 @@ import {
   DestroyRef,
   inject,
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
 } from '@angular/core';
 
 import { UpperCasePipe } from '@angular/common';
@@ -25,6 +26,7 @@ import { AbcService } from '../../../services/abc-composition.service';
 
 import { AbcParetoChartComponent } from './abc-pareto-chart/abc-pareto-chart.component';
 import { formatMonthYear } from '../../../core/format/format';
+import { refreshView } from '../../../core/view/refresh-view';
 
 const INPUT_GROUP: Partial<Record<AbcTab, AbcInputGroup>> = {
   MATERIALS: 'MA',
@@ -50,10 +52,12 @@ const GROUP_NOUN: Record<AbcInputGroup, string> = {
   selector: 'app-abc-compositions-page',
   imports: [AbcParetoChartComponent, RouterLink, UpperCasePipe],
   templateUrl: './abc-compositions-page.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './abc-compositions-page.component.scss',
 })
 export class AbcCompositionsPageComponent {
+  private readonly cdr = inject(ChangeDetectorRef);
+
   /** Data-base em MM/AAAA (core/format). */
   readonly formatMonthYear = formatMonthYear;
 
@@ -120,6 +124,7 @@ export class AbcCompositionsPageComponent {
     this.abcService
       .getCompositions(this.budgetId)
       .pipe(takeUntilDestroyed(this.destroyRef))
+      .pipe(refreshView(this.cdr))
       .subscribe({
         next: (load) => {
           this.compositionsLoading = false;
@@ -148,6 +153,7 @@ export class AbcCompositionsPageComponent {
     this.abcService
       .getInputs(this.budgetId, refresh)
       .pipe(takeUntilDestroyed(this.destroyRef))
+      .pipe(refreshView(this.cdr))
       .subscribe({
         next: (load) => {
           this.inputsLoading = false;

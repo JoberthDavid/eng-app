@@ -80,7 +80,7 @@ function barPath(x: number, top: number, width: number): string {
   selector: 'app-abc-pareto-chart',
   standalone: true,
   templateUrl: './abc-pareto-chart.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './abc-pareto-chart.component.scss',
 })
 export class AbcParetoChartComponent {

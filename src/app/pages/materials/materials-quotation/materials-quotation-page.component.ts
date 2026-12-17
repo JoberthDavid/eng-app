@@ -4,6 +4,7 @@ import {
   OnInit,
   inject,
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
 } from '@angular/core';
 
 import { NgTemplateOutlet } from '@angular/common';
@@ -57,6 +58,7 @@ import {
 import { AuthService } from '../../../core/auth/auth.service';
 import { ConfirmDialogService } from '../../../core/dialog/confirm-dialog.service';
 import { formatNumber } from '../../../core/format/format';
+import { refreshView } from '../../../core/view/refresh-view';
 
 /** Material escolhido no formulário (catálogo SICRO do pricebook). */
 interface MaterialChoice {
@@ -131,10 +133,12 @@ export function normalizePrice(value: string): string {
   selector: 'app-materials-quotation-page',
   imports: [NgTemplateOutlet, ReactiveFormsModule, RouterLink],
   templateUrl: './materials-quotation-page.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './materials-quotation-page.component.scss',
 })
 export class MaterialsQuotationPageComponent implements OnInit {
+  private readonly cdr = inject(ChangeDetectorRef);
+
   readonly formatNumber = formatNumber;
 
   private readonly auth = inject(AuthService);
@@ -288,6 +292,7 @@ export class MaterialsQuotationPageComponent implements OnInit {
         }),
         takeUntilDestroyed(this.destroyRef),
       )
+      .pipe(refreshView(this.cdr))
       .subscribe((list) => {
         this.listLoading = false;
         if (list) {
@@ -301,14 +306,17 @@ export class MaterialsQuotationPageComponent implements OnInit {
         distinctUntilChanged(),
         takeUntilDestroyed(this.destroyRef),
       )
+      .pipe(refreshView(this.cdr))
       .subscribe(() => this.reload());
 
     this.statusFilter.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
+      .pipe(refreshView(this.cdr))
       .subscribe(() => this.reload());
 
     this.form.controls.unit.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
+      .pipe(refreshView(this.cdr))
       .subscribe(() => this.applySuggestion());
 
     this.materialSearch.valueChanges
@@ -319,6 +327,7 @@ export class MaterialsQuotationPageComponent implements OnInit {
         switchMap((term) => this.searchMaterials(term)),
         takeUntilDestroyed(this.destroyRef),
       )
+      .pipe(refreshView(this.cdr))
       .subscribe((suggestions) => {
         this.materialSearching = false;
         this.materialSuggestions = suggestions;
@@ -352,6 +361,7 @@ export class MaterialsQuotationPageComponent implements OnInit {
     this.quotationService
       .budgetQuotations(this.budgetId)
       .pipe(takeUntilDestroyed(this.destroyRef))
+      .pipe(refreshView(this.cdr))
       .subscribe({
         next: (budget) => {
           const first = this.budget === null;
@@ -375,6 +385,7 @@ export class MaterialsQuotationPageComponent implements OnInit {
     this.materialService
       .loadFilterOptions()
       .pipe(takeUntilDestroyed(this.destroyRef))
+      .pipe(refreshView(this.cdr))
       .subscribe({
         next: (options) => {
           this.ufs = options.ufs;
@@ -419,6 +430,7 @@ export class MaterialsQuotationPageComponent implements OnInit {
       this.quotationService
         .locationOptions()
         .pipe(takeUntilDestroyed(this.destroyRef))
+        .pipe(refreshView(this.cdr))
         .subscribe({
           next: (locations) => (this.locations = locations),
           error: (error) => (this.optionsError = apiErrorMessage(error)),
@@ -426,6 +438,7 @@ export class MaterialsQuotationPageComponent implements OnInit {
       this.quotationService
         .indexOptions()
         .pipe(takeUntilDestroyed(this.destroyRef))
+        .pipe(refreshView(this.cdr))
         .subscribe({
           next: (options) => {
             this.indexOptions = options;
@@ -522,6 +535,7 @@ export class MaterialsQuotationPageComponent implements OnInit {
         catchError(() => of(null)),
         takeUntilDestroyed(this.destroyRef),
       )
+      .pipe(refreshView(this.cdr))
       .subscribe((mass) => {
         if (this.material?.code === code) {
           this.massSuggestion = mass;
@@ -591,6 +605,7 @@ export class MaterialsQuotationPageComponent implements OnInit {
           : null,
       })
       .pipe(takeUntilDestroyed(this.destroyRef))
+      .pipe(refreshView(this.cdr))
       .subscribe({
         next: () => {
           this.saving = false;
@@ -757,7 +772,7 @@ export class MaterialsQuotationPageComponent implements OnInit {
       `Cancelar a cotação de ${row.materialCode} de ${row.supplier}?`,
       () => {
         this.runAction(this.quotationService.setStatus(row.id, 'CANCELLED'), false);
-      }, { confirmLabel: 'Cancelar a cotação', danger: true },
+      }, { confirmLabel: 'Cancelar a cotação', danger: true, view: this.cdr },
     );
   }
 
@@ -767,12 +782,13 @@ export class MaterialsQuotationPageComponent implements OnInit {
       () => {
         this.runAction(this.quotationService.delete(row.id), false);
       },
+      { view: this.cdr },
     );
   }
 
   private runAction(action: Observable<unknown>, budgetChanged: boolean): void {
     this.actionError = '';
-    action.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    action.pipe(takeUntilDestroyed(this.destroyRef)).pipe(refreshView(this.cdr)).subscribe({
       next: () => {
         if (budgetChanged) {
           this.loadBudget();

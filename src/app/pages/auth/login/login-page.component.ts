@@ -1,19 +1,27 @@
-import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
+import {
+  Component,
+  inject,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+} from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 
 import { tooManyAttemptsMessage } from '../../../core/api/api-error';
 import { AuthService } from '../../../core/auth/auth.service';
 import { AuthenticationStatus } from '../../../core/auth/auth.models';
+import { refreshView } from '../../../core/view/refresh-view';
 
 @Component({
   selector: 'app-login-page',
   imports: [RouterLink, ReactiveFormsModule],
   templateUrl: './login-page.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './login-page.component.scss',
 })
 export class LoginPageComponent {
+  private readonly cdr = inject(ChangeDetectorRef);
+
   // ------------------------------------------------------------
   // Dependências da página
   // ------------------------------------------------------------
@@ -67,7 +75,7 @@ export class LoginPageComponent {
     // A página não precisa conhecer a URL da API.
     // ----------------------------------------------------------
 
-    this.authService.login(credentials).subscribe({
+    this.authService.login(credentials).pipe(refreshView(this.cdr)).subscribe({
       next: (response) => {
         this.loading = false;
 
@@ -83,7 +91,7 @@ export class LoginPageComponent {
           // Authorization: Bearer <token>
           //
           // à requisição /me/.
-          this.authService.me().subscribe({
+          this.authService.me().pipe(refreshView(this.cdr)).subscribe({
             next: () => {
               this.router.navigateByUrl(this.authService.takeReturnUrl());
             },

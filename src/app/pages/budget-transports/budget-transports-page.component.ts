@@ -3,6 +3,7 @@ import {
   OnInit,
   inject,
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
 } from '@angular/core';
 
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -27,6 +28,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmDialogService } from '../../core/dialog/confirm-dialog.service';
 
 import { formatNumber as formatDecimal } from '../../core/format/format';
+import { refreshView } from '../../core/view/refresh-view';
 
 export const VIAS: { via: ApiTransportVia; label: string; short: string }[] = [
   { via: 'LN', label: 'Leito natural', short: 'LN' },
@@ -81,10 +83,12 @@ function kmText(value: string | undefined): string {
   selector: 'app-budget-transports-page',
   imports: [RouterLink, FormsModule],
   templateUrl: './budget-transports-page.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './budget-transports-page.component.scss',
 })
 export class BudgetTransportsPageComponent implements OnInit {
+  private readonly cdr = inject(ChangeDetectorRef);
+
   private readonly auth = inject(AuthService);
 
   private readonly route = inject(ActivatedRoute);
@@ -129,7 +133,7 @@ export class BudgetTransportsPageComponent implements OnInit {
     }
     this.loading = true;
     this.loadError = '';
-    this.api.getTransports(Number(this.budgetId), refresh).subscribe({
+    this.api.getTransports(Number(this.budgetId), refresh).pipe(refreshView(this.cdr)).subscribe({
       next: (data) => {
         this.loading = false;
         this.apply(data);
@@ -316,6 +320,7 @@ export class BudgetTransportsPageComponent implements OnInit {
     this.dialog.confirmThen(
       'As composições de transporte importadas serão excluídas dos serviços. Continuar?',
       change,
+      { view: this.cdr },
     );
   }
 
@@ -333,7 +338,7 @@ export class BudgetTransportsPageComponent implements OnInit {
     this.saving = true;
     this.actionError = '';
     this.message = '';
-    request.subscribe({
+    request.pipe(refreshView(this.cdr)).subscribe({
       next: (data) => {
         this.saving = false;
         this.apply(data);

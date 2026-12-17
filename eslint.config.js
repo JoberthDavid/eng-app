@@ -13,11 +13,9 @@ module.exports = tseslint.config(
     ],
     processor: angular.processInlineTemplates,
     rules: {
-      // O Angular 22 passou a usar OnPush por padrão; a atualização marcou
-      // as telas existentes com ChangeDetectionStrategy.Eager para manter o
-      // comportamento. Passar cada uma para OnPush é item da revisão R3
-      // (docs/CASOS_DE_USO_PENDENTES.md); até lá a regra fica desligada.
-      "@angular-eslint/prefer-on-push-component-change-detection": "off",
+      // Todas as telas usam OnPush. Respostas assíncronas marcam a tela
+      // com refreshView (src/app/core/view/refresh-view.ts).
+      "@angular-eslint/prefer-on-push-component-change-detection": "error",
       "@angular-eslint/directive-selector": [
         "error",
         {

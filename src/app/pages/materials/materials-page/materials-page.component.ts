@@ -3,6 +3,7 @@ import {
   DestroyRef,
   inject,
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
 } from '@angular/core';
 
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -30,6 +31,7 @@ import {
 
 import { apiErrorMessage } from '../../../core/api/api-error';
 import { formatUnitPrice } from '../../../core/format/format';
+import { refreshView } from '../../../core/view/refresh-view';
 
 /*
  * Catálogo de materiais SICRO (UC2): preços do pricebook-engine,
@@ -39,10 +41,12 @@ import { formatUnitPrice } from '../../../core/format/format';
   selector: 'app-materials-page',
   imports: [ReactiveFormsModule],
   templateUrl: './materials-page.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './materials-page.component.scss',
 })
 export class MaterialsPageComponent {
+  private readonly cdr = inject(ChangeDetectorRef);
+
   private readonly materialService = inject(MaterialService);
 
   private readonly destroyRef = inject(DestroyRef);
@@ -92,6 +96,7 @@ export class MaterialsPageComponent {
         ),
         takeUntilDestroyed(this.destroyRef),
       )
+      .pipe(refreshView(this.cdr))
       .subscribe((page) => {
         this.materials = page.items;
         this.total = page.total;
@@ -104,14 +109,17 @@ export class MaterialsPageComponent {
         distinctUntilChanged(),
         takeUntilDestroyed(this.destroyRef),
       )
+      .pipe(refreshView(this.cdr))
       .subscribe(() => this.reload());
 
     this.uf.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
+      .pipe(refreshView(this.cdr))
       .subscribe(() => this.reload());
 
     this.referenceDate.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
+      .pipe(refreshView(this.cdr))
       .subscribe(() => this.reload());
 
     this.loadFilterOptions();
@@ -146,7 +154,7 @@ export class MaterialsPageComponent {
    * data-base mais recente, para não misturar meses na lista.
    */
   private loadFilterOptions(): void {
-    this.materialService.loadFilterOptions().subscribe({
+    this.materialService.loadFilterOptions().pipe(refreshView(this.cdr)).subscribe({
       next: (options) => {
         this.ufOptions = options.ufs;
         this.referenceDateOptions = options.referenceDates;

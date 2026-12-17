@@ -1,4 +1,9 @@
-import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
+import {
+  Component,
+  inject,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+} from '@angular/core';
 
 import { ActivatedRoute, RouterLink } from '@angular/router';
 
@@ -18,15 +23,18 @@ import { SicroItem } from '../../models/sicro.models';
 import { AnnualWorkPlanBudgetService } from '../../services/annual-work-plan-budget.service';
 
 import { SicroCompositionCatalogService } from '../../services/sicro-composition-catalog.service';
+import { refreshView } from '../../core/view/refresh-view';
 
 @Component({
   selector: 'app-annual-work-plan-budget-page',
   imports: [RouterLink, FormsModule],
   templateUrl: './annual-work-plan-budget-page.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './annual-work-plan-budget-page.component.scss',
 })
 export class AnnualWorkPlanBudgetPageComponent {
+  private readonly cdr = inject(ChangeDetectorRef);
+
   private readonly route = inject(ActivatedRoute);
 
   private readonly annualWorkPlanBudgetService = inject(
@@ -377,6 +385,7 @@ export class AnnualWorkPlanBudgetPageComponent {
 
     this.sicroCompositionCatalogService
       .search(this.compositionSearchCode, this.compositionSearchDescription)
+      .pipe(refreshView(this.cdr))
       .subscribe({
         next: (response) => {
           this.compositionSearchResults = response.results;

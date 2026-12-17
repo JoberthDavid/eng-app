@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { CompositionPanelComponent } from './composition-panel.component';
+import { detectOnPush } from '../../core/view/detect-on-push.testing';
 
 describe('CompositionPanelComponent', () => {
   let component: CompositionPanelComponent;
@@ -14,7 +15,7 @@ describe('CompositionPanelComponent', () => {
 
     fixture = TestBed.createComponent(CompositionPanelComponent);
     component = fixture.componentInstance;
-    fixture.detectChanges();
+    detectOnPush(fixture);
   });
 
   it('should create', () => {
@@ -40,7 +41,7 @@ describe('CompositionPanelComponent', () => {
         composition_references: []
       }
     } as never;
-    fixture.detectChanges();
+    detectOnPush(fixture);
 
     const header = fixture.nativeElement.querySelector('strong').textContent;
     expect(header.replace(/\s+/g, ' ').trim()).toBe('R$ 1.234,50 / cm²');
@@ -68,7 +69,7 @@ describe('CompositionPanelComponent', () => {
     component.composition = { code: '0307731', description: 'Apoio', referenceDate: '2023-07-01' } as never;
     component.monetaryBaseDate = '2017-01-01';
     component.calculation = calculation('2023-07-01');
-    fixture.detectChanges();
+    detectOnPush(fixture);
 
     const element: HTMLElement = fixture.nativeElement;
     expect(element.querySelector('[data-testid="monetary-base-date"]')?.textContent?.trim())
@@ -79,7 +80,7 @@ describe('CompositionPanelComponent', () => {
   it('usa a descrição do pricebook quando a composição só tem o código', () => {
     component.composition = { code: '0307731', description: '0307731', referenceDate: '2023-07-01' } as never;
     component.compositionCatalog = { description: 'Aparelho de apoio de neoprene fretado', unit: 'dm³' } as never;
-    fixture.detectChanges();
+    detectOnPush(fixture);
 
     expect(component.title).toBe('0307731 - Aparelho de apoio de neoprene fretado');
 

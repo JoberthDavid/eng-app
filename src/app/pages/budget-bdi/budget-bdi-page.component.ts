@@ -3,6 +3,7 @@ import {
   OnInit,
   inject,
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
 } from '@angular/core';
 
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -15,6 +16,7 @@ import { Budget, BudgetBdi } from '../../models/budget.model';
 import { BdiService } from '../../services/bdi.service';
 import { ProjectService } from '../../services/project.service';
 import { AuthService } from '../../core/auth/auth.service';
+import { refreshView } from '../../core/view/refresh-view';
 
 /**
  * BDIs do orçamento (orcamentos/:budgetId/bdi, item BDI do menu lateral):
@@ -25,10 +27,12 @@ import { AuthService } from '../../core/auth/auth.service';
   selector: 'app-budget-bdi-page',
   imports: [RouterLink, ReactiveFormsModule],
   templateUrl: './budget-bdi-page.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './budget-bdi-page.component.scss',
 })
 export class BudgetBdiPageComponent implements OnInit {
+  private readonly cdr = inject(ChangeDetectorRef);
+
   private readonly route = inject(ActivatedRoute);
 
   private readonly router = inject(Router);
@@ -67,7 +71,7 @@ export class BudgetBdiPageComponent implements OnInit {
       return;
     }
 
-    this.projectService.loadBudget(this.budgetId).subscribe({
+    this.projectService.loadBudget(this.budgetId).pipe(refreshView(this.cdr)).subscribe({
       next: (budget) => {
         this.budget = budget;
         this.loading = false;
@@ -100,7 +104,7 @@ export class BudgetBdiPageComponent implements OnInit {
   }
 
   private loadBdiCatalog(): void {
-    this.bdiService.getBdis().subscribe({
+    this.bdiService.getBdis().pipe(refreshView(this.cdr)).subscribe({
       next: (bdis) => {
         this.bdiCatalog = bdis;
       },
@@ -139,7 +143,7 @@ export class BudgetBdiPageComponent implements OnInit {
     this.isSavingBdi = true;
     this.bdiError = null;
 
-    this.projectService.linkBdiToBudget(budget.id, createdBdiId).subscribe({
+    this.projectService.linkBdiToBudget(budget.id, createdBdiId).pipe(refreshView(this.cdr)).subscribe({
       next: (link) => {
         this.bdiNotice = `BDI "${link.name}" criado e vinculado ao orçamento.`;
         this.isSavingBdi = false;
@@ -165,7 +169,7 @@ export class BudgetBdiPageComponent implements OnInit {
     this.bdiError = null;
     this.bdiNotice = null;
 
-    this.projectService.linkBdiToBudget(budget.id, Number(bdiId)).subscribe({
+    this.projectService.linkBdiToBudget(budget.id, Number(bdiId)).pipe(refreshView(this.cdr)).subscribe({
       next: () => {
         this.bdiToLink.setValue(null);
         this.isSavingBdi = false;
@@ -188,7 +192,7 @@ export class BudgetBdiPageComponent implements OnInit {
     this.bdiError = null;
     this.bdiNotice = null;
 
-    this.projectService.unlinkBdiFromBudget(budget.id, link.id).subscribe({
+    this.projectService.unlinkBdiFromBudget(budget.id, link.id).pipe(refreshView(this.cdr)).subscribe({
       next: () => {
         this.isSavingBdi = false;
       },

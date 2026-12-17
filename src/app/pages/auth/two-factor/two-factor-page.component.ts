@@ -1,18 +1,26 @@
-import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
+import {
+  Component,
+  inject,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+} from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 
 import { tooManyAttemptsMessage } from '../../../core/api/api-error';
 import { AuthService } from '../../../core/auth/auth.service';
+import { refreshView } from '../../../core/view/refresh-view';
 
 @Component({
   selector: 'app-two-factor-page',
   imports: [ReactiveFormsModule],
   templateUrl: './two-factor-page.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './two-factor-page.component.scss',
 })
 export class TwoFactorPageComponent {
+  private readonly cdr = inject(ChangeDetectorRef);
+
   // ------------------------------------------------------------
   // Dependências
   // ------------------------------------------------------------
@@ -103,7 +111,7 @@ export class TwoFactorPageComponent {
     // Envia o código para o Manifold.
     // ----------------------------------------------------------
 
-    this.authService.verifyTwoFactor(request).subscribe({
+    this.authService.verifyTwoFactor(request).pipe(refreshView(this.cdr)).subscribe({
       next: (response) => {
         this.loading = false;
 
@@ -112,7 +120,7 @@ export class TwoFactorPageComponent {
         // ------------------------------------------------------
 
         if (response.status === 'AUTHENTICATED') {
-          this.authService.me().subscribe({
+          this.authService.me().pipe(refreshView(this.cdr)).subscribe({
             next: () => {
               this.router.navigateByUrl(this.authService.takeReturnUrl());
             },

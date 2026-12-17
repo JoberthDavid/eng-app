@@ -17,7 +17,7 @@ import { TransportService } from '../../services/transport.service';
   selector: 'app-transports-page',
   imports: [FormsModule],
   templateUrl: './transports-page.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './transports-page.component.scss',
 })
 export class TransportsPageComponent {

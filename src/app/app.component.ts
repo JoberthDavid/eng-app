@@ -3,6 +3,7 @@ import {
   DestroyRef,
   inject,
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
 } from '@angular/core';
 
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
@@ -11,6 +12,7 @@ import { filter } from 'rxjs';
 
 import { ConfirmDialogComponent } from './core/dialog/confirm-dialog.component';
 import { SidebarComponent } from './layout/sidebar/sidebar.component';
+import { refreshView } from './core/view/refresh-view';
 
 type ThemePreference = 'light' | 'dark' | 'system';
 
@@ -18,10 +20,12 @@ type ThemePreference = 'light' | 'dark' | 'system';
   selector: 'app-root',
   imports: [RouterOutlet, SidebarComponent, ConfirmDialogComponent],
   templateUrl: './app.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './app.component.scss',
 })
 export class AppComponent {
+  private readonly cdr = inject(ChangeDetectorRef);
+
   appName = 'ENG-APP';
   appSubtitle = 'Engenharia';
   currentSection = 'Projetos';
@@ -51,6 +55,7 @@ export class AppComponent {
 
     const subscription = this.router.events
       .pipe(filter((event) => event instanceof NavigationEnd))
+      .pipe(refreshView(this.cdr))
       .subscribe(() => {
         this.currentSection = this.getSectionFromRoute(this.router.url);
 

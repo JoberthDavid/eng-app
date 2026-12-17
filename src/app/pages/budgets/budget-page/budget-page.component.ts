@@ -2,6 +2,7 @@ import {
   Component,
   inject,
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
 } from '@angular/core';
 
 import { Observable } from 'rxjs';
@@ -42,6 +43,7 @@ import { formatMoney, formatMonthYear, formatNumber } from '../../../core/format
 import { ConfirmDialogService } from '../../../core/dialog/confirm-dialog.service';
 import { BudgetCompositionFormComponent } from './composition-form/budget-composition-form.component';
 import { BudgetEditFormComponent } from './edit-form/budget-edit-form.component';
+import { refreshView } from '../../../core/view/refresh-view';
 
 export { latestIsoDate } from './composition-form/budget-composition-form.component';
 
@@ -54,10 +56,12 @@ export { latestIsoDate } from './composition-form/budget-composition-form.compon
     BudgetEditFormComponent,
   ],
   templateUrl: './budget-page.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './budget-page.component.scss',
 })
 export class BudgetPageComponent {
+  private readonly cdr = inject(ChangeDetectorRef);
+
   private readonly route = inject(ActivatedRoute);
 
   private readonly router = inject(Router);
@@ -139,7 +143,7 @@ export class BudgetPageComponent {
       return;
     }
 
-    this.projectService.loadBudget(budgetId).subscribe({
+    this.projectService.loadBudget(budgetId).pipe(refreshView(this.cdr)).subscribe({
       next: (budget) => {
         this.budget = budget;
 
@@ -281,7 +285,7 @@ export class BudgetPageComponent {
           this.serviceForm.getRawValue(),
         );
 
-    request.subscribe({
+    request.pipe(refreshView(this.cdr)).subscribe({
       next: (service) => {
         this.showCreateServiceForm = false;
 
@@ -347,6 +351,7 @@ export class BudgetPageComponent {
           },
         );
       },
+      { view: this.cdr },
     );
   }
 
@@ -415,6 +420,7 @@ export class BudgetPageComponent {
           ),
         );
       },
+      { view: this.cdr },
     );
   }
 
@@ -430,7 +436,7 @@ export class BudgetPageComponent {
 
     this.contentError = null;
 
-    request.subscribe({
+    request.pipe(refreshView(this.cdr)).subscribe({
       next: () => {
         this.isSavingContent = false;
 
@@ -497,7 +503,7 @@ export class BudgetPageComponent {
       'Finalizar o orçamento? Depois de finalizado, ele não pode mais ' +
         'ser alterado nem voltar a rascunho.',
       () => this.saveBudget({ status }),
-      { confirmLabel: 'Finalizar' },
+      { confirmLabel: 'Finalizar', danger: false, view: this.cdr },
     );
   }
 
@@ -533,7 +539,7 @@ export class BudgetPageComponent {
 
     this.budgetError = null;
 
-    this.projectService.updateBudget(budget.id, changes).subscribe({
+    this.projectService.updateBudget(budget.id, changes).pipe(refreshView(this.cdr)).subscribe({
       next: () => {
         this.isSavingBudget = false;
 
@@ -576,7 +582,7 @@ export class BudgetPageComponent {
 
         this.budgetError = null;
 
-        this.projectService.deleteBudget(budget.id).subscribe({
+        this.projectService.deleteBudget(budget.id).pipe(refreshView(this.cdr)).subscribe({
           next: () => {
             this.isSavingBudget = false;
 
@@ -590,6 +596,7 @@ export class BudgetPageComponent {
           },
         });
       },
+      { view: this.cdr },
     );
   }
 
@@ -619,6 +626,7 @@ export class BudgetPageComponent {
 
     this.sicroCatalog
       .byCodes(compositions.map((composition) => composition.code))
+      .pipe(refreshView(this.cdr))
       .subscribe({
         next: (items) => {
           const byCode = new Map(items.map((item) => [item.code, item]));
@@ -672,7 +680,7 @@ export class BudgetPageComponent {
 
     this.costErrors = [];
 
-    this.projectService.calculateBudget(budget).subscribe({
+    this.projectService.calculateBudget(budget).pipe(refreshView(this.cdr)).subscribe({
       next: (result) => {
         this.costErrors = result.calculated ? [] : result.issues;
 

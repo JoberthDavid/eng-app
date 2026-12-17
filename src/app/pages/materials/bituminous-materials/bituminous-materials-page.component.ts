@@ -5,6 +5,7 @@ import {
   inject,
   signal,
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
 } from '@angular/core';
 
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -33,6 +34,7 @@ import {
 } from '../../budget-transports/budget-transports-page.component';
 import { AuthService } from '../../../core/auth/auth.service';
 import { formatNumber } from '../../../core/format/format';
+import { refreshView } from '../../../core/view/refresh-view';
 
 type KmField = 'km_ln' | 'km_rp' | 'km_pv' | 'km_fo';
 
@@ -75,10 +77,12 @@ export function monthLabel(value: string | null | undefined): string {
   selector: 'app-bituminous-materials',
   imports: [RouterLink, FormsModule],
   templateUrl: './bituminous-materials-page.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './bituminous-materials-page.component.scss',
 })
 export class BituminousMaterialsPageComponent implements OnInit {
+  private readonly cdr = inject(ChangeDetectorRef);
+
   private readonly auth = inject(AuthService);
 
   private readonly route = inject(ActivatedRoute);
@@ -182,7 +186,7 @@ export class BituminousMaterialsPageComponent implements OnInit {
   );
 
   ngOnInit(): void {
-    this.quotations.indexOptions().subscribe({
+    this.quotations.indexOptions().pipe(refreshView(this.cdr)).subscribe({
       next: (options) => (this.indexOptions = options),
       error: () => (this.indexOptions = []),
     });
@@ -196,7 +200,7 @@ export class BituminousMaterialsPageComponent implements OnInit {
     }
     this.loading = true;
     this.loadError = '';
-    this.api.getAsphaltMaterials(this.budgetId).subscribe({
+    this.api.getAsphaltMaterials(this.budgetId).pipe(refreshView(this.cdr)).subscribe({
       next: (data) => {
         this.loading = false;
         this.apply(data);
@@ -356,7 +360,7 @@ export class BituminousMaterialsPageComponent implements OnInit {
     this.saving = true;
     this.actionError = '';
     this.message = '';
-    request.subscribe({
+    request.pipe(refreshView(this.cdr)).subscribe({
       next: (data) => {
         this.saving = false;
         this.apply(data);

@@ -31,7 +31,7 @@ export interface OccurrenceLocationFilters {
   selector: 'app-occurrence-locations-list',
   imports: [FormsModule],
   templateUrl: './occurrence-locations-list.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './occurrence-locations-list.component.scss',
 })
 export class OccurrenceLocationsListComponent implements OnChanges {

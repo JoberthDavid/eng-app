@@ -21,7 +21,7 @@ import {
   selector: 'app-occurrences-map',
   imports: [],
   templateUrl: './occurrences-map.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './occurrences-map.component.scss',
 })
 export class OccurrencesMapComponent

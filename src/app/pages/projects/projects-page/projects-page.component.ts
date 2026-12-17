@@ -3,6 +3,7 @@ import {
   inject,
   signal,
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
@@ -16,15 +17,18 @@ import { Project } from '../../../models/project.model';
 import { ProjectService } from '../../../services/project.service';
 import { apiErrorMessage } from '../../../core/api/api-error';
 import { AuthService } from '../../../core/auth/auth.service';
+import { refreshView } from '../../../core/view/refresh-view';
 
 @Component({
   selector: 'app-projects-page',
   imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './projects-page.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './projects-page.component.scss',
 })
 export class ProjectsPageComponent {
+  private readonly cdr = inject(ChangeDetectorRef);
+
   pageTitle = 'Projetos';
 
   private readonly projectService = inject(ProjectService);
@@ -79,7 +83,7 @@ export class ProjectsPageComponent {
     this.isLoading.set(true);
     this.loadError.set(null);
 
-    this.projectService.loadProjects().subscribe({
+    this.projectService.loadProjects().pipe(refreshView(this.cdr)).subscribe({
       next: (projects) => {
         this.projects.set(projects);
         this.isLoading.set(false);
@@ -118,6 +122,7 @@ export class ProjectsPageComponent {
           ? { teamId: Number(this.teamControl.value) }
           : {}),
       })
+      .pipe(refreshView(this.cdr))
       .subscribe({
         next: (project) => {
           this.projects.update((projects) =>

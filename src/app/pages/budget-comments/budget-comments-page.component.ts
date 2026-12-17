@@ -5,6 +5,7 @@ import {
   inject,
   signal,
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -20,6 +21,7 @@ import {
 import { BudgetApiService } from '../../core/integrations/budget/budget-api.service';
 import { Budget } from '../../models/budget.model';
 import { ProjectService } from '../../services/project.service';
+import { refreshView } from '../../core/view/refresh-view';
 
 export const COMMENT_STATUS_LABELS: Record<ApiCommentStatus, string> = {
   OPEN: 'Aberto',
@@ -36,10 +38,12 @@ export const COMMENT_STATUS_LABELS: Record<ApiCommentStatus, string> = {
   selector: 'app-budget-comments-page',
   imports: [FormsModule, RouterLink, DatePipe],
   templateUrl: './budget-comments-page.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './budget-comments-page.component.scss',
 })
 export class BudgetCommentsPageComponent implements OnInit {
+  private readonly cdr = inject(ChangeDetectorRef);
+
   private readonly route = inject(ActivatedRoute);
 
   private readonly api = inject(BudgetApiService);
@@ -106,11 +110,11 @@ export class BudgetCommentsPageComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.projectService.loadBudget(this.budgetId).subscribe({
+    this.projectService.loadBudget(this.budgetId).pipe(refreshView(this.cdr)).subscribe({
       next: (budget) => (this.budget = budget),
       error: () => undefined,
     });
-    this.api.listComments(this.budgetId).subscribe({
+    this.api.listComments(this.budgetId).pipe(refreshView(this.cdr)).subscribe({
       next: (comments) => {
         this.comments.set(comments);
         this.loading = false;
@@ -157,7 +161,7 @@ export class BudgetCommentsPageComponent implements OnInit {
   private run<T>(request: Observable<T>, done: (value: T) => void): void {
     this.saving = true;
     this.error = '';
-    request.subscribe({
+    request.pipe(refreshView(this.cdr)).subscribe({
       next: (value) => {
         this.saving = false;
         done(value);

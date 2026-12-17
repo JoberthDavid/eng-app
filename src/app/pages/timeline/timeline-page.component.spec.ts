@@ -18,6 +18,7 @@ import { integrationUrl } from '../../core/api/api-url';
 import { ApiBudgetSchedule } from '../../core/integrations/budget/budget-api.models';
 import { ConfirmDialogService } from '../../core/dialog/confirm-dialog.service';
 import { of } from 'rxjs';
+import { detectOnPush } from '../../core/view/detect-on-push.testing';
 
 const GET_URL = integrationUrl('budget-engine', 'consultar-cronograma');
 const PUT_URL = integrationUrl('budget-engine', 'atualizar-cronograma');
@@ -108,7 +109,7 @@ describe('TimelinePageComponent', () => {
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(TimelinePageComponent);
     component = fixture.componentInstance;
-    fixture.detectChanges();
+    detectOnPush(fixture);
   });
 
   afterEach(() => http.verify());
@@ -117,7 +118,7 @@ describe('TimelinePageComponent', () => {
     const request = http.expectOne((r) => r.url === GET_URL);
     expect(request.request.params.get('budget_id')).toBe('1');
     request.flush(body);
-    fixture.detectChanges();
+    detectOnPush(fixture);
   };
 
   it('distribui 100 % igualmente e fecha a soma no último mês', () => {
@@ -149,7 +150,7 @@ describe('TimelinePageComponent', () => {
       start_month: '2027-12',
     });
     request.flush(SCHEDULE);
-    fixture.detectChanges();
+    detectOnPush(fixture);
 
     expect(element('[data-testid="timeline-total"]').textContent).toContain(
       '4.024,65',
@@ -165,12 +166,12 @@ describe('TimelinePageComponent', () => {
     expect(text()).toContain('*');
 
     component.selectView('FINANCEIRO');
-    fixture.detectChanges();
+    detectOnPush(fixture);
     expect(text()).toContain('2.412,75');
     expect(text()).toContain('2.414,45');
 
     component.selectYear('2028');
-    fixture.detectChanges();
+    detectOnPush(fixture);
     expect(headers()).toContain('JAN/28');
     expect(text()).toContain('4.024,65');
 
@@ -186,7 +187,7 @@ describe('TimelinePageComponent', () => {
   it('edita os percentuais e grava a distribuição de todos os serviços', () => {
     flushGet();
     component.startEditing();
-    fixture.detectChanges();
+    detectOnPush(fixture);
 
     const inputs = fixture.nativeElement.querySelectorAll(
       'input.percent-input',
@@ -195,18 +196,18 @@ describe('TimelinePageComponent', () => {
 
     inputs[0].value = '70';
     inputs[0].dispatchEvent(new Event('change'));
-    fixture.detectChanges();
+    detectOnPush(fixture);
     expect(component.draftIsValid).toBeFalse();
     expect(element('tr.invalid-row')).not.toBeNull();
 
     component.selectYear('2028');
-    fixture.detectChanges();
+    detectOnPush(fixture);
     const january = fixture.nativeElement.querySelector(
       'input.percent-input',
     ) as HTMLInputElement;
     january.value = '30';
     january.dispatchEvent(new Event('change'));
-    fixture.detectChanges();
+    detectOnPush(fixture);
     expect(component.draftIsValid).toBeTrue();
 
     component.saveDistribution();
@@ -221,7 +222,7 @@ describe('TimelinePageComponent', () => {
       ],
     });
     request.flush(SCHEDULE);
-    fixture.detectChanges();
+    detectOnPush(fixture);
     expect(component.editing).toBeFalse();
   });
 
@@ -244,7 +245,7 @@ describe('TimelinePageComponent', () => {
         { detail: 'Orçamento finalizado não pode ser alterado.' },
         { status: 409, statusText: 'Conflict' },
       );
-    fixture.detectChanges();
+    detectOnPush(fixture);
     expect(element('[role="alert"]').textContent).toContain('finalizado');
   });
 
@@ -289,7 +290,7 @@ describe('TimelinePageComponent', () => {
     http
       .expectOne((r) => r.url === GET_URL)
       .flush({ detail: 'Not found' }, { status: 404, statusText: 'Not Found' });
-    fixture.detectChanges();
+    detectOnPush(fixture);
     expect(text()).toContain('Orçamento não encontrado');
   });
 });

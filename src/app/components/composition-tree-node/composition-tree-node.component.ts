@@ -12,7 +12,7 @@ import { CompositionTreeNode } from '../../models/composition-tree.model';
   selector: 'app-composition-tree-node',
   imports: [],
   templateUrl: './composition-tree-node.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './composition-tree-node.component.scss',
 })
 export class CompositionTreeNodeComponent {

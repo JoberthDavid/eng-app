@@ -4,6 +4,7 @@ import {
   inject,
   signal,
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
 } from '@angular/core';
 
 import { RouterLink } from '@angular/router';
@@ -16,6 +17,7 @@ import { ProjectService } from '../../../services/project.service';
 import { apiErrorMessage } from '../../../core/api/api-error';
 import { BUDGET_STATUS_LABELS } from '../../projects/project-page/project-page.component';
 import { formatMonthYear } from '../../../core/format/format';
+import { refreshView } from '../../../core/view/refresh-view';
 
 export interface BudgetRow {
   project: Project;
@@ -30,10 +32,12 @@ export interface BudgetRow {
   selector: 'app-budgets-page',
   imports: [RouterLink],
   templateUrl: './budgets-page.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './budgets-page.component.scss',
 })
 export class BudgetsPageComponent {
+  private readonly cdr = inject(ChangeDetectorRef);
+
   /** Data-base em MM/AAAA (core/format). */
   readonly formatMonthYear = formatMonthYear;
 
@@ -76,6 +80,7 @@ export class BudgetsPageComponent {
               ),
         ),
       )
+      .pipe(refreshView(this.cdr))
       .subscribe({
         next: (projects) => {
           this.rows.set(

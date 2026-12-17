@@ -27,6 +27,7 @@ import { apiBudgetFixture } from '../../../core/integrations/budget/budget-api.f
 import { ApiBudgetBdi } from '../../../core/integrations/budget/budget-api.models';
 import { SicroItem } from '../../../models/sicro.models';
 import { ConfirmDialogService } from '../../../core/dialog/confirm-dialog.service';
+import { detectOnPush } from '../../../core/view/detect-on-push.testing';
 
 const url = (operation: string) => integrationUrl('budget-engine', operation);
 
@@ -106,13 +107,13 @@ describe('BudgetPageComponent', () => {
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(BudgetPageComponent);
     component = fixture.componentInstance;
-    fixture.detectChanges();
+    detectOnPush(fixture);
 
     http
       .expectOne((req) => req.url === url('consultar-orcamento'))
       .flush(budget);
     flushDescriptions();
-    fixture.detectChanges();
+    detectOnPush(fixture);
   }
 
   /** Igual a setUp, para uso dentro de fakeAsync. */
@@ -139,13 +140,13 @@ describe('BudgetPageComponent', () => {
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(BudgetPageComponent);
     component = fixture.componentInstance;
-    fixture.detectChanges();
+    detectOnPush(fixture);
 
     http
       .expectOne((req) => req.url === url('consultar-orcamento'))
       .flush(budget);
     flushDescriptions();
-    fixture.detectChanges();
+    detectOnPush(fixture);
   }
 
   function flushDescriptions(): void {
@@ -163,7 +164,7 @@ describe('BudgetPageComponent', () => {
 
   /** Abre o formulário de composição e devolve o componente filho. */
   function openForm(): BudgetCompositionFormComponent {
-    fixture.detectChanges();
+    detectOnPush(fixture);
     return fixture.debugElement.query(
       By.directive(BudgetCompositionFormComponent),
     ).componentInstance;
@@ -171,7 +172,7 @@ describe('BudgetPageComponent', () => {
 
   /** Abre o formulário de dados do orçamento e devolve o filho. */
   function openEditForm(): BudgetEditFormComponent {
-    fixture.detectChanges();
+    detectOnPush(fixture);
     return fixture.debugElement.query(By.directive(BudgetEditFormComponent))
       .componentInstance;
   }
@@ -326,13 +327,13 @@ describe('BudgetPageComponent', () => {
       expect(component.isCalculatingCosts).toBeTrue();
 
       request.flush(calculated('0.17', '17.00'));
-      fixture.detectChanges();
+      detectOnPush(fixture);
 
       expect(component.isCalculatingCosts).toBeFalse();
       expect(component.budget?.totalCost).toBe('17.00');
 
       component.toggleService(component.budget!.services[0]);
-      fixture.detectChanges();
+      detectOnPush(fixture);
 
       const text = fixture.nativeElement.textContent.replace(/\s+/g, ' ');
       expect(text).toContain('R$ 0,17');
@@ -383,7 +384,7 @@ describe('BudgetPageComponent', () => {
         issues: [],
       });
       component.toggleService(component.budget!.services[0]);
-      fixture.detectChanges();
+      detectOnPush(fixture);
 
       expect(component.budget!.totalPrice).toBe('1224.52');
       const text = fixture.nativeElement.textContent.replace(/\s+/g, ' ');
@@ -408,7 +409,7 @@ describe('BudgetPageComponent', () => {
         },
       ];
       http.expectOne(url('calcular-orcamento')).flush(response);
-      fixture.detectChanges();
+      detectOnPush(fixture);
 
       expect(component.costErrors).toEqual([]);
       expect(component.costWarnings.length).toBe(1);
@@ -434,7 +435,7 @@ describe('BudgetPageComponent', () => {
           },
         ],
       });
-      fixture.detectChanges();
+      detectOnPush(fixture);
 
       expect(component.costErrors).toEqual([
         'Composição 1416201 sem dados para o cálculo: insumo sem preço',
@@ -469,7 +470,7 @@ describe('BudgetPageComponent', () => {
         description: 'Corte de barras',
         latestReferenceDate: '2025-01-01',
       });
-      fixture.detectChanges();
+      detectOnPush(fixture);
 
       const control = form.compositionForm.controls.referenceDate;
       expect(control.value).toBe('2023-07-01');
@@ -730,7 +731,7 @@ describe('BudgetPageComponent', () => {
     async function openWithComposition(): Promise<void> {
       await setUp(WITH_COMPOSITION());
       http.expectOne(url('calcular-orcamento')).flush(calculated('10', '1000'));
-      fixture.detectChanges();
+      detectOnPush(fixture);
     }
 
     it('edita o serviço e recalcula com a nova quantidade', async () => {
@@ -868,7 +869,7 @@ describe('BudgetPageComponent', () => {
           { detail: 'Orçamento finalizado não pode ser alterado.' },
           { status: 409, statusText: 'Conflict' },
         );
-      fixture.detectChanges();
+      detectOnPush(fixture);
 
       expect(component.contentError).toContain('finalizado');
       expect(component.budget!.services.length).toBe(1);
@@ -883,7 +884,7 @@ describe('BudgetPageComponent', () => {
       const request = http.expectOne(url('atualizar-orcamento'));
       expect(request.request.body).toEqual({ budget_id: 10, status: 'ACTIVE' });
       request.flush(apiBudgetFixture({ status: 'ACTIVE' }));
-      fixture.detectChanges();
+      detectOnPush(fixture);
 
       expect(component.budget!.status).toBe('ACTIVE');
       expect(component.nextStatuses).toEqual(['DRAFT', 'FINALIZED']);
@@ -902,7 +903,7 @@ describe('BudgetPageComponent', () => {
       http
         .expectOne(url('atualizar-orcamento'))
         .flush(apiBudgetFixture({ status: 'FINALIZED' }));
-      fixture.detectChanges();
+      detectOnPush(fixture);
 
       expect(component.isFinalized).toBeTrue();
       expect(component.nextStatuses).toEqual([]);

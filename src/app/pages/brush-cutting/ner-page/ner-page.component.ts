@@ -5,6 +5,7 @@ import {
   OnInit,
   inject,
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
 } from '@angular/core';
 
 import { CommonModule } from '@angular/common';
@@ -33,15 +34,18 @@ import {
 import { AuthService } from '../../../core/auth/auth.service';
 import { ConfirmDialogService } from '../../../core/dialog/confirm-dialog.service';
 import { formatNumber } from '../../../core/format/format';
+import { refreshView } from '../../../core/view/refresh-view';
 
 @Component({
   selector: 'app-ner-page',
   imports: [CommonModule, FormsModule, RouterLink],
   templateUrl: './ner-page.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './ner-page.component.scss',
 })
 export class NerPageComponent implements OnInit, AfterViewInit, OnDestroy {
+  private readonly cdr = inject(ChangeDetectorRef);
+
   private readonly auth = inject(AuthService);
 
   private readonly nerStationService = inject(NerStationService);
@@ -145,7 +149,7 @@ export class NerPageComponent implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
 
-    this.projectService.loadBudget(budgetId).subscribe({
+    this.projectService.loadBudget(budgetId).pipe(refreshView(this.cdr)).subscribe({
       next: (budget) => {
         this.linkedNer = budget.ner ?? null;
         this.budgetFinalized = budget.status === 'FINALIZED';
@@ -203,6 +207,9 @@ export class NerPageComponent implements OnInit, AfterViewInit, OnDestroy {
       this.setCalculationPoint(event.latlng.lat, event.latlng.lng);
 
       this.invalidateCalculation();
+
+      // Clique do Leaflet, fora dos eventos do template.
+      this.cdr.markForCheck();
     });
 
     setTimeout(() => {
@@ -392,6 +399,7 @@ export class NerPageComponent implements OnInit, AfterViewInit, OnDestroy {
           this.isCalculating = false;
         }),
       )
+      .pipe(refreshView(this.cdr))
       .subscribe({
         next: (response) => {
           this.calculationResult = response;
@@ -440,7 +448,7 @@ export class NerPageComponent implements OnInit, AfterViewInit, OnDestroy {
 
     this.linkError = null;
 
-    this.projectService.linkNerToBudget(budgetId, calculationId).subscribe({
+    this.projectService.linkNerToBudget(budgetId, calculationId).pipe(refreshView(this.cdr)).subscribe({
       next: (ner) => {
         this.isLinking = false;
         this.linkedNer = ner;
@@ -474,7 +482,7 @@ export class NerPageComponent implements OnInit, AfterViewInit, OnDestroy {
 
         this.linkNotice = null;
 
-        this.projectService.unlinkNerFromBudget(budgetId).subscribe({
+        this.projectService.unlinkNerFromBudget(budgetId).pipe(refreshView(this.cdr)).subscribe({
           next: () => {
             this.isUnlinking = false;
             this.linkedNer = null;
@@ -485,7 +493,7 @@ export class NerPageComponent implements OnInit, AfterViewInit, OnDestroy {
             this.linkError = apiErrorMessage(error);
           },
         });
-      }, { confirmLabel: 'Desvincular', danger: true },
+      }, { confirmLabel: 'Desvincular', danger: true, view: this.cdr },
     );
   }
 

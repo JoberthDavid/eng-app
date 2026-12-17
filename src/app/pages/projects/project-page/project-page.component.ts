@@ -3,6 +3,7 @@ import {
   inject,
   signal,
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
 } from '@angular/core';
 
 import {
@@ -22,6 +23,7 @@ import { apiErrorMessage } from '../../../core/api/api-error';
 import { AuthService } from '../../../core/auth/auth.service';
 import { formatMonthYear } from '../../../core/format/format';
 import { ConfirmDialogService } from '../../../core/dialog/confirm-dialog.service';
+import { refreshView } from '../../../core/view/refresh-view';
 
 export { BUDGET_STATUS_LABELS };
 
@@ -29,10 +31,12 @@ export { BUDGET_STATUS_LABELS };
   selector: 'app-project-page',
   imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './project-page.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './project-page.component.scss',
 })
 export class ProjectPageComponent {
+  private readonly cdr = inject(ChangeDetectorRef);
+
   /** Data-base em MM/AAAA (core/format). */
   readonly formatMonthYear = formatMonthYear;
 
@@ -141,7 +145,7 @@ export class ProjectPageComponent {
     this.isLoading.set(true);
     this.loadError.set(null);
 
-    this.projectService.loadProject(projectId).subscribe({
+    this.projectService.loadProject(projectId).pipe(refreshView(this.cdr)).subscribe({
       next: (project) => {
         this.project.set(project);
         this.isLoading.set(false);
@@ -194,6 +198,7 @@ export class ProjectPageComponent {
         type_system: form.typeSystem,
         domains: this.buildDomains(form.highway, form.snv),
       })
+      .pipe(refreshView(this.cdr))
       .subscribe({
         next: () => {
           // O serviço já incluiu o orçamento no projeto em cache.
@@ -270,6 +275,7 @@ export class ProjectPageComponent {
         description: form.description.trim(),
         ...(teamChanged ? { teamId: team } : {}),
       })
+      .pipe(refreshView(this.cdr))
       .subscribe({
         next: (updated) => {
           this.project.set({ ...updated });
@@ -297,7 +303,7 @@ export class ProjectPageComponent {
         this.isSavingProject.set(true);
         this.projectError.set(null);
 
-        this.projectService.deleteProject(project.id).subscribe({
+        this.projectService.deleteProject(project.id).pipe(refreshView(this.cdr)).subscribe({
           next: () => {
             this.isSavingProject.set(false);
             this.router.navigate(['/projetos']);
@@ -308,6 +314,7 @@ export class ProjectPageComponent {
           },
         });
       },
+      { view: this.cdr },
     );
   }
 
@@ -326,7 +333,7 @@ export class ProjectPageComponent {
         this.isSavingProject.set(true);
         this.projectError.set(null);
 
-        this.projectService.deleteBudget(budget.id).subscribe({
+        this.projectService.deleteBudget(budget.id).pipe(refreshView(this.cdr)).subscribe({
           next: () => {
             // O serviço já tirou o orçamento do projeto em cache.
             this.project.set({ ...project });
@@ -338,6 +345,7 @@ export class ProjectPageComponent {
           },
         });
       },
+      { view: this.cdr },
     );
   }
 }

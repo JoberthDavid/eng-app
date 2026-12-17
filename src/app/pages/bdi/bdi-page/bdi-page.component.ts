@@ -4,6 +4,7 @@ import {
   OnInit,
   inject,
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
@@ -36,15 +37,18 @@ import { ConfirmDialogService } from '../../../core/dialog/confirm-dialog.servic
 import { formatNumber } from '../../../core/format/format';
 import { BdiQuotaTableComponent } from './quota-table/bdi-quota-table.component';
 import { BdiResultComponent } from './result/bdi-result.component';
+import { refreshView } from '../../../core/view/refresh-view';
 
 @Component({
   selector: 'app-bdi-page',
   imports: [FormsModule, BdiQuotaTableComponent, BdiResultComponent],
   templateUrl: './bdi-page.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './bdi-page.component.scss',
 })
 export class BdiPageComponent implements OnInit {
+  private readonly cdr = inject(ChangeDetectorRef);
+
   private readonly auth = inject(AuthService);
 
   private readonly dialog = inject(ConfirmDialogService);
@@ -156,7 +160,7 @@ export class BdiPageComponent implements OnInit {
 
     const startCreating = query.has('novo');
 
-    this.route.paramMap.subscribe((params) => {
+    this.route.paramMap.pipe(refreshView(this.cdr)).subscribe((params) => {
       const id = params.get('id');
 
       if (id) {
@@ -190,6 +194,7 @@ export class BdiPageComponent implements OnInit {
           this.bdiLoading = false;
         }),
       )
+      .pipe(refreshView(this.cdr))
       .subscribe({
         next: (bdi) => {
           this.selectedBdi = structuredClone(bdi);
@@ -220,7 +225,7 @@ export class BdiPageComponent implements OnInit {
 
     this.resetCalculation();
 
-    this.bdiService.getBdis().subscribe({
+    this.bdiService.getBdis().pipe(refreshView(this.cdr)).subscribe({
       next: (bdis) => {
         this.bdis = [...bdis];
 
@@ -240,7 +245,7 @@ export class BdiPageComponent implements OnInit {
   }
 
   private loadBdiMethods(): void {
-    this.bdiService.getBdiMethods().subscribe({
+    this.bdiService.getBdiMethods().pipe(refreshView(this.cdr)).subscribe({
       next: (methods) => {
         this.bdiMethods = methods;
       },
@@ -296,7 +301,7 @@ export class BdiPageComponent implements OnInit {
     this.bdiLoading = true;
     this.bdiError = null;
 
-    this.bdiService.getBdi(bdi.id).subscribe({
+    this.bdiService.getBdi(bdi.id).pipe(refreshView(this.cdr)).subscribe({
       next: (selectedBdi) => {
         this.selectedBdi = structuredClone(selectedBdi);
         this.originalBdi = structuredClone(selectedBdi);
@@ -382,6 +387,7 @@ export class BdiPageComponent implements OnInit {
           this.isSavingMethod = false;
         }),
       )
+      .pipe(refreshView(this.cdr))
       .subscribe({
         next: (method) => {
           this.bdiMethods = [...this.bdiMethods, method];
@@ -432,6 +438,7 @@ export class BdiPageComponent implements OnInit {
           this.isSaving = false;
         }),
       )
+      .pipe(refreshView(this.cdr))
       .subscribe({
         next: (bdi) => {
           this.bdis = [...this.bdis, bdi];
@@ -480,6 +487,7 @@ export class BdiPageComponent implements OnInit {
           this.isSaving = false;
         }),
       )
+      .pipe(refreshView(this.cdr))
       .subscribe({
         next: (bdi) => {
           if (this.returnBudgetId) {
@@ -533,6 +541,7 @@ export class BdiPageComponent implements OnInit {
               this.isDeleting = false;
             }),
           )
+          .pipe(refreshView(this.cdr))
           .subscribe({
             next: () => {
               this.bdis = this.bdis.filter((item) => item.id !== id);
@@ -556,6 +565,7 @@ export class BdiPageComponent implements OnInit {
             },
           });
       },
+      { view: this.cdr },
     );
   }
 
@@ -668,6 +678,7 @@ export class BdiPageComponent implements OnInit {
         }),
         takeUntilDestroyed(this.destroyRef),
       )
+      .pipe(refreshView(this.cdr))
       .subscribe((result) => {
         this.isCalculating = false;
         this.applyResult(result);
@@ -680,11 +691,16 @@ export class BdiPageComponent implements OnInit {
     this.bdiOverCd = Number(result.bdi_over_cd);
     this.bdiOverPv = Number(result.bdi_over_pv);
 
-    this.rows.forEach((row, index) => {
+    // Array novo: a tabela de parcelas (OnPush) só se redesenha quando
+    // recebe outra referência.
+    this.rows = this.rows.map((row, index) => {
       const quota = result.quotas[index];
 
-      row.pvPercent = quota ? Number(quota.pv_percent) : 0;
-      row.cdPercent = quota ? Number(quota.cd_percent) : 0;
+      return {
+        ...row,
+        pvPercent: quota ? Number(quota.pv_percent) : 0,
+        cdPercent: quota ? Number(quota.cd_percent) : 0,
+      };
     });
 
     this.refreshIdentifier();

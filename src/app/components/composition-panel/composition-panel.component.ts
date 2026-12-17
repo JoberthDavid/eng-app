@@ -19,7 +19,7 @@ import { CompositionCatalogData } from '../../services/composition-catalog.servi
   selector: 'app-composition-panel',
   imports: [DecimalPipe],
   templateUrl: './composition-panel.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './composition-panel.component.scss',
 })
 export class CompositionPanelComponent {

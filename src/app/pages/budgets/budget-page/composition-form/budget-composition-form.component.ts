@@ -6,6 +6,7 @@ import {
   inject,
   input,
   output,
+  ChangeDetectorRef,
 } from '@angular/core';
 
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -48,6 +49,7 @@ import { CompositionService } from '../../../../core/integrations/composition/co
 import { apiErrorMessage } from '../../../../core/api/api-error';
 
 import { SicroCompositionCatalogService } from '../../../../services/sicro-composition-catalog.service';
+import { refreshView } from '../../../../core/view/refresh-view';
 
 /** Sugestão da busca de composições (pricebook-engine). */
 export interface CompositionSuggestion {
@@ -85,9 +87,11 @@ const MIN_COMPOSITION_SEARCH_LENGTH = 2;
   selector: 'app-budget-composition-form',
   imports: [DatePipe, RouterLink, ReactiveFormsModule],
   templateUrl: './budget-composition-form.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BudgetCompositionFormComponent implements OnInit {
+  private readonly cdr = inject(ChangeDetectorRef);
+
   private readonly projectService = inject(ProjectService);
 
   private readonly compositionService = inject(CompositionService);
@@ -203,6 +207,7 @@ export class BudgetCompositionFormComponent implements OnInit {
 
         takeUntilDestroyed(this.destroyRef),
       )
+      .pipe(refreshView(this.cdr))
       .subscribe((suggestions) => {
         this.compositionSuggestions = suggestions;
 
@@ -350,6 +355,7 @@ export class BudgetCompositionFormComponent implements OnInit {
     // Espera o clique numa sugestão antes de fechar a lista.
     setTimeout(() => {
       this.showCompositionSuggestions = false;
+      this.cdr.markForCheck();
     }, 150);
   }
 
@@ -506,7 +512,7 @@ export class BudgetCompositionFormComponent implements OnInit {
 
     this.isCalculatingComposition = true;
 
-    this.compositionService.calculate(request).subscribe({
+    this.compositionService.calculate(request).pipe(refreshView(this.cdr)).subscribe({
       next: (response) => {
         /*
          * O custo unitário vem do backend; o orçamento guarda
@@ -529,6 +535,7 @@ export class BudgetCompositionFormComponent implements OnInit {
               unitCost: String(response.unit_cost),
             },
           )
+          .pipe(refreshView(this.cdr))
           .subscribe({
             next: () => {
               this.isCalculatingComposition = false;

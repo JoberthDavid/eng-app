@@ -3,6 +3,7 @@ import {
   OnInit,
   inject,
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -10,6 +11,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 
 import { AuthService } from '../../../core/auth/auth.service';
 import { apiErrorMessage } from '../../../core/api/api-error';
+import { refreshView } from '../../../core/view/refresh-view';
 
 /** Mensagens das regras de senha do Django ({"password": [...]}) ou o detail. */
 export function passwordErrors(error: unknown): string[] {
@@ -29,7 +31,7 @@ export function passwordErrors(error: unknown): string[] {
 @Component({
   selector: 'app-invite-page',
   imports: [FormsModule, RouterLink],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="auth-page">
       <div class="auth-card">
@@ -118,6 +120,8 @@ export function passwordErrors(error: unknown): string[] {
   `,
 })
 export class InvitePageComponent implements OnInit {
+  private readonly cdr = inject(ChangeDetectorRef);
+
   private readonly auth = inject(AuthService);
 
   private readonly route = inject(ActivatedRoute);
@@ -142,7 +146,7 @@ export class InvitePageComponent implements OnInit {
       this.invalid = 'Link de convite incompleto.';
       return;
     }
-    this.auth.getInvite(this.token).subscribe({
+    this.auth.getInvite(this.token).pipe(refreshView(this.cdr)).subscribe({
       next: (info) => {
         this.loading = false;
         this.email = info.email;
@@ -170,6 +174,7 @@ export class InvitePageComponent implements OnInit {
         first_name: this.firstName,
         last_name: this.lastName,
       })
+      .pipe(refreshView(this.cdr))
       .subscribe({
         next: () => {
           this.saving = false;
@@ -187,7 +192,7 @@ export class InvitePageComponent implements OnInit {
 @Component({
   selector: 'app-forgot-password-page',
   imports: [FormsModule, RouterLink],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="auth-page">
       <div class="auth-card">
@@ -237,6 +242,8 @@ export class InvitePageComponent implements OnInit {
   `,
 })
 export class ForgotPasswordPageComponent {
+  private readonly cdr = inject(ChangeDetectorRef);
+
   private readonly auth = inject(AuthService);
 
   email = '';
@@ -247,7 +254,7 @@ export class ForgotPasswordPageComponent {
   submit(): void {
     this.saving = true;
     this.error = '';
-    this.auth.requestPasswordReset(this.email.trim()).subscribe({
+    this.auth.requestPasswordReset(this.email.trim()).pipe(refreshView(this.cdr)).subscribe({
       next: (response) => {
         this.saving = false;
         this.sent = response.detail;
@@ -264,7 +271,7 @@ export class ForgotPasswordPageComponent {
 @Component({
   selector: 'app-reset-password-page',
   imports: [FormsModule, RouterLink],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="auth-page">
       <div class="auth-card">
@@ -324,6 +331,8 @@ export class ForgotPasswordPageComponent {
   `,
 })
 export class ResetPasswordPageComponent {
+  private readonly cdr = inject(ChangeDetectorRef);
+
   private readonly auth = inject(AuthService);
 
   private readonly route = inject(ActivatedRoute);
@@ -345,7 +354,7 @@ export class ResetPasswordPageComponent {
       return;
     }
     this.saving = true;
-    this.auth.confirmPasswordReset(this.token, this.password).subscribe({
+    this.auth.confirmPasswordReset(this.token, this.password).pipe(refreshView(this.cdr)).subscribe({
       next: () => {
         this.saving = false;
         this.done = true;

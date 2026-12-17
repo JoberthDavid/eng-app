@@ -3,6 +3,7 @@ import {
   OnInit,
   inject,
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
@@ -10,6 +11,7 @@ import { apiErrorMessage } from '../../core/api/api-error';
 import { AuthService } from '../../core/auth/auth.service';
 import { Team, TeamService } from '../../services/team.service';
 import { ConfirmDialogService } from '../../core/dialog/confirm-dialog.service';
+import { refreshView } from '../../core/view/refresh-view';
 
 /**
  * Equipes do usuário (/equipes). Qualquer usuário cria uma equipe e entra
@@ -20,10 +22,12 @@ import { ConfirmDialogService } from '../../core/dialog/confirm-dialog.service';
   selector: 'app-teams-page',
   imports: [FormsModule],
   templateUrl: './teams-page.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './teams-page.component.scss',
 })
 export class TeamsPageComponent implements OnInit {
+  private readonly cdr = inject(ChangeDetectorRef);
+
   private readonly teams = inject(TeamService);
 
   private readonly auth = inject(AuthService);
@@ -58,7 +62,7 @@ export class TeamsPageComponent implements OnInit {
 
   load(): void {
     this.loading = true;
-    this.teams.list().subscribe({
+    this.teams.list().pipe(refreshView(this.cdr)).subscribe({
       next: (list) => {
         this.list = list;
         this.loading = false;
@@ -116,6 +120,7 @@ export class TeamsPageComponent implements OnInit {
           }
         });
       },
+      { view: this.cdr },
     );
   }
 
@@ -129,6 +134,7 @@ export class TeamsPageComponent implements OnInit {
           this.refreshUser();
         });
       },
+      { view: this.cdr },
     );
   }
 
@@ -138,7 +144,7 @@ export class TeamsPageComponent implements OnInit {
 
   /** As equipes entram no JWT pelo /me: atualiza depois de mudar. */
   private refreshUser(): void {
-    this.auth.me().subscribe({ error: () => undefined });
+    this.auth.me().pipe(refreshView(this.cdr)).subscribe({ error: () => undefined });
   }
 
   private run<T>(
@@ -148,7 +154,7 @@ export class TeamsPageComponent implements OnInit {
     this.saving = true;
     this.error = '';
     this.notice = '';
-    request.subscribe({
+    request.pipe(refreshView(this.cdr)).subscribe({
       next: (value) => {
         this.saving = false;
         done(value);

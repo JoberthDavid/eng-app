@@ -4,6 +4,7 @@ import {
   OnInit,
   inject,
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
 } from '@angular/core';
 
 import { forkJoin, Subscription } from 'rxjs';
@@ -23,15 +24,18 @@ import {
   OccurrenceLocationsListComponent,
   OccurrenceLocationFilters,
 } from '../components/occurrence-locations-list/occurrence-locations-list.component';
+import { refreshView } from '../../../../core/view/refresh-view';
 
 @Component({
   selector: 'app-occurrences-page',
   imports: [OccurrencesMapComponent, OccurrenceLocationsListComponent],
   templateUrl: './occurrences-page.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './occurrences-page.component.scss',
 })
 export class OccurrencesPageComponent implements OnInit, OnDestroy {
+  private readonly cdr = inject(ChangeDetectorRef);
+
   private readonly service = inject(OccurrenceService);
 
   private dataSubscription?: Subscription;
@@ -90,7 +94,7 @@ export class OccurrencesPageComponent implements OnInit, OnDestroy {
     this.dataSubscription = forkJoin({
       locations: this.service.getLocations(),
       suppliers: this.service.getSuppliers(),
-    }).subscribe({
+    }).pipe(refreshView(this.cdr)).subscribe({
       next: ({ locations, suppliers }) => {
         this.locations = locations;
         this.suppliers = suppliers;

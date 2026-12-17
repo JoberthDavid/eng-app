@@ -9,7 +9,7 @@ import { AuthService, isSafeReturnUrl } from './auth.service';
 
 @Component({
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: 'tela',
 })
 class PageComponent {}

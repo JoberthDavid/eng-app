@@ -9,6 +9,7 @@ import {
   inject,
   signal,
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
 } from '@angular/core';
 
 import {
@@ -34,6 +35,7 @@ import { CompositionTreeNode } from '../../models/composition-tree.model';
 import { CompositionNavigationService } from '../../services/composition-navigation.service';
 
 import { AuthService } from '../../core/auth/auth.service';
+import { refreshView } from '../../core/view/refresh-view';
 
 /**
  * Orçamento aberto na URL: /orcamentos/:id/... ou ?orcamento=:id (NER,
@@ -84,10 +86,12 @@ const SAME_PAGE: IsActiveMatchOptions = {
   selector: 'app-sidebar',
   imports: [RouterLink, RouterLinkActive, CompositionTreeComponent, AsyncPipe],
   templateUrl: './sidebar.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './sidebar.component.scss',
 })
 export class SidebarComponent {
+  private readonly cdr = inject(ChangeDetectorRef);
+
   private readonly compositionNavigationService = inject(
     CompositionNavigationService,
   );
@@ -137,6 +141,7 @@ export class SidebarComponent {
   constructor() {
     const subscription = this.router.events
       .pipe(filter((event) => event instanceof NavigationEnd))
+      .pipe(refreshView(this.cdr))
       .subscribe((event) => {
         const url = (event as NavigationEnd).urlAfterRedirects;
         this.budgetId.set(budgetIdFromUrl(url));
@@ -150,7 +155,7 @@ export class SidebarComponent {
 
     // Página recarregada com sessão aberta: busca grupos e permissões.
     if (this.authService.isAuthenticated() && !this.authService.user()) {
-      this.authService.me().subscribe({ error: () => undefined });
+      this.authService.me().pipe(refreshView(this.cdr)).subscribe({ error: () => undefined });
     }
 
     this.refreshContext(this.router.url);
@@ -174,7 +179,7 @@ export class SidebarComponent {
       !this.requestedBudgets.has(budgetId)
     ) {
       this.requestedBudgets.add(budgetId);
-      this.projectService.loadBudget(budgetId).subscribe({
+      this.projectService.loadBudget(budgetId).pipe(refreshView(this.cdr)).subscribe({
         next: () => this.loadProject(),
         error: () => undefined,
       });
@@ -199,7 +204,7 @@ export class SidebarComponent {
     forkJoin({
       project: this.budgetApi.getProject(Number(projectId)),
       budgets: this.budgetApi.listBudgets(Number(projectId)),
-    }).subscribe({
+    }).pipe(refreshView(this.cdr)).subscribe({
       next: ({ project, budgets }) => {
         if (this.projectId() !== projectId) {
           return;
@@ -278,7 +283,7 @@ export class SidebarComponent {
 
   logout(): void {
     this.projectService.clearCache();
-    this.authService.logout().subscribe({
+    this.authService.logout().pipe(refreshView(this.cdr)).subscribe({
       next: () => {
         this.closeRequested.emit();
         void this.router.navigate(['/login']);

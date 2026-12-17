@@ -1,4 +1,4 @@
-import { Injectable, signal } from '@angular/core';
+import { ChangeDetectorRef, Injectable, signal } from '@angular/core';
 import { Observable } from 'rxjs';
 
 export interface ConfirmOptions {
@@ -56,16 +56,24 @@ export class ConfirmDialogService {
     });
   }
 
-  /** Atalho: executa `action` só se o usuário confirmar. */
+  /**
+   * Atalho: executa `action` só se o usuário confirmar. Por padrão a
+   * ação é destrutiva (botão em vermelho). `view` é a tela OnPush de quem
+   * chama: ela é marcada para se redesenhar depois da ação.
+   */
   confirmThen(
     message: string,
     action: () => void,
-    options: ConfirmOptions = { danger: true },
+    options: ConfirmOptions & { view?: ChangeDetectorRef } = {},
   ): void {
-    this.confirm(message, options).subscribe((confirmed) => {
-      if (confirmed) {
-        action();
-      }
-    });
+    const { view, ...dialog } = options;
+    this.confirm(message, { danger: true, ...dialog }).subscribe(
+      (confirmed) => {
+        if (confirmed) {
+          action();
+          view?.markForCheck();
+        }
+      },
+    );
   }
 }
