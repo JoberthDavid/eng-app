@@ -141,6 +141,7 @@ Legenda: ✅ pronto · 🟡 parcial · ❌ não existe · — não se aplica
 | 11 | Materiais asfálticos | Difícil | ✅ | — | ✅ | ✅ | ✅ |
 | 12 | PATO — Plano Anual de Trabalho e Orçamento | Muito difícil | — | ❌ | ❌ | ❌ | 🟡 |
 | 13 | Overrides e snapshots (cenário do usuário, reprodutibilidade) | Muito difícil | ❌ | ❌ | ❌ | ❌ | ❌ |
+| 14 | Usuários: convite, senha, grupos, equipes e comentários de revisão | Médio/difícil | — | — | ✅ | ✅ | ✅ |
 
 "🟡 no eng-app" quer dizer que a tela existe, mas com dados de demonstração.
 
@@ -451,6 +452,31 @@ Previsto na especificação conceitual (`budget-engine/composition_engine_especi
 - [ ] **manifold-api:** repassar os overrides no corpo das operações de cálculo.
 - [ ] **eng-app:** editar quantidade, preço ou insumo da composição dentro do orçamento, mostrando o que difere do oficial.
 
+### 14. Usuários, grupos, equipes e comentários — Médio/difícil ✅
+
+Decidido com o usuário: cada um vê o que criou; a equipe (opcional, criada
+por qualquer usuário) pode ser dona de um projeto; cadastro só por convite;
+2FA obrigatório para todos; grupos Orçamentista, Revisor (lê e comenta) e
+Cotador (só cotações); projetos antigos ficam com o usuário principal.
+
+- [x] **manifold-api:**
+  - [x] Equipe e membros; rotas `/api/auth/teams/...`.
+  - [x] Convite (72 h) e redefinição de senha (1 h) por e-mail, com links para o eng-app (`ENG_APP_URL`).
+  - [x] Operações liberadas por grupo (GroupTechnicalEndpoint); grupos padrão criados na sincronização.
+  - [x] JWT para os motores com `email`, `teams` e `superuser`.
+  - [x] Admin: convite na criação do usuário, ações de reenviar convite, redefinição e encerrar sessões.
+- [x] **budget-engine:**
+  - [x] Projeto com dono e equipe; tudo abaixo do projeto herda a visibilidade (404 para quem não vê).
+  - [x] Comentários do orçamento (aberto, aceito, recusado, com resposta).
+  - [x] Comando `atribuir_dono_projetos`; o cálculo passou a exigir autenticação.
+- [x] **eng-app:**
+  - [x] Telas de convite, esqueci a senha e redefinir senha.
+  - [x] Menu conforme as permissões; tela Equipes; equipe no projeto.
+  - [x] Comentários do orçamento; orçamento só leitura para o Revisor.
+- [x] Testes.
+
+Pendente: o código do projeto continua único no sistema todo.
+
 ---
 
 ## Ordem sugerida
@@ -459,7 +485,8 @@ Previsto na especificação conceitual (`budget-engine/composition_engine_especi
 orçamento precisar de cenários próprios.
 
 **Feitos:** 1, 2, 3, 5, 4, 6, 7, 8 (com o reajuste por índice), 10
-(transportes), 8b (cotação posta na obra) e 11 (materiais asfálticos).
+(transportes), 8b (cotação posta na obra), 11 (materiais asfálticos) e 14
+(usuários e permissões).
 **Próximo:** 9 (FIT).
 
 O 5 (BDI) veio antes do 4 porque o preço com BDI é usado pelo cronograma,
