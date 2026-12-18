@@ -1,3 +1,4 @@
+import { ChangeDetectorRef } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient, withXhr } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -28,6 +29,7 @@ const STRUCTURE: ApiOwnCompositionStructure = {
 
 const OWN: ApiOwnItem[] = [
   { ...BASE, id: 1, kind: 'EQ', code: 'PE-0001', description: 'Rolo', unit: 'h' },
+  { ...BASE, id: 4, kind: 'MA', code: 'PM-0001', description: 'Brita própria', unit: 'm³', unit_mass: '1.500000' },
   { ...BASE, id: 2, kind: 'CO', code: 'PC-0002', description: 'Base de brita', unit: 'm³' },
   BASE,
 ];
@@ -79,7 +81,7 @@ describe('OwnCompositionPageComponent', () => {
     ]);
     expect(fixture.nativeElement.querySelectorAll('[data-testid="oc-own-badge"]').length).toBe(1);
     // A própria composição não aparece nas sugestões.
-    expect(component.suggestions().map((item) => item.code)).toEqual(['PE-0001', 'PC-0002']);
+    expect(component.suggestions().map((item) => item.code)).toEqual(['PE-0001', 'PM-0001', 'PC-0002']);
   });
 
   it('composição própria entra como auxiliar e a gravação manda os itens', () => {
@@ -102,9 +104,12 @@ describe('OwnCompositionPageComponent', () => {
     expect(request.request.body.production).toBe('12.5');
     expect(request.request.body.fic).toBe('0.01');
     expect(request.request.body.items).toEqual([
-      { input_group: 'MO', code: 'P9824', description: 'Servente', unit: 'h', quantity: '2', input_use: null },
-      { input_group: 'EQ', code: 'PE-0001', description: 'Rolo', unit: 'h', quantity: '1', input_use: '0.8' },
-      { input_group: 'AX', code: 'PC-0002', description: 'Base de brita', unit: 'm³', quantity: '0.25', input_use: null },
+      { input_group: 'MO', code: 'P9824', description: 'Servente', unit: 'h', quantity: '2', input_use: null, proprietary_item: '' },
+      { input_group: 'EQ', code: 'PE-0001', description: 'Rolo', unit: 'h', quantity: '1', input_use: '0.8', proprietary_item: '' },
+      {
+        input_group: 'AX', code: 'PC-0002', description: 'Base de brita', unit: 'm³', quantity: '0.25', input_use: null,
+        proprietary_item: '',
+      },
     ]);
     request.flush({ ...STRUCTURE, production: '12.5000000' });
     fixture.detectChanges();
@@ -131,6 +136,39 @@ describe('OwnCompositionPageComponent', () => {
     }
     component.codeChanged(row, 'XYZ');
     expect(row.input_group).toBe('AX');
+  });
+
+  it('UC-19 passo 3: transporte leva o item transportado, com a massa sugerida', () => {
+    setUp(editor);
+    component.addRow();
+    const material = component.rows.at(-1)!;
+    component.codeChanged(material, 'PM-0001');
+    material.quantity = '1,1';
+    component.addRow();
+    const transport = component.rows.at(-1)!;
+    transport.input_group = 'LN';
+    component.codeChanged(transport, '5914359');
+    // O código de 7 dígitos não troca o transporte por auxiliar.
+    expect(transport.input_group).toBe('LN');
+    expect(component.invalidReason).toBe('Informe a quantidade de 5914359.');
+    transport.quantity = '1';
+    expect(component.invalidReason).toBe('Transporte 5914359: informe o item transportado.');
+    transport.quantity = '';
+    component.transportedChanged(transport, 'pm-0001');
+    // 1,1 m³ × 1,5 t/m³.
+    expect(transport.quantity).toBe('1,65');
+    expect(component.invalidReason).toBe('');
+    fixture.componentRef.injector.get(ChangeDetectorRef).markForCheck();
+    fixture.detectChanges();
+    expect(query(`[data-testid="oc-transported-${transport.key}"]`)).not.toBeNull();
+
+    component.save();
+    const request = http.expectOne((req) => req.url === url('gravar-estrutura-composicao-propria'));
+    expect(request.request.body.items.at(-1)).toEqual({
+      input_group: 'LN', code: '5914359', description: '', unit: '', quantity: '1.65', input_use: null,
+      proprietary_item: 'PM-0001',
+    });
+    request.flush(STRUCTURE);
   });
 
   it('equipamento sem utilização não grava', () => {

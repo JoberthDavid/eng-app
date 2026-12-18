@@ -8,6 +8,7 @@ import {
   BudgetCompositionStructuresPageComponent,
   compositionOptions,
   editableDecimal,
+  groupAfterCode,
 } from './budget-composition-structures-page.component';
 import { integrationUrl } from '../../core/api/api-url';
 import { AuthService } from '../../core/auth/auth.service';
@@ -53,6 +54,11 @@ const DETAIL: ApiCompositionStructure = {
       id: 2, input_group: 'MA', code: 'M0798', description: 'Material', unit: 'kg',
       quantity: '2.0000000', input_use: null, sicro_quantity: '2.0000000', sicro_input_use: null,
       status: 'UNCHANGED',
+    },
+    {
+      id: 3, input_group: 'PV', code: '5914389', description: 'Transporte', unit: 'tkm',
+      quantity: '0.0020000', input_use: null, proprietary_item: 'M0798', sicro_quantity: '0.0020000',
+      sicro_input_use: null, status: 'UNCHANGED',
     },
   ],
   removed: [{ input_group: 'MO', code: 'P9821', description: 'Servente', unit: 'h', sicro_quantity: '3.0000000' }],
@@ -208,7 +214,10 @@ describe('BudgetCompositionStructuresPageComponent', () => {
     expect(request.request.params.get('structure_id')).toBe('3');
     expect(request.request.body.production).toBe('80');
     expect(request.request.body.items.map((item: { code: string }) => item.code))
-      .toEqual(['E9592', 'M0798', 'P9821', 'M1335']);
+      .toEqual(['E9592', 'M0798', '5914389', 'P9821', 'M1335']);
+    // UC-19 passo 3: o item transportado continua no transporte.
+    expect(request.request.body.items[2].proprietary_item).toBe('M0798');
+    expect(request.request.body.items[1].proprietary_item).toBe('');
     expect(request.request.body.items[1].quantity).toBe('2.5');
     expect(request.request.body.items[0].input_use).toBe('0.8');
     expect(request.request.body.items[1].input_use).toBeNull();
@@ -231,9 +240,20 @@ describe('BudgetCompositionStructuresPageComponent', () => {
     component.items[0].input_use = '1,5';
     expect(component.invalidReason).toContain('E9592');
     component.items[0].input_use = '0,5';
+    component.items[2].proprietary_item = ' ';
+    expect(component.invalidReason).toBe('Transporte 5914389: informe o item transportado.');
+    component.removeItem(component.items[2]);
     component.removeItem(component.items[1]);
     expect(component.invalidReason).toBe('');
     expect(component.items.map((item) => item.code)).toEqual(['E9592']);
+  });
+
+  it('código de composição em transporte ou tempo fixo mantém o grupo', () => {
+    expect(groupAfterCode('LN', '5914359')).toBe('LN');
+    expect(groupAfterCode('TF', '5914655')).toBe('TF');
+    expect(groupAfterCode('MA', '5914655')).toBe('AX');
+    expect(groupAfterCode('LN', 'M0798')).toBe('MA');
+    expect(groupAfterCode('PV', 'XYZ')).toBe('PV');
   });
 
   it('volta ao SICRO depois de confirmar', () => {

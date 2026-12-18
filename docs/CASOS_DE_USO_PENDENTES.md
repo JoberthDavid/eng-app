@@ -201,7 +201,7 @@ URL inexistente (não há página "não encontrada").
 | 16 | Mobilização e desmobilização de equipamentos | Médio/difícil | ✅ | — | ✅ | ✅ | ✅ |
 | 17 | Cotação: cadastrar fornecedor e local sem sair da tela | Fácil/médio | — | — | — | — | ✅ |
 | 18 | Materiais asfálticos: carga das origens por shapefile (.zip) no admin do pricebook | Médio | ✅ | — | ✅ | — | ✅ |
-| 19 | Itens próprios: composição, material, equipamento e mão de obra fora do SICRO | Difícil | — | 🟡 | 🟡 | 🟡 | 🟡 |
+| 19 | Itens próprios: composição, material, equipamento e mão de obra fora do SICRO | Difícil | — | ✅ | ✅ | ✅ | ✅ |
 
 "🟡 no eng-app" quer dizer que a tela existe, mas com dados de demonstração.
 
@@ -1056,11 +1056,37 @@ pricebook-engine:
     R$ 11,72/m², total R$ 187,52; a PC-0002 (PM-0001 1,1 m³ e P9825 1 h,
     produção 8) custou R$ 55,98/m³. A curva ABC trouxe PM-0001, P9825 e
     PE-0001.
-- [ ] **Passo 3: o resto do orçamento.**
-  - [ ] Cópia na finalização (itens e composições próprias).
-  - [ ] ABC, cronograma, PATO, transportes da composição própria (massa
-    unitária, consulta de fatores com as estruturas) e mobilização.
-  - [ ] Testes de ponta a ponta, E2E e documentação.
+- [x] **Passo 3: o resto do orçamento** — feito em 18/12/2026.
+  - [x] Finalização: a composição própria usada é copiada do cadastro
+    (source FINALIZATION, em cada data-base em que aparece, com as
+    auxiliares do SICRO dentro dela) e o insumo próprio entra nas cópias de
+    valor com o preço do projeto já reajustado (justificativa "Cópia do item
+    próprio na finalização do orçamento."). Deixa de sair como "sem
+    estrutura". Mudar o cadastro depois não muda o finalizado; reabrir apaga
+    as cópias. A estrutura da data-base vence a própria "*" do mesmo código.
+  - [x] Transportes: composition-engine aceita `POST
+    /compositions/{code}/transports` com as estruturas no corpo; manifold
+    `fatores-transporte-composicao-orcamento`; o budget-engine usa o POST
+    sempre que houver estruturas na data-base, com cache por versão delas.
+    Vale também para a estrutura alterada no 13.2, que antes era ignorada
+    nos fatores. Sai o aviso `OWN_COMPOSITION_TRANSPORTS`.
+  - [x] Editores (composição própria e 13.2): coluna "Utilização /
+    transportado"; a linha de transporte exige o item transportado e o 13.2
+    deixou de perdê-lo ao gravar. Código de 7 dígitos em linha de transporte
+    ou tempo fixo mantém o grupo. Na composição própria, a massa por unidade
+    do material próprio sugere a quantidade (quantidade × massa, em t).
+  - [x] ABC, cronograma, PATO e mobilização já usavam a valorização com as
+    estruturas do orçamento: entram sem mudança.
+  - [x] E2E (orçamento 1, modo de transporte embutido): PV 5914479 com
+    PM-0001 em PC-0002 (sugerido 1,65 t = 1,1 m³ × 1,5 t/m³); fator na
+    PC-0001 0,165 t/m², 100 km a R$ 0,42/tkm = R$ 6,93/m²; PC-0001 passou de
+    R$ 11,72 para R$ 18,65/m². Finalizado: total antes e depois R$ 1.441,16,
+    nenhuma estrutura faltando, PC-0001/PC-0002 e PE-0001/PM-0001 copiados;
+    com a produção da PC-0002 mudada no cadastro, o finalizado continuou em
+    R$ 1.441,16.
+  - Limite conhecido: o composition-engine aceita até 200 estruturas por
+    chamada (vale para qualquer orçamento finalizado grande, não só para os
+    itens próprios).
 
 **Fora deste caso de uso** (depois, se quiser):
 - importar itens próprios de planilha;
@@ -1355,11 +1381,11 @@ orçamento).
 7. ~~**17, fornecedor e local na cotação:**~~ feito em 18/12/2026.
 8. ~~**18, origens asfálticas por shapefile:**~~ feito em 18/12/2026.
 9. **19, itens próprios fora do SICRO** (pedido em 18/12/2026): ~~passo 1
-   (insumos próprios)~~ e ~~passo 2 (composições próprias)~~ feitos em 18/12/2026, passo 3
-   (finalização e relatórios). Decisões 1, 2 e 3 confirmadas em 18/12/2026,
+   (insumos próprios)~~, ~~passo 2 (composições próprias)~~ e ~~passo 3
+   (finalização e transportes)~~ feitos em 18/12/2026. Decisões 1, 2 e 3 confirmadas em 18/12/2026,
    com o preço por projeto.
 
-Ordem já cumprida: 1 → 2 → 3 → 5 → 4 → 6 → 7 → 8 → 10 → 8b → 11 → 14 → R1 → R2 → R3 → 15 → 16 → R4 → 9 → 12 → 13.1 → 13.2 → 13.3 → R5 → 17 → 18. O 5
+Ordem já cumprida: 1 → 2 → 3 → 5 → 4 → 6 → 7 → 8 → 10 → 8b → 11 → 14 → R1 → R2 → R3 → 15 → 16 → R4 → 9 → 12 → 13.1 → 13.2 → 13.3 → R5 → 17 → 18 → 19. O 5
 (BDI) veio antes do 4 porque o preço com BDI é usado pelo cronograma, pelo
 PATO e pelas curvas; os transportes (10) destravaram a cotação completa e
 os materiais asfálticos.

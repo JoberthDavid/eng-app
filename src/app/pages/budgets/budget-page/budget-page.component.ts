@@ -685,7 +685,7 @@ export class BudgetPageComponent {
 
     if (this.isFinalized) {
       this.dialog.confirmThen(
-        'Reabrir o orçamento? As cópias do SICRO feitas na finalização e o ' +
+        'Reabrir o orçamento? As cópias (SICRO e itens próprios) feitas na finalização e o ' +
           'resultado guardado são apagados: o orçamento volta a usar o SICRO ' +
           'atual. O que foi gravado no orçamento fica.',
         () => this.runFinalization(this.budgetApi.reopenBudget(budget.id)),

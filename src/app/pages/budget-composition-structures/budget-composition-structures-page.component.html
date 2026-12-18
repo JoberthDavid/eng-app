@@ -193,7 +193,7 @@
               <th scope="col">Un.</th>
               <th scope="col" class="numeric">SICRO</th>
               <th scope="col" class="numeric">Quantidade</th>
-              <th scope="col" class="numeric">Utilização</th>
+              <th scope="col" class="numeric">Utilização / transportado</th>
               <th scope="col">Situação</th>
               @if (canEdit) {
                 <th scope="col"><span class="visually-hidden">Ações</span></th>
@@ -260,6 +260,14 @@
                              [(ngModel)]="item.input_use" [attr.aria-label]="'Utilização de ' + item.code" />
                     } @else {
                       {{ formatQuantity(plain(item.input_use)) }}
+                    }
+                  } @else if (isTransport(item.input_group)) {
+                    @if (canEdit) {
+                      <input type="text" class="edit-input narrow-input" maxlength="50" [name]="'transported-' + item.key"
+                             [(ngModel)]="item.proprietary_item" [attr.aria-label]="'Item transportado por ' + item.code"
+                             placeholder="Material" [attr.data-testid]="'transported-' + item.code" />
+                    } @else {
+                      {{ item.proprietary_item || '—' }}
                     }
                   } @else {
                     —

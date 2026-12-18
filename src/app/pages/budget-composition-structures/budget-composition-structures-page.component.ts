@@ -41,6 +41,26 @@ export const STRUCTURE_GROUP_LABELS: Record<ApiStructureGroup, string> = {
 
 export const STRUCTURE_GROUPS = Object.keys(STRUCTURE_GROUP_LABELS) as ApiStructureGroup[];
 
+/** Grupos de transporte: o item leva o código do material transportado. */
+export const TRANSPORT_GROUPS: readonly ApiStructureGroup[] = ['LN', 'RP', 'PV', 'FO'];
+
+export function isTransportGroup(group: ApiStructureGroup): boolean {
+  return TRANSPORT_GROUPS.includes(group);
+}
+
+/**
+ * Grupo da linha depois de digitar o código: o do padrão do SICRO, mas uma
+ * composição (7 dígitos) numa linha de tempo fixo ou de transporte continua
+ * nesse grupo (o transporte e o tempo fixo também são composições).
+ */
+export function groupAfterCode(current: ApiStructureGroup, code: string): ApiStructureGroup {
+  const group = sicroGroupOf(code);
+  if (group === 'AX' && (current === 'TF' || isTransportGroup(current))) {
+    return current;
+  }
+  return group ?? current;
+}
+
 /**
  * Grupo pelo padrão do código do SICRO: composição (7 dígitos) é
  * auxiliar; E0000 equipamento; P0000 mão de obra; M0000 material.
@@ -64,6 +84,8 @@ export interface DraftItem {
   unit: string;
   quantity: string;
   input_use: string;
+  /** Transporte: item transportado. */
+  proprietary_item: string;
   /** Do SICRO; null quando o item foi incluído no orçamento. */
   sicroQuantity: string | null;
   sicroInputUse: string | null;
@@ -105,6 +127,7 @@ export class BudgetCompositionStructuresPageComponent implements OnInit {
 
   readonly groupLabels = STRUCTURE_GROUP_LABELS;
   readonly groups = STRUCTURE_GROUPS;
+  readonly isTransport = isTransportGroup;
   readonly formatDate = formatDate;
   readonly formatMonthYear = formatMonthYear;
 
@@ -178,7 +201,7 @@ export class BudgetCompositionStructuresPageComponent implements OnInit {
   /** Código de item próprio digitado: grupo, descrição e unidade dele. */
   codeChanged(item: DraftItem, code: string): void {
     item.code = code;
-    item.input_group = sicroGroupOf(code) ?? item.input_group;
+    item.input_group = groupAfterCode(item.input_group, code);
     const own = this.ownItems().find((entry) => entry.code === code.trim().toUpperCase());
     if (own) {
       item.code = own.code;
@@ -241,6 +264,7 @@ export class BudgetCompositionStructuresPageComponent implements OnInit {
         unit: '',
         quantity: '',
         input_use: '',
+        proprietary_item: '',
         sicroQuantity: null,
         sicroInputUse: null,
         isNew: true,
@@ -263,6 +287,7 @@ export class BudgetCompositionStructuresPageComponent implements OnInit {
         unit: item.unit,
         quantity: editableDecimal(item.sicro_quantity),
         input_use: '',
+        proprietary_item: '',
         sicroQuantity: item.sicro_quantity,
         sicroInputUse: null,
         isNew: false,
@@ -311,6 +336,9 @@ export class BudgetCompositionStructuresPageComponent implements OnInit {
           return `Equipamento ${item.code}: utilização produtiva de 0 a 1.`;
         }
       }
+      if (isTransportGroup(item.input_group) && !item.proprietary_item.trim()) {
+        return `Transporte ${item.code}: informe o item transportado.`;
+      }
     }
     return '';
   }
@@ -332,6 +360,7 @@ export class BudgetCompositionStructuresPageComponent implements OnInit {
           unit: item.unit.trim(),
           quantity: normalizeDecimal(item.quantity),
           input_use: item.input_group === 'EQ' ? normalizeDecimal(item.input_use) : null,
+          proprietary_item: isTransportGroup(item.input_group) ? item.proprietary_item.trim().toUpperCase() : '',
         })),
       }),
       (structure) => {
@@ -386,6 +415,7 @@ export class BudgetCompositionStructuresPageComponent implements OnInit {
       unit: item.unit,
       quantity: editableDecimal(item.quantity),
       input_use: editableDecimal(item.input_use),
+      proprietary_item: item.proprietary_item ?? '',
       sicroQuantity: item.sicro_quantity,
       sicroInputUse: item.sicro_input_use,
       isNew: false,

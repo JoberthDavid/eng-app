@@ -12,7 +12,12 @@ import {
 } from '../../../core/integrations/budget/budget-api.models';
 import { BudgetApiService } from '../../../core/integrations/budget/budget-api.service';
 import { refreshView } from '../../../core/view/refresh-view';
-import { STRUCTURE_GROUP_LABELS, STRUCTURE_GROUPS, sicroGroupOf } from '../../budget-composition-structures/budget-composition-structures-page.component';
+import {
+  STRUCTURE_GROUP_LABELS,
+  STRUCTURE_GROUPS,
+  groupAfterCode,
+  isTransportGroup,
+} from '../../budget-composition-structures/budget-composition-structures-page.component';
 
 /** Linha da composição própria em edição. */
 interface Row {
@@ -23,6 +28,8 @@ interface Row {
   unit: string;
   quantity: string;
   input_use: string;
+  /** Transporte: item transportado. */
+  proprietary_item: string;
 }
 
 /** Decimal da API ("0.5000000") para edição ("0,5"). */
@@ -35,7 +42,9 @@ function editable(value: string | null): string {
  * /itens-proprios/:id/estrutura). Mesmo editor do 13.2: produção, FIC e
  * itens do SICRO ou próprios (insumos, auxiliares, tempos fixos e
  * transportes). Item próprio traz grupo, descrição e unidade do cadastro;
- * o backend recusa o grupo errado e o ciclo de auxiliares próprias.
+ * o backend recusa o grupo errado e o ciclo de auxiliares próprias. O
+ * transporte leva o item transportado (UC-19, passo 3), e a massa por
+ * unidade do material próprio sugere a quantidade em t.
  */
 @Component({
   selector: 'app-own-composition-page',
@@ -53,6 +62,7 @@ export class OwnCompositionPageComponent implements OnInit {
   readonly itemId = this.route.snapshot.paramMap.get('id') ?? '';
   readonly groupLabels = STRUCTURE_GROUP_LABELS;
   readonly groups = STRUCTURE_GROUPS;
+  readonly isTransport = isTransportGroup;
 
   /** Itens próprios ativos do mesmo domínio (sugestões do código). */
   readonly ownItems = signal<ApiOwnItem[]>([]);
@@ -108,6 +118,7 @@ export class OwnCompositionPageComponent implements OnInit {
       unit: item.unit,
       quantity: editable(item.quantity),
       input_use: editable(item.input_use),
+      proprietary_item: item.proprietary_item ?? '',
     }));
   }
 
@@ -121,7 +132,7 @@ export class OwnCompositionPageComponent implements OnInit {
    */
   codeChanged(row: Row, code: string): void {
     row.code = code;
-    row.input_group = sicroGroupOf(code) ?? row.input_group;
+    row.input_group = groupAfterCode(row.input_group, code);
     const own = this.ownItems().find((item) => item.code === code.trim().toUpperCase());
     if (own) {
       row.code = own.code;
@@ -131,10 +142,37 @@ export class OwnCompositionPageComponent implements OnInit {
     }
   }
 
+  /**
+   * Item transportado: material próprio com massa por unidade e a linha
+   * dele na estrutura sugerem a quantidade do transporte (t por unidade da
+   * composição = quantidade do material × massa), se ainda estiver vazia.
+   */
+  transportedChanged(row: Row, code: string): void {
+    row.proprietary_item = code;
+    const value = code.trim().toUpperCase();
+    const material = this.ownItems().find((item) => item.code === value && item.kind === 'MA');
+    const line = this.rows.find((item) => item.input_group === 'MA' && item.code === value);
+    if (row.quantity === '' && material?.unit_mass && line && line.quantity !== '') {
+      const tons = Number(normalizeDecimal(line.quantity)) * Number(material.unit_mass);
+      if (Number.isFinite(tons)) {
+        row.quantity = formatNumber(tons.toFixed(7), 0, 7, { grouping: false });
+      }
+    }
+  }
+
   addRow(): void {
     this.rows = [
       ...this.rows,
-      { key: this.nextKey++, input_group: 'MA', code: '', description: '', unit: '', quantity: '', input_use: '' },
+      {
+        key: this.nextKey++,
+        input_group: 'MA',
+        code: '',
+        description: '',
+        unit: '',
+        quantity: '',
+        input_use: '',
+        proprietary_item: '',
+      },
     ];
   }
 
@@ -159,6 +197,9 @@ export class OwnCompositionPageComponent implements OnInit {
           return `Equipamento ${row.code}: utilização produtiva de 0 a 1.`;
         }
       }
+      if (isTransportGroup(row.input_group) && !row.proprietary_item.trim()) {
+        return `Transporte ${row.code}: informe o item transportado.`;
+      }
     }
     return '';
   }
@@ -181,6 +222,7 @@ export class OwnCompositionPageComponent implements OnInit {
           unit: row.unit.trim(),
           quantity: normalizeDecimal(row.quantity),
           input_use: row.input_group === 'EQ' ? normalizeDecimal(row.input_use) : null,
+          proprietary_item: isTransportGroup(row.input_group) ? row.proprietary_item.trim().toUpperCase() : '',
         })),
       })
       .pipe(refreshView(this.cdr))
