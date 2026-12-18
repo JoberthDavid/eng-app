@@ -13,47 +13,60 @@ import {
 } from '../core/integrations/composition/composition.models';
 import { formatMoney } from '../core/format/format';
 
+/**
+ * Trecho do caminho de cada filho: o código, e o código seguido de ~2,
+ * ~3... quando o mesmo código se repete entre irmãos (duas linhas de tempo
+ * fixo com a mesma composição, por exemplo).
+ */
+export function childSegments(
+  children: readonly CompositionTreeNode[]
+): string[] {
+  const seen = new Map<string, number>();
+
+  return children.map(child => {
+    const code = child.composition.code;
+    const count = (seen.get(code) ?? 0) + 1;
+    seen.set(code, count);
+    return count === 1 ? code : `${code}~${count}`;
+  });
+}
+
+/** Filho do nó pelo trecho do caminho; null se não houver. */
+export function childBySegment(
+  node: CompositionTreeNode,
+  segment: string
+): CompositionTreeNode | null {
+  const index = childSegments(node.children).indexOf(segment);
+  return index >= 0 ? node.children[index] : null;
+}
+
 @Injectable({
   providedIn: 'root'
 })
 export class CompositionTreeService {
 
-  findNode(
+  /**
+   * Nó pelo caminho de códigos a partir da raiz ([] é a raiz). O caminho
+   * distingue a mesma composição auxiliar usada em dois ramos, e as
+   * repetidas entre irmãos (childSegments).
+   */
+  findByPath(
     root: CompositionTreeNode,
-    code: string
+    path: readonly string[]
   ): CompositionTreeNode | null {
-    if (root.composition.code === code) {
-      return root;
-    }
+    let node: CompositionTreeNode | undefined = root;
 
-    for (const child of root.children) {
-      const result = this.findNode(child, code);
+    for (const segment of path) {
+      const child = childBySegment(node, segment);
 
-      if (result) {
-        return result;
-      }
-    }
-
-    return null;
-  }
-
-  findParent(
-    root: CompositionTreeNode,
-    code: string
-  ): CompositionTreeNode | null {
-    for (const child of root.children) {
-      if (child.composition.code === code) {
-        return root;
+      if (!child) {
+        return null;
       }
 
-      const result = this.findParent(child, code);
-
-      if (result) {
-        return result;
-      }
+      node = child;
     }
 
-    return null;
+    return node;
   }
 
   private formatUnitCost(
@@ -121,36 +134,39 @@ export class CompositionTreeService {
     };
   }
 
-  replaceNodeChildren(
+  /** Nova árvore com os filhos do nó do caminho trocados (imutável). */
+  replaceChildrenAt(
     root: CompositionTreeNode,
-    target: CompositionTreeNode,
+    path: readonly string[],
     references: CompositionReferenceLineResponse[]
   ): CompositionTreeNode {
-    const childNodes = this.buildTreeFromReferences(
-      target.composition,
-      references
-    ).children;
-
-    const updateNode = (
-      node: CompositionTreeNode
+    const update = (
+      node: CompositionTreeNode,
+      depth: number
     ): CompositionTreeNode => {
-      if (node === target) {
+      if (depth === path.length) {
         return {
           ...node,
-          children: childNodes.map(child => ({
-            ...child,
-            level: node.level + 1
-          }))
+          children: this.buildTreeFromReferences(
+            node.composition,
+            references
+          ).children.map(child => ({ ...child, level: node.level + 1 }))
         };
       }
 
+      const segments = childSegments(node.children);
+
       return {
         ...node,
-        children: node.children.map(updateNode)
+        children: node.children.map((child, index) =>
+          segments[index] === path[depth]
+            ? update(child, depth + 1)
+            : child
+        )
       };
     };
 
-    return updateNode(root);
+    return update(root, 0);
   }
 
 }

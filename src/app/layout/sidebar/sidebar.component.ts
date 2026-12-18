@@ -1,70 +1,41 @@
 import {
-  Component,
-  DestroyRef,
-  EventEmitter,
-  HostBinding,
-  Input,
-  Output,
-  computed,
-  inject,
-  signal,
   ChangeDetectionStrategy,
-  ChangeDetectorRef,
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
 } from '@angular/core';
-
-import {
-  IsActiveMatchOptions,
-  NavigationEnd,
-  RouterLink,
-  RouterLinkActive,
-  Router,
-} from '@angular/router';
-
-import { filter, forkJoin } from 'rxjs';
-
-import { ProjectService } from '../../services/project.service';
-import { BudgetApiService } from '../../core/integrations/budget/budget-api.service';
-import { Budget, ServiceItem } from '../../models/budget.model';
-
-import { AsyncPipe } from '@angular/common';
-
-import { CompositionTreeComponent } from '../../components/composition-tree/composition-tree.component';
-
-import { CompositionTreeNode } from '../../models/composition-tree.model';
-
-import { CompositionNavigationService } from '../../services/composition-navigation.service';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink } from '@angular/router';
+import { filter, forkJoin, map } from 'rxjs';
 
 import { AuthService } from '../../core/auth/auth.service';
-import { refreshView } from '../../core/view/refresh-view';
+import { BudgetApiService } from '../../core/integrations/budget/budget-api.service';
+import { Budget } from '../../models/budget.model';
+import { ProjectService } from '../../services/project.service';
+import { BudgetNavComponent } from './budget-nav/budget-nav.component';
+import { NavLinksComponent } from './nav-links/nav-links.component';
+import {
+  GLOBAL_ITEMS,
+  REFERENCE_ITEMS,
+  allowedGroups,
+  allowedItems,
+  budgetIdFromUrl,
+  budgetMenu,
+  isReferenceUrl,
+  projectIdFromUrl,
+  projectItems,
+  serviceIdFromUrl,
+} from './sidebar-menu';
 
-/**
- * Orçamento aberto na URL: /orcamentos/:id/... ou ?orcamento=:id (NER,
- * cotações e materiais asfálticos). Sem orçamento, o menu do orçamento some.
- */
-export function budgetIdFromUrl(url: string): string | null {
-  const [path, query = ''] = url.split('#')[0].split('?');
-  const inPath = /^\/orcamentos\/(\d+)(?:\/|$)/.exec(path);
-
-  if (inPath) {
-    return inPath[1];
-  }
-
-  const inQuery = new URLSearchParams(query).get('orcamento');
-
-  return inQuery && /^\d+$/.test(inQuery) ? inQuery : null;
-}
-
-/** Projeto aberto na URL: /projetos/:id/... */
-export function projectIdFromUrl(url: string): string | null {
-  const match = /^\/projetos\/(\d+)(?:\/|\?|#|$)/.exec(url);
-  return match ? match[1] : null;
-}
-
-/** Serviço de onde a composição foi aberta (?servico=). */
-function serviceIdFromUrl(url: string): string | null {
-  const query = url.split('#')[0].split('?')[1] ?? '';
-  return new URLSearchParams(query).get('servico');
-}
+export { budgetIdFromUrl, projectIdFromUrl } from './sidebar-menu';
 
 /** Projeto do menu: código, descrição e os orçamentos dele. */
 export interface SidebarProject {
@@ -74,91 +45,191 @@ export interface SidebarProject {
   budgets: { id: string; description: string }[];
 }
 
-/** Link ativo só na tela exata; query e fragmento não contam. */
-const SAME_PAGE: IsActiveMatchOptions = {
-  paths: 'exact',
-  queryParams: 'ignored',
-  fragment: 'ignored',
-  matrixParams: 'ignored',
-};
+/** Grupo "Cadastros e referências" aberto ou fechado pela pessoa. */
+export const REFERENCES_STORAGE_KEY = 'eng-app-nav-referencias';
 
+/**
+ * Menu lateral: projetos e orçamentos, o projeto e o orçamento abertos
+ * (lidos da URL) e as páginas gerais. Os itens vêm de sidebar-menu.ts e
+ * aparecem conforme as permissões do grupo do usuário.
+ */
 @Component({
   selector: 'app-sidebar',
-  imports: [RouterLink, RouterLinkActive, CompositionTreeComponent, AsyncPipe],
+  imports: [RouterLink, NavLinksComponent, BudgetNavComponent],
   templateUrl: './sidebar.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './sidebar.component.scss',
+  host: { '[class.sidebar-host-open]': 'mobileOpen()' },
 })
 export class SidebarComponent {
-  private readonly cdr = inject(ChangeDetectorRef);
-
-  private readonly compositionNavigationService = inject(
-    CompositionNavigationService,
-  );
-
   private readonly authService = inject(AuthService);
   private readonly projectService = inject(ProjectService);
-  private readonly router = inject(Router);
-  private readonly destroyRef = inject(DestroyRef);
-
   private readonly budgetApi = inject(BudgetApiService);
+  private readonly router = inject(Router);
+  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
+
+  readonly appName = input('ENG-APP');
+
+  readonly appSubtitle = input('Engenharia');
+
+  /** Menu aberto no celular. */
+  readonly mobileOpen = input(false);
+
+  readonly closeRequested = output<void>();
+
+  readonly user = this.authService.user;
+
+  /** URL atual; muda a cada navegação concluída. */
+  private readonly url = toSignal(
+    this.router.events.pipe(
+      filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+      map((event) => event.urlAfterRedirects),
+    ),
+    { initialValue: this.router.url },
+  );
 
   /** Orçamento aberto: mostra o menu do orçamento. */
-  readonly budgetId = signal<string | null>(budgetIdFromUrl(this.router.url));
+  readonly budgetId = computed(() => budgetIdFromUrl(this.url()));
 
-  /** Projeto aberto pela URL (/projetos/:id). */
-  private readonly urlProjectId = signal<string | null>(
-    projectIdFromUrl(this.router.url),
-  );
+  /** Serviço da composição aberta (?servico=). */
+  readonly activeServiceId = computed(() => serviceIdFromUrl(this.url()));
 
-  /** Serviço da composição aberta (?servico=): fica expandido. */
-  readonly activeServiceId = signal<string | null>(
-    serviceIdFromUrl(this.router.url),
-  );
+  private readonly urlProjectId = computed(() => projectIdFromUrl(this.url()));
 
-  /** Muda a cada navegação: relê o orçamento do cache. */
-  private readonly navigationTick = signal(0);
-
-  readonly samePage = SAME_PAGE;
-
-  /** Orçamento aberto, com serviços e composições (cache do ProjectService). */
+  /**
+   * Orçamento aberto, com serviços e composições (cache do ProjectService).
+   * Relido a cada navegação: as telas alteram o cache.
+   */
   readonly budget = computed<Budget | null>(() => {
-    this.navigationTick();
+    this.url();
     this.projectService.version();
     const id = this.budgetId();
     return id ? this.projectService.getBudgetById(id) : null;
   });
 
   /** Projeto da URL ou do orçamento aberto. */
-  readonly projectId = computed(
-    () => this.urlProjectId() ?? this.budget()?.projectId ?? null,
-  );
+  readonly projectId = computed(() => this.urlProjectId() ?? this.budget()?.projectId ?? null);
 
   readonly project = signal<SidebarProject | null>(null);
+
+  /*
+   * Itens liberados para o usuário. can() lê o usuário (signal), então
+   * os menus se refazem quando o /me chega.
+   */
+  readonly globalItems = computed(() => allowedItems(GLOBAL_ITEMS, this.can));
+
+  readonly referenceItems = computed(() => allowedItems(REFERENCE_ITEMS, this.can));
+
+  readonly projectNavItems = computed(() => {
+    const project = this.project();
+    return project ? allowedItems(projectItems(project.id), this.can) : [];
+  });
+
+  readonly budgetNav = computed(() => {
+    const id = this.budgetId();
+
+    if (!id || !this.can('budget-engine/consultar-orcamento')) {
+      return null;
+    }
+
+    const menu = budgetMenu(id);
+    return {
+      id,
+      overview: allowedItems([menu.overview], this.can)[0] ?? null,
+      groups: allowedGroups(menu.groups, this.can),
+    };
+  });
+
+  /**
+   * "Cadastros e referências": a pessoa abre e fecha, e a escolha fica
+   * guardada. Sem escolha guardada, começa aberto fora de um projeto.
+   * Abre sozinho numa dessas telas, para o item ativo ficar visível.
+   */
+  readonly referencesOpen = signal(this.initialReferencesOpen());
 
   private readonly requestedBudgets = new Set<string>();
 
   constructor() {
-    const subscription = this.router.events
-      .pipe(filter((event) => event instanceof NavigationEnd))
-      .pipe(refreshView(this.cdr))
-      .subscribe((event) => {
-        const url = (event as NavigationEnd).urlAfterRedirects;
-        this.budgetId.set(budgetIdFromUrl(url));
-        this.urlProjectId.set(projectIdFromUrl(url));
-        this.activeServiceId.set(serviceIdFromUrl(url));
-        this.navigationTick.update((value) => value + 1);
-        this.refreshContext(url);
-      });
-
-    this.destroyRef.onDestroy(() => subscription.unsubscribe());
-
     // Página recarregada com sessão aberta: busca grupos e permissões.
     if (this.authService.isAuthenticated() && !this.authService.user()) {
-      this.authService.me().pipe(refreshView(this.cdr)).subscribe({ error: () => undefined });
+      this.authService.me().subscribe({ error: () => undefined });
     }
 
-    this.refreshContext(this.router.url);
+    effect(() => {
+      const url = this.url();
+      untracked(() => {
+        this.refreshContext(url);
+
+        if (isReferenceUrl(url)) {
+          this.referencesOpen.set(true);
+        }
+      });
+    });
+
+    // No celular, o foco vai para o menu ao abrir (Esc fecha).
+    effect(() => {
+      if (this.mobileOpen()) {
+        afterNextRender(
+          () => this.element.nativeElement.querySelector<HTMLElement>('a[href], summary')?.focus(),
+          { injector: this.injector },
+        );
+      }
+    });
+  }
+
+  /** Menu conforme o grupo do usuário (o gateway confere de novo). */
+  readonly can = (operation: string): boolean => this.authService.can(operation);
+
+  onReferencesToggle(event: Event): void {
+    const open = (event.target as HTMLDetailsElement).open;
+
+    if (open === this.referencesOpen()) {
+      return;
+    }
+
+    this.referencesOpen.set(open);
+
+    try {
+      localStorage.setItem(REFERENCES_STORAGE_KEY, open ? '1' : '0');
+    } catch {
+      // Sem armazenamento, a escolha vale até recarregar a página.
+    }
+  }
+
+  closeNavigation(): void {
+    this.closeRequested.emit();
+  }
+
+  logout(): void {
+    this.projectService.clearCache();
+    const leave = () => {
+      this.closeRequested.emit();
+      void this.router.navigate(['/login']);
+    };
+
+    this.authService.logout().subscribe({
+      next: leave,
+      error: () => {
+        this.authService.clearSession();
+        leave();
+      },
+    });
+  }
+
+  private initialReferencesOpen(): boolean {
+    try {
+      const saved = localStorage.getItem(REFERENCES_STORAGE_KEY);
+
+      if (saved === '1' || saved === '0') {
+        return saved === '1';
+      }
+    } catch {
+      // Segue com o padrão.
+    }
+
+    const url = this.router.url;
+    return !budgetIdFromUrl(url) && !projectIdFromUrl(url);
   }
 
   /**
@@ -179,17 +250,15 @@ export class SidebarComponent {
       !this.requestedBudgets.has(budgetId)
     ) {
       this.requestedBudgets.add(budgetId);
-      this.projectService.loadBudget(budgetId).pipe(refreshView(this.cdr)).subscribe({
+      this.projectService.loadBudget(budgetId).subscribe({
         next: () => this.loadProject(),
         error: () => undefined,
       });
     }
 
     const projectId = this.projectId();
-    if (
-      projectId &&
-      (this.project()?.id !== projectId || projectIdFromUrl(url) === projectId)
-    ) {
+
+    if (projectId && (this.project()?.id !== projectId || projectIdFromUrl(url) === projectId)) {
       this.loadProject();
     } else if (!projectId) {
       this.project.set(null);
@@ -198,17 +267,20 @@ export class SidebarComponent {
 
   private loadProject(): void {
     const projectId = this.projectId();
+
     if (!projectId) {
       return;
     }
+
     forkJoin({
       project: this.budgetApi.getProject(Number(projectId)),
       budgets: this.budgetApi.listBudgets(Number(projectId)),
-    }).pipe(refreshView(this.cdr)).subscribe({
+    }).subscribe({
       next: ({ project, budgets }) => {
         if (this.projectId() !== projectId) {
           return;
         }
+
         this.project.set({
           id: String(project.id),
           code: project.code,
@@ -220,79 +292,6 @@ export class SidebarComponent {
         });
       },
       error: () => this.project.set(null),
-    });
-  }
-
-  /** Serviço aberto no menu: o da composição aberta. */
-  isServiceOpen(service: ServiceItem): boolean {
-    return !!service.id && service.id === this.activeServiceId();
-  }
-
-  compositionLabel(code: string, description: string | undefined): string {
-    return description && description !== code
-      ? `${code} — ${description}`
-      : code;
-  }
-
-  readonly compositionTree = this.compositionNavigationService.activeTree;
-
-  readonly selectedNode = this.compositionNavigationService.selectedNode;
-
-  @Input()
-  appName = 'ENG-APP';
-
-  @Input()
-  appSubtitle = 'Engenharia';
-
-  @Input()
-  mobileOpen = false;
-
-  @Output()
-  closeRequested = new EventEmitter<void>();
-
-  readonly currentUser$ = this.authService.currentUser$;
-
-  /** Menu conforme o grupo do usuário (o gateway confere de novo). */
-  can(operation: string): boolean {
-    return this.authService.can(operation);
-  }
-
-  @HostBinding('class.sidebar-host-open')
-  get hostOpen(): boolean {
-    return this.mobileOpen;
-  }
-
-  get selectedCompositionCode(): string | null {
-    const node = this.selectedNode();
-
-    if (!node) {
-      return null;
-    }
-
-    return node.composition.code;
-  }
-
-  onCompositionSelected(node: CompositionTreeNode): void {
-    this.compositionNavigationService.selectNode(node);
-    this.closeRequested.emit();
-  }
-
-  closeNavigation(): void {
-    this.closeRequested.emit();
-  }
-
-  logout(): void {
-    this.projectService.clearCache();
-    this.authService.logout().pipe(refreshView(this.cdr)).subscribe({
-      next: () => {
-        this.closeRequested.emit();
-        void this.router.navigate(['/login']);
-      },
-      error: () => {
-        this.authService.clearSession();
-        this.closeRequested.emit();
-        void this.router.navigate(['/login']);
-      },
     });
   }
 }

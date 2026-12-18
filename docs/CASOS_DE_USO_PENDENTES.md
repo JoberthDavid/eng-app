@@ -782,13 +782,59 @@ Antes do FIT e do PATO, que mexem nas mesmas telas.
   Conferido no navegador: as 24 rotas carregam os dados, a busca de
   composição, o diálogo e o recálculo do BDI redesenham a tela.
 
+### R4. Menu lateral (18/12/2026)
+
+Revisão pedida depois do UC16: o menu repetia as composições, acendia dois
+itens ao mesmo tempo e tinha botões que não faziam nada. Todos os itens
+foram clicados a partir de 7 telas, como administrador e como revisor, e
+no celular.
+
+- [x] **Trocar de composição pelo menu não trocava a tela.** A tela lia
+  os parâmetros uma vez só e o Angular a reaproveita quando só o
+  parâmetro muda: o endereço ia para 0307731 e a tela seguia na 1416201.
+  Agora a tela segue `paramMap`/`queryParamMap` e cancela as cargas da
+  composição anterior.
+- [x] **Composições repetidas.** A seção "Composição" no fim do menu (que
+  repetia a composição aberta, só com o código, e não mudava o endereço)
+  saiu. A estrutura de auxiliares e tempos fixos fica dentro da própria
+  tela, à esquerda, e a escolha vai para o endereço (`?no=300.400`): o
+  Voltar e o link direto funcionam. A mesma composição repetida entre
+  irmãs vira `código~2` no caminho. O `CompositionNavigationService` foi
+  apagado.
+- [x] **Dois itens ativos.** A regra de item ativo passou a considerar o
+  `?servico=` e o `?orcamento=`: a 1416201 do S1 não acende na do S2, e o
+  NER/cotações gerais não acendem junto com os do orçamento.
+- [x] **Nomes repetidos.** "BDI do orçamento" × "BDIs cadastrados", "NER
+  do orçamento" × "Cálculo de NER", "Cotações do orçamento" × "Cotações de
+  materiais", "Equipe do projeto" × "Equipes de usuários". "Serviços"
+  virou "Serviços e composições"; o orçamento na lista do projeto só
+  aparece destacado, sem disputar o item ativo.
+- [x] **Estrutura.** Projetos e Orçamentos no topo; Projeto; Orçamento com
+  a árvore de serviços e os grupos Preços, Logística, Análises e Revisão;
+  "Cadastros e referências" no fim, recolhível, lembrando a escolha da
+  pessoa e abrindo sozinho numa tela de cadastro.
+- [x] **Permissões.** O FIT deixou de depender de "listar projetos"
+  (cálculo só na tela, para todos); Equipes vale para todos, como no
+  manifold (cada usuário vê as próprias).
+- [x] **Código.** Itens declarados em `layout/sidebar/sidebar-menu.ts`
+  (rótulo, link, operação, regra de item ativo); `app-nav-links` desenha
+  as listas e `app-budget-nav` o orçamento. Tudo em signals (sem
+  `AsyncPipe` nem contador de navegação), `track` por id, serviços
+  abertos/fechados guardados no componente em vez de `[open]` ligado à
+  URL. A tela de composição ganhou `h1`.
+- [x] **Celular.** O menu fica visível na hora ao abrir e o foco vai para
+  o primeiro link; ao fechar, some depois de deslizar.
+- [x] As tabelas do painel de composição ganharam largura mínima (720 px)
+  e rolam na horizontal em vez de encavalar os títulos das colunas.
+
 ---
 
 ## Ordem sugerida
 
 **Feitos:** 1, 2, 3, 5, 4, 6, 7, 8 (com o reajuste por índice), 10
 (transportes), 8b (cotação posta na obra), 11 (materiais asfálticos), 14
-(usuários e permissões), as revisões R1, R2 e R3, o 15 (ocorrências) e o 16 (mobilização de equipamentos).
+(usuários e permissões), as revisões R1, R2 e R3, o 15 (ocorrências), o 16
+(mobilização de equipamentos) e a revisão R4 (menu lateral).
 
 **Daqui em diante** (ordem definida em 17/12/2026):
 
@@ -804,7 +850,7 @@ Antes do FIT e do PATO, que mexem nas mesmas telas.
    mesmo que o pricebook mude, inclusive os gerados pelo PATO.
 6. **13b, Overrides:** quando o orçamento precisar de cenários próprios.
 
-Ordem já cumprida: 1 → 2 → 3 → 5 → 4 → 6 → 7 → 8 → 10 → 8b → 11 → 14 → R1 → R2 → R3 → 15 → 16. O 5
+Ordem já cumprida: 1 → 2 → 3 → 5 → 4 → 6 → 7 → 8 → 10 → 8b → 11 → 14 → R1 → R2 → R3 → 15 → 16 → R4. O 5
 (BDI) veio antes do 4 porque o preço com BDI é usado pelo cronograma, pelo
 PATO e pelas curvas; os transportes (10) destravaram a cotação completa e
 os materiais asfálticos.

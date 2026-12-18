@@ -1,0 +1,45 @@
+<nav class="budget-navigation" aria-label="Orçamento aberto" data-testid="budget-nav">
+  <span class="navigation-title">Orçamento</span>
+  <span class="context-name" [title]="title()" data-testid="budget-nav-title">{{ title() }}</span>
+
+  @if (overview(); as overview) {
+    <app-nav-links compact [items]="[overview]" (navigate)="navigate.emit()" />
+  }
+
+  @if (budget(); as budget) {
+    <div class="service-tree" data-testid="budget-nav-services">
+      @for (service of budget.services; track serviceKey(service)) {
+        <details [open]="isOpen(service)" (toggle)="onToggle(service, $event)">
+          <summary [title]="service.code + ' — ' + service.description">
+            <span class="ellipsis">{{ service.code }} — {{ service.description }}</span>
+          </summary>
+          @for (composition of service.compositions; track composition.id ?? $index) {
+            <a
+              class="composition-link"
+              [routerLink]="['/orcamentos', budgetId(), 'composicoes', composition.code]"
+              [queryParams]="{ servico: service.id }"
+              routerLinkActive="active"
+              ariaCurrentWhenActive="page"
+              [routerLinkActiveOptions]="compositionMatch"
+              [title]="compositionLabel(composition.code, composition.description)"
+              (click)="navigate.emit()"
+            >
+              <span class="ellipsis">{{ compositionLabel(composition.code, composition.description) }}</span>
+            </a>
+          } @empty {
+            <span class="empty-hint">Sem composições</span>
+          }
+        </details>
+      } @empty {
+        <span class="empty-hint">Sem serviços</span>
+      }
+    </div>
+  }
+
+  @for (group of groups(); track group.label) {
+    @if (group.label) {
+      <span class="navigation-subtitle">{{ group.label }}</span>
+    }
+    <app-nav-links compact [items]="group.items" (navigate)="navigate.emit()" />
+  }
+</nav>

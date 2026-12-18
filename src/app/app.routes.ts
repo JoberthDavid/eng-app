@@ -167,10 +167,10 @@ export const routes: Routes = [
   },
 
   {
+    // Demonstração: o cálculo é só da tela, sem operação no backend.
     path: 'fit',
     loadComponent: () => import('./pages/fit/fit-page/fit-page.component').then(module => module.FitPageComponent),
-    canActivate: [authGuard],
-    data: { operation: 'budget-engine/listar-projetos' }
+    canActivate: [authGuard]
   },
 
   {

@@ -1,158 +1,39 @@
-
-<aside
-  class="sidebar"
-  [class.sidebar-open]="mobileOpen"
->
+<aside class="sidebar" [class.sidebar-open]="mobileOpen()">
   <div class="brand">
     <div class="brand-mark" aria-hidden="true">E</div>
 
     <div class="brand-copy">
-      <strong>{{ appName }}</strong>
-      <span>{{ appSubtitle }}</span>
+      <strong>{{ appName() }}</strong>
+      <span>{{ appSubtitle() }}</span>
     </div>
   </div>
 
   <nav class="navigation" aria-label="Navegação principal">
-    @if (can('budget-engine/listar-projetos')) {
-      <a
-        routerLink="/projetos"
-        routerLinkActive="active"
-        [routerLinkActiveOptions]="{ exact: true }"
-        (click)="closeNavigation()"
-        data-testid="nav-projects"
-      >
-        <span>Projetos</span>
-      </a>
-
-      <a
-        routerLink="/orcamentos"
-        routerLinkActive="active"
-        [routerLinkActiveOptions]="{ exact: true }"
-        (click)="closeNavigation()"
-      >
-        <span>Orçamentos</span>
-      </a>
-    }
-
-    <details
-      class="reference-navigation"
-      [open]="!project() && !budgetId()"
-      data-testid="nav-references"
-    >
-      <summary>Cadastros e referências</summary>
-      @if (can('pricebook-engine/buscar-valores-monetarios')) {
-        <a
-          routerLink="/materiais"
-          routerLinkActive="active"
-          [routerLinkActiveOptions]="samePage"
-          (click)="closeNavigation()"
-          data-testid="nav-materials"
-        >
-          <span>Materiais</span>
-        </a>
-      }
-      @if (can('budget-engine/listar-cotacoes')) {
-        <a
-          routerLink="/cotacao-materiais"
-          routerLinkActive="active"
-          [routerLinkActiveOptions]="samePage"
-          (click)="closeNavigation()"
-          data-testid="nav-quotations"
-        >
-          <span>Cotações</span>
-        </a>
-      }
-      @if (can('budget-engine/listar-bdis')) {
-        <a
-          routerLink="/bdi"
-          routerLinkActive="active"
-          [routerLinkActiveOptions]="samePage"
-          (click)="closeNavigation()"
-          data-testid="nav-bdi"
-        >
-          <span>BDI</span>
-        </a>
-      }
-      @if (can('budget-engine/criar-calculo-ner')) {
-        <a
-          routerLink="/ner"
-          routerLinkActive="active"
-          [routerLinkActiveOptions]="samePage"
-          (click)="closeNavigation()"
-          data-testid="nav-ner"
-        >
-          <span>NER</span>
-        </a>
-      }
-      @if (can('budget-engine/listar-fornecedores')) {
-        <a
-          routerLink="/ocorrencias"
-          routerLinkActive="active"
-          [routerLinkActiveOptions]="samePage"
-          (click)="closeNavigation()"
-          data-testid="nav-occurrences"
-        >
-          <span>Ocorrências</span>
-        </a>
-      }
-      <a
-        routerLink="/equipes"
-        routerLinkActive="active"
-        [routerLinkActiveOptions]="samePage"
-        (click)="closeNavigation()"
-        data-testid="nav-teams"
-      >
-        <span>Equipes</span>
-      </a>
-      @if (can('budget-engine/listar-projetos')) {
-        <a
-          routerLink="/fit"
-          routerLinkActive="active"
-          [routerLinkActiveOptions]="samePage"
-          (click)="closeNavigation()"
-          data-testid="nav-fit"
-        >
-          <span>FIT (demonstração)</span>
-        </a>
-      }
-    </details>
+    <app-nav-links [items]="globalItems()" (navigate)="closeNavigation()" />
   </nav>
 
   @if (project(); as project) {
     <nav class="navigation context-navigation" aria-label="Projeto aberto" data-testid="project-nav">
-      <span class="navigation-title" [title]="project.description">Projeto {{ project.code }}</span>
+      <span class="navigation-title">Projeto</span>
+      <span class="context-name" [title]="project.code + ' — ' + project.description">
+        {{ project.code }} — {{ project.description }}
+      </span>
 
-      <a
-        [routerLink]="['/projetos', project.id]"
-        routerLinkActive="active"
-        [routerLinkActiveOptions]="samePage"
-        (click)="closeNavigation()"
-        data-testid="project-nav-overview"
-      >
-        <span>Visão geral</span>
-      </a>
-
-      <a
-        [routerLink]="['/projetos', project.id, 'equipe']"
-        routerLinkActive="active"
-        (click)="closeNavigation()"
-        data-testid="project-nav-team"
-      >
-        <span>Equipe</span>
-      </a>
+      <app-nav-links compact [items]="projectNavItems()" (navigate)="closeNavigation()" />
 
       @if (project.budgets.length > 0) {
-        <span class="navigation-subtitle">Orçamentos</span>
+        <span class="navigation-subtitle">Orçamentos do projeto</span>
+        <!-- Sem destaque de item ativo: quem marca a tela é o menu do
+             orçamento logo abaixo; aqui só o orçamento aberto fica claro. -->
         @for (item of project.budgets; track item.id) {
           <a
-            class="nested"
+            class="budget-link"
             [routerLink]="['/orcamentos', item.id]"
             [class.current]="item.id === budgetId()"
-            routerLinkActive="active"
-            [routerLinkActiveOptions]="samePage"
-            (click)="closeNavigation()"
+            [attr.aria-current]="item.id === budgetId() ? 'true' : null"
             [title]="item.description"
             [attr.data-testid]="'project-nav-budget-' + item.id"
+            (click)="closeNavigation()"
           >
             <span class="ellipsis">{{ item.description || 'Orçamento ' + item.id }}</span>
           </a>
@@ -161,183 +42,38 @@
     </nav>
   }
 
-  @if (budgetId() && can('budget-engine/consultar-orcamento')) {
-    @let id = budgetId()!;
-    <nav class="navigation budget-navigation" aria-label="Orçamento aberto">
-      <span class="navigation-title" [title]="budget()?.description ?? ''">
-        Orçamento {{ budget()?.description || id }}
-      </span>
+  @if (budgetNav(); as nav) {
+    <app-budget-nav
+      class="context-navigation"
+      [budgetId]="nav.id"
+      [budget]="budget()"
+      [overview]="nav.overview"
+      [groups]="nav.groups"
+      [activeServiceId]="activeServiceId()"
+      (navigate)="closeNavigation()"
+    />
+  }
 
-      <a
-        [routerLink]="['/orcamentos', id]"
-        routerLinkActive="active"
-        [routerLinkActiveOptions]="samePage"
-        (click)="closeNavigation()"
-        data-testid="budget-nav-overview"
+  @if (referenceItems().length > 0) {
+    <nav class="navigation context-navigation" aria-label="Cadastros e referências">
+      <details
+        class="reference-navigation"
+        [open]="referencesOpen()"
+        (toggle)="onReferencesToggle($event)"
+        data-testid="nav-references"
       >
-        <span>Serviços</span>
-      </a>
-
-      @if (budget(); as budget) {
-        <div class="service-tree" data-testid="budget-nav-services">
-          @for (service of budget.services; track $index) {
-            <details [open]="isServiceOpen(service)">
-              <summary [title]="service.code + ' — ' + service.description">
-                <span class="ellipsis">{{ service.code }} — {{ service.description }}</span>
-              </summary>
-              @for (composition of service.compositions; track $index) {
-                <a
-                  class="nested composition-link"
-                  [routerLink]="['/orcamentos', id, 'composicoes', composition.code]"
-                  [queryParams]="{ servico: service.id }"
-                  routerLinkActive="active"
-                  [routerLinkActiveOptions]="samePage"
-                  (click)="closeNavigation()"
-                  [title]="compositionLabel(composition.code, composition.description)"
-                >
-                  <span class="ellipsis">{{ compositionLabel(composition.code, composition.description) }}</span>
-                </a>
-              } @empty {
-                <span class="empty-hint">Sem composições</span>
-              }
-            </details>
-          }
-        </div>
-      }
-
-      @if (can('budget-engine/consultar-ner-orcamento')) {
-        <a
-          routerLink="/ner"
-          [queryParams]="{ orcamento: id }"
-          routerLinkActive="active"
-          [routerLinkActiveOptions]="samePage"
-          (click)="closeNavigation()"
-          data-testid="budget-nav-ner"
-        >
-          <span>NER</span>
-        </a>
-      }
-
-      @if (can('budget-engine/listar-bdis-orcamento')) {
-        <a
-          [routerLink]="['/orcamentos', id, 'bdi']"
-          routerLinkActive="active"
-          (click)="closeNavigation()"
-          data-testid="budget-nav-bdi"
-        >
-          <span>BDI</span>
-        </a>
-      }
-
-      @if (can('budget-engine/consultar-transportes-orcamento')) {
-        <a
-          [routerLink]="['/orcamentos', id, 'transportes']"
-          routerLinkActive="active"
-          (click)="closeNavigation()"
-          data-testid="budget-nav-transports"
-        >
-          <span>Transportes</span>
-        </a>
-      }
-
-      @if (can('budget-engine/consultar-mobilizacao-orcamento')) {
-        <a
-          [routerLink]="['/orcamentos', id, 'mobilizacao']"
-          routerLinkActive="active"
-          (click)="closeNavigation()"
-          data-testid="budget-nav-mobilization"
-        >
-          <span>Mobilização</span>
-        </a>
-      }
-
-      @if (can('budget-engine/consultar-materiais-asfalticos')) {
-        <a
-          [routerLink]="['/orcamentos', id, 'materiais-asfalticos']"
-          routerLinkActive="active"
-          (click)="closeNavigation()"
-          data-testid="budget-nav-asphalt"
-        >
-          <span>Materiais asfálticos</span>
-        </a>
-      }
-
-      @if (can('budget-engine/listar-cotacoes-orcamento')) {
-        <a
-          routerLink="/cotacao-materiais"
-          [queryParams]="{ orcamento: id }"
-          routerLinkActive="active"
-          [routerLinkActiveOptions]="samePage"
-          (click)="closeNavigation()"
-          data-testid="budget-nav-quotations"
-        >
-          <span>Cotações</span>
-        </a>
-      }
-
-      @if (can('budget-engine/consultar-cronograma')) {
-        <a
-          [routerLink]="['/orcamentos', id, 'cronograma']"
-          routerLinkActive="active"
-          (click)="closeNavigation()"
-          data-testid="budget-nav-schedule"
-        >
-          <span>Cronograma</span>
-        </a>
-      }
-
-      @if (can('budget-engine/curva-abc-composicoes')) {
-        <a
-          [routerLink]="['/orcamentos', id, 'curva-abc']"
-          routerLinkActive="active"
-          (click)="closeNavigation()"
-          data-testid="budget-nav-abc"
-        >
-          <span>Curva ABC</span>
-        </a>
-      }
-
-      @if (can('budget-engine/listar-comentarios-orcamento')) {
-        <a
-          [routerLink]="['/orcamentos', id, 'comentarios']"
-          routerLinkActive="active"
-          (click)="closeNavigation()"
-          data-testid="budget-nav-comments"
-        >
-          <span>Comentários</span>
-        </a>
-      }
+        <summary>Cadastros e referências</summary>
+        <app-nav-links compact [items]="referenceItems()" (navigate)="closeNavigation()" />
+      </details>
     </nav>
   }
 
-  @if (compositionTree()) {
-    <section class="composition-navigation">
-      <span class="composition-navigation-title">
-        Composição
-      </span>
-
-      <app-composition-tree
-        [root]="compositionTree()"
-        [selectedCode]="selectedCompositionCode"
-        (compositionSelected)="onCompositionSelected($event)"
-      />
-    </section>
-  }
-
   <footer class="sidebar-footer">
-    @if (currentUser$ | async; as user) {
+    @if (user(); as user) {
       <div class="user-info">
-        <span class="user-email" [title]="user.email">
-          {{ user.email }}
-        </span>
+        <span class="user-email" [title]="user.email">{{ user.email }}</span>
 
-        <button
-          type="button"
-          class="logout-button"
-          (click)="logout()"
-        >
-          Sair
-        </button>
+        <button type="button" class="logout-button" (click)="logout()">Sair</button>
       </div>
     }
 

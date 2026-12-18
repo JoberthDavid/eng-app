@@ -1,48 +1,41 @@
-<div
+@let item = node();
+<li
   class="tree-node-container"
-  [class.root-container]="node.referenceType === 'ROOT'"
-  [class.child-container]="node.referenceType !== 'ROOT'"
-  [class.selected-container]="
-    node.composition.code === selectedCode
-  "
+  role="treeitem"
+  [class.root-container]="item.referenceType === 'ROOT'"
+  [class.child-container]="item.referenceType !== 'ROOT'"
+  [class.selected-container]="selected()"
+  [attr.aria-selected]="selected()"
+  [attr.aria-expanded]="item.children.length > 0 ? true : null"
 >
-
   <button
     type="button"
     class="tree-node"
-    [class.root-node]="node.referenceType === 'ROOT'"
-    [class.selected-node]="
-      node.composition.code === selectedCode
-    "
-    (click)="selectNode()"
+    [class.root-node]="item.referenceType === 'ROOT'"
+    [class.selected-node]="selected()"
+    [attr.aria-current]="selected() ? 'true' : null"
+    [title]="item.composition.code + ' — ' + item.composition.description"
+    [attr.data-testid]="'tree-node-' + (path() || 'raiz')"
+    (click)="pathSelected.emit(path())"
   >
-
-    <span class="node-code">
-      {{ node.composition.code }}
-    </span>
-
+    <span class="node-code">{{ item.composition.code }}</span>
+    <span class="node-description">{{ item.composition.description }}</span>
+    @if (item.referenceType !== 'ROOT') {
+      <span class="node-kind">{{ kind() }}</span>
+    }
   </button>
 
-
-  @if (node.children.length > 0) {
-
-    <div class="tree-children">
-
-      @for (
-        child of node.children;
-        track $index
-      ) {
-
+  @if (item.children.length > 0) {
+    <ul class="tree-children" role="group">
+      @for (child of item.children; track segments()[$index]) {
         <app-composition-tree-node
+          role="none"
           [node]="child"
-          [selectedCode]="selectedCode"
-          (nodeSelected)="nodeSelected.emit($event)"
+          [path]="childPath(path(), segments()[$index])"
+          [selectedPath]="selectedPath()"
+          (pathSelected)="pathSelected.emit($event)"
         />
-
       }
-
-    </div>
-
+    </ul>
   }
-
-</div>
+</li>

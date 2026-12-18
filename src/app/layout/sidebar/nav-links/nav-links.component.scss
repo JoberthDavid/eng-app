@@ -1,0 +1,20 @@
+@use '../sidebar-nav' as nav;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+a {
+  @include nav.nav-link;
+}
+
+:host(.compact) a {
+  @include nav.nav-link-compact;
+}
+
+.label {
+  @include nav.ellipsis;
+}

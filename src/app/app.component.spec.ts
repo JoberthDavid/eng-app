@@ -5,7 +5,6 @@ import { of } from 'rxjs';
 
 import { AppComponent } from './app.component';
 import { AuthService } from './core/auth/auth.service';
-import { CompositionNavigationService } from './services/composition-navigation.service';
 
 describe('AppComponent', () => {
   let component: AppComponent;
@@ -30,7 +29,6 @@ describe('AppComponent', () => {
           provide: AuthService,
           useValue: authServiceMock,
         },
-        CompositionNavigationService,
       ],
     }).compileComponents();
 

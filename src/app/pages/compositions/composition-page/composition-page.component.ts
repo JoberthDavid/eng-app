@@ -1,13 +1,12 @@
 import {
   Component,
-  effect,
-  OnDestroy,
+  DestroyRef,
   inject,
   ChangeDetectionStrategy,
   ChangeDetectorRef,
 } from '@angular/core';
 
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { DecimalPipe } from '@angular/common';
 
@@ -15,7 +14,7 @@ import { BudgetApiService } from '../../../core/integrations/budget/budget-api.s
 
 import { ApiCompositionTransport } from '../../../core/integrations/budget/budget-api.models';
 
-import { catchError, forkJoin, of, Subscription } from 'rxjs';
+import { catchError, combineLatest, forkJoin, of, Subscription } from 'rxjs';
 
 import {
   CompositionCalculationDetailResponse,
@@ -27,9 +26,10 @@ import { CompositionService } from '../../../core/integrations/composition/compo
 
 import { ProjectService } from '../../../services/project.service';
 
-import { CompositionTreeService } from '../../../services/composition-tree.service';
-
-import { CompositionNavigationService } from '../../../services/composition-navigation.service';
+import {
+  CompositionTreeService,
+  childBySegment,
+} from '../../../services/composition-tree.service';
 
 import { CompositionTreeNode } from '../../../models/composition-tree.model';
 
@@ -37,11 +37,14 @@ import {
   Budget,
   CompositionCatalogItem,
   CompositionItem,
+  ServiceItem,
 } from '../../../models/budget.model';
 
 import { apiErrorMessage } from '../../../core/api/api-error';
 
 import { CompositionPanelComponent } from '../../../components/composition-panel/composition-panel.component';
+
+import { CompositionTreeComponent } from '../../../components/composition-tree/composition-tree.component';
 
 import {
   CompositionCatalogData,
@@ -49,17 +52,35 @@ import {
 } from '../../../services/composition-catalog.service';
 import { refreshView } from '../../../core/view/refresh-view';
 
+/** Caminho do nó escolhido na estrutura (?no=0307731.4011209). */
+export function treePathFromParam(value: string | null): string[] {
+  return (value ?? '')
+    .split('.')
+    .map((code) => code.trim())
+    .filter((code) => code.length > 0);
+}
+
+/**
+ * Composição do orçamento: a principal, a estrutura (auxiliares e tempos
+ * fixos, em qualquer nível) e a auxiliar escolhida nela.
+ *
+ * Tudo vem da URL: /orcamentos/:budgetId/composicoes/:code?servico=&no=.
+ * O Angular reaproveita esta tela quando só os parâmetros mudam, então ela
+ * acompanha os parâmetros em vez de lê-los uma vez.
+ */
 @Component({
   selector: 'app-composition-page',
-  imports: [CompositionPanelComponent, DecimalPipe, RouterLink],
+  imports: [CompositionPanelComponent, CompositionTreeComponent, DecimalPipe, RouterLink],
   templateUrl: './composition-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './composition-page.component.scss',
 })
-export class CompositionPageComponent implements OnDestroy {
+export class CompositionPageComponent {
   private readonly cdr = inject(ChangeDetectorRef);
 
   private readonly route = inject(ActivatedRoute);
+
+  private readonly router = inject(Router);
 
   private readonly projectService = inject(ProjectService);
 
@@ -67,34 +88,25 @@ export class CompositionPageComponent implements OnDestroy {
 
   private readonly compositionTreeService = inject(CompositionTreeService);
 
-  private readonly compositionNavigationService = inject(
-    CompositionNavigationService,
-  );
-
   private readonly compositionCatalogService = inject(
     CompositionCatalogService,
   );
 
-  readonly selectedNode = this.compositionNavigationService.selectedNode;
+  private readonly budgetApi = inject(BudgetApiService);
 
-  readonly budgetId = this.route.snapshot.paramMap.get('budgetId');
+  budgetId: string | null = null;
 
-  readonly compositionCode = this.route.snapshot.paramMap.get('code');
+  compositionCode: string | null = null;
 
   /** Serviço de onde a composição foi aberta (?servico=): define as rotas. */
-  readonly serviceId: string | null =
-    this.route.snapshot.queryParamMap?.get('servico') ?? null;
-
-  private readonly budgetApi = inject(BudgetApiService);
+  serviceId: string | null = null;
 
   /** Transporte da composição no orçamento (momento × preço por via). */
   transport: ApiCompositionTransport | null = null;
 
   transportError: string | null = null;
 
-  budget: Budget | null = this.budgetId
-    ? this.projectService.getBudgetById(this.budgetId)
-    : null;
+  budget: Budget | null = null;
 
   composition: CompositionItem | null = null;
 
@@ -110,6 +122,9 @@ export class CompositionPageComponent implements OnDestroy {
 
   calculationError: string | null = null;
 
+  /** Nó escolhido na estrutura (?no=); vazio é a própria principal. */
+  selectedPath: string[] = [];
+
   selectedCalculation: CompositionCalculationDetailResponse | null = null;
 
   selectedSectionTotals: CompositionSectionTotals | null = null;
@@ -120,21 +135,75 @@ export class CompositionPageComponent implements OnDestroy {
 
   selectedCompositionError: string | null = null;
 
+  /** Cargas da composição aberta: canceladas ao trocar de composição. */
+  private contextSubscriptions = new Subscription();
+
   private selectedCompositionSubscription: Subscription | null = null;
 
+  /** Caminho cujo cálculo está na tela (ou sendo buscado). */
+  private selectedLoadedKey: string | null = null;
+
+  /** Nós cujos filhos já foram buscados (caminho com pontos). */
+  private readonly expandedPaths = new Set<string>();
+
+  private readonly expandingPaths = new Set<string>();
+
   constructor() {
-    this.compositionNavigationService.setActiveTree(this.compositionTree);
+    const subscription = combineLatest([
+      this.route.paramMap,
+      this.route.queryParamMap,
+    ]).subscribe(([params, query]) => {
+      const budgetId = params.get('budgetId');
+      const code = params.get('code');
+      const serviceId = query.get('servico');
 
-    effect(() => {
-      const selected = this.selectedNode();
-
-      if (!selected || selected.referenceType === 'ROOT') {
-        this.clearSelectedComposition();
-        return;
+      if (
+        budgetId !== this.budgetId ||
+        code !== this.compositionCode ||
+        serviceId !== this.serviceId
+      ) {
+        this.open(budgetId, code, serviceId);
       }
 
-      this.loadSelectedComposition(selected);
+      this.selectedPath = treePathFromParam(query.get('no'));
+      this.applySelection();
+      this.cdr.markForCheck();
     });
+
+    inject(DestroyRef).onDestroy(() => {
+      subscription.unsubscribe();
+      this.contextSubscriptions.unsubscribe();
+      this.selectedCompositionSubscription?.unsubscribe();
+    });
+  }
+
+  /** Abre outra composição: descarta tudo da anterior. */
+  private open(
+    budgetId: string | null,
+    code: string | null,
+    serviceId: string | null,
+  ): void {
+    this.contextSubscriptions.unsubscribe();
+    this.contextSubscriptions = new Subscription();
+    this.clearSelectedComposition();
+    this.expandedPaths.clear();
+    this.expandingPaths.clear();
+
+    this.budgetId = budgetId;
+    this.compositionCode = code;
+    this.serviceId = serviceId;
+
+    this.transport = null;
+    this.transportError = null;
+    this.composition = null;
+    this.compositionTree = null;
+    this.calculation = null;
+    this.sectionTotals = null;
+    this.compositionCatalog = null;
+    this.isCalculating = false;
+    this.calculationError = null;
+
+    this.budget = budgetId ? this.projectService.getBudgetById(budgetId) : null;
 
     this.loadContext();
   }
@@ -149,31 +218,87 @@ export class CompositionPageComponent implements OnDestroy {
       return;
     }
 
-    this.projectService.loadBudget(this.budgetId).pipe(refreshView(this.cdr)).subscribe({
-      next: (budget) => {
-        this.budget = budget;
-        this.startWithBudget();
-      },
-      error: (error: unknown) => {
-        this.calculationError = apiErrorMessage(error);
-      },
-    });
+    this.isCalculating = true;
+
+    this.contextSubscriptions.add(
+      this.projectService.loadBudget(this.budgetId).pipe(refreshView(this.cdr)).subscribe({
+        next: (budget) => {
+          this.budget = budget;
+          this.startWithBudget();
+        },
+        error: (error: unknown) => {
+          this.isCalculating = false;
+          this.calculationError = apiErrorMessage(error);
+        },
+      }),
+    );
   }
 
   private startWithBudget(): void {
+    // A mesma composição pode estar em dois serviços: vale a do ?servico=.
     this.composition =
-      this.budgetId && this.compositionCode
+      this.service?.compositions.find(
+        (item) => item.code === this.compositionCode,
+      ) ??
+      (this.budgetId && this.compositionCode
         ? this.projectService.getCompositionByBudget(
             this.budgetId,
             this.compositionCode,
           )
-        : null;
+        : null);
 
     this.loadCompositionCatalog();
 
     this.calculateComposition();
 
     this.loadTransport();
+  }
+
+  /** Serviço de onde a composição foi aberta, para o subtítulo. */
+  get service(): ServiceItem | null {
+    if (!this.serviceId || !this.budget) {
+      return null;
+    }
+
+    return (
+      this.budget.services.find((service) => service.id === this.serviceId) ??
+      null
+    );
+  }
+
+  /** Código da auxiliar escolhida (sem o ~2 das repetidas). */
+  get selectedCode(): string {
+    const last = this.selectedPath[this.selectedPath.length - 1] ?? '';
+    return last.split('~')[0];
+  }
+
+  /** Descrição: a do orçamento ou, antes do cálculo, a do catálogo. */
+  get description(): string | null {
+    const own = this.composition?.description?.trim();
+
+    if (own && own !== this.composition?.code) {
+      return own;
+    }
+
+    return this.compositionCatalog?.description?.trim() || null;
+  }
+
+  /** A estrutura só aparece quando há auxiliares ou tempos fixos. */
+  get hasStructure(): boolean {
+    return !!this.compositionTree?.children.length;
+  }
+
+  get selectedPathKey(): string {
+    return this.selectedPath.join('.');
+  }
+
+  /** Escolher um nó muda só ?no= (o voltar do navegador volta a escolha). */
+  selectPath(path: string): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { no: path || null },
+      queryParamsHandling: 'merge',
+    });
   }
 
   /**
@@ -191,22 +316,24 @@ export class CompositionPageComponent implements OnDestroy {
       return;
     }
 
-    this.budgetApi
-      .getCompositionTransport(this.budgetId, this.composition.code, {
-        serviceId: this.serviceId,
-        referenceBaseDate: this.composition.referenceDate,
-      })
-      .pipe(refreshView(this.cdr))
-      .subscribe({
-        next: (transport) => {
-          this.transport = transport.lines.length ? transport : null;
-        },
-        error: (error: { status?: number }) => {
-          this.transport = null;
-          this.transportError =
-            error?.status === 404 ? null : apiErrorMessage(error);
-        },
-      });
+    this.contextSubscriptions.add(
+      this.budgetApi
+        .getCompositionTransport(this.budgetId, this.composition.code, {
+          serviceId: this.serviceId,
+          referenceBaseDate: this.composition.referenceDate,
+        })
+        .pipe(refreshView(this.cdr))
+        .subscribe({
+          next: (transport) => {
+            this.transport = transport.lines.length ? transport : null;
+          },
+          error: (error: { status?: number }) => {
+            this.transport = null;
+            this.transportError =
+              error?.status === 404 ? null : apiErrorMessage(error);
+          },
+        }),
+    );
   }
 
   get hasLinesWithoutRoute(): boolean {
@@ -229,29 +356,48 @@ export class CompositionPageComponent implements OnDestroy {
     );
   }
 
+  /**
+   * A raiz da estrutura leva a descrição do catálogo quando a do orçamento
+   * é só o código. Catálogo e cálculo chegam em qualquer ordem.
+   */
+  private describeTreeRoot(): void {
+    const tree = this.compositionTree;
+    const description = this.description;
+
+    if (!tree || !description || tree.composition.description === description) {
+      return;
+    }
+
+    this.compositionTree = {
+      ...tree,
+      composition: { ...tree.composition, description },
+    };
+  }
+
   private loadCompositionCatalog(): void {
     if (!this.composition) {
       this.compositionCatalog = null;
       return;
     }
 
-    this.compositionCatalogService
-      .getCompositionByCode(
-        this.composition.code,
-        this.composition.referenceDate,
-      )
-      .pipe(refreshView(this.cdr))
-      .subscribe({
-        next: (catalog) => {
-          this.compositionCatalog = catalog;
-        },
+    this.contextSubscriptions.add(
+      this.compositionCatalogService
+        .getCompositionByCode(
+          this.composition.code,
+          this.composition.referenceDate,
+        )
+        .pipe(refreshView(this.cdr))
+        .subscribe({
+          next: (catalog) => {
+            this.compositionCatalog = catalog;
+            this.describeTreeRoot();
+          },
 
-        error: (error) => {
-          console.error('Erro ao carregar catálogo da composição:', error);
-
-          this.compositionCatalog = null;
-        },
-      });
+          error: () => {
+            this.compositionCatalog = null;
+          },
+        }),
+    );
   }
 
   private calculateComposition(): void {
@@ -276,36 +422,148 @@ export class CompositionPageComponent implements OnDestroy {
 
     this.calculationError = null;
 
-    this.compositionService.calculateDetail(request).pipe(refreshView(this.cdr)).subscribe({
-      next: (response) => {
-        this.calculation = response;
+    this.contextSubscriptions.add(
+      this.compositionService.calculateDetail(request).pipe(refreshView(this.cdr)).subscribe({
+        next: (response) => {
+          this.calculation = response;
 
-        this.sectionTotals = this.calculateSectionTotals(response);
+          this.sectionTotals = this.calculateSectionTotals(response);
 
-        this.compositionTree =
-          this.compositionTreeService.buildTreeFromReferences(
-            composition,
-            response.detail.composition_references,
-          );
+          this.compositionTree =
+            this.compositionTreeService.buildTreeFromReferences(
+              composition,
+              response.detail.composition_references,
+            );
+          this.describeTreeRoot();
+          this.expandedPaths.add('');
 
-        this.compositionNavigationService.setActiveTree(this.compositionTree);
+          this.isCalculating = false;
 
-        this.isCalculating = false;
-      },
+          this.applySelection();
+        },
 
-      error: (error) => {
-        console.error('Erro ao calcular composição:', error);
+        error: () => {
+          this.calculationError = 'Não foi possível calcular a composição.';
 
-        this.calculationError = 'Não foi possível calcular a composição.';
-
-        this.isCalculating = false;
-      },
-    });
+          this.isCalculating = false;
+        },
+      }),
+    );
   }
 
-  private loadSelectedComposition(node: CompositionTreeNode): void {
+  /**
+   * Mostra o nó de ?no=. Num link direto para um neto, os filhos de cada
+   * nível ainda não existem: busca nível a nível e tenta de novo.
+   */
+  private applySelection(): void {
+    const tree = this.compositionTree;
+    const path = this.selectedPath;
+    const key = path.join('.');
+
+    if (!tree) {
+      return;
+    }
+
+    if (path.length === 0) {
+      this.clearSelectedComposition();
+      return;
+    }
+
+    for (let depth = 0; depth < path.length; depth += 1) {
+      const parentPath = path.slice(0, depth);
+      const parentKey = parentPath.join('.');
+      const parent = this.compositionTreeService.findByPath(tree, parentPath);
+
+      if (!parent) {
+        return;
+      }
+
+      const child = childBySegment(parent, path[depth]);
+
+      if (child) {
+        continue;
+      }
+
+      if (this.expandedPaths.has(parentKey)) {
+        // O código não existe neste ramo: link velho ou digitado errado.
+        this.clearSelectedComposition();
+        this.selectedCompositionError = `A composição ${path[depth].split('~')[0]} não faz parte desta estrutura.`;
+        this.selectedLoadedKey = key;
+        return;
+      }
+
+      this.expandPath(parentPath, parent);
+      return;
+    }
+
+    if (this.selectedLoadedKey === key) {
+      return;
+    }
+
+    const node = this.compositionTreeService.findByPath(tree, path);
+
+    if (node) {
+      this.loadSelectedComposition(path, node);
+    }
+  }
+
+  /** Busca os filhos de um nó intermediário do caminho. */
+  private expandPath(path: string[], node: CompositionTreeNode): void {
+    const key = path.join('.');
+
+    if (this.expandingPaths.has(key)) {
+      return;
+    }
+
+    const request = this.createCalculationRequest(node.composition);
+
+    if (!request) {
+      return;
+    }
+
+    this.expandingPaths.add(key);
+    this.isSelectedCompositionLoading = true;
+
+    this.contextSubscriptions.add(
+      this.compositionService.calculateDetail(request).pipe(refreshView(this.cdr)).subscribe({
+        next: (response) => {
+          this.expandingPaths.delete(key);
+          this.storeChildren(path, response);
+          this.applySelection();
+        },
+        error: () => {
+          this.expandingPaths.delete(key);
+          this.isSelectedCompositionLoading = false;
+          this.selectedCompositionError =
+            'Não foi possível carregar a estrutura da composição selecionada.';
+        },
+      }),
+    );
+  }
+
+  private storeChildren(
+    path: string[],
+    response: CompositionCalculationDetailResponse,
+  ): void {
+    if (!this.compositionTree) {
+      return;
+    }
+
+    this.compositionTree = this.compositionTreeService.replaceChildrenAt(
+      this.compositionTree,
+      path,
+      response.detail.composition_references,
+    );
+    this.expandedPaths.add(path.join('.'));
+  }
+
+  private loadSelectedComposition(
+    path: string[],
+    node: CompositionTreeNode,
+  ): void {
     this.selectedCompositionSubscription?.unsubscribe();
 
+    this.selectedLoadedKey = path.join('.');
     this.selectedCalculation = null;
     this.selectedSectionTotals = null;
     this.selectedCompositionCatalog = null;
@@ -327,16 +585,7 @@ export class CompositionPageComponent implements OnDestroy {
           node.composition.code,
           node.composition.referenceDate,
         )
-        .pipe(
-          catchError((error) => {
-            console.error(
-              'Erro ao carregar catálogo da composição selecionada:',
-              error,
-            );
-
-            return of(null);
-          }),
-        ),
+        .pipe(catchError(() => of(null))),
       calculation: this.compositionService.calculateDetail(request),
     }).pipe(refreshView(this.cdr)).subscribe({
       next: (response) => {
@@ -346,24 +595,13 @@ export class CompositionPageComponent implements OnDestroy {
           response.calculation,
         );
 
-        if (this.compositionTree) {
-          this.compositionTree =
-            this.compositionTreeService.replaceNodeChildren(
-              this.compositionTree,
-              node,
-              response.calculation.detail.composition_references,
-            );
-
-          this.compositionNavigationService.updateActiveTree(
-            this.compositionTree,
-          );
+        if (!this.expandedPaths.has(path.join('.'))) {
+          this.storeChildren(path, response.calculation);
         }
 
         this.isSelectedCompositionLoading = false;
       },
-      error: (error) => {
-        console.error('Erro ao carregar composição selecionada:', error);
-
+      error: () => {
         this.selectedCompositionError =
           'Não foi possível carregar os detalhes da composição selecionada.';
         this.isSelectedCompositionLoading = false;
@@ -374,6 +612,7 @@ export class CompositionPageComponent implements OnDestroy {
   private clearSelectedComposition(): void {
     this.selectedCompositionSubscription?.unsubscribe();
     this.selectedCompositionSubscription = null;
+    this.selectedLoadedKey = null;
 
     this.selectedCalculation = null;
     this.selectedSectionTotals = null;
@@ -459,15 +698,25 @@ export class CompositionPageComponent implements OnDestroy {
     throw new Error(`Data inválida: "${value}".`);
   }
 
-  ngOnDestroy(): void {
-    this.selectedCompositionSubscription?.unsubscribe();
+  /** Nó escolhido na estrutura (fora a própria principal). */
+  get childNode(): CompositionTreeNode | null {
+    if (!this.compositionTree || this.selectedPath.length === 0) {
+      return null;
+    }
 
-    this.compositionNavigationService.clear();
+    return this.compositionTreeService.findByPath(
+      this.compositionTree,
+      this.selectedPath,
+    );
   }
 
-  get childNode(): CompositionTreeNode | null {
-    const selected = this.selectedNode();
-
-    return selected && selected.referenceType !== 'ROOT' ? selected : null;
+  /** Há algo a mostrar no painel da composição escolhida. */
+  get hasSelectedPanel(): boolean {
+    return (
+      this.selectedPath.length > 0 &&
+      (!!this.childNode ||
+        this.isSelectedCompositionLoading ||
+        !!this.selectedCompositionError)
+    );
   }
 }

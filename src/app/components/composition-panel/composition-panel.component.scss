@@ -4,9 +4,12 @@
 @use 'sass:list';
 @use 'styles/mixins' as *;
 
-/* Larguras das colunas (iguais no título da seção e na tabela) */
-$columns-standard: 10% 40% 9% 9% 19% 13%;
-$columns-equipment: 10% 40% 9% 9% 6% 7% 6% 13%;
+/* Larguras das colunas (iguais no título da seção e na tabela). Abaixo
+   de $table-min-width a seção rola na horizontal, em vez de encavalar os
+   títulos das colunas (tela da composição com a estrutura ao lado). */
+$columns-standard: 10% 36% 9% 12% 20% 13%;
+$columns-equipment: 9% 26% 8% 12% 8% 12% 13% 12%;
+$table-min-width: 720px;
 
 @mixin column-widths($widths) {
   @for $i from 1 through list.length($widths) {
@@ -66,6 +69,12 @@ $columns-equipment: 10% 40% 9% 9% 6% 7% 6% 13%;
   }
 }
 
+/* Preço unitário: numa linha só, ao lado do título. */
+.panel-price {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
 .panel-summary {
   display: flex;
   flex: 0 0 auto;
@@ -120,14 +129,17 @@ $columns-equipment: 10% 40% 9% 9% 6% 7% 6% 13%;
 /* Seções de insumos */
 
 .input-section {
+  @include thin-scrollbar;
+
   margin-top: var(--space-3);
-  overflow: hidden;
+  overflow: auto hidden;
   border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-lg);
 }
 
 .input-section-header {
   display: flex;
+  min-width: $table-min-width;
   align-items: center;
   justify-content: space-between;
   min-height: 36px;
@@ -191,7 +203,7 @@ $columns-equipment: 10% 40% 9% 9% 6% 7% 6% 13%;
 /* Tabelas */
 
 .calculation-table-wrapper {
-  overflow: hidden;
+  min-width: $table-min-width;
 }
 
 .calculation-table {

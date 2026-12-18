@@ -1,5 +1,44 @@
+<div class="page composition-page">
+  <header class="page-header composition-heading">
+    <div class="composition-heading-text">
+      <span class="page-eyebrow">
+        @if (budget) {
+          Orçamento {{ budget.description }}
+        }
+        @if (service; as service) {
+          · Serviço {{ service.code }} — {{ service.description }}
+        }
+      </span>
+      <h1 data-testid="composition-page-title">
+        Composição {{ compositionCode }}
+        @if (description; as description) {
+          <small>{{ description }}</small>
+        }
+      </h1>
+    </div>
+    @if (budgetId) {
+      <a class="secondary-action" [routerLink]="['/orcamentos', budgetId]">Serviços do orçamento</a>
+    }
+  </header>
+
 @if (composition) {
-  <div class="page composition-workspace" [class.has-selected-composition]="childNode">
+  <div class="composition-body" [class.with-structure]="hasStructure">
+    @if (hasStructure) {
+      <nav class="structure-panel" aria-label="Estrutura da composição" data-testid="composition-structure">
+        <header class="panel-title">
+          <span>Estrutura</span>
+        </header>
+        <div class="structure-body">
+          <app-composition-tree
+            [root]="compositionTree"
+            [selectedPath]="selectedPathKey"
+            (pathSelected)="selectPath($event)"
+          />
+        </div>
+      </nav>
+    }
+
+  <div class="composition-workspace" [class.has-selected-composition]="hasSelectedPanel">
     <section class="composition-panel">
       <header class="panel-title">
         <span>Composição principal</span>
@@ -107,11 +146,11 @@
       </div>
     </section>
 
-    @if (childNode; as selectedComposition) {
-      <section class="composition-panel">
+    @if (hasSelectedPanel) {
+      <section class="composition-panel" data-testid="selected-composition">
         <header class="panel-title">
           <span>Composição selecionada</span>
-          <strong>{{ selectedComposition.composition.code }}</strong>
+          <strong>{{ selectedCode }}</strong>
         </header>
 
         <div class="panel-body">
@@ -121,9 +160,9 @@
             <div class="no-child panel-status--error">
               {{ selectedCompositionError }}
             </div>
-          } @else if (selectedCalculation) {
+          } @else if (selectedCalculation && childNode) {
             <app-composition-panel
-              [composition]="selectedComposition.composition"
+              [composition]="childNode.composition"
               [compositionCatalog]="selectedCompositionCatalog"
               [calculation]="selectedCalculation"
               [sectionTotals]="selectedSectionTotals"
@@ -135,8 +174,12 @@
       </section>
     }
   </div>
+  </div>
+} @else if (isCalculating) {
+  <div class="no-child">Carregando composição...</div>
 } @else {
   <div class="no-child">
-    Não foi possível carregar a composição principal deste orçamento.
+    {{ calculationError || 'Não foi possível carregar a composição principal deste orçamento.' }}
   </div>
 }
+</div>
