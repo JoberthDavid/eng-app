@@ -920,36 +920,45 @@ pricebook-engine:
   input". A estrutura do orçamento também só substitui uma composição de
   mesmo código.
 
-**Decisões propostas.** As marcadas com (?) precisam da confirmação do
-usuário antes de implementar.
+**Decisões.** As decisões 1, 2 e 3 foram confirmadas pelo usuário em
+18/12/2026.
 
-1. **(?) Onde ficam.** Num **banco próprio** no budget-engine, por dono ou
-   equipe, com a mesma regra de acesso dos projetos (R2.3). Assim um item
-   criado uma vez serve para vários orçamentos.
-   - Não vão para o pricebook: ele é a base de referência pública, por UF e
-     data-base, alimentada por planilha.
-   - Alternativa mais simples: o item vale só no orçamento em que foi
-     criado, sem reaproveitamento.
-2. **(?) Código.** O sistema sugere o próximo de cada tipo: `PC-0001`
+1. **Onde ficam:** no banco do budget-engine, no domínio de quem criou.
+   Cada item criado fica restrito ao domínio do usuário ou da equipe e pode
+   ser usado nos projetos desse domínio e nos orçamentos desses projetos.
+   - Projeto pessoal (sem equipe): usa os itens do dono.
+   - Projeto de equipe: usa os itens da equipe.
+   - A regra de acesso é a mesma dos projetos (R2.3).
+   - Nada vai para o pricebook, que continua sendo a base de referência
+     pública.
+2. **Código:** o sistema sugere o próximo de cada tipo: `PC-0001`
    (composição), `PM-0001` (material), `PE-0001` (equipamento) e `PO-0001`
    (mão de obra). O usuário pode trocar, com até 20 caracteres. O código é
    recusado quando:
    - segue o padrão do SICRO: `\d{7}`, `[EA]\d{4}`, `P\d{4}` ou `M\d{4}`;
    - já existe no pricebook, em qualquer UF ou data-base;
-   - repete outro código próprio do mesmo dono ou equipe.
+   - repete outro item próprio do mesmo domínio.
 
    Assim uma tabela nova do SICRO nunca colide com um item próprio.
-3. **(?) Preço dos insumos próprios.** Um preço com data de referência,
-   levado até a data-base do orçamento pelo índice escolhido (IGP-DI por
-   padrão), como na cotação (UC 8). Não há preço por UF. Num orçamento, o
-   valor ainda pode ser trocado pelo 13.1.
-   - **Material:** unidade e preço por unidade. A massa unitária (t por
-     unidade) é opcional e serve para os transportes (UC 10) e a mobilização.
-   - **Equipamento:** custo horário produtivo e improdutivo (R$/h), como as
-     classificações PR e IM do SICRO.
-   - **Mão de obra:** custo horário com encargos (R$/h).
-   - **Todos:** descrição, fonte ou justificativa do preço (cotação,
-     SINAPI, nota fiscal…), ativo e inativo.
+3. **Preço: é do projeto.** O cadastro do item (código, descrição, unidade,
+   tipo) é do domínio; o **preço é informado em cada projeto**.
+   - O preço tem uma data de referência e um índice de reajuste (IGP-DI por
+     padrão), como na cotação (UC 8).
+   - Cada orçamento do projeto leva o preço até a sua própria data-base.
+   - O mesmo item pode ter preços diferentes em projetos diferentes, e não
+     há preço por UF.
+   - Item usado num orçamento cujo projeto não tem preço dele: o cálculo
+     avisa "sem preço no projeto" e não inventa valor.
+   - Num orçamento, o valor ainda pode ser trocado pelo 13.1.
+
+   O que cada tipo de item guarda:
+
+   | Item | No cadastro (domínio) | No preço (projeto) |
+   |---|---|---|
+   | Material | unidade, massa unitária opcional (t por unidade, para os transportes do UC 10 e a mobilização) | preço por unidade |
+   | Equipamento | — | custo horário produtivo e improdutivo (R$/h), como as classificações PR e IM do SICRO |
+   | Mão de obra | — | custo horário com encargos (R$/h) |
+   | Todos | descrição, ativo ou inativo | data, índice, fonte ou justificativa (cotação, SINAPI, nota fiscal…) |
 4. **Composição própria.** O cabeçalho tem descrição, unidade, produção da
    equipe, FIC e grupo. Os itens podem ser do SICRO ou próprios:
    equipamentos (quantidade e utilização produtiva), mão de obra,
@@ -990,12 +999,15 @@ usuário antes de implementar.
 **Passos.**
 
 - [ ] **Passo 1: insumos próprios (MA, MO, EQ).**
-  - [ ] budget-engine: modelo do banco próprio, API (CRUD), validação de
-    código, consulta ao pricebook para ver se o código existe.
+  - [ ] budget-engine: cadastro dos itens por domínio (dono ou equipe) e
+    preço por projeto (data, índice, valores), API (CRUD), validação de
+    código, consulta ao pricebook para ver se o código existe, reajuste até
+    a data-base do orçamento.
   - [ ] composition-engine: insumo completo sem SICRO no cálculo.
   - [ ] Uso dos insumos próprios no 13.2 (estrutura copiada do SICRO).
   - [ ] manifold e eng-app: tela "Itens próprios" em Cadastros e
-    referências, com abas Materiais, Equipamentos e Mão de obra.
+    referências, com abas Materiais, Equipamentos e Mão de obra; preços dos
+    itens próprios na página do projeto.
 - [ ] **Passo 2: composições próprias.**
   - [ ] Cabeçalho e itens, auxiliar própria, verificação de ciclo.
   - [ ] Entrada da composição própria no serviço do orçamento.
@@ -1009,7 +1021,8 @@ usuário antes de implementar.
 **Fora deste caso de uso** (depois, se quiser):
 - importar itens próprios de planilha;
 - copiar um item do SICRO como ponto de partida de um item próprio;
-- compartilhar o banco próprio entre equipes;
+- compartilhar o banco próprio entre equipes ou passar um item do usuário
+  para a equipe;
 - usar outra base de referência (SINAPI) como fonte.
 
 ---
@@ -1299,7 +1312,8 @@ orçamento).
 8. ~~**18, origens asfálticas por shapefile:**~~ feito em 18/12/2026.
 9. **19, itens próprios fora do SICRO** (pedido em 18/12/2026): passo 1
    (insumos próprios), passo 2 (composições próprias), passo 3
-   (finalização e relatórios). Esperando a confirmação das decisões 1, 2 e 3.
+   (finalização e relatórios). Decisões 1, 2 e 3 confirmadas em 18/12/2026,
+   com o preço por projeto.
 
 Ordem já cumprida: 1 → 2 → 3 → 5 → 4 → 6 → 7 → 8 → 10 → 8b → 11 → 14 → R1 → R2 → R3 → 15 → 16 → R4 → 9 → 12 → 13.1 → 13.2 → 13.3 → R5 → 17 → 18. O 5
 (BDI) veio antes do 4 porque o preço com BDI é usado pelo cronograma, pelo
