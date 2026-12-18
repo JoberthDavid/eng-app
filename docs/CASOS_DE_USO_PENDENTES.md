@@ -200,7 +200,7 @@ URL inexistente (não há página "não encontrada").
 | 15 | Ocorrências: cadastro de fornecedores e locais pela tela, mapa | Médio | — | — | ✅ | ✅ | ✅ |
 | 16 | Mobilização e desmobilização de equipamentos | Médio/difícil | ✅ | — | ✅ | ✅ | ✅ |
 | 17 | Cotação: cadastrar fornecedor e local sem sair da tela | Fácil/médio | — | — | — | — | ✅ |
-| 18 | Materiais asfálticos: carga das origens por shapefile (.zip) no admin do pricebook | Médio | ❌ | — | — | — | — |
+| 18 | Materiais asfálticos: carga das origens por shapefile (.zip) no admin do pricebook | Médio | ✅ | — | ✅ | — | ✅ |
 
 "🟡 no eng-app" quer dizer que a tela existe, mas com dados de demonstração.
 
@@ -843,46 +843,47 @@ Pedido e concluído em 18/12/2026. Antes, o campo "Fornecedor e local" da
   - [x] Testes (Karma 400) e E2E: Orçamentista cadastrou fornecedor e
     local pela cotação e o local ficou escolhido; o Revisor não vê o botão.
 
-### 18. Materiais asfálticos: carga das origens por shapefile no admin do pricebook — Médio
+### 18. Materiais asfálticos: carga das origens por shapefile no admin do pricebook — Médio ✅
 
-Pedido em 18/12/2026. Hoje as refinarias e distribuidoras (`AsphaltOrigin`)
-são digitadas uma a uma no admin do pricebook, e a tela de materiais
-asfálticos fica vazia até alguém cadastrar. A carga passa a ser por um
-`.zip` com o shapefile (`.shp`, `.shx`, `.dbf`, `.prj` e `.cpg`/`.cst`
-com a codificação do `.dbf`).
+Pedido e concluído em 18/12/2026, com o arquivo de exemplo da ANP
+(`refinariasPoint`: 17 pontos, SIRGAS 2000 em graus, `.cst` = ISO-8859-1,
+colunas SIGLA, NOME, MUNICIPIO, UF, EMPRESA, AUT_OP, FONTE etc.).
 
-- [ ] **pricebook-engine:**
-  - [ ] `AsphaltOrigin` ganha tipo (refinaria, distribuidora, outra),
-    latitude, longitude, `source` (manual ou shapefile) e
-    `external_reference` (o código do ponto no arquivo). Migration sem
-    perda das origens já digitadas.
-  - [ ] Leitura com `pyshp` (Python puro, sem GDAL): confere se o zip tem
-    `.shp`, `.shx` e `.dbf`; lê a codificação do `.cpg`/`.cst` (padrão
-    Latin-1); aceita só pontos; converte para WGS 84 pelo `.prj`
-    (SIRGAS 2000 e WGS 84 direto; UTM SIRGAS 2000 com `pyproj`). Zip
-    acima do limite, caminhos estranhos dentro do zip ou geometria que não
-    é ponto viram erro explicado, sem gravar nada.
-  - [ ] Admin › Origens › **Importar shapefile**: envio do zip, depois uma
-    prévia com as colunas do `.dbf` e as primeiras linhas, e a escolha de
-    qual coluna é nome, município, UF, tipo e código (sugeridas pelos
-    nomes mais comuns, como `NOME`, `MUNICIPIO`, `UF`). A UF é conferida
-    contra a lista de UFs.
-  - [ ] Gravação numa transação: atualiza pela `external_reference` (ou
-    por nome + município + UF quando não há código), cria as novas e
-    mostra o resumo (novas, atualizadas, ignoradas com o motivo). Opção de
-    desativar as origens vindas de shapefile que não estão no arquivo
-    novo. Origens manuais e os materiais já marcados não são mexidos.
-  - [ ] `/origens-asfalticas/` passa a devolver tipo e coordenadas (campos
-    novos, sem quebrar o budget-engine).
-  - [ ] Testes com um shapefile pequeno gerado no próprio teste (SIRGAS e
-    UTM, Latin-1 e UTF-8, zip incompleto, reimportação sem duplicar).
-- [ ] **budget-engine / manifold-api / eng-app:** nada obrigatório. O
-  aviso "Cadastre as refinarias e distribuidoras no admin do
-  pricebook-engine" ganha a menção à importação. Depois, se quiser: usar as
-  coordenadas para sugerir os km até a obra.
-
-Para fechar o mapeamento das colunas, preciso de um zip de exemplo (o
-arquivo que você usa, ou o nome da fonte, como o WebMap da ANP/EPE).
+- [x] **pricebook-engine:**
+  - [x] `AsphaltOrigin` ganhou tipo (refinaria, distribuidora, outra),
+    código (sigla), empresa, latitude, longitude e origem do cadastro
+    (digitada ou shapefile). Código único por tipo. Migration
+    `0005_origens_shapefile`, sem perda das origens digitadas.
+  - [x] `anp/shapefile_import.py` com `pyshp` (Python puro, sem GDAL), lido
+    em memória: um `.shp` por zip com `.shx` e `.dbf`; codificação do
+    `.cpg`/`.cst` (padrão Latin-1); só camada de pontos; só coordenadas em
+    graus (SIRGAS 2000/WGS 84; outro datum é usado com aviso). Projeção
+    (UTM) é recusada pedindo a exportação em EPSG:4674. Recusa também zip
+    acima de 20 MB, caminhos com `..`, mais de um `.shp` e mais de 3.000
+    pontos.
+  - [x] Admin › Origens › **Importar shapefile**: envio do zip; depois a
+    prévia (10 linhas) e a escolha das colunas de nome, município, UF,
+    código e empresa, sugeridas pelos nomes (`NOME`, `MUNICIPIO`, `UF`,
+    `SIGLA`, `EMPRESA`...), o tipo (sugerido pelo nome do arquivo), "Nome
+    Próprio" para textos em maiúsculas e a opção de desativar as origens do
+    mesmo tipo importadas antes e ausentes do arquivo novo.
+  - [x] Gravação numa transação: reconhece a origem pelo tipo + código ou,
+    sem código, por nome + município + UF (sem acento e sem caixa). A
+    digitada no admin ganha código e coordenadas e mantém nome e materiais.
+    Linhas com UF inválida, coordenada fora do Brasil ou código repetido
+    são ignoradas com o motivo na mensagem.
+  - [x] `/origens-asfalticas/` devolve tipo, código, empresa e coordenadas
+    (filtro `kind`).
+  - [x] Testes (14) com shapefiles gerados no teste: leitura, sugestões,
+    UTF-8, arquivos recusados, reimportação sem duplicar, origem digitada,
+    linhas ignoradas, desativação e o admin de ponta a ponta.
+- [x] **budget-engine / eng-app:** os avisos de "nenhuma origem" citam a
+  importação.
+- [x] Conferido com o zip real no banco local: 17 refinarias importadas
+  ("Refinaria Presidente Getúlio Vargas", Araucária/PR, -25,5651,
+  -49,3687...); reimportar atualiza as 17 sem duplicar; a tela de
+  materiais asfálticos do orçamento lista as 17 origens.
+- [ ] Depois, se quiser: usar as coordenadas para sugerir os km até a obra.
 
 ---
 
@@ -1168,9 +1169,9 @@ orçamento).
    resultado~~ feito em 18/12/2026.
 6. ~~**R5, sincronização no deploy:**~~ feito em 18/12/2026.
 7. ~~**17, fornecedor e local na cotação:**~~ feito em 18/12/2026.
-8. **18, origens asfálticas por shapefile** (precisa de um zip de exemplo).
+8. ~~**18, origens asfálticas por shapefile:**~~ feito em 18/12/2026.
 
-Ordem já cumprida: 1 → 2 → 3 → 5 → 4 → 6 → 7 → 8 → 10 → 8b → 11 → 14 → R1 → R2 → R3 → 15 → 16 → R4 → 9 → 12 → 13.1 → 13.2 → 13.3 → R5 → 17. O 5
+Ordem já cumprida: 1 → 2 → 3 → 5 → 4 → 6 → 7 → 8 → 10 → 8b → 11 → 14 → R1 → R2 → R3 → 15 → 16 → R4 → 9 → 12 → 13.1 → 13.2 → 13.3 → R5 → 17 → 18. O 5
 (BDI) veio antes do 4 porque o preço com BDI é usado pelo cronograma, pelo
 PATO e pelas curvas; os transportes (10) destravaram a cotação completa e
 os materiais asfálticos.
