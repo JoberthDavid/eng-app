@@ -10,9 +10,10 @@ import {
 
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { Observable } from 'rxjs';
+import { Observable, filter, switchMap } from 'rxjs';
 
 import { apiErrorMessage } from '../../../core/api/api-error';
+import { ConfirmDialogService } from '../../../core/dialog/confirm-dialog.service';
 
 import {
   ApiAsphaltConfigInput,
@@ -136,6 +137,8 @@ export class BituminousMaterialsPageComponent implements OnInit {
   private readonly api = inject(BudgetApiService);
 
   private readonly quotations = inject(QuotationService);
+
+  private readonly dialog = inject(ConfirmDialogService);
 
   readonly budgetId: number | null = (() => {
     const value = Number(
@@ -291,6 +294,55 @@ export class BituminousMaterialsPageComponent implements OnInit {
       this.isFinalized ||
       !this.auth.allows('budget-engine/atualizar-materiais-asfalticos')
     );
+  }
+
+  /** Substituir o material do SICRO pelo de preço calculado (Cotações). */
+  get canSubstitute(): boolean {
+    return !this.isFinalized && this.auth.allows('budget-engine/criar-substituicao-insumo');
+  }
+
+  /**
+   * O material do SICRO passa a valer, em todo o orçamento, o preço
+   * calculado aqui (ANP reajustada + ICMS), recalculado a cada cálculo.
+   */
+  substitute(material: ApiAsphaltMaterial): void {
+    const budgetId = this.budgetId;
+    if (!budgetId) {
+      return;
+    }
+    this.run(
+      this.api
+        .createInputSubstitution(budgetId, {
+          group: 'MA',
+          source: 'ASPHALT',
+          sicro_code: material.code,
+          description: '',
+        })
+        .pipe(switchMap(() => this.api.getAsphaltMaterials(budgetId))),
+      `${material.code} passa a valer o preço calculado em todas as composições do orçamento.`,
+    );
+  }
+
+  backToSicro(material: ApiAsphaltMaterial): void {
+    const budgetId = this.budgetId;
+    const substitution = material.substitution;
+    if (!budgetId || !substitution) {
+      return;
+    }
+    this.dialog
+      .confirm(`${material.code} volta ao preço do SICRO em todo o orçamento?`, {
+        danger: true,
+        confirmLabel: 'Voltar ao SICRO',
+      })
+      .pipe(filter(Boolean))
+      .subscribe(() =>
+        this.run(
+          this.api
+            .deleteInputSubstitution(substitution.id)
+            .pipe(switchMap(() => this.api.getAsphaltMaterials(budgetId))),
+          `${material.code} voltou ao preço do SICRO.`,
+        ),
+      );
   }
 
   get configDirty(): boolean {

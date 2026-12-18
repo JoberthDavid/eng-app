@@ -331,6 +331,72 @@
       }
     </section>
 
+    <!-- SUBSTITUIÇÃO NAS COMPOSIÇÕES -->
+    <section class="table-card" data-testid="asphalt-substitutions">
+      <div class="section-header">
+        <div>
+          <span class="page-eyebrow">COMPOSIÇÕES DO ORÇAMENTO</span>
+          <h2>Substituir o material do SICRO pelo preço calculado</h2>
+          <p class="muted">
+            O material substituído vale, em todas as composições do orçamento, o preço da ANP reajustado até a
+            data-base com ICMS "por dentro", sem BDI e sem frete (a composição aplica o BDI dela e tem o transporte
+            do material). O preço é recalculado a cada cálculo do orçamento. Origem: a adotada; sem distância
+            cadastrada, a de menor preço com ICMS.
+          </p>
+        </div>
+      </div>
+      <div class="table-scroll">
+        <table class="table--grid">
+          <thead>
+            <tr>
+              <th>Código</th>
+              <th>Material</th>
+              <th>Origem</th>
+              <th class="numeric">Preço nas composições</th>
+              <th>Situação</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (material of report.materials; track material.code) {
+              <tr [attr.data-testid]="'substitution-' + material.code">
+                <td>{{ material.code }}</td>
+                <td>{{ material.description }} <span class="muted">({{ material.unit }})</span></td>
+                <td>
+                  {{ material.composition_origin || '—' }}
+                  @if (material.composition_error) {
+                    <small class="row-error">{{ material.composition_error }}</small>
+                  }
+                </td>
+                <td class="numeric"><strong>{{ format(material.composition_price) }}</strong></td>
+                <td class="substitution-cell">
+                  @if (material.substitution; as substitution) {
+                    @if (substitution.source === 'ASPHALT') {
+                      <span class="badge badge--success">Substituído por {{ substitution.code }}</span>
+                    } @else {
+                      <span class="badge" title="Substituído em Cotações">Cotação {{ substitution.code }}</span>
+                    }
+                    @if (canSubstitute) {
+                      <button type="button" class="table-action danger" [disabled]="saving"
+                              (click)="backToSicro(material)" [attr.data-testid]="'back-' + material.code">
+                        Voltar ao SICRO
+                      </button>
+                    }
+                  } @else if (canSubstitute && material.composition_price) {
+                    <button type="button" class="table-action" [disabled]="saving"
+                            (click)="substitute(material)" [attr.data-testid]="'substitute-' + material.code">
+                      Substituir no orçamento
+                    </button>
+                  } @else {
+                    <span class="muted">SICRO</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
     <!-- PREÇOS -->
     <section class="toolbar">
       <div class="form-field search-box">
@@ -455,8 +521,8 @@
     </section>
 
     <p class="muted footnote">
-      Valores em R$ por unidade do SICRO. O preço adotado ainda não substitui o
-      custo do material nas composições do orçamento.
+      Valores em R$ por unidade do SICRO. O preço posto na obra é informativo; nas composições entra o preço da
+      substituição acima.
     </p>
 
   </div>

@@ -276,3 +276,11 @@ td.delivered {
   flex-direction: column;
   gap: var(--space-1, 0.25rem);
 }
+
+.substitution-cell {
+  white-space: nowrap;
+
+  .badge {
+    margin-right: var(--space-2);
+  }
+}

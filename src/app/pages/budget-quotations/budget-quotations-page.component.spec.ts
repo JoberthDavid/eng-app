@@ -225,6 +225,15 @@ describe('BudgetQuotationsPageComponent', () => {
     expect(component.items()).toEqual([]);
   });
 
+  it('material asfáltico mostra o preço calculado e leva à tela de asfálticos', () => {
+    setUp(editor, [{ ...CEMENT, sicro_code: 'M0104', code: 'CT-MA-001', source: 'ASPHALT', value: null }], 'DRAFT', 'materiais');
+    flushUsed();
+    const row = query('substitution-M0104')!;
+    expect(row.textContent).toContain('Calculado (materiais asfálticos)');
+    expect(row.textContent).toContain('Ver cálculo');
+    expect(row.textContent).not.toContain('Alterar');
+  });
+
   it('revisor e orçamento finalizado só leem', () => {
     setUp(['budget-engine/listar-substituicoes-insumo'], [CEMENT], 'DRAFT', 'materiais');
     expect(query('new-substitution')).toBeNull();

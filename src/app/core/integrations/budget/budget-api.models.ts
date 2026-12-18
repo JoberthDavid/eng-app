@@ -807,6 +807,12 @@ export interface ApiAsphaltMaterial {
   unit: string;
   adopted_origin_id: number | null;
   adopted_price: string | null;
+  /** Preço nas composições: ANP reajustada + ICMS, sem BDI e sem frete. */
+  composition_price?: string | null;
+  composition_origin?: string | null;
+  composition_error?: string | null;
+  /** Substituição do material do SICRO no orçamento (Cotações ou esta tela). */
+  substitution?: { id: number; code: string; description: string; source: ApiSubstitutionSource } | null;
   origins: ApiAsphaltOriginPrice[];
 }
 
@@ -1063,11 +1069,15 @@ export interface ApiBudgetInputValue {
 /** Cotações: grupo do item do SICRO substituído (AX: atividade auxiliar). */
 export type ApiSubstitutionGroup = 'EQ' | 'MA' | 'MO' | 'AX';
 
+/** ASPHALT: preço recalculado pela tela de materiais asfálticos a cada cálculo. */
+export type ApiSubstitutionSource = 'QUOTATION' | 'ASPHALT';
+
 /** Insumo novo que substitui um item do SICRO em todo o orçamento. */
 export interface ApiInputSubstitution {
   id: number;
   budget_id: number;
   group: ApiSubstitutionGroup;
+  source?: ApiSubstitutionSource;
   sicro_code: string;
   sicro_description: string;
   sicro_unit: string;
@@ -1106,6 +1116,7 @@ export interface ApiInputSubstitutionChanges {
 
 export interface ApiInputSubstitutionInput extends ApiInputSubstitutionChanges {
   group: ApiSubstitutionGroup;
+  source?: ApiSubstitutionSource;
   sicro_code: string;
   sicro_description?: string;
   sicro_unit?: string;

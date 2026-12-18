@@ -1135,6 +1135,13 @@ para o menu do orçamento.
   mantidas; o Cotador continua entrando em `/cotacao-materiais`). "Preços
   dos itens próprios" fica: os itens próprios seguem necessários para as
   composições próprias (UC-19).
+- **Materiais asfálticos** (18/12/2026): a tela do orçamento tem
+  "Substituir o material do SICRO pelo preço calculado". A substituição
+  (`source=ASPHALT`, aba Materiais de Cotações) usa o preço da ANP reajustado
+  até a data-base com ICMS por dentro, **sem BDI e sem frete** (a composição
+  aplica o BDI dela e tem o transporte do material), da origem adotada ou,
+  sem distância, da de menor ANP + ICMS. É **recalculado a cada cálculo**;
+  sem preço, o item fica com o SICRO e o cálculo avisa.
 
 ---
 

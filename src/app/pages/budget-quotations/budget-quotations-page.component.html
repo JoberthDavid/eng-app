@@ -191,7 +191,11 @@
                 </td>
                 @if (canEdit) {
                   <td class="actions">
-                    <button type="button" class="table-action" [disabled]="saving" (click)="openEdit(item)">Alterar</button>
+                    @if (item.source === 'ASPHALT') {
+                      <a class="table-action" [routerLink]="['/orcamentos', budgetId, 'materiais-asfalticos']">Ver cálculo</a>
+                    } @else {
+                      <button type="button" class="table-action" [disabled]="saving" (click)="openEdit(item)">Alterar</button>
+                    }
                     <button type="button" class="table-action danger" [disabled]="saving" (click)="remove(item)"
                             [attr.data-testid]="'remove-' + item.id">
                       Voltar ao SICRO

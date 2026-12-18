@@ -307,6 +307,9 @@ export class BudgetQuotationsPageComponent implements OnInit {
 
   /** Valor da cotação na tabela: equipamento mostra produtiva e improdutiva. */
   valueText(item: ApiInputSubstitution): string {
+    if (item.source === 'ASPHALT') {
+      return 'Calculado (materiais asfálticos)';
+    }
     return item.group === 'EQ'
       ? `${formatUnitPrice(item.productive_value)} / ${formatUnitPrice(item.unproductive_value)}`
       : formatUnitPrice(item.value);

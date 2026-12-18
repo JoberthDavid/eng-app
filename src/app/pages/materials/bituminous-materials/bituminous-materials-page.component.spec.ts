@@ -27,6 +27,8 @@ import {
   ApiBudgetAsphaltMaterials,
 } from '../../../core/integrations/budget/budget-api.models';
 import { AuthService } from '../../../core/auth/auth.service';
+import { ConfirmDialogService } from '../../../core/dialog/confirm-dialog.service';
+import { of } from 'rxjs';
 
 const GET_URL = integrationUrl(
   'budget-engine',
@@ -352,6 +354,67 @@ describe('BituminousMaterialsPageComponent', () => {
     ).toBeTrue();
     expect(input.classList).toContain('invalid');
   }));
+
+  it('substitui o material do SICRO pelo preço calculado e volta ao SICRO', () => {
+    setup({ budgetId: '1' });
+    const [cap, emulsion] = DATA.materials;
+    const withPrices: ApiBudgetAsphaltMaterials = {
+      ...DATA,
+      materials: [
+        { ...cap, composition_price: '3855.4217', composition_origin: 'Distribuidora', substitution: null },
+        {
+          ...emulsion,
+          composition_price: '3012.0482',
+          composition_origin: 'Distribuidora',
+          substitution: { id: 9, code: 'CT-MA-002', description: 'Emulsão (ANP + ICMS)', source: 'ASPHALT' },
+        },
+      ],
+    };
+    flushGet(withPrices);
+    expect(element('[data-testid="substitution-M0104"]').textContent).toContain('3.855,42');
+    expect(element('[data-testid="substitution-M1946"]').textContent).toContain('Substituído por CT-MA-002');
+
+    (element('[data-testid="substitute-M0104"]') as HTMLButtonElement).click();
+    const create = http.expectOne(integrationUrl('budget-engine', 'criar-substituicao-insumo'));
+    expect(create.request.body).toEqual({
+      budget_id: 1,
+      group: 'MA',
+      source: 'ASPHALT',
+      sicro_code: 'M0104',
+      description: '',
+    });
+    create.flush({ id: 10 });
+    flushGet({
+      ...withPrices,
+      materials: [
+        {
+          ...withPrices.materials[0],
+          substitution: { id: 10, code: 'CT-MA-001', description: 'CAP (ANP + ICMS)', source: 'ASPHALT' },
+        },
+        withPrices.materials[1],
+      ],
+    });
+    expect(text()).toContain('M0104 passa a valer o preço calculado');
+    expect(element('[data-testid="substitution-M0104"]').textContent).toContain('CT-MA-001');
+
+    spyOn(TestBed.inject(ConfirmDialogService), 'confirm').and.returnValue(of(true));
+    (element('[data-testid="back-M1946"]') as HTMLButtonElement).click();
+    const remove = http.expectOne((r) => r.url === integrationUrl('budget-engine', 'excluir-substituicao-insumo'));
+    expect(remove.request.params.get('substitution_id')).toBe('9');
+    remove.flush(null);
+    flushGet(withPrices);
+    expect(text()).toContain('M1946 voltou ao preço do SICRO');
+  });
+
+  it('sem permissão de Cotações não substitui', () => {
+    setup({ budgetId: '1' });
+    TestBed.inject(AuthService).user.set({
+      id: '3', email: 'rev@example.com', is_active: true, is_superuser: false,
+      permissions: ['budget-engine/consultar-materiais-asfalticos'],
+    } as never);
+    flushGet({ ...DATA, materials: [{ ...DATA.materials[0], composition_price: '1.0000', substitution: null }] });
+    expect(element('[data-testid="substitute-M0104"]')).toBeNull();
+  });
 
   it('orçamento finalizado fica só para consulta', () => {
     setup({ budgetId: '1' });
