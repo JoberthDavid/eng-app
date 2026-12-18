@@ -201,6 +201,7 @@ URL inexistente (não há página "não encontrada").
 | 16 | Mobilização e desmobilização de equipamentos | Médio/difícil | ✅ | — | ✅ | ✅ | ✅ |
 | 17 | Cotação: cadastrar fornecedor e local sem sair da tela | Fácil/médio | — | — | — | — | ✅ |
 | 18 | Materiais asfálticos: carga das origens por shapefile (.zip) no admin do pricebook | Médio | ✅ | — | ✅ | — | ✅ |
+| 19 | Itens próprios: composição, material, equipamento e mão de obra fora do SICRO | Difícil | — | ⬜ | ⬜ | ⬜ | ⬜ |
 
 "🟡 no eng-app" quer dizer que a tela existe, mas com dados de demonstração.
 
@@ -899,6 +900,118 @@ colunas SIGLA, NOME, MUNICIPIO, UF, EMPRESA, AUT_OP, FONTE etc.).
 - [ ] Depois: distância pela malha viária (API VGeo do DNIT ou roteador) em
   vez da linha reta × fator.
 
+### 19. Itens próprios: composição, material, equipamento e mão de obra fora do SICRO — Difícil
+
+Pedido em 18/12/2026: criar composição, material, equipamento e mão de obra
+com código que não existe no SICRO.
+
+**Como está hoje.** Tudo o que o orçamento calcula vem do SICRO, no
+pricebook-engine:
+
+- A busca de composição do serviço (`buscar-itens`) só traz composições do
+  SICRO.
+- O 13.1 (valores de insumo) só aceita um código que o SICRO tem: "Material
+  X não encontrado no SICRO de UF em data".
+- O 13.2 (estrutura do orçamento) só copia uma composição que o SICRO tem:
+  "Composição X não encontrada no SICRO em data".
+- No composition-engine, o valor do orçamento só *substitui* um valor do
+  SICRO, porque unidade, grupo e classificação continuam vindo do SICRO.
+  Sem valor no SICRO, o cálculo para em "No monetary values found for
+  input". A estrutura do orçamento também só substitui uma composição de
+  mesmo código.
+
+**Decisões propostas.** As marcadas com (?) precisam da confirmação do
+usuário antes de implementar.
+
+1. **(?) Onde ficam.** Num **banco próprio** no budget-engine, por dono ou
+   equipe, com a mesma regra de acesso dos projetos (R2.3). Assim um item
+   criado uma vez serve para vários orçamentos.
+   - Não vão para o pricebook: ele é a base de referência pública, por UF e
+     data-base, alimentada por planilha.
+   - Alternativa mais simples: o item vale só no orçamento em que foi
+     criado, sem reaproveitamento.
+2. **(?) Código.** O sistema sugere o próximo de cada tipo: `PC-0001`
+   (composição), `PM-0001` (material), `PE-0001` (equipamento) e `PO-0001`
+   (mão de obra). O usuário pode trocar, com até 20 caracteres. O código é
+   recusado quando:
+   - segue o padrão do SICRO: `\d{7}`, `[EA]\d{4}`, `P\d{4}` ou `M\d{4}`;
+   - já existe no pricebook, em qualquer UF ou data-base;
+   - repete outro código próprio do mesmo dono ou equipe.
+
+   Assim uma tabela nova do SICRO nunca colide com um item próprio.
+3. **(?) Preço dos insumos próprios.** Um preço com data de referência,
+   levado até a data-base do orçamento pelo índice escolhido (IGP-DI por
+   padrão), como na cotação (UC 8). Não há preço por UF. Num orçamento, o
+   valor ainda pode ser trocado pelo 13.1.
+   - **Material:** unidade e preço por unidade. A massa unitária (t por
+     unidade) é opcional e serve para os transportes (UC 10) e a mobilização.
+   - **Equipamento:** custo horário produtivo e improdutivo (R$/h), como as
+     classificações PR e IM do SICRO.
+   - **Mão de obra:** custo horário com encargos (R$/h).
+   - **Todos:** descrição, fonte ou justificativa do preço (cotação,
+     SINAPI, nota fiscal…), ativo e inativo.
+4. **Composição própria.** O cabeçalho tem descrição, unidade, produção da
+   equipe, FIC e grupo. Os itens podem ser do SICRO ou próprios:
+   equipamentos (quantidade e utilização produtiva), mão de obra,
+   materiais, atividades auxiliares (do SICRO ou próprias), tempos fixos e
+   transportes.
+   - Usa o mesmo editor do 13.2.
+   - Recusa ciclo: uma auxiliar própria não pode conter, direta ou
+     indiretamente, a composição que a usa.
+5. **Cálculo.** O budget-engine manda ao composition-engine, no corpo que
+   já existe (`input_values` e `compositions`):
+   - as composições próprias;
+   - os insumos próprios completos, com valor, unidade, grupo,
+     classificação e descrição, marcados como próprios.
+
+   O composition-engine passa a aceitar um insumo ou uma composição sem
+   SICRO quando o dado vem completo, e marca a origem "Próprio" no
+   analítico.
+6. **Uso no orçamento.**
+   - A busca de composição do serviço junta as do SICRO com as próprias,
+     com um filtro "Próprias".
+   - O editor de estrutura (13.2) acha os insumos próprios na busca de
+     insumos.
+   - Uma composição do SICRO copiada no 13.2 também pode receber insumos
+     próprios.
+7. **Finalização (13.3).** Ao finalizar, os itens próprios usados são
+   copiados para o orçamento. Mudar o banco próprio depois não altera o
+   orçamento finalizado, e reabrir apaga a cópia, como já acontece com o
+   SICRO.
+8. **Relatórios.** Analítico, ABC de composições e de insumos, cronograma,
+   PATO e transportes tratam o item próprio como qualquer outro, com a
+   fonte "Próprio" e a justificativa à mostra.
+9. **Permissões.** Operações novas no manifold: listar, criar, atualizar e
+   excluir itens próprios.
+   - O Orçamentista grava; o Revisor só consulta.
+   - Não se exclui um item usado em algum orçamento ou composição; ele é
+     inativado.
+
+**Passos.**
+
+- [ ] **Passo 1: insumos próprios (MA, MO, EQ).**
+  - [ ] budget-engine: modelo do banco próprio, API (CRUD), validação de
+    código, consulta ao pricebook para ver se o código existe.
+  - [ ] composition-engine: insumo completo sem SICRO no cálculo.
+  - [ ] Uso dos insumos próprios no 13.2 (estrutura copiada do SICRO).
+  - [ ] manifold e eng-app: tela "Itens próprios" em Cadastros e
+    referências, com abas Materiais, Equipamentos e Mão de obra.
+- [ ] **Passo 2: composições próprias.**
+  - [ ] Cabeçalho e itens, auxiliar própria, verificação de ciclo.
+  - [ ] Entrada da composição própria no serviço do orçamento.
+  - [ ] composition-engine: composição raiz ou auxiliar sem SICRO.
+  - [ ] Detalhe da composição (painel) com a origem "Próprio".
+- [ ] **Passo 3: o resto do orçamento.**
+  - [ ] Cópia na finalização.
+  - [ ] ABC, cronograma, PATO, transportes (massa unitária) e mobilização.
+  - [ ] Testes de ponta a ponta, E2E e documentação.
+
+**Fora deste caso de uso** (depois, se quiser):
+- importar itens próprios de planilha;
+- copiar um item do SICRO como ponto de partida de um item próprio;
+- compartilhar o banco próprio entre equipes;
+- usar outra base de referência (SINAPI) como fonte.
+
 ---
 
 ## Fases de revisão (Volta 4)
@@ -1184,6 +1297,9 @@ orçamento).
 6. ~~**R5, sincronização no deploy:**~~ feito em 18/12/2026.
 7. ~~**17, fornecedor e local na cotação:**~~ feito em 18/12/2026.
 8. ~~**18, origens asfálticas por shapefile:**~~ feito em 18/12/2026.
+9. **19, itens próprios fora do SICRO** (pedido em 18/12/2026): passo 1
+   (insumos próprios), passo 2 (composições próprias), passo 3
+   (finalização e relatórios). Esperando a confirmação das decisões 1, 2 e 3.
 
 Ordem já cumprida: 1 → 2 → 3 → 5 → 4 → 6 → 7 → 8 → 10 → 8b → 11 → 14 → R1 → R2 → R3 → 15 → 16 → R4 → 9 → 12 → 13.1 → 13.2 → 13.3 → R5 → 17 → 18. O 5
 (BDI) veio antes do 4 porque o preço com BDI é usado pelo cronograma, pelo
