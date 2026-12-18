@@ -1,5 +1,5 @@
 /* FIT do orçamento (UC9). Cartões, tabelas, botões e avisos vêm de
-   src/styles; aqui ficam os campos dentro das tabelas, a lista de serviços
+   src/styles; aqui ficam os campos dentro das tabelas, a lista de composições
    e a barra de gravação. */
 :host {
   display: block;
@@ -77,26 +77,12 @@ td.numeric .cell-input {
   text-align: right;
 }
 
-.services {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-4) var(--space-5);
+.compositions-table {
+  max-width: 820px;
 }
 
-.service-list {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0 0 0 var(--space-5);
-  list-style: none;
-}
-
-.check {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  cursor: pointer;
+.muted-row {
+  color: var(--color-text-muted);
 }
 
 .code {

@@ -495,6 +495,9 @@
                 <th>DATA-BASE</th>
                 <th>FATOR</th>
                 <th>BDI</th>
+                <th>
+                  <abbr title="Fator de interferência do tráfego: marque as composições executadas com a rodovia em operação">FIT</abbr>
+                </th>
                 <th>QUANTIDADE</th>
                 <th>CUSTO UNITÁRIO</th>
                 <th>CUSTO TOTAL</th>
@@ -569,6 +572,17 @@
                     </td>
 
                   }
+
+                  <td class="fit-cell">
+                    <input
+                      type="checkbox"
+                      [checked]="composition.fitApplies === true"
+                      [disabled]="!canEdit || isSavingContent"
+                      [attr.aria-label]="'FIT na composição ' + composition.code + ' do serviço ' + service.code"
+                      [attr.data-testid]="'fit-applies-' + composition.id"
+                      (change)="toggleFit(service, composition, $any($event.target).checked)"
+                    />
+                  </td>
 
                   <td>
                     {{ composition.quantity }}

@@ -51,7 +51,7 @@ Legenda: ✅ pronto · 🟡 parcial · ❌ não existe · — não se aplica
 | `/cotacao-materiais` | Materiais cotados com reajuste por índice, comparação com o SICRO e preço posto na obra | ✅ budget-engine, pricebook, composition-engine (UC 8 e 8b) |
 | `/orcamentos/:budgetId/transportes` | Relatório auxiliar de transportes: rotas por serviço, momento e DMT, forma de orçar | ✅ budget-engine, composition-engine (UC 10) |
 | `/orcamentos/:budgetId/mobilizacao` | Mobilização e desmobilização de equipamentos: rota da base até a obra, modo e transportador por equipamento | ✅ budget-engine, pricebook, composition-engine (UC 16); a antiga `/transportes` (demonstração) saiu e redireciona para `/orcamentos` |
-| `/orcamentos/:budgetId/fit` | FIT do orçamento: trechos com VMD, centros urbanos, serviços sujeitos e o FIT resultante | ✅ budget-engine, composition-engine (UC 9); a antiga `/fit` (demonstração) saiu e redireciona para `/orcamentos` |
+| `/orcamentos/:budgetId/fit` | FIT do orçamento: trechos com VMD, centros urbanos, composições marcadas e o FIT resultante (a marca fica na coluna FIT da tela do orçamento) | ✅ budget-engine, composition-engine (UC 9); a antiga `/fit` (demonstração) saiu e redireciona para `/orcamentos` |
 | `/orcamentos/:budgetId/materiais-asfalticos` | Materiais asfálticos: preço posto na obra por origem e a adotada | ✅ budget-engine, pricebook, composition-engine (UC 11); `/materiais-asfalticos` sem orçamento só orienta a abrir um |
 | `/orcamentos/:budgetId/plano-anual` | Plano Anual de Trabalho e Orçamento (PATO) | ❌ demonstração (`AnnualWorkPlanBudgetService`) |
 
@@ -101,8 +101,8 @@ Legenda: ✅ pronto · 🟡 parcial · ❌ não existe · — não se aplica
     transporte do SICRO e preço posto na obra.
   - Materiais asfálticos (UC 11): BDI, série e km por orçamento (origens
     lidas do pricebook), preço posto na obra por origem e a adotada.
-  - FIT do orçamento (UC 9): trechos, centros urbanos, serviços sujeitos;
-    o FIT calculado vai no cálculo das composições desses serviços.
+  - FIT do orçamento (UC 9): trechos e centros urbanos; o FIT calculado
+    vai no cálculo das composições marcadas (`fit_applies`, padrão falso).
 - **manifold-api:**
   - 91 operações cadastradas pelo `configurar_ambiente_local.py`, entre elas
     o CRUD do orçamento, o BDI, o NER, as ocorrências, o cálculo do
@@ -443,8 +443,22 @@ demonstração, que bate com todos eles):
 Aplicação: como o FIC, custo do FIT = custo unitário de execução × FIT,
 somado ao custo operacional de **cada nó** da árvore (principal, auxiliares
 e tempos fixos), igual ao "Custo do FIT" dos relatórios analíticos do SICRO.
-O orçamento escolhe os serviços sujeitos (todos, por padrão). A curva ABC de
-insumos deixa o FIT de fora, como o FIC.
+Quem recebe o FIT: cada composição do orçamento tem um checkbox "FIT" (coluna
+na tela do orçamento), marcado pelo usuário e **desmarcado por padrão**. A
+curva ABC de insumos deixa o FIT de fora, como o FIC.
+
+Onde fica a marca (decidido em 18/12/2026): na **composição do orçamento**
+(`BudgetComposition.fit_applies`), o vínculo serviço × composição, e não:
+- no **serviço**, como na primeira versão: obrigaria a marcar o serviço
+  inteiro, e um serviço pode juntar composições feitas com e sem tráfego;
+- na **composição do catálogo** (pricebook): o FIT depende do local da obra,
+  não da composição; a mesma composição tem FIT numa obra e não em outra;
+- no **FIT do orçamento** (`BudgetFit`, lista de composições): separaria a
+  marca da linha que o usuário vê, e ela não sairia junto quando a
+  composição é removida.
+Como a marca é do vínculo, a mesma composição pode ter FIT num serviço e não
+em outro. A tela do FIT só lista as marcas, para conferência. A seleção por
+serviço (`all_services`, `services`) saiu.
 
 Premissas a confirmar com o usuário:
 - A reta do gráfico só foi conferida entre VMD 2796 e 3883 (faixa do
@@ -452,7 +466,8 @@ Premissas a confirmar com o usuário:
 - Em 4 dos 11 trechos do exemplo a projeção difere em 1 veículo da planilha
   (arredondamento da planilha original); o FIT dos trechos não muda.
 - O FIT entra em todos os nós da árvore, como o FIC.
-- O FIT é escolhido por serviço, não por composição.
+- O FIT entra em toda a árvore da composição marcada (auxiliares e tempos
+  fixos incluídos), não em auxiliares escolhidas uma a uma.
 
 - [x] **pricebook-engine:** nada novo. Não há fonte de VMD por segmento SNV
   nem de perímetros urbanos acessível: trechos e cidades são informados no
@@ -461,17 +476,19 @@ Premissas a confirmar com o usuário:
   - [x] `fit_percentage` (0 a 1) no contexto do cálculo; `fit_cost` e `fit_percentage` nos custos e na valorização de insumos.
   - [x] Testes (todos os nós, sem FIT igual ao referencial, validação).
 - [x] **budget-engine:**
-  - [x] App `fit`: `BudgetFit` (método, anos, crescimento, serviços sujeitos), trechos (SNV, início, fim, km, VMD) e centros urbanos (cidade, perímetro, fator).
+  - [x] App `fit`: `BudgetFit` (método, anos, crescimento), trechos (SNV, início, fim, km, VMD) e centros urbanos (cidade, perímetro, fator).
   - [x] Cálculo do FIT de cada trecho, do FIT ponderado e dos centros urbanos, com avisos.
   - [x] `GET`/`PUT budgets/<id>/fit` (409 finalizado) e `openapi.yaml`.
-  - [x] Envio do FIT no cálculo das composições dos serviços sujeitos; `fit_percentage` por serviço na resposta do `calcular-orcamento`.
+  - [x] `fit_applies` na composição do orçamento (padrão falso, gravado no `PATCH budget-compositions/<id>`).
+  - [x] Envio do FIT no cálculo só das composições marcadas; `fit_percentage` por composição na resposta do `calcular-orcamento`.
   - [x] Testes (exemplo do manual dá 1,93%).
-- [x] **manifold-api:** `consultar-fit-orcamento`, `gravar-fit-orcamento` e `fit_percentage` em `calcular-composicao`, `calcular-detalhe-composicao` e `valorizar-insumos-composicao` (91 operações).
+- [x] **manifold-api:** `consultar-fit-orcamento`, `gravar-fit-orcamento` e `fit_percentage` em `calcular-composicao`, `calcular-detalhe-composicao` e `valorizar-insumos-composicao` (91 operações); `fit_applies` no corpo de `atualizar-composicao-orcamento`.
 - [x] **eng-app:**
-  - [x] Tela `orcamentos/:id/fit` (menu do orçamento, grupo Preços): parâmetros, trechos, centros urbanos, serviços sujeitos, resultado e avisos; Revisor só consulta.
-  - [x] Composição aberta de um serviço sujeito calcula com o FIT e mostra "Custo do FIT".
+  - [x] Coluna "FIT" na tabela de composições do orçamento: um checkbox por composição, desmarcado por padrão; marcar recalcula o orçamento. Revisor e orçamento finalizado só veem.
+  - [x] Tela `orcamentos/:id/fit` (menu do orçamento, grupo Preços): parâmetros, trechos, centros urbanos, composições marcadas, resultado e avisos; Revisor só consulta.
+  - [x] Composição marcada calcula com o FIT e mostra "Custo do FIT".
   - [x] A demonstração `/fit` saiu (redireciona para `/orcamentos`).
-  - [x] Testes; E2E: exemplo com dois trechos e um centro urbano dá 2,12%; 0307731 vai de R$ 80,00 para R$ 80,40 no serviço sujeito.
+  - [x] Testes; E2E: exemplo com dois trechos e um centro urbano dá 2,12%; 0307731 vai de R$ 80,00 para R$ 80,40 com FIT; marcar 1416201 no S1 não muda a mesma composição no S2.
 
 ### 10. Transportes (DMT e momento de transporte) — Difícil ✅
 

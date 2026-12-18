@@ -53,6 +53,8 @@ export interface ApiBudgetComposition {
   reference_base_date: string;
   factor: string;
   budget_bdi_id: number | null;
+  /** UC9: o FIT do orçamento entra no cálculo desta composição. */
+  fit_applies?: boolean;
   /**
    * Composição principal do mesmo serviço quando esta é uma composição de
    * transporte importada pelos transportes do orçamento (UC10).
@@ -143,11 +145,12 @@ export interface ApiBudgetCompositionInput {
   budget_bdi_id?: number;
 }
 
-/** Alteração de uma composição do orçamento: fator e BDI. */
+/** Alteração de uma composição do orçamento: fator, BDI e FIT. */
 export interface ApiBudgetCompositionUpdate {
   factor?: string;
   /** null retira o BDI da composição. */
   budget_bdi_id?: number | null;
+  fit_applies?: boolean;
 }
 
 
@@ -580,12 +583,14 @@ export interface ApiFitMethod {
   label: string;
 }
 
-export interface ApiFitService {
+/** Composição do orçamento e a sua marca de FIT (só leitura aqui). */
+export interface ApiFitComposition {
   id: number;
-  code: string;
-  description: string;
-  /** O FIT entra nas composições deste serviço. */
-  applies: boolean;
+  service_id: number;
+  service_code: string;
+  service_description: string;
+  composition_id: string;
+  fit_applies: boolean;
 }
 
 export interface ApiFitStretch {
@@ -626,8 +631,7 @@ export interface ApiBudgetFit {
   base_year: number;
   target_year: number;
   growth_rate: string;
-  all_services: boolean;
-  services: ApiFitService[];
+  compositions: ApiFitComposition[];
   curve: {
     origin_vmd: number;
     vmd_per_percent: number;
@@ -666,8 +670,6 @@ export interface ApiFitInput {
   base_year?: number;
   target_year?: number;
   growth_rate?: string;
-  all_services?: boolean;
-  service_ids?: number[];
   stretches?: ApiFitStretchInput[];
   urban_centers?: ApiFitUrbanCenterInput[];
 }

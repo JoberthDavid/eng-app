@@ -40,8 +40,6 @@ export interface FitDraft {
   target_year: string;
   /** Em %. */
   growth_rate: string;
-  all_services: boolean;
-  service_ids: Set<number>;
   stretches: StretchDraft[];
   urban_centers: UrbanCenterDraft[];
 }
@@ -70,8 +68,8 @@ const URBAN_FACTOR_MAX_PERCENT = 5;
 
 /**
  * FIT — fator de interferência do tráfego do orçamento (UC9): trechos da
- * rodovia com o VMD contado, centros urbanos e os serviços em que o FIT
- * entra. O cálculo é do budget-engine (fit/domain/calculation.py); o método
+ * rodovia com o VMD contado, centros urbanos e as composições em que o FIT
+ * entra (marcadas uma a uma na tela do orçamento). O cálculo é do budget-engine (fit/domain/calculation.py); o método
  * vem da lista `methods` da API, que vai ganhar o segundo método (mais atual)
  * quando ele for definido.
  */
@@ -156,9 +154,9 @@ export class BudgetFitPageComponent implements OnInit {
     return this.data?.methods.find((item) => item.code === this.data?.method)?.label ?? this.data?.method ?? '';
   }
 
-  /** Serviços em que o FIT entra hoje (o que está gravado). */
-  get appliedServices(): number {
-    return (this.data?.services ?? []).filter((service) => service.applies).length;
+  /** Composições marcadas no orçamento (o FIT entra nelas). */
+  get markedCompositions(): number {
+    return (this.data?.compositions ?? []).filter((item) => item.fit_applies).length;
   }
 
   // ==========================================================
@@ -255,29 +253,6 @@ export class BudgetFitPageComponent implements OnInit {
     this.touch();
   }
 
-  serviceSelected(id: number): boolean {
-    return !!this.draft && (this.draft.all_services || this.draft.service_ids.has(id));
-  }
-
-  setAllServices(checked: boolean): void {
-    if (this.draft) {
-      this.draft.all_services = checked;
-      this.touch();
-    }
-  }
-
-  toggleService(id: number, checked: boolean): void {
-    if (!this.draft) {
-      return;
-    }
-    if (checked) {
-      this.draft.service_ids.add(id);
-    } else {
-      this.draft.service_ids.delete(id);
-    }
-    this.touch();
-  }
-
   /** Grava tudo de uma vez: o backend troca as listas inteiras. */
   save(): void {
     const draft = this.draft;
@@ -289,8 +264,6 @@ export class BudgetFitPageComponent implements OnInit {
       base_year: Number(draft.base_year),
       target_year: Number(draft.target_year),
       growth_rate: percentToFraction(draft.growth_rate) as string,
-      all_services: draft.all_services,
-      service_ids: draft.all_services ? [] : [...draft.service_ids],
       stretches: draft.stretches.map((row) => ({
         snv: row.snv.trim(),
         start: row.start.trim(),
@@ -331,10 +304,6 @@ export class BudgetFitPageComponent implements OnInit {
       base_year: String(data.base_year),
       target_year: String(data.target_year),
       growth_rate: percentField(data.growth_rate),
-      all_services: data.all_services,
-      service_ids: new Set(
-        data.all_services ? [] : data.services.filter((service) => service.applies).map((service) => service.id),
-      ),
       stretches: data.stretches.map((row) => ({
         snv: row.snv,
         start: row.start,

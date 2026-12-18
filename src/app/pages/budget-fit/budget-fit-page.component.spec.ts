@@ -21,10 +21,9 @@ const FIT: ApiBudgetFit = {
   base_year: 2019,
   target_year: 2024,
   growth_rate: '0.0300',
-  all_services: false,
-  services: [
-    { id: 1, code: 'S1', description: 'Serviço 1', applies: true },
-    { id: 2, code: 'S2', description: 'Serviço 2', applies: false },
+  compositions: [
+    { id: 11, service_id: 1, service_code: 'S1', service_description: 'Serviço 1', composition_id: '0307731', fit_applies: true },
+    { id: 12, service_id: 2, service_code: 'S2', service_description: 'Serviço 2', composition_id: '0307731', fit_applies: false },
   ],
   curve: { origin_vmd: 2000, vmd_per_percent: 600, checked_min_vmd: 2796, checked_max_vmd: 3883 },
   stretches: [
@@ -105,7 +104,7 @@ describe('BudgetFitPageComponent', () => {
     expect(element('[data-testid="fit-result"]').textContent).toContain('2,12%');
     const summary = element('[data-testid="fit-summary"]').textContent ?? '';
     expect(summary).toContain('1,62%');
-    expect(summary).toContain('1 de 2');
+    expect(summary).toContain('1 de 2');  // composições com FIT
     const stretches = element('[data-testid="stretches-table"]').textContent ?? '';
     expect(stretches).toContain('3.485');
     expect(stretches).toContain('2,48%');
@@ -113,8 +112,9 @@ describe('BudgetFitPageComponent', () => {
     expect(element<HTMLInputElement>('[data-testid="snv-0"]').value).toBe('010BG00090');
     expect(element<HTMLInputElement>('[data-testid="factor-0"]').value).toBe('5');
     expect(element('[data-testid="urban-table"]').textContent).toContain('0,50%');
-    expect(element<HTMLInputElement>('[data-testid="fit-service-1"]').checked).toBeTrue();
-    expect(element<HTMLInputElement>('[data-testid="fit-service-2"]').checked).toBeFalse();
+    expect(element('[data-testid="fit-composition-11"]').textContent).toContain('Sim · 2,12%');
+    expect(element('[data-testid="fit-composition-12"]').textContent).toContain('Não');
+    expect(element('[data-testid="fit-mark-link"]').getAttribute('href')).toBe('/orcamentos/1');
     expect(text()).toContain('DNIT — Anexo 01/2017, Gráfico 01');
   }));
 
@@ -129,7 +129,6 @@ describe('BudgetFitPageComponent', () => {
     type('[data-testid="city-1"]', 'Alto Paraíso');
     type('[data-testid="perimeter-1"]', '2,8');
     type('[data-testid="factor-1"]', '2,5');
-    element<HTMLInputElement>('[data-testid="fit-service-2"]').click();
     tick();
     fixture.detectChanges();
     expect(element('[data-testid="fit-dirty"]')).not.toBeNull();
@@ -144,9 +143,8 @@ describe('BudgetFitPageComponent', () => {
       base_year: 2019,
       target_year: 2024,
       growth_rate: '0.0300',
-      all_services: false,
     }));
-    expect([...body.service_ids].sort()).toEqual([1, 2]);
+    expect(body.service_ids).toBeUndefined();
     expect(body.stretches[1]).toEqual({
       snv: '010BG00095', start: 'ENTR GO-430(A)', end: 'ENTR GO-430(B)', length_km: '15', base_vmd: 2500,
     });
@@ -182,11 +180,10 @@ describe('BudgetFitPageComponent', () => {
 
   it('sem FIT gravado avisa e deixa gravar os padrões', fakeAsync(() => {
     setup(WRITER);
-    flushGet({ ...FIT, configured: false, stretches: [], urban_centers: [], all_services: true });
+    flushGet({ ...FIT, configured: false, stretches: [], urban_centers: [] });
     tick();
     fixture.detectChanges();
     expect(element('[data-testid="fit-not-configured"]')).not.toBeNull();
-    expect(element<HTMLInputElement>('[data-testid="fit-service-2"]').disabled).toBeTrue();
     expect(element<HTMLButtonElement>('[data-testid="save-fit"]').disabled).toBeFalse();
   }));
 

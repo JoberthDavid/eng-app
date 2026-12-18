@@ -80,6 +80,7 @@ export interface BudgetCompositionChanges {
   factor?: number;
   /** null retira o BDI. */
   budgetBdiId?: string | null;
+  fitApplies?: boolean;
 }
 
 export interface BudgetCalculationResult {
@@ -414,6 +415,10 @@ export class ProjectService {
         changes.budgetBdiId === null ? null : Number(changes.budgetBdiId);
     }
 
+    if (changes.fitApplies !== undefined) {
+      body.fit_applies = changes.fitApplies;
+    }
+
     return this.api.updateComposition(Number(composition.id), body).pipe(
       map(api => {
         const updated = toComposition(api, service.quantity);
@@ -426,6 +431,7 @@ export class ProjectService {
         composition.factor = updated.factor;
         composition.quantity = updated.quantity;
         composition.budgetBdiId = updated.budgetBdiId;
+        composition.fitApplies = updated.fitApplies;
 
         return composition;
       })

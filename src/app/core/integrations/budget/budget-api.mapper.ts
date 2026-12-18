@@ -147,6 +147,7 @@ export function toComposition(
     code: api.composition_id,
     budgetBdiId:
       api.budget_bdi_id === null ? null : String(api.budget_bdi_id),
+    fitApplies: api.fit_applies ?? false,
     transportParentId:
       api.transport_parent_id ? String(api.transport_parent_id) : null,
     // A descrição vem do catálogo; o orçamento guarda só o código.

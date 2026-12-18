@@ -822,6 +822,28 @@ describe('BudgetPageComponent', () => {
       http.expectOne(url('calcular-orcamento')).flush(calculated('10', '4000'));
     });
 
+    it('marca e desmarca o FIT da composição (padrão sem FIT) e recalcula', async () => {
+      await openWithComposition();
+      const service = component.budget!.services[0];
+      const composition = service.compositions[0];
+      expect(composition.fitApplies).toBeFalse();
+
+      component.toggleFit(service, composition, true);
+
+      const request = http.expectOne(url('atualizar-composicao-orcamento'));
+      expect(request.request.body).toEqual({ budget_composition_id: 8, fit_applies: true });
+      request.flush({ ...COMPOSITION, fit_applies: true });
+      expect(composition.fitApplies).toBeTrue();
+      http.expectOne(url('calcular-orcamento')).flush(calculated('10', '1000'));
+
+      component.toggleFit(service, composition, false);
+      const unmark = http.expectOne(url('atualizar-composicao-orcamento'));
+      expect(unmark.request.body.fit_applies).toBeFalse();
+      unmark.flush({ ...COMPOSITION, fit_applies: false });
+      expect(composition.fitApplies).toBeFalse();
+      http.expectOne(url('calcular-orcamento')).flush(calculated('10', '1000'));
+    });
+
     it('tira o BDI da composição enviando null', async () => {
       await openWithComposition();
       const service = component.budget!.services[0];

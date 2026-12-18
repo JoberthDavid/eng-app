@@ -19,7 +19,7 @@
         <h1>Fator de interferência do tráfego</h1>
         <p>
           Orçamento {{ budgetId }} · {{ methodLabel }}. O FIT entra sobre o custo de execução
-          de cada composição dos serviços sujeitos.
+          das composições marcadas na tela do orçamento.
         </p>
       </div>
 
@@ -74,8 +74,8 @@
         <strong>{{ number(data.result.weighted_vmd, 0) }}</strong>
       </article>
       <article class="summary-card">
-        <span>Serviços sujeitos</span>
-        <strong>{{ appliedServices }} de {{ data.services.length }}</strong>
+        <span>Composições com FIT</span>
+        <strong>{{ markedCompositions }} de {{ data.compositions.length }}</strong>
       </article>
     </section>
 
@@ -304,41 +304,48 @@
       }
     </section>
 
-    <!-- SERVIÇOS -->
-    <section class="table-card" aria-labelledby="fit-services-title">
+    <!-- COMPOSIÇÕES -->
+    <section class="table-card" aria-labelledby="fit-compositions-title">
       <header class="section-header">
         <div>
-          <span class="page-eyebrow">SERVIÇOS</span>
-          <h2 id="fit-services-title">Serviços sujeitos ao FIT</h2>
-          <p>Serviços executados com a rodovia em operação. O FIT entra em todas as composições do serviço.</p>
+          <span class="page-eyebrow">COMPOSIÇÕES</span>
+          <h2 id="fit-compositions-title">Composições com FIT</h2>
+          <p>
+            O FIT entra só nas composições marcadas na coluna FIT da tela do orçamento
+            (padrão: sem FIT). A mesma composição pode ter FIT num serviço e não em outro.
+          </p>
         </div>
+        <a class="secondary-action" data-testid="fit-mark-link" [routerLink]="['/orcamentos', budgetId]">
+          Marcar no orçamento
+        </a>
       </header>
 
-      <div class="services">
-        <label class="check">
-          <input type="checkbox" data-testid="fit-all-services" [checked]="draft.all_services"
-                 [disabled]="readOnly" (change)="setAllServices($any($event.target).checked)" />
-          Todos os serviços do orçamento
-        </label>
-
-        @if (data.services.length === 0) {
-          <p class="state-message">O orçamento ainda não tem serviços.</p>
-        } @else {
-          <ul class="service-list">
-            @for (service of data.services; track service.id) {
-              <li>
-                <label class="check">
-                  <input type="checkbox" [attr.data-testid]="'fit-service-' + service.id"
-                         [checked]="serviceSelected(service.id)"
-                         [disabled]="readOnly || draft.all_services"
-                         (change)="toggleService(service.id, $any($event.target).checked)" />
-                  <span class="code">{{ service.code }}</span>{{ service.description }}
-                </label>
-              </li>
-            }
-          </ul>
-        }
-      </div>
+      @if (data.compositions.length === 0) {
+        <p class="state-message">O orçamento ainda não tem composições.</p>
+      } @else {
+        <div class="table-scroll">
+          <table class="data-table compositions-table" data-testid="fit-compositions">
+            <thead>
+              <tr>
+                <th scope="col">Serviço</th>
+                <th scope="col">Composição</th>
+                <th scope="col">FIT</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of data.compositions; track item.id) {
+                <tr [class.muted-row]="!item.fit_applies">
+                  <td><span class="code">{{ item.service_code }}</span>{{ item.service_description }}</td>
+                  <td><span class="code">{{ item.composition_id }}</span></td>
+                  <td [attr.data-testid]="'fit-composition-' + item.id">
+                    {{ item.fit_applies ? 'Sim · ' + percent(data.result.fit) : 'Não' }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
     </section>
 
     @if (!readOnly) {

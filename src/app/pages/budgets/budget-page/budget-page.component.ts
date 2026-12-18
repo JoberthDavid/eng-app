@@ -402,6 +402,26 @@ export class BudgetPageComponent {
     );
   }
 
+  /** UC9: marca ou desmarca o FIT da composição e recalcula o orçamento. */
+  toggleFit(
+    service: ServiceItem,
+    composition: CompositionItem,
+    checked: boolean,
+  ): void {
+    if (!this.budget || this.isSavingContent) {
+      return;
+    }
+
+    this.runContentChange(
+      this.projectService.updateComposition(
+        this.budget.id,
+        service,
+        composition,
+        { fitApplies: checked },
+      ),
+    );
+  }
+
   removeComposition(service: ServiceItem, composition: CompositionItem): void {
     const budget = this.budget;
 

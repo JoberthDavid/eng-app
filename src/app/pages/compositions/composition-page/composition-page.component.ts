@@ -262,16 +262,16 @@ export class CompositionPageComponent {
   }
 
   /**
-   * FIT do orçamento (UC9): entra no cálculo quando a composição foi aberta
-   * de um serviço sujeito. Sem o serviço, sem permissão ou com erro, calcula
-   * sem FIT (custo referencial).
+   * FIT do orçamento (UC9): entra no cálculo quando a composição está
+   * marcada no orçamento (fitApplies). Sem a marca, sem permissão ou com
+   * erro, calcula sem FIT (custo referencial).
    */
   private loadFitThenCalculate(): void {
     this.fitPercentage = null;
 
     if (
       !this.budgetId ||
-      !this.serviceId ||
+      !this.composition?.fitApplies ||
       !this.auth.can('budget-engine/consultar-fit-orcamento')
     ) {
       this.calculateComposition();
@@ -279,7 +279,6 @@ export class CompositionPageComponent {
     }
 
     this.isCalculating = true;
-    const serviceId = Number(this.serviceId);
 
     this.contextSubscriptions.add(
       this.budgetApi
@@ -287,11 +286,8 @@ export class CompositionPageComponent {
         .pipe(refreshView(this.cdr))
         .subscribe({
           next: (fit) => {
-            const applies = fit.services.some(
-              (service) => service.id === serviceId && service.applies,
-            );
             this.fitPercentage =
-              applies && Number(fit.result.fit) > 0 ? fit.result.fit : null;
+              Number(fit.result.fit) > 0 ? fit.result.fit : null;
             this.calculateComposition();
           },
           error: () => this.calculateComposition(),

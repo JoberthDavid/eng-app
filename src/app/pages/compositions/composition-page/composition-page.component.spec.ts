@@ -232,12 +232,19 @@ describe('CompositionPageComponent com FIT (UC9)', () => {
   let getFit: jasmine.Spy;
 
   function create(applies: boolean, canFit = true): void {
+    const marked = {
+      ...budget,
+      services: [
+        {
+          ...budget.services[0],
+          compositions: budget.services[0].compositions.map((item) => ({ ...item, fitApplies: applies })),
+        },
+      ],
+    };
     calculateDetail = jasmine
       .createSpy('calculateDetail')
       .and.callFake((request: CompositionCalculationRequest) => of(calculation(request.composition_code, {})));
-    getFit = jasmine.createSpy('getFit').and.returnValue(
-      of({ services: [{ id: 5, applies }], result: { fit: '0.0193' } }),
-    );
+    getFit = jasmine.createSpy('getFit').and.returnValue(of({ result: { fit: '0.0193' } }));
 
     TestBed.configureTestingModule({
       imports: [CompositionPageComponent],
@@ -251,7 +258,7 @@ describe('CompositionPageComponent com FIT (UC9)', () => {
         },
         {
           provide: ProjectService,
-          useValue: { getBudgetById: () => budget, loadBudget: () => of(budget), getCompositionByBudget: () => null },
+          useValue: { getBudgetById: () => marked, loadBudget: () => of(marked), getCompositionByBudget: () => null },
         },
         { provide: CompositionService, useValue: { calculateDetail } },
         { provide: CompositionCatalogService, useValue: { getCompositionByCode: () => of(null) } },
@@ -270,14 +277,15 @@ describe('CompositionPageComponent com FIT (UC9)', () => {
 
   const sentFit = () => calculateDetail.calls.mostRecent().args[0].fit_percentage;
 
-  it('manda o FIT no cálculo quando o serviço é sujeito', () => {
+  it('manda o FIT no cálculo quando a composição está marcada', () => {
     create(true);
     expect(getFit).toHaveBeenCalledWith(1);
     expect(sentFit()).toBe('0.0193');
   });
 
-  it('calcula sem FIT quando o serviço não é sujeito', () => {
+  it('calcula sem FIT (nem consulta) quando a composição não está marcada', () => {
     create(false);
+    expect(getFit).not.toHaveBeenCalled();
     expect(sentFit()).toBeUndefined();
   });
 
