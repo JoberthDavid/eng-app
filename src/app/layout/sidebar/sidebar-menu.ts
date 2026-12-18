@@ -106,6 +106,12 @@ export const REFERENCE_ITEMS: readonly NavItem[] = [
     testId: 'nav-ner',
   },
   {
+    label: 'Itens próprios',
+    link: '/itens-proprios',
+    operations: ['budget-engine/listar-itens-proprios'],
+    testId: 'nav-own-items',
+  },
+  {
     label: 'Cotações de materiais',
     link: '/cotacao-materiais',
     operations: ['budget-engine/listar-cotacoes'],
@@ -139,6 +145,12 @@ export function projectItems(projectId: string): NavItem[] {
       operations: ['budget-engine/listar-projetos'],
       testId: 'project-nav-team',
       match: MATCH_SECTION,
+    },
+    {
+      label: 'Preços dos itens próprios',
+      link: ['/projetos', projectId, 'itens-proprios'],
+      operations: ['budget-engine/listar-precos-itens-proprios'],
+      testId: 'project-nav-own-prices',
     },
   ];
 }

@@ -270,6 +270,7 @@ describe('SidebarComponent', () => {
     expect(texts(element, '[data-testid="project-nav"] app-nav-links a')).toEqual([
       'Visão geral',
       'Equipe do projeto',
+      'Preços dos itens próprios',
     ]);
     const current = element.querySelector('[data-testid="project-nav-budget-12"]');
     expect(current?.classList).toContain('current');

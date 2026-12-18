@@ -16,6 +16,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmDialogService } from '../../core/dialog/confirm-dialog.service';
 import { formatDate, formatMonthYear, formatNumber, normalizeDecimal } from '../../core/format/format';
 import {
+  ApiOwnItem,
   ApiCompositionStructure,
   ApiCompositionStructureSummary,
   ApiRemovedStructureItem,
@@ -98,6 +99,8 @@ export class BudgetCompositionStructuresPageComponent implements OnInit {
   /** 13, passo 3: cópias do SICRO feitas na finalização (não listadas). */
   finalizationCopies = 0;
   readonly options = signal<BudgetCompositionOption[]>([]);
+  /** UC-19: itens próprios ativos do domínio do projeto (sugestões do código). */
+  readonly ownItems = signal<ApiOwnItem[]>([]);
   /** Composições do orçamento que ainda não têm estrutura própria. */
   readonly availableOptions = computed(() => {
     const copied = new Set(this.structures().map((item) => `${item.code}|${item.reference_base_date}`));
@@ -135,7 +138,10 @@ export class BudgetCompositionStructuresPageComponent implements OnInit {
 
   ngOnInit(): void {
     this.projectService.loadBudget(this.budgetId).pipe(refreshView(this.cdr)).subscribe({
-      next: (budget) => this.options.set(compositionOptions(budget.services)),
+      next: (budget) => {
+        this.options.set(compositionOptions(budget.services));
+        this.loadOwnItems(budget.projectId);
+      },
       error: () => undefined,
     });
     this.loadList();
@@ -143,6 +149,32 @@ export class BudgetCompositionStructuresPageComponent implements OnInit {
     if (opened) {
       this.open(opened);
     }
+  }
+
+  private loadOwnItems(projectId: string): void {
+    if (!projectId || (this.auth.user() && !this.auth.can('budget-engine/listar-itens-proprios'))) {
+      return;
+    }
+    this.api.listOwnItems({ projectId, active: true }).pipe(refreshView(this.cdr)).subscribe({
+      next: (response) => this.ownItems.set(response.results),
+      error: () => undefined,
+    });
+  }
+
+  /** Código de item próprio digitado: grupo, descrição e unidade dele. */
+  codeChanged(item: DraftItem, code: string): void {
+    item.code = code;
+    const own = this.ownItems().find((entry) => entry.code === code.trim().toUpperCase());
+    if (own) {
+      item.code = own.code;
+      item.input_group = own.kind;
+      item.description = own.description;
+      item.unit = own.unit;
+    }
+  }
+
+  isOwn(code: string): boolean {
+    return this.ownItems().some((entry) => entry.code === code);
   }
 
   loadList(): void {

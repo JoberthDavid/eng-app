@@ -1,0 +1,137 @@
+<div class="page">
+  <header class="page-header">
+    <div>
+      <span class="page-eyebrow">PROJETO {{ projectId }}</span>
+      <h1>Preços dos itens próprios</h1>
+      <p>
+        {{ items().length }} item(ns) {{ teamId === null ? 'pessoais do dono do projeto' : 'da equipe do projeto' }},
+        {{ pricedCount }} com preço. O preço vale para os orçamentos deste projeto e é reajustado, pela série
+        escolhida, da data do preço até a data-base de cada orçamento.
+      </p>
+    </div>
+    <div class="header-actions">
+      <a class="secondary-action" routerLink="/itens-proprios">Cadastrar itens próprios</a>
+      <a class="secondary-action" [routerLink]="['/projetos', projectId]">← Projeto</a>
+    </div>
+  </header>
+
+  @if (error) {
+    <p class="alert alert--danger" role="alert" data-testid="own-prices-error">{{ error }}</p>
+  }
+  @if (message) {
+    <p class="alert alert--success" role="status" data-testid="own-prices-message">{{ message }}</p>
+  }
+
+  @if (loading) {
+    <p class="state-message" role="status">Carregando preços…</p>
+  } @else if (items().length === 0) {
+    <p class="state-message" data-testid="own-prices-empty">
+      Nenhum item próprio neste domínio. Cadastre em Itens próprios
+      ({{ teamId === null ? 'domínio pessoal do dono do projeto' : 'domínio da equipe do projeto' }}).
+    </p>
+  } @else {
+    <section class="table-card">
+      <div class="table-scroll">
+        <table class="data-table" data-testid="own-prices-table">
+          <thead>
+            <tr>
+              <th scope="col">Código</th>
+              <th scope="col">Item</th>
+              <th scope="col">Un.</th>
+              <th scope="col" class="numeric">Preço (R$)</th>
+              <th scope="col">Data do preço</th>
+              <th scope="col">Reajuste</th>
+              <th scope="col">Fonte</th>
+              @if (canEdit) {
+                <th scope="col"><span class="visually-hidden">Ações</span></th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of items(); track item.id) {
+              <tr [attr.data-testid]="'own-price-' + item.code" [class.no-price]="!item.price">
+                <td><strong>{{ item.code }}</strong></td>
+                <td>
+                  {{ item.description }}
+                  <span class="muted">{{ kindLabels[item.kind] }}{{ item.active ? '' : ' · inativo' }}</span>
+                </td>
+                <td>{{ item.unit }}</td>
+                @if (editingId === item.id) {
+                  <td class="numeric">
+                    @if (item.kind === 'EQ') {
+                      <div class="price-inputs">
+                        <input type="text" inputmode="decimal" class="numeric edit-input" name="productive"
+                               [(ngModel)]="draft.productive" aria-label="Custo horário produtivo"
+                               placeholder="Produtivo" data-testid="price-productive" />
+                        <input type="text" inputmode="decimal" class="numeric edit-input" name="unproductive"
+                               [(ngModel)]="draft.unproductive" aria-label="Custo horário improdutivo"
+                               placeholder="Improdutivo" data-testid="price-unproductive" />
+                      </div>
+                    } @else {
+                      <input type="text" inputmode="decimal" class="numeric edit-input" name="value"
+                             [(ngModel)]="draft.value" aria-label="Preço" data-testid="price-value" />
+                    }
+                  </td>
+                  <td>
+                    <input type="date" class="edit-input" name="priceDate" [(ngModel)]="draft.price_date"
+                           aria-label="Data do preço" data-testid="price-date" />
+                  </td>
+                  <td>
+                    <select class="edit-input" name="index" [(ngModel)]="draft.index" aria-label="Série de reajuste">
+                      <option value="">Padrão (IGP-DI)</option>
+                      @for (option of indexOptions; track option.id) {
+                        <option [value]="'' + option.id">{{ option.label }}</option>
+                      }
+                    </select>
+                  </td>
+                  <td>
+                    <input type="text" class="edit-input" name="source" [(ngModel)]="draft.source"
+                           aria-label="Fonte do preço" placeholder="Cotação, nota fiscal…" data-testid="price-source" />
+                  </td>
+                } @else if (item.price) {
+                  <td class="numeric">
+                    @if (item.kind === 'EQ') {
+                      {{ formatUnitPrice(item.price.productive_value) }}
+                      <span class="muted">improdutivo {{ formatUnitPrice(item.price.unproductive_value) }}</span>
+                    } @else {
+                      {{ formatUnitPrice(item.price.value) }}
+                    }
+                  </td>
+                  <td>{{ formatDate(item.price.price_date) }}</td>
+                  <td>{{ indexLabel(item.price.adjustment_index_id) }}</td>
+                  <td>{{ item.price.source || '—' }}</td>
+                } @else {
+                  <td class="numeric" colspan="4">Sem preço neste projeto</td>
+                }
+                @if (canEdit) {
+                  <td class="actions">
+                    @if (editingId === item.id) {
+                      <button type="button" class="table-action" [disabled]="saving || !draftValid(item)"
+                              (click)="save(item)" data-testid="price-save">Salvar</button>
+                      <button type="button" class="table-action" (click)="cancel()">Cancelar</button>
+                    } @else {
+                      <button type="button" class="table-action" [disabled]="saving" (click)="edit(item)"
+                              [attr.data-testid]="'price-edit-' + item.code">
+                        {{ item.price ? 'Alterar' : 'Informar preço' }}
+                      </button>
+                      @if (item.price) {
+                        <button type="button" class="table-action danger" [disabled]="saving"
+                                (click)="removePrice(item)" [attr.data-testid]="'price-remove-' + item.code">
+                          Tirar preço
+                        </button>
+                      }
+                    }
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <p class="hint">
+        Material: R$ por unidade. Mão de obra: R$/h com encargos. Equipamento: custo horário produtivo e improdutivo.
+        Sem índice publicado para algum dos meses, o cálculo usa o preço sem reajuste e avisa.
+      </p>
+    </section>
+  }
+</div>

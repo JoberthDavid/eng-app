@@ -151,7 +151,17 @@ export interface ApiBudgetFinalization {
 
 /** consultar-dados-calculo-orcamento: o que vai no corpo do composition-engine. */
 export interface ApiBudgetCalculationData extends ApiBudgetFinalization {
-  input_values: { code: string; value: string; classification: string | null }[];
+  /** own/group/unit: item próprio (UC-19), fora do SICRO. */
+  input_values: {
+    code: string;
+    value: string;
+    classification: string | null;
+    own?: boolean;
+    group?: string;
+    unit?: string;
+  }[];
+  /** UC-19: itens próprios sem preço no projeto ou sem reajuste. */
+  warnings?: string[];
   /** Estruturas no formato do composition-engine, por data-base de referência. */
   compositions_by_base_date: Record<string, Record<string, unknown>[]>;
 }
@@ -1115,4 +1125,69 @@ export interface ApiCompositionStructureUpdate {
   fic?: string;
   justification?: string;
   items?: ApiStructureItemInput[];
+}
+
+
+// ==========================================================
+// ITENS PRÓPRIOS (UC-19): fora do SICRO, preço por projeto
+// ==========================================================
+
+export type ApiOwnItemKind = 'MA' | 'EQ' | 'MO';
+
+export interface ApiOwnItem {
+  id: number;
+  kind: ApiOwnItemKind;
+  kind_label: string;
+  code: string;
+  description: string;
+  unit: string;
+  /** Material: t por unidade (transportes). */
+  unit_mass: string | null;
+  active: boolean;
+  /** Nulo: item pessoal do dono. */
+  team_id: number | null;
+  owner_user_id: number | null;
+  /** Tem preço em algum projeto ou é usado em estrutura: não muda o código nem é excluído. */
+  in_use: boolean;
+  updated_at: string;
+}
+
+export interface ApiOwnItemInput {
+  kind?: ApiOwnItemKind;
+  code?: string;
+  description?: string;
+  unit?: string;
+  unit_mass?: string | null;
+  team_id?: number | null;
+  active?: boolean;
+}
+
+export interface ApiOwnItemPrice {
+  price_date: string;
+  /** Nulo: IGP-DI. */
+  adjustment_index_id: number | null;
+  value: string | null;
+  productive_value: string | null;
+  unproductive_value: string | null;
+  source: string;
+  updated_at: string;
+}
+
+export interface ApiOwnItemWithPrice extends ApiOwnItem {
+  price: ApiOwnItemPrice | null;
+}
+
+export interface ApiProjectOwnItemPrices {
+  project_id: number;
+  team_id: number | null;
+  items: ApiOwnItemWithPrice[];
+}
+
+export interface ApiOwnItemPriceInput {
+  price_date: string;
+  adjustment_index_id: number | null;
+  value?: string | null;
+  productive_value?: string | null;
+  unproductive_value?: string | null;
+  source?: string;
 }

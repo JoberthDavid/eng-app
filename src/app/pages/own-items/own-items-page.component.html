@@ -1,0 +1,191 @@
+<div class="page">
+  <header class="page-header">
+    <div>
+      <span class="page-eyebrow">CADASTROS E REFERÊNCIAS</span>
+      <h1>Itens próprios</h1>
+      <p>
+        Material, equipamento e mão de obra que não existem no SICRO. Cada item é seu ou de uma equipe sua e
+        serve aos projetos desse domínio. O preço é informado em cada projeto (Projeto › Preços dos itens
+        próprios) e reajustado até a data-base de cada orçamento.
+      </p>
+    </div>
+  </header>
+
+  @if (error) {
+    <p class="alert alert--danger" role="alert" data-testid="own-items-error">{{ error }}</p>
+  }
+  @if (message) {
+    <p class="alert alert--success" role="status" data-testid="own-items-message">{{ message }}</p>
+  }
+
+  @if (canEdit) {
+    <section class="table-card">
+      <header class="section-header">
+        <div>
+          <span class="page-eyebrow">NOVO</span>
+          <h2>Cadastrar item próprio</h2>
+        </div>
+      </header>
+      <form class="value-form" (ngSubmit)="add()">
+        <div class="form-field">
+          <label for="own-kind">Tipo</label>
+          <select id="own-kind" name="kind" [ngModel]="kind" (ngModelChange)="changeKind($event)" data-testid="own-kind">
+            @for (option of kinds; track option) {
+              <option [value]="option">{{ kindLabels[option] }}</option>
+            }
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="own-domain">Domínio</label>
+          <select id="own-domain" name="domain" [ngModel]="domain" (ngModelChange)="changeDomain($event)"
+                  data-testid="own-domain">
+            <option value="">Pessoal (meus projetos)</option>
+            @for (team of teams; track team.id) {
+              <option [value]="'' + team.id">Equipe {{ team.name }}</option>
+            }
+          </select>
+        </div>
+        <div class="form-field narrow">
+          <label for="own-code">Código</label>
+          <input id="own-code" name="code" type="text" maxlength="20" [(ngModel)]="code" data-testid="own-code"
+                 [placeholder]="suggestedCode" />
+        </div>
+        <div class="form-field wide">
+          <label for="own-description">Descrição</label>
+          <input id="own-description" name="description" type="text" maxlength="250" [(ngModel)]="description"
+                 data-testid="own-description" />
+        </div>
+        <div class="form-field narrow">
+          <label for="own-unit">Unidade</label>
+          <input id="own-unit" name="unit" type="text" maxlength="30" [(ngModel)]="unit" data-testid="own-unit" />
+        </div>
+        @if (kind === 'MA') {
+          <div class="form-field narrow">
+            <label for="own-mass">Massa (t/un)</label>
+            <input id="own-mass" name="unitMass" type="text" inputmode="decimal" class="numeric"
+                   [(ngModel)]="unitMass" data-testid="own-mass" />
+          </div>
+        }
+        <button type="submit" class="primary-action" [disabled]="!canSubmit" data-testid="own-add">Cadastrar</button>
+      </form>
+      <p class="hint">
+        O código sugerido pode ser trocado, mas não pode seguir o padrão do SICRO (1234567, E1234, P1234, M1234), já
+        existir no SICRO nem repetir outro item do mesmo domínio. A massa unitária é opcional e serve aos transportes.
+      </p>
+    </section>
+  }
+
+  <section class="toolbar">
+    <div class="kind-tabs" role="group" aria-label="Tipo">
+      <button type="button" class="secondary-action" [attr.aria-pressed]="kindFilter() === ''"
+              (click)="kindFilter.set('')">Todos ({{ counts()[''] }})</button>
+      @for (option of kinds; track option) {
+        <button type="button" class="secondary-action" [attr.aria-pressed]="kindFilter() === option"
+                [attr.data-testid]="'own-tab-' + option" (click)="kindFilter.set(option)">
+          {{ kindLabels[option] }} ({{ counts()[option] }})
+        </button>
+      }
+    </div>
+    <div class="form-field search-box">
+      <label for="own-search">Pesquisar</label>
+      <input id="own-search" type="search" placeholder="Código ou descrição…" [ngModel]="search()"
+             (ngModelChange)="search.set($event)" />
+    </div>
+    <label class="checkbox">
+      <input type="checkbox" [ngModel]="showInactive()" (ngModelChange)="showInactive.set($event)"
+             data-testid="own-show-inactive" />
+      Mostrar inativos
+    </label>
+  </section>
+
+  @if (loading) {
+    <p class="state-message" role="status">Carregando itens próprios…</p>
+  } @else if (visible().length === 0) {
+    <p class="state-message" data-testid="own-items-empty">Nenhum item próprio encontrado.</p>
+  } @else {
+    <section class="table-card">
+      <div class="table-scroll">
+        <table class="data-table" data-testid="own-items-table">
+          <thead>
+            <tr>
+              <th scope="col">Código</th>
+              <th scope="col">Tipo</th>
+              <th scope="col">Descrição</th>
+              <th scope="col">Un.</th>
+              <th scope="col" class="numeric">Massa (t/un)</th>
+              <th scope="col">Domínio</th>
+              <th scope="col">Situação</th>
+              @if (canEdit) {
+                <th scope="col"><span class="visually-hidden">Ações</span></th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of visible(); track item.id) {
+              <tr [attr.data-testid]="'own-item-' + item.code" [class.inactive]="!item.active">
+                @if (editingId === item.id) {
+                  <td>
+                    @if (item.in_use) {
+                      {{ item.code }}
+                      <span class="muted">em uso</span>
+                    } @else {
+                      <input type="text" class="edit-input" maxlength="20" [name]="'edit-code-' + item.id"
+                             [(ngModel)]="draft.code" aria-label="Código" />
+                    }
+                  </td>
+                  <td>{{ kindLabels[item.kind] }}</td>
+                  <td>
+                    <input type="text" class="edit-input" maxlength="250" [name]="'edit-description-' + item.id"
+                           [(ngModel)]="draft.description" aria-label="Descrição" data-testid="edit-description" />
+                  </td>
+                  <td>
+                    <input type="text" class="edit-input" maxlength="30" [name]="'edit-unit-' + item.id"
+                           [(ngModel)]="draft.unit" aria-label="Unidade" />
+                  </td>
+                  <td class="numeric">
+                    @if (item.kind === 'MA') {
+                      <input type="text" inputmode="decimal" class="numeric edit-input" [name]="'edit-mass-' + item.id"
+                             [(ngModel)]="draft.unit_mass" aria-label="Massa unitária (t/un)" />
+                    } @else {
+                      —
+                    }
+                  </td>
+                } @else {
+                  <td><strong>{{ item.code }}</strong></td>
+                  <td>{{ kindLabels[item.kind] }}</td>
+                  <td>{{ item.description }}</td>
+                  <td>{{ item.unit }}</td>
+                  <td class="numeric">{{ item.unit_mass === null ? '—' : formatNumber(item.unit_mass, 0, 6) }}</td>
+                }
+                <td>{{ domainLabel(item) }}</td>
+                <td>
+                  <span class="badge" [class.badge--success]="item.active">{{ item.active ? 'Ativo' : 'Inativo' }}</span>
+                </td>
+                @if (canEdit) {
+                  <td class="actions">
+                    @if (editingId === item.id) {
+                      <button type="button" class="table-action" [disabled]="saving" (click)="save(item)"
+                              data-testid="own-save">Salvar</button>
+                      <button type="button" class="table-action" (click)="cancelEdit()">Cancelar</button>
+                    } @else {
+                      <button type="button" class="table-action" [disabled]="saving" (click)="edit(item)"
+                              [attr.data-testid]="'own-edit-' + item.code">Alterar</button>
+                      <button type="button" class="table-action" [disabled]="saving" (click)="toggleActive(item)"
+                              [attr.data-testid]="'own-toggle-' + item.code">
+                        {{ item.active ? 'Inativar' : 'Reativar' }}
+                      </button>
+                      @if (!item.in_use) {
+                        <button type="button" class="table-action danger" [disabled]="saving" (click)="remove(item)"
+                                [attr.data-testid]="'own-remove-' + item.code">Excluir</button>
+                      }
+                    }
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+</div>

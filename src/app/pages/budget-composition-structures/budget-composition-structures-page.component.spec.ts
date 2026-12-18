@@ -81,14 +81,14 @@ describe('BudgetCompositionStructuresPageComponent', () => {
 
   afterEach(() => http?.verify());
 
-  function setUp(permissions: string[], results = [SUMMARY], status = 'DRAFT'): void {
+  function setUp(permissions: string[], results = [SUMMARY], status = 'DRAFT', budget: object = BUDGET): void {
     TestBed.configureTestingModule({
       imports: [BudgetCompositionStructuresPageComponent],
       providers: [
         provideHttpClient(withXhr()),
         provideHttpClientTesting(),
         provideRouter([]),
-        { provide: ProjectService, useValue: { loadBudget: () => of(BUDGET) } },
+        { provide: ProjectService, useValue: { loadBudget: () => of(budget) } },
         {
           provide: ActivatedRoute,
           useValue: {
@@ -116,6 +116,29 @@ describe('BudgetCompositionStructuresPageComponent', () => {
     http.expectOne((req) => req.url === url('consultar-estrutura-composicao')).flush(detail);
     fixture.detectChanges();
   }
+
+  it('UC-19: sugere os itens próprios do projeto e preenche grupo, descrição e unidade', () => {
+    setUp(
+      ['budget-engine/gravar-estrutura-composicao', 'budget-engine/listar-itens-proprios'],
+      [SUMMARY], 'DRAFT', { ...BUDGET, projectId: '5' },
+    );
+    const own = http.expectOne((req) => req.url === url('listar-itens-proprios'));
+    expect(own.request.params.get('project_id')).toBe('5');
+    expect(own.request.params.get('active')).toBe('true');
+    own.flush({ results: [{
+      id: 1, kind: 'EQ', kind_label: 'Equipamento', code: 'PE-0001', description: 'Rolo próprio', unit: 'h',
+      unit_mass: null, active: true, team_id: null, owner_user_id: 7, in_use: false, updated_at: '',
+    }] });
+    openDetail();
+    component.addItem();
+    const added = component.items[component.items.length - 1];
+    component.codeChanged(added, 'pe-0001');
+    expect([added.code, added.input_group, added.description, added.unit]).toEqual(['PE-0001', 'EQ', 'Rolo próprio', 'h']);
+    expect(component.isOwn(added.code)).toBeTrue();
+    expect(query('own-items-hint')).withContext('hint').not.toBeNull();
+    component.codeChanged(added, 'M9999');
+    expect(added.description).toBe('Rolo próprio');
+  });
 
   it('lista as estruturas e oferece só as composições ainda não copiadas', () => {
     setUp(['budget-engine/gravar-estrutura-composicao']);

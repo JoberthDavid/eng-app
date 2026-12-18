@@ -228,6 +228,22 @@ export const routes: Routes = [
     data: { operation: 'budget-engine/listar-comentarios-orcamento' }
   },
 
+  /* Itens próprios (UC-19): cadastro e preço por projeto. */
+  {
+    path: 'itens-proprios',
+    loadComponent: () => import('./pages/own-items/own-items-page.component')
+      .then(m => m.OwnItemsPageComponent),
+    canActivate: [authGuard],
+    data: { operation: 'budget-engine/listar-itens-proprios' }
+  },
+  {
+    path: 'projetos/:id/itens-proprios',
+    loadComponent: () => import('./pages/projects/project-own-prices/project-own-prices-page.component')
+      .then(m => m.ProjectOwnPricesPageComponent),
+    canActivate: [authGuard],
+    data: { operation: 'budget-engine/listar-precos-itens-proprios' }
+  },
+
   {
     path: 'projetos/:id/equipe',
     loadComponent: () => import('./pages/projects/project-team/project-team-page.component')

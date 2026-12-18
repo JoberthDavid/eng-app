@@ -201,7 +201,7 @@ URL inexistente (não há página "não encontrada").
 | 16 | Mobilização e desmobilização de equipamentos | Médio/difícil | ✅ | — | ✅ | ✅ | ✅ |
 | 17 | Cotação: cadastrar fornecedor e local sem sair da tela | Fácil/médio | — | — | — | — | ✅ |
 | 18 | Materiais asfálticos: carga das origens por shapefile (.zip) no admin do pricebook | Médio | ✅ | — | ✅ | — | ✅ |
-| 19 | Itens próprios: composição, material, equipamento e mão de obra fora do SICRO | Difícil | — | ⬜ | ⬜ | ⬜ | ⬜ |
+| 19 | Itens próprios: composição, material, equipamento e mão de obra fora do SICRO | Difícil | — | 🟡 | 🟡 | 🟡 | 🟡 |
 
 "🟡 no eng-app" quer dizer que a tela existe, mas com dados de demonstração.
 
@@ -998,16 +998,35 @@ pricebook-engine:
 
 **Passos.**
 
-- [ ] **Passo 1: insumos próprios (MA, MO, EQ).**
-  - [ ] budget-engine: cadastro dos itens por domínio (dono ou equipe) e
-    preço por projeto (data, índice, valores), API (CRUD), validação de
-    código, consulta ao pricebook para ver se o código existe, reajuste até
-    a data-base do orçamento.
-  - [ ] composition-engine: insumo completo sem SICRO no cálculo.
-  - [ ] Uso dos insumos próprios no 13.2 (estrutura copiada do SICRO).
-  - [ ] manifold e eng-app: tela "Itens próprios" em Cadastros e
-    referências, com abas Materiais, Equipamentos e Mão de obra; preços dos
-    itens próprios na página do projeto.
+- [x] **Passo 1: insumos próprios (MA, MO, EQ)** — feito em 18/12/2026.
+  - [x] budget-engine (app `own_items`): `OwnItem` por domínio (dono ou
+    equipe, código único no domínio) e `OwnItemPrice` por projeto (data,
+    série de reajuste, valor; produtivo e improdutivo no equipamento). API
+    `/own-items` (lista, cria, sugere código, altera, exclui) e
+    `/projects/{id}/own-item-prices`. O código é recusado se seguir o
+    padrão do SICRO (`\d{7}`, `E0000`, `A0000`, `P0000`, `M0000`), se existir
+    no pricebook (`buscar-itens`) ou se repetir outro item do domínio. Item
+    em uso (com preço ou em estrutura) não troca de código nem é excluído:
+    é inativado. O preço é reajustado da data dele até a data-base do
+    orçamento (IGP-DI se nenhuma série for escolhida); um valor do 13.1 no
+    mesmo código prevalece. Item usado sem preço, ou sem índice para
+    reajustar, vira aviso no cálculo (`OWN_ITEM_PRICE`), nunca valor
+    inventado.
+  - [x] composition-engine: o valor de insumo marcado `own` traz grupo e
+    unidade e não passa pelo pricebook.
+  - [x] Uso no 13.2: ao incluir um item, o código sugere os itens próprios
+    do projeto e preenche grupo, descrição e unidade (selo "Próprio"). O
+    13.1 também aceita o código de um item próprio.
+  - [x] manifold: 9 operações (`listar-itens-proprios` …
+    `excluir-preco-item-proprio`) e `buscar-itens` nas chamadas do
+    budget-engine.
+  - [x] eng-app: tela "Itens próprios" em Cadastros e referências (abas
+    Materiais, Equipamentos e Mão de obra, domínio pessoal ou de equipe,
+    código sugerido) e "Preços dos itens próprios" no menu do projeto.
+  - [x] E2E (orçamento 1, data-base 01/2017): PE-0001 a R$ 150,00/60,00 e
+    PM-0001 a R$ 80,00 em 07/2023 foram reajustados pelo IGP-DI para
+    91,04/36,42 e 48,56; o PE-0001 entrou na estrutura da 1416201 e na
+    curva ABC de insumos (R$ 1,29, classe A dos equipamentos).
 - [ ] **Passo 2: composições próprias.**
   - [ ] Cabeçalho e itens, auxiliar própria, verificação de ciclo.
   - [ ] Entrada da composição própria no serviço do orçamento.
@@ -1310,8 +1329,8 @@ orçamento).
 6. ~~**R5, sincronização no deploy:**~~ feito em 18/12/2026.
 7. ~~**17, fornecedor e local na cotação:**~~ feito em 18/12/2026.
 8. ~~**18, origens asfálticas por shapefile:**~~ feito em 18/12/2026.
-9. **19, itens próprios fora do SICRO** (pedido em 18/12/2026): passo 1
-   (insumos próprios), passo 2 (composições próprias), passo 3
+9. **19, itens próprios fora do SICRO** (pedido em 18/12/2026): ~~passo 1
+   (insumos próprios)~~ feito em 18/12/2026, passo 2 (composições próprias), passo 3
    (finalização e relatórios). Decisões 1, 2 e 3 confirmadas em 18/12/2026,
    com o preço por projeto.
 

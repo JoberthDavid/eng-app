@@ -172,6 +172,17 @@
         </div>
       </form>
 
+      @if (ownItems().length) {
+        <datalist id="own-item-codes">
+          @for (own of ownItems(); track own.id) {
+            <option [value]="own.code">{{ own.description }} ({{ own.unit }})</option>
+          }
+        </datalist>
+        <p class="hint" data-testid="own-items-hint">
+          Itens próprios do projeto aparecem nas sugestões do código ao incluir um item. O valor deles vem de
+          Projeto › Preços dos itens próprios.
+        </p>
+      }
       <div class="table-scroll">
         <table class="data-table" data-testid="structure-items">
           <thead>
@@ -207,9 +218,13 @@
                 <td>
                   @if (item.isNew && canEdit) {
                     <input type="text" class="edit-input" maxlength="20" [name]="'code-' + item.key"
-                           [(ngModel)]="item.code" aria-label="Código" data-testid="new-item-code" />
+                           [ngModel]="item.code" (ngModelChange)="codeChanged(item, $event)" list="own-item-codes"
+                           aria-label="Código" data-testid="new-item-code" />
                   } @else {
                     {{ item.code }}
+                  }
+                  @if (isOwn(item.code)) {
+                    <span class="badge own-badge" data-testid="own-badge">Próprio</span>
                   }
                 </td>
                 <td>

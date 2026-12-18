@@ -41,6 +41,11 @@ import {
   ApiBudgetComment,
   ApiBudgetCommentInput,
   ApiBudgetInputValue,
+  ApiOwnItem,
+  ApiOwnItemInput,
+  ApiOwnItemPriceInput,
+  ApiOwnItemWithPrice,
+  ApiProjectOwnItemPrices,
   ApiCompositionStructure,
   ApiCompositionStructureUpdate,
   ApiCompositionStructures,
@@ -654,6 +659,64 @@ export class BudgetApiService {
       budget_id: Number(budgetId),
       budget_quotation_id: budgetQuotationId,
       ...(justification ? { justification } : {})
+    });
+  }
+
+  /* UC-19: itens próprios e o preço deles no projeto. */
+
+  listOwnItems(
+    filters: { kind?: string; search?: string; active?: boolean; teamId?: number | 'none'; projectId?: number | string } = {}
+  ): Observable<{ results: ApiOwnItem[] }> {
+    let params = new HttpParams();
+    if (filters.kind) params = params.set('kind', filters.kind);
+    if (filters.search) params = params.set('search', filters.search);
+    if (filters.active !== undefined) params = params.set('active', String(filters.active));
+    if (filters.teamId !== undefined) params = params.set('team_id', filters.teamId);
+    if (filters.projectId !== undefined) params = params.set('project_id', filters.projectId);
+    return this.http.get<{ results: ApiOwnItem[] }>(operationUrl('listar-itens-proprios'), { params });
+  }
+
+  nextOwnItemCode(kind: string, teamId: number | null): Observable<{ kind: string; code: string }> {
+    let params = new HttpParams().set('kind', kind);
+    if (teamId !== null) params = params.set('team_id', teamId);
+    return this.http.get<{ kind: string; code: string }>(operationUrl('sugerir-codigo-item-proprio'), { params });
+  }
+
+  createOwnItem(input: ApiOwnItemInput): Observable<ApiOwnItem> {
+    return this.http.post<ApiOwnItem>(operationUrl('criar-item-proprio'), input);
+  }
+
+  updateOwnItem(itemId: number, changes: ApiOwnItemInput): Observable<ApiOwnItem> {
+    return this.http.patch<ApiOwnItem>(operationUrl('atualizar-item-proprio'), changes, {
+      params: new HttpParams().set('own_item_id', itemId)
+    });
+  }
+
+  deleteOwnItem(itemId: number): Observable<void> {
+    return this.http.delete<void>(operationUrl('excluir-item-proprio'), {
+      params: new HttpParams().set('own_item_id', itemId)
+    });
+  }
+
+  listProjectOwnItemPrices(projectId: number | string): Observable<ApiProjectOwnItemPrices> {
+    return this.http.get<ApiProjectOwnItemPrices>(operationUrl('listar-precos-itens-proprios'), {
+      params: new HttpParams().set('project_id', projectId)
+    });
+  }
+
+  saveOwnItemPrice(
+    projectId: number | string,
+    itemId: number,
+    input: ApiOwnItemPriceInput
+  ): Observable<ApiOwnItemWithPrice> {
+    return this.http.put<ApiOwnItemWithPrice>(operationUrl('gravar-preco-item-proprio'), input, {
+      params: new HttpParams().set('project_id', projectId).set('own_item_id', itemId)
+    });
+  }
+
+  deleteOwnItemPrice(projectId: number | string, itemId: number): Observable<void> {
+    return this.http.delete<void>(operationUrl('excluir-preco-item-proprio'), {
+      params: new HttpParams().set('project_id', projectId).set('own_item_id', itemId)
     });
   }
 
