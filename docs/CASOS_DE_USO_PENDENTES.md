@@ -49,9 +49,9 @@ Legenda: ✅ pronto · 🟡 parcial · ❌ não existe · — não se aplica
 | `/orcamentos/:budgetId/curva-abc` | Curvas ABC de composições e de insumos (materiais, equipamentos, mão de obra) | ✅ budget-engine, composition-engine, pricebook (UC 3 e 7) |
 | `/orcamentos/:budgetId/cronograma` | Cronograma físico-financeiro e curva S | ✅ budget-engine (UC 6) |
 | `/cotacao-materiais` | Materiais cotados com reajuste por índice, comparação com o SICRO e preço posto na obra | ✅ budget-engine, pricebook, composition-engine (UC 8 e 8b) |
-| `/fit` | Fator de Interferência do Tráfego | ❌ demonstração (dados provisórios na tela); no menu como "FIT (demonstração)" |
 | `/orcamentos/:budgetId/transportes` | Relatório auxiliar de transportes: rotas por serviço, momento e DMT, forma de orçar | ✅ budget-engine, composition-engine (UC 10) |
 | `/orcamentos/:budgetId/mobilizacao` | Mobilização e desmobilização de equipamentos: rota da base até a obra, modo e transportador por equipamento | ✅ budget-engine, pricebook, composition-engine (UC 16); a antiga `/transportes` (demonstração) saiu e redireciona para `/orcamentos` |
+| `/orcamentos/:budgetId/fit` | FIT do orçamento: trechos com VMD, centros urbanos, serviços sujeitos e o FIT resultante | ✅ budget-engine, composition-engine (UC 9); a antiga `/fit` (demonstração) saiu e redireciona para `/orcamentos` |
 | `/orcamentos/:budgetId/materiais-asfalticos` | Materiais asfálticos: preço posto na obra por origem e a adotada | ✅ budget-engine, pricebook, composition-engine (UC 11); `/materiais-asfalticos` sem orçamento só orienta a abrir um |
 | `/orcamentos/:budgetId/plano-anual` | Plano Anual de Trabalho e Orçamento (PATO) | ❌ demonstração (`AnnualWorkPlanBudgetService`) |
 
@@ -80,7 +80,7 @@ Legenda: ✅ pronto · 🟡 parcial · ❌ não existe · — não se aplica
   - Valorização dos insumos da composição, com o FIC à parte (UC 7).
   - Usa estrutura e preços com datas-base separadas e ON/DS.
   - Fatores de transporte (LN/RP/PV/FO) por item transportado, consolidados de todos os níveis da árvore (UC 10). As distâncias ficam no budget-engine.
-  - Não aceita FIT nem overrides.
+  - Aceita o FIT (`fit_percentage`) no contexto do cálculo e soma o custo do FIT em cada nó da árvore (UC 9). Não aceita overrides.
 - **budget-engine:**
   - Projetos, orçamentos, serviços e composições (CRUD completo), com
     transições de status e orçamento finalizado só leitura (409).
@@ -101,22 +101,24 @@ Legenda: ✅ pronto · 🟡 parcial · ❌ não existe · — não se aplica
     transporte do SICRO e preço posto na obra.
   - Materiais asfálticos (UC 11): BDI, série e km por orçamento (origens
     lidas do pricebook), preço posto na obra por origem e a adotada.
+  - FIT do orçamento (UC 9): trechos, centros urbanos, serviços sujeitos;
+    o FIT calculado vai no cálculo das composições desses serviços.
 - **manifold-api:**
-  - 75 operações cadastradas pelo `configurar_ambiente_local.py`, entre elas
+  - 91 operações cadastradas pelo `configurar_ambiente_local.py`, entre elas
     o CRUD do orçamento, o BDI, o NER, as ocorrências, o cálculo do
     orçamento, as curvas ABC, o cronograma, as cotações, os índices de
     reajustamento, os transportes, os materiais asfálticos e as leituras
     do pricebook (inclusive preços da ANP e ICMS).
-  - Não há operações para FIT ou PATO.
+  - Operações do FIT (`consultar-fit-orcamento`, `gravar-fit-orcamento`) e repasse do `fit_percentage` no cálculo das composições (UC 9). Não há operações para o PATO.
 - **eng-app:**
   - Telas de projeto, orçamento, BDI, NER, materiais, curvas ABC,
     cronograma, cotação de materiais, transportes, materiais asfálticos,
     comentários, equipes, convite e senha ligadas às APIs.
   - Menu lateral por projeto (Projeto → Orçamento → Serviços →
     Composições), conforme as permissões do usuário.
-  - FIT e PATO ainda com dados de demonstração. A mobilização de
-    equipamentos (antiga `/transportes`) e as ocorrências já usam as APIs
-    (UC 16 e 15).
+  - PATO ainda com dados de demonstração. O FIT (antiga `/fit`), a
+    mobilização de equipamentos (antiga `/transportes`) e as ocorrências já
+    usam as APIs (UC 9, 16 e 15).
 
 ## Volta 3: dependências entre os casos de uso
 
@@ -187,7 +189,7 @@ URL inexistente (não há página "não encontrada").
 | 7 | Curva ABC de insumos (materiais, mão de obra, equipamentos) | Médio/difícil | ✅ | ✅ | ✅ | ✅ | ✅ |
 | 8 | Cotação de materiais (cadastro, reajuste por índice e comparação com o SICRO) | Médio/difícil | ✅ | — | ✅ | ✅ | ✅ |
 | 8b | Cotação: transporte até a obra | Difícil | ✅ | ✅ | ✅ | ✅ | ✅ |
-| 9 | FIT — Fator de Interferência do Tráfego | Difícil | ❌ | ❌ | ❌ | ❌ | 🟡 |
+| 9 | FIT — Fator de Interferência do Tráfego | Difícil | — | ✅ | ✅ | ✅ | ✅ |
 | 10 | Transportes (DMT e momento de transporte) | Difícil | ✅ | ✅ | ✅ | ✅ | ✅ |
 | 11 | Materiais asfálticos | Difícil | ✅ | — | ✅ | ✅ | ✅ |
 | 12 | PATO — Plano Anual de Trabalho e Orçamento | Muito difícil | — | ❌ | ❌ | ❌ | 🟡 |
@@ -412,26 +414,64 @@ Depende de: 8, 10.
   - [x] Editor de destino e km por via, com "Usar rota do orçamento".
   - [x] Testes.
 
-### 9. FIT — Fator de Interferência do Tráfego — Difícil
+### 9. FIT — Fator de Interferência do Tráfego — Difícil ✅
 
-- [ ] **pricebook-engine:**
-  - [ ] Origem dos dados de tráfego, VMD por segmento SNV.
-  - [ ] Origem dos perímetros urbanos.
-  - [ ] Novas tabelas e carga, ou cadastro manual no budget-engine.
-- [ ] **composition-engine:**
-  - [ ] Aceitar o FIT no contexto do cálculo e aplicá-lo à produção das equipes, conforme o manual do SICRO.
-  - [ ] Testes com casos do manual.
-- [ ] **budget-engine:**
-  - [ ] Trechos do orçamento (SNV, início, fim, VMD).
-  - [ ] Cidades e perímetros.
-  - [ ] Cálculo do FIT de cada trecho e do FIT ponderado.
-  - [ ] Envio do FIT no `calcular-orcamento`.
-  - [ ] Testes.
-- [ ] **manifold-api:** operações do FIT e repasse do parâmetro no `calcular-composicao`.
-- [ ] **eng-app:**
-  - [ ] Trocar os dados provisórios da tela pela API.
-  - [ ] Ligar o FIT ao orçamento.
-  - [ ] Testes.
+> **Pendente do usuário: segundo método de cálculo.** Há duas formas de
+> calcular o FIT. Esta entrega implementa a que foi passada (DNIT — Manual
+> de Custos de Infraestrutura de Transportes, Anexo 01/2017, Gráfico 01).
+> O usuário vai passar a segunda forma, **mais atual**. Onde ela entra:
+> - budget-engine, `fit/domain/calculation.py`: nova chave em `METHODS` e
+>   o ramo correspondente em `calculate()` (hoje recusa método desconhecido);
+> - `BudgetFit.method` já grava o método escolhido por orçamento (o padrão
+>   continua o atual até se decidir qual vale para orçamentos novos);
+> - a tela lista os métodos que a API devolve em `methods`: nada a mudar
+>   no eng-app além de campos novos, se o método pedir outros dados.
+
+Método implementado (reconstruído dos valores do exemplo da antiga tela de
+demonstração, que bate com todos eles):
+
+1. VMD projetado = VMD contado × (1 + g)^(ano alvo − ano da contagem),
+   g = 3% ao ano por padrão, arredondado para inteiro.
+2. FIT do trecho (%) = (VMD − 2000) ÷ 600; zero abaixo de 2000 veículos.
+3. FIT ponderado = Σ (extensão do trecho ÷ extensão total) × FIT do trecho.
+4. Centros urbanos = Σ (perímetro urbano ÷ extensão total) × fator
+   (0 a 5%, padrão 5%).
+5. FIT resultante = FIT ponderado + centros urbanos. Cada linha é
+   arredondada a 4 casas (fração) antes de somar, como na planilha: assim
+   o exemplo dá 1,78% + 0,15% = 1,93%.
+
+Aplicação: como o FIC, custo do FIT = custo unitário de execução × FIT,
+somado ao custo operacional de **cada nó** da árvore (principal, auxiliares
+e tempos fixos), igual ao "Custo do FIT" dos relatórios analíticos do SICRO.
+O orçamento escolhe os serviços sujeitos (todos, por padrão). A curva ABC de
+insumos deixa o FIT de fora, como o FIC.
+
+Premissas a confirmar com o usuário:
+- A reta do gráfico só foi conferida entre VMD 2796 e 3883 (faixa do
+  exemplo); fora dela o cálculo avisa (`FIT_CURVE_UNCHECKED`).
+- Em 4 dos 11 trechos do exemplo a projeção difere em 1 veículo da planilha
+  (arredondamento da planilha original); o FIT dos trechos não muda.
+- O FIT entra em todos os nós da árvore, como o FIC.
+- O FIT é escolhido por serviço, não por composição.
+
+- [x] **pricebook-engine:** nada novo. Não há fonte de VMD por segmento SNV
+  nem de perímetros urbanos acessível: trechos e cidades são informados no
+  orçamento.
+- [x] **composition-engine:**
+  - [x] `fit_percentage` (0 a 1) no contexto do cálculo; `fit_cost` e `fit_percentage` nos custos e na valorização de insumos.
+  - [x] Testes (todos os nós, sem FIT igual ao referencial, validação).
+- [x] **budget-engine:**
+  - [x] App `fit`: `BudgetFit` (método, anos, crescimento, serviços sujeitos), trechos (SNV, início, fim, km, VMD) e centros urbanos (cidade, perímetro, fator).
+  - [x] Cálculo do FIT de cada trecho, do FIT ponderado e dos centros urbanos, com avisos.
+  - [x] `GET`/`PUT budgets/<id>/fit` (409 finalizado) e `openapi.yaml`.
+  - [x] Envio do FIT no cálculo das composições dos serviços sujeitos; `fit_percentage` por serviço na resposta do `calcular-orcamento`.
+  - [x] Testes (exemplo do manual dá 1,93%).
+- [x] **manifold-api:** `consultar-fit-orcamento`, `gravar-fit-orcamento` e `fit_percentage` em `calcular-composicao`, `calcular-detalhe-composicao` e `valorizar-insumos-composicao` (91 operações).
+- [x] **eng-app:**
+  - [x] Tela `orcamentos/:id/fit` (menu do orçamento, grupo Preços): parâmetros, trechos, centros urbanos, serviços sujeitos, resultado e avisos; Revisor só consulta.
+  - [x] Composição aberta de um serviço sujeito calcula com o FIT e mostra "Custo do FIT".
+  - [x] A demonstração `/fit` saiu (redireciona para `/orcamentos`).
+  - [x] Testes; E2E: exemplo com dois trechos e um centro urbano dá 2,12%; 0307731 vai de R$ 80,00 para R$ 80,40 no serviço sujeito.
 
 ### 10. Transportes (DMT e momento de transporte) — Difícil ✅
 
@@ -481,7 +521,7 @@ na tela; ICMS por UF da origem.
 
 Depende de: 1, 4 (NER), 5 (BDI), 9 (FIT) e, de preferência, 6 e 13a (snapshots).
 
-- [ ] **composition-engine:** produção ajustada por FIT, vinda do UC 9.
+- [ ] **composition-engine:** o FIT já entra no custo (UC 9); conferir se o PATO precisa de algo além disso.
 - [ ] **budget-engine:**
   - [ ] Modelo do plano:
     - [ ] Contrato e planos anuais.
@@ -834,7 +874,8 @@ no celular.
 **Feitos:** 1, 2, 3, 5, 4, 6, 7, 8 (com o reajuste por índice), 10
 (transportes), 8b (cotação posta na obra), 11 (materiais asfálticos), 14
 (usuários e permissões), as revisões R1, R2 e R3, o 15 (ocorrências), o 16
-(mobilização de equipamentos) e a revisão R4 (menu lateral).
+(mobilização de equipamentos), a revisão R4 (menu lateral) e o 9 (FIT, com
+o segundo método pendente do usuário).
 
 **Daqui em diante** (ordem definida em 17/12/2026):
 
@@ -844,13 +885,13 @@ no celular.
 
 1. ~~**15, Ocorrências:**~~ feito em 17/12/2026.
 2. ~~**16, Mobilização de equipamentos:**~~ feito em 17/12/2026.
-3. **9, FIT:** muda a produção das equipes; o PATO depende dele.
+3. ~~**9, FIT:**~~ feito em 18/12/2026 (falta o segundo método, mais atual, que o usuário vai passar).
 4. **12, PATO:** depende do 4, 5, 9 e, de preferência, do 6.
 5. **13a, snapshots ao finalizar:** um orçamento finalizado fica igual
    mesmo que o pricebook mude, inclusive os gerados pelo PATO.
 6. **13b, Overrides:** quando o orçamento precisar de cenários próprios.
 
-Ordem já cumprida: 1 → 2 → 3 → 5 → 4 → 6 → 7 → 8 → 10 → 8b → 11 → 14 → R1 → R2 → R3 → 15 → 16 → R4. O 5
+Ordem já cumprida: 1 → 2 → 3 → 5 → 4 → 6 → 7 → 8 → 10 → 8b → 11 → 14 → R1 → R2 → R3 → 15 → 16 → R4 → 9. O 5
 (BDI) veio antes do 4 porque o preço com BDI é usado pelo cronograma, pelo
 PATO e pelas curvas; os transportes (10) destravaram a cotação completa e
 os materiais asfálticos.

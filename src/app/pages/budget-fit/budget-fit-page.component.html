@@ -1,0 +1,356 @@
+@if (loading) {
+
+  <p class="state-message" role="status">Carregando FIT…</p>
+
+} @else if (loadError) {
+
+  <div class="state-message state-message--error fit-error" role="alert">
+    <p>{{ loadError }}</p>
+    <button type="button" class="secondary-action" (click)="load()">Tentar novamente</button>
+  </div>
+
+} @else if (data && draft && budgetId) {
+
+  <div class="page fit-page">
+
+    <header class="page-header">
+      <div>
+        <span class="page-eyebrow">FIT</span>
+        <h1>Fator de interferência do tráfego</h1>
+        <p>
+          Orçamento {{ budgetId }} · {{ methodLabel }}. O FIT entra sobre o custo de execução
+          de cada composição dos serviços sujeitos.
+        </p>
+      </div>
+
+      <div class="header-actions">
+        <a class="secondary-action" [routerLink]="['/orcamentos', budgetId]">← Orçamento</a>
+      </div>
+    </header>
+
+    @if (isFinalized) {
+      <p class="alert alert--info" role="status">
+        Orçamento finalizado: o FIT está somente para consulta.
+      </p>
+    } @else if (readOnly) {
+      <p class="alert alert--info" role="status" data-testid="read-only-profile">
+        Seu perfil só consulta o FIT deste orçamento.
+      </p>
+    }
+    @if (!data.configured) {
+      <p class="alert alert--info" role="status" data-testid="fit-not-configured">
+        FIT ainda não gravado: o cálculo do orçamento não o considera.
+      </p>
+    }
+
+    @if (actionError) {
+      <p class="alert alert--danger" role="alert">{{ actionError }}</p>
+    }
+    @if (message) {
+      <p class="alert alert--success" role="status" data-testid="fit-message">{{ message }}</p>
+    }
+    @for (issue of criticalIssues; track $index) {
+      <p class="alert alert--danger" role="alert">{{ issue.message }}</p>
+    }
+    @for (issue of warnings; track $index) {
+      <p class="alert alert--warning" role="status">{{ issue.message }}</p>
+    }
+
+    <section class="summary" data-testid="fit-summary">
+      <article class="summary-card summary-card--main">
+        <span>FIT resultante</span>
+        <strong data-testid="fit-result">{{ percent(data.result.fit) }}</strong>
+      </article>
+      <article class="summary-card">
+        <span>FIT ponderado dos trechos</span>
+        <strong>{{ percent(data.result.weighted_fit) }}</strong>
+      </article>
+      <article class="summary-card">
+        <span>Centros urbanos</span>
+        <strong>{{ percent(data.result.urban_interference) }}</strong>
+      </article>
+      <article class="summary-card">
+        <span>VMD médio ponderado</span>
+        <strong>{{ number(data.result.weighted_vmd, 0) }}</strong>
+      </article>
+      <article class="summary-card">
+        <span>Serviços sujeitos</span>
+        <strong>{{ appliedServices }} de {{ data.services.length }}</strong>
+      </article>
+    </section>
+
+    @if (dirty) {
+      <p class="alert alert--info" role="status" data-testid="fit-dirty">
+        Há alterações não gravadas: os valores calculados abaixo são os da última gravação.
+      </p>
+    }
+
+    <!-- PARÂMETROS -->
+    <section class="table-card" aria-labelledby="fit-params-title">
+      <header class="section-header">
+        <div>
+          <span class="page-eyebrow">PARÂMETROS</span>
+          <h2 id="fit-params-title">Método e projeção do tráfego</h2>
+          <p>O VMD contado no ano da contagem é projetado até o ano alvo pela taxa de crescimento.</p>
+        </div>
+      </header>
+
+      <div class="form-grid params-grid">
+        <div class="form-field form-field-wide">
+          <label for="fit-method">Método de cálculo</label>
+          <select id="fit-method" [(ngModel)]="draft.method" (ngModelChange)="touch()" [disabled]="readOnly">
+            @for (method of data.methods; track method.code) {
+              <option [value]="method.code">{{ method.label }}</option>
+            }
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="fit-base-year">Ano da contagem</label>
+          <input id="fit-base-year" type="text" inputmode="numeric" class="numeric" maxlength="4"
+                 [class.invalid]="baseYearInvalid" [(ngModel)]="draft.base_year"
+                 (ngModelChange)="touch()" [disabled]="readOnly" />
+        </div>
+        <div class="form-field">
+          <label for="fit-target-year">Ano alvo</label>
+          <input id="fit-target-year" type="text" inputmode="numeric" class="numeric" maxlength="4"
+                 [class.invalid]="targetYearInvalid" [(ngModel)]="draft.target_year"
+                 (ngModelChange)="touch()" [disabled]="readOnly" />
+        </div>
+        <div class="form-field">
+          <label for="fit-growth">Crescimento ao ano (%)</label>
+          <input id="fit-growth" type="text" inputmode="decimal" class="numeric"
+                 [class.invalid]="growthInvalid" [(ngModel)]="draft.growth_rate"
+                 (ngModelChange)="touch()" [disabled]="readOnly" />
+        </div>
+      </div>
+    </section>
+
+    <!-- TRECHOS -->
+    <section class="table-card" aria-labelledby="fit-stretches-title">
+      <header class="section-header">
+        <div>
+          <span class="page-eyebrow">TRECHOS</span>
+          <h2 id="fit-stretches-title">Trechos da rodovia</h2>
+          <p>
+            Segmentos do SNV com o VMD contado. FIT do trecho pelo gráfico:
+            (VMD − {{ number(data.curve.origin_vmd, 0) }}) ÷ {{ number(data.curve.vmd_per_percent, 0) }} em %,
+            zero abaixo de {{ number(data.curve.origin_vmd, 0) }} veículos.
+          </p>
+        </div>
+        @if (!readOnly) {
+          <button type="button" class="secondary-action" data-testid="add-stretch" (click)="addStretch()">
+            + Trecho
+          </button>
+        }
+      </header>
+
+      @if (draft.stretches.length === 0) {
+        <p class="state-message">Nenhum trecho informado.</p>
+      } @else {
+        <div class="table-scroll">
+          <table class="data-table stretches-table" data-testid="stretches-table">
+            <thead>
+              <tr>
+                <th scope="col">SNV</th>
+                <th scope="col">Início</th>
+                <th scope="col">Fim</th>
+                <th scope="col" class="numeric">Extensão (km)</th>
+                <th scope="col" class="numeric">VMD {{ draft.base_year }}</th>
+                <th scope="col" class="numeric">VMD {{ draft.target_year }}</th>
+                <th scope="col" class="numeric">Proporção</th>
+                <th scope="col" class="numeric">FIT do trecho</th>
+                <th scope="col" class="numeric">FIT ponderado</th>
+                @if (!readOnly) {
+                  <th scope="col"><span class="visually-hidden">Ações</span></th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of draft.stretches; track $index; let i = $index) {
+                @let saved = dirty ? null : data.stretches[i];
+                <tr>
+                  <td>
+                    <input type="text" class="cell-input snv-input" maxlength="20"
+                           [attr.aria-label]="'SNV do trecho ' + (i + 1)" [attr.data-testid]="'snv-' + i"
+                           [class.invalid]="snvInvalid(row)" [(ngModel)]="row.snv"
+                           (ngModelChange)="touch()" [disabled]="readOnly" />
+                  </td>
+                  <td>
+                    <input type="text" class="cell-input" maxlength="200"
+                           [attr.aria-label]="'Início do trecho ' + (i + 1)"
+                           [(ngModel)]="row.start" (ngModelChange)="touch()" [disabled]="readOnly" />
+                  </td>
+                  <td>
+                    <input type="text" class="cell-input" maxlength="200"
+                           [attr.aria-label]="'Fim do trecho ' + (i + 1)"
+                           [(ngModel)]="row.end" (ngModelChange)="touch()" [disabled]="readOnly" />
+                  </td>
+                  <td class="numeric">
+                    <input type="text" inputmode="decimal" class="cell-input number-input"
+                           [attr.aria-label]="'Extensão do trecho ' + (i + 1)" [attr.data-testid]="'length-' + i"
+                           [class.invalid]="lengthInvalid(row.length_km)" [(ngModel)]="row.length_km"
+                           (ngModelChange)="touch()" [disabled]="readOnly" />
+                  </td>
+                  <td class="numeric">
+                    <input type="text" inputmode="numeric" class="cell-input number-input"
+                           [attr.aria-label]="'VMD contado do trecho ' + (i + 1)" [attr.data-testid]="'vmd-' + i"
+                           [class.invalid]="vmdInvalid(row)" [(ngModel)]="row.base_vmd"
+                           (ngModelChange)="touch()" [disabled]="readOnly" />
+                  </td>
+                  <td class="numeric nowrap">{{ saved ? number(saved.projected_vmd, 0) : '—' }}</td>
+                  <td class="numeric nowrap">{{ saved ? percent(saved.proportion) : '—' }}</td>
+                  <td class="numeric nowrap">{{ saved ? percent(saved.fit) : '—' }}</td>
+                  <td class="numeric nowrap"><strong>{{ saved ? percent(saved.weighted_fit) : '—' }}</strong></td>
+                  @if (!readOnly) {
+                    <td class="actions">
+                      <button type="button" class="table-action" [attr.data-testid]="'remove-stretch-' + i"
+                              (click)="removeStretch(i)">Remover</button>
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+            @if (!dirty) {
+              <tfoot>
+                <tr class="total-row">
+                  <th scope="row" colspan="3">Total</th>
+                  <td class="numeric nowrap">{{ number(data.result.total_km, 0, 3) }}</td>
+                  <td></td>
+                  <td class="numeric nowrap">{{ number(data.result.weighted_vmd, 0) }}</td>
+                  <td class="numeric nowrap">{{ data.stretches.length ? '100,00%' : '—' }}</td>
+                  <td></td>
+                  <td class="numeric nowrap"><strong>{{ percent(data.result.weighted_fit) }}</strong></td>
+                  @if (!readOnly) {
+                    <td></td>
+                  }
+                </tr>
+              </tfoot>
+            }
+          </table>
+        </div>
+      }
+    </section>
+
+    <!-- CENTROS URBANOS -->
+    <section class="table-card" aria-labelledby="fit-urban-title">
+      <header class="section-header">
+        <div>
+          <span class="page-eyebrow">CENTROS URBANOS</span>
+          <h2 id="fit-urban-title">Interferência dos centros urbanos</h2>
+          <p>
+            Perímetro urbano atravessado sobre a extensão total, vezes o fator
+            (de 0 a {{ urbanFactorMax }}%).
+          </p>
+        </div>
+        @if (!readOnly) {
+          <button type="button" class="secondary-action" data-testid="add-urban-center" (click)="addUrbanCenter()">
+            + Centro urbano
+          </button>
+        }
+      </header>
+
+      @if (draft.urban_centers.length === 0) {
+        <p class="state-message">Nenhum centro urbano informado.</p>
+      } @else {
+        <div class="table-scroll">
+          <table class="data-table urban-table" data-testid="urban-table">
+            <thead>
+              <tr>
+                <th scope="col">Cidade</th>
+                <th scope="col" class="numeric">Perímetro (km)</th>
+                <th scope="col" class="numeric">Fator (%)</th>
+                <th scope="col" class="numeric">Proporção</th>
+                <th scope="col" class="numeric">Interferência</th>
+                @if (!readOnly) {
+                  <th scope="col"><span class="visually-hidden">Ações</span></th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of draft.urban_centers; track $index; let i = $index) {
+                @let saved = dirty ? null : data.urban_centers[i];
+                <tr>
+                  <td>
+                    <input type="text" class="cell-input" maxlength="120"
+                           [attr.aria-label]="'Cidade ' + (i + 1)" [attr.data-testid]="'city-' + i"
+                           [class.invalid]="cityInvalid(row)" [(ngModel)]="row.city"
+                           (ngModelChange)="touch()" [disabled]="readOnly" />
+                  </td>
+                  <td class="numeric">
+                    <input type="text" inputmode="decimal" class="cell-input number-input"
+                           [attr.aria-label]="'Perímetro urbano ' + (i + 1)" [attr.data-testid]="'perimeter-' + i"
+                           [class.invalid]="lengthInvalid(row.perimeter_km)" [(ngModel)]="row.perimeter_km"
+                           (ngModelChange)="touch()" [disabled]="readOnly" />
+                  </td>
+                  <td class="numeric">
+                    <input type="text" inputmode="decimal" class="cell-input number-input"
+                           [attr.aria-label]="'Fator do centro urbano ' + (i + 1)" [attr.data-testid]="'factor-' + i"
+                           [class.invalid]="factorInvalid(row)" [(ngModel)]="row.factor"
+                           (ngModelChange)="touch()" [disabled]="readOnly" />
+                  </td>
+                  <td class="numeric nowrap">{{ saved ? percent(saved.proportion) : '—' }}</td>
+                  <td class="numeric nowrap"><strong>{{ saved ? percent(saved.interference) : '—' }}</strong></td>
+                  @if (!readOnly) {
+                    <td class="actions">
+                      <button type="button" class="table-action" [attr.data-testid]="'remove-urban-center-' + i"
+                              (click)="removeUrbanCenter(i)">Remover</button>
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+
+    <!-- SERVIÇOS -->
+    <section class="table-card" aria-labelledby="fit-services-title">
+      <header class="section-header">
+        <div>
+          <span class="page-eyebrow">SERVIÇOS</span>
+          <h2 id="fit-services-title">Serviços sujeitos ao FIT</h2>
+          <p>Serviços executados com a rodovia em operação. O FIT entra em todas as composições do serviço.</p>
+        </div>
+      </header>
+
+      <div class="services">
+        <label class="check">
+          <input type="checkbox" data-testid="fit-all-services" [checked]="draft.all_services"
+                 [disabled]="readOnly" (change)="setAllServices($any($event.target).checked)" />
+          Todos os serviços do orçamento
+        </label>
+
+        @if (data.services.length === 0) {
+          <p class="state-message">O orçamento ainda não tem serviços.</p>
+        } @else {
+          <ul class="service-list">
+            @for (service of data.services; track service.id) {
+              <li>
+                <label class="check">
+                  <input type="checkbox" [attr.data-testid]="'fit-service-' + service.id"
+                         [checked]="serviceSelected(service.id)"
+                         [disabled]="readOnly || draft.all_services"
+                         (change)="toggleService(service.id, $any($event.target).checked)" />
+                  <span class="code">{{ service.code }}</span>{{ service.description }}
+                </label>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    </section>
+
+    @if (!readOnly) {
+      <div class="save-bar">
+        @if (invalid) {
+          <span class="form-error" role="alert">Confira os campos marcados.</span>
+        }
+        <button type="button" class="primary-action" data-testid="save-fit"
+                [disabled]="saving || invalid || (!dirty && data.configured)" (click)="save()">
+          {{ saving ? 'Gravando…' : 'Gravar FIT' }}
+        </button>
+      </div>
+    }
+  </div>
+}

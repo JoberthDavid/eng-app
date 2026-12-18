@@ -59,6 +59,15 @@
               </strong>
             </span>
 
+            @if (fitCost !== null) {
+              <span data-testid="fit-cost">
+                Custo do FIT ({{ fitPercent }}):
+                <strong>
+                  R$ {{ fitCost | number:'1.4-4':'pt-BR' }}
+                </strong>
+              </span>
+            }
+
           </div>
 
           <div class="calculation-summary-column calculation-summary-column--right">

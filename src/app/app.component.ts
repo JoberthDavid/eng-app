@@ -167,6 +167,7 @@ export class AppComponent {
       ['/comentarios', 'Comentários'],
       ['/transportes', 'Transportes'],
       ['/mobilizacao', 'Mobilização de equipamentos'],
+      ['/fit', 'FIT'],
       ['/materiais-asfalticos', 'Materiais asfálticos'],
       ['/plano-anual', 'Plano anual de trabalho'],
     ];
@@ -186,7 +187,6 @@ export class AppComponent {
       ['/ocorrencias', 'Mapa de ocorrências'],
       ['/ner', 'NER'],
       ['/equipes', 'Equipes'],
-      ['/fit', 'FIT'],
     ];
 
     const section = sections.find(([prefix]) => url.startsWith(prefix));

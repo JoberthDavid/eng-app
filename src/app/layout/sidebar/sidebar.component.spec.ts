@@ -169,6 +169,7 @@ describe('SidebarComponent', () => {
       'BDI do orçamento',
       'NER do orçamento',
       'Cotações do orçamento',
+      'FIT',
       'Transportes',
       'Mobilização',
       'Cronograma',
@@ -180,6 +181,7 @@ describe('SidebarComponent', () => {
     expect(href('budget-nav-bdi')).toBe('/orcamentos/12/bdi');
     expect(href('budget-nav-ner')).toBe('/ner?orcamento=12');
     expect(href('budget-nav-quotations')).toBe('/cotacao-materiais?orcamento=12');
+    expect(href('budget-nav-fit')).toBe('/orcamentos/12/fit');
     expect(active(element)).toEqual(['budget-nav-overview']);
     expect(
       element.querySelector('[data-testid="budget-nav-overview"]')?.getAttribute('aria-current'),
@@ -298,7 +300,6 @@ describe('SidebarComponent', () => {
         'nav-ner',
         'nav-quotations',
         'nav-teams',
-        'nav-fit',
       ]);
       expect(group(element).open).toBeTrue();
       expect(texts(element, '[data-testid="nav-references"] a')).toContain('Cálculo de NER');
@@ -311,7 +312,7 @@ describe('SidebarComponent', () => {
         can: (operation) => operation === 'budget-engine/listar-cotacoes',
       });
 
-      expect(ids(element)).toEqual(['nav-quotations', 'nav-teams', 'nav-fit']);
+      expect(ids(element)).toEqual(['nav-quotations', 'nav-teams']);
       expect(element.querySelector('[data-testid="nav-projects"]')).toBeNull();
     });
 

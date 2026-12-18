@@ -571,6 +571,107 @@ export interface ApiMobilizationInput {
   equipments?: ApiMobilizationEquipmentInput[];
 }
 
+// ==========================================================
+// FIT — FATOR DE INTERFERÊNCIA DO TRÁFEGO (UC9)
+// ==========================================================
+
+export interface ApiFitMethod {
+  code: string;
+  label: string;
+}
+
+export interface ApiFitService {
+  id: number;
+  code: string;
+  description: string;
+  /** O FIT entra nas composições deste serviço. */
+  applies: boolean;
+}
+
+export interface ApiFitStretch {
+  snv: string;
+  start: string;
+  end: string;
+  length_km: string;
+  base_vmd: number;
+  projected_vmd: number;
+  /** Frações: 0.0193 = 1,93%. */
+  proportion: string;
+  fit: string;
+  weighted_fit: string;
+}
+
+export interface ApiFitUrbanCenter {
+  city: string;
+  perimeter_km: string;
+  factor: string;
+  proportion: string;
+  interference: string;
+}
+
+export interface ApiFitIssue {
+  code: string;
+  severity: string;
+  entity_id: string | null;
+  message: string;
+}
+
+export interface ApiBudgetFit {
+  budget_id: number;
+  budget_status: string;
+  /** false = nada gravado: o FIT não entra no cálculo. */
+  configured: boolean;
+  method: string;
+  methods: ApiFitMethod[];
+  base_year: number;
+  target_year: number;
+  growth_rate: string;
+  all_services: boolean;
+  services: ApiFitService[];
+  curve: {
+    origin_vmd: number;
+    vmd_per_percent: number;
+    checked_min_vmd: number;
+    checked_max_vmd: number;
+  };
+  stretches: ApiFitStretch[];
+  urban_centers: ApiFitUrbanCenter[];
+  result: {
+    total_km: string;
+    weighted_vmd: number;
+    weighted_fit: string;
+    urban_interference: string;
+    fit: string;
+  };
+  issues: ApiFitIssue[];
+}
+
+export interface ApiFitStretchInput {
+  snv: string;
+  start: string;
+  end: string;
+  length_km: string;
+  base_vmd: number;
+}
+
+export interface ApiFitUrbanCenterInput {
+  city: string;
+  perimeter_km: string;
+  factor: string;
+}
+
+/** As listas trocam a lista gravada inteira. */
+export interface ApiFitInput {
+  method?: string;
+  base_year?: number;
+  target_year?: number;
+  growth_rate?: string;
+  all_services?: boolean;
+  service_ids?: number[];
+  stretches?: ApiFitStretchInput[];
+  urban_centers?: ApiFitUrbanCenterInput[];
+}
+
 
 // ==========================================================
 // MATERIAIS ASFÁLTICOS (UC11)

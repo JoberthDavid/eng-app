@@ -166,12 +166,8 @@ export const routes: Routes = [
     data: { operation: 'budget-engine/atualizar-bdi' }
   },
 
-  {
-    // Demonstração: o cálculo é só da tela, sem operação no backend.
-    path: 'fit',
-    loadComponent: () => import('./pages/fit/fit-page/fit-page.component').then(module => module.FitPageComponent),
-    canActivate: [authGuard]
-  },
+  // A demonstração do FIT saiu: o FIT agora é de cada orçamento (UC9).
+  { path: 'fit', redirectTo: 'orcamentos' },
 
   {
     path: 'ocorrencias',
@@ -235,6 +231,13 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/budget-mobilization/budget-mobilization-page.component').then(module => module.BudgetMobilizationPageComponent),
     canActivate: [authGuard],
     data: { operation: 'budget-engine/consultar-mobilizacao-orcamento' }
+  },
+
+  {
+    path: 'orcamentos/:budgetId/fit',
+    loadComponent: () => import('./pages/budget-fit/budget-fit-page.component').then(module => module.BudgetFitPageComponent),
+    canActivate: [authGuard],
+    data: { operation: 'budget-engine/consultar-fit-orcamento' }
   },
 
   {

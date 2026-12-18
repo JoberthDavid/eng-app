@@ -15,6 +15,8 @@ import {
 
 import { CompositionCatalogData } from '../../services/composition-catalog.service';
 
+import { formatPercent } from '../../core/format/format';
+
 @Component({
   selector: 'app-composition-panel',
   imports: [DecimalPipe],
@@ -40,6 +42,16 @@ export class CompositionPanelComponent {
   /** Data-base dos preços do orçamento (a do cálculo é a da estrutura). */
   @Input()
   monetaryBaseDate: string | null = null;
+
+  /** Custo do FIT (UC9) por unidade; null quando o FIT não entrou. */
+  get fitCost(): string | null {
+    const costs = this.calculation?.costs;
+    return costs && Number(costs.fit_percentage) > 0 ? costs.fit_cost : null;
+  }
+
+  get fitPercent(): string {
+    return formatPercent(Number(this.calculation?.costs?.fit_percentage ?? 0) * 100);
+  }
 
   /**
    * Código e descrição. A composição do orçamento nem sempre traz a

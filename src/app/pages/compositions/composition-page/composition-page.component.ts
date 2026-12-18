@@ -52,6 +52,8 @@ import {
 } from '../../../services/composition-catalog.service';
 import { refreshView } from '../../../core/view/refresh-view';
 
+import { AuthService } from '../../../core/auth/auth.service';
+
 /** Caminho do nó escolhido na estrutura (?no=0307731.4011209). */
 export function treePathFromParam(value: string | null): string[] {
   return (value ?? '')
@@ -94,12 +96,17 @@ export class CompositionPageComponent {
 
   private readonly budgetApi = inject(BudgetApiService);
 
+  private readonly auth = inject(AuthService);
+
   budgetId: string | null = null;
 
   compositionCode: string | null = null;
 
   /** Serviço de onde a composição foi aberta (?servico=): define as rotas. */
   serviceId: string | null = null;
+
+  /** FIT do serviço (fração); null = não entra no cálculo. */
+  fitPercentage: string | null = null;
 
   /** Transporte da composição no orçamento (momento × preço por via). */
   transport: ApiCompositionTransport | null = null;
@@ -249,9 +256,47 @@ export class CompositionPageComponent {
 
     this.loadCompositionCatalog();
 
-    this.calculateComposition();
+    this.loadFitThenCalculate();
 
     this.loadTransport();
+  }
+
+  /**
+   * FIT do orçamento (UC9): entra no cálculo quando a composição foi aberta
+   * de um serviço sujeito. Sem o serviço, sem permissão ou com erro, calcula
+   * sem FIT (custo referencial).
+   */
+  private loadFitThenCalculate(): void {
+    this.fitPercentage = null;
+
+    if (
+      !this.budgetId ||
+      !this.serviceId ||
+      !this.auth.can('budget-engine/consultar-fit-orcamento')
+    ) {
+      this.calculateComposition();
+      return;
+    }
+
+    this.isCalculating = true;
+    const serviceId = Number(this.serviceId);
+
+    this.contextSubscriptions.add(
+      this.budgetApi
+        .getFit(Number(this.budgetId))
+        .pipe(refreshView(this.cdr))
+        .subscribe({
+          next: (fit) => {
+            const applies = fit.services.some(
+              (service) => service.id === serviceId && service.applies,
+            );
+            this.fitPercentage =
+              applies && Number(fit.result.fit) > 0 ? fit.result.fit : null;
+            this.calculateComposition();
+          },
+          error: () => this.calculateComposition(),
+        }),
+    );
   }
 
   /** Serviço de onde a composição foi aberta, para o subtítulo. */
@@ -637,6 +682,7 @@ export class CompositionPageComponent {
         this.budget.monetaryBaseDate,
       ),
       reference_base_date: this.normalizeDateForApi(composition.referenceDate),
+      ...(this.fitPercentage ? { fit_percentage: this.fitPercentage } : {}),
     };
   }
 

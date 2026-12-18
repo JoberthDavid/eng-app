@@ -77,6 +77,22 @@ describe('CompositionPanelComponent', () => {
     expect(component.formatMonthYear('2017-01-01')).not.toBe(component.formatMonthYear('2023-07-01'));
   });
 
+  it('mostra o custo do FIT só quando ele entrou no cálculo', () => {
+    component.composition = { code: '0307731', description: 'Apoio', referenceDate: '2023-07-01' } as never;
+    component.calculation = calculation('2023-07-01');
+    detectOnPush(fixture);
+    const element: HTMLElement = fixture.nativeElement;
+    expect(element.querySelector('[data-testid="fit-cost"]')).toBeNull();
+
+    component.calculation = {
+      ...(calculation('2023-07-01') as object),
+      costs: { fit_percentage: '0.0193', fit_cost: '0.7720' },
+    } as never;
+    detectOnPush(fixture);
+    const fit = element.querySelector('[data-testid="fit-cost"]')?.textContent?.replace(/\s+/g, ' ').trim();
+    expect(fit).toBe('Custo do FIT (1,93%): R$ 0,7720');
+  });
+
   it('usa a descrição do pricebook quando a composição só tem o código', () => {
     component.composition = { code: '0307731', description: '0307731', referenceDate: '2023-07-01' } as never;
     component.compositionCatalog = { description: 'Aparelho de apoio de neoprene fretado', unit: 'dm³' } as never;

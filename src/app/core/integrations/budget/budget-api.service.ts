@@ -45,7 +45,9 @@ import {
   ApiProjectInput,
   ApiTransportMode,
   ApiTransportRouteInput,
+  ApiBudgetFit,
   ApiBudgetMobilization,
+  ApiFitInput,
   ApiMobilizationInput
 } from './budget-api.models';
 
@@ -368,6 +370,23 @@ export class BudgetApiService {
       operationUrl('gravar-mobilizacao-orcamento'),
       { budget_id: budgetId, ...input }
     );
+  }
+
+  // ==========================================================
+  // FIT (UC9)
+  // ==========================================================
+
+  getFit(budgetId: number): Observable<ApiBudgetFit> {
+    return this.http.get<ApiBudgetFit>(operationUrl('consultar-fit-orcamento'), {
+      params: new HttpParams().set('budget_id', budgetId),
+    });
+  }
+
+  saveFit(budgetId: number, input: ApiFitInput): Observable<ApiBudgetFit> {
+    return this.http.put<ApiBudgetFit>(operationUrl('gravar-fit-orcamento'), {
+      budget_id: budgetId,
+      ...input,
+    });
   }
 
   saveTransportRoutes(

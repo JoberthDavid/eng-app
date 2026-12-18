@@ -13,6 +13,7 @@ import {
   CompositionCalculationRequest,
 } from '../../../core/integrations/composition/composition.models';
 import { Budget } from '../../../models/budget.model';
+import { AuthService } from '../../../core/auth/auth.service';
 
 /** Cálculo com as composições auxiliares dadas (código → filhos). */
 function calculation(
@@ -223,5 +224,66 @@ describe('CompositionPageComponent', () => {
 
     component.transport = { ...transport, mode: 'SERVICES' };
     expect(component.unitCostWithTransport).toBeNull();
+  });
+});
+
+describe('CompositionPageComponent com FIT (UC9)', () => {
+  let calculateDetail: jasmine.Spy;
+  let getFit: jasmine.Spy;
+
+  function create(applies: boolean, canFit = true): void {
+    calculateDetail = jasmine
+      .createSpy('calculateDetail')
+      .and.callFake((request: CompositionCalculationRequest) => of(calculation(request.composition_code, {})));
+    getFit = jasmine.createSpy('getFit').and.returnValue(
+      of({ services: [{ id: 5, applies }], result: { fit: '0.0193' } }),
+    );
+
+    TestBed.configureTestingModule({
+      imports: [CompositionPageComponent],
+      providers: [
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            paramMap: new BehaviorSubject(convertToParamMap({ budgetId: '1', code: '100' })),
+            queryParamMap: new BehaviorSubject(convertToParamMap({ servico: '5' })),
+          },
+        },
+        {
+          provide: ProjectService,
+          useValue: { getBudgetById: () => budget, loadBudget: () => of(budget), getCompositionByBudget: () => null },
+        },
+        { provide: CompositionService, useValue: { calculateDetail } },
+        { provide: CompositionCatalogService, useValue: { getCompositionByCode: () => of(null) } },
+        { provide: AuthService, useValue: { can: () => canFit } },
+        {
+          provide: BudgetApiService,
+          useValue: {
+            getFit,
+            getCompositionTransport: () => of({ lines: [] } as unknown as ApiCompositionTransport),
+          },
+        },
+      ],
+    });
+    TestBed.createComponent(CompositionPageComponent).detectChanges();
+  }
+
+  const sentFit = () => calculateDetail.calls.mostRecent().args[0].fit_percentage;
+
+  it('manda o FIT no cálculo quando o serviço é sujeito', () => {
+    create(true);
+    expect(getFit).toHaveBeenCalledWith(1);
+    expect(sentFit()).toBe('0.0193');
+  });
+
+  it('calcula sem FIT quando o serviço não é sujeito', () => {
+    create(false);
+    expect(sentFit()).toBeUndefined();
+  });
+
+  it('calcula sem FIT quando o perfil não consulta o FIT', () => {
+    create(true, false);
+    expect(getFit).not.toHaveBeenCalled();
+    expect(sentFit()).toBeUndefined();
   });
 });

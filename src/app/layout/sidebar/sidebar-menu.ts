@@ -113,8 +113,6 @@ export const REFERENCE_ITEMS: readonly NavItem[] = [
   },
   // Equipes são de cada usuário no manifold: valem para todos.
   { label: 'Equipes de usuários', link: '/equipes', testId: 'nav-teams' },
-  // Cálculo só na tela, sem backend (vira caso de uso no UC9).
-  { label: 'FIT (demonstração)', link: '/fit', testId: 'nav-fit' },
 ];
 
 /** Telas das páginas gerais: o grupo abre sozinho nelas. */
@@ -194,6 +192,7 @@ export function budgetMenu(budgetId: string): BudgetMenu {
             'budget-engine/consultar-materiais-asfalticos',
             'budget-nav-asphalt',
           ),
+          page('FIT', 'fit', 'budget-engine/consultar-fit-orcamento', 'budget-nav-fit'),
         ],
       },
       {
