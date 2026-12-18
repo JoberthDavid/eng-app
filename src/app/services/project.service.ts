@@ -16,6 +16,7 @@ import {
   BudgetBdi,
   BudgetNer,
   CompositionItem,
+  ServiceGroup,
   ServiceItem
 } from '../models/budget.model';
 
@@ -32,6 +33,7 @@ import {
   ApiBudgetCalculationResponse,
   ApiBudgetCompositionUpdate,
   ApiBudgetInput,
+  ApiBudgetServiceInput,
   ApiProjectInput
 } from '../core/integrations/budget/budget-api.models';
 
@@ -41,7 +43,8 @@ import {
   toBudgetBdi,
   toComposition,
   toProject,
-  toService
+  toService,
+  toServiceGroup
 } from '../core/integrations/budget/budget-api.mapper';
 
 
@@ -73,6 +76,32 @@ export interface NewService {
   description: string;
   unit: string;
   quantity: number;
+  /** Grupo (UC12): só enviado quando definido; null tira do grupo. */
+  groupId?: string | null;
+}
+
+/** Ordem de exibição: posição, depois código. */
+export function sortGroups(groups: ServiceGroup[]): ServiceGroup[] {
+  return [...groups].sort((a, b) => a.position - b.position || a.code.localeCompare(b.code));
+}
+
+export interface NewServiceGroup {
+  code: string;
+  description: string;
+  position?: number;
+}
+
+function serviceInput(input: NewService): ApiBudgetServiceInput {
+  const body: ApiBudgetServiceInput = {
+    code: input.code,
+    description: input.description,
+    unit: input.unit,
+    quantity: String(input.quantity)
+  };
+  if (input.groupId !== undefined) {
+    body.group_id = input.groupId ? Number(input.groupId) : null;
+  }
+  return body;
 }
 
 /** Campos editáveis de uma composição do orçamento. */
@@ -219,12 +248,7 @@ export class ProjectService {
     budgetId: string,
     input: NewService
   ): Observable<ServiceItem> {
-    return this.api.createService(Number(budgetId), {
-      code: input.code,
-      description: input.description,
-      unit: input.unit,
-      quantity: String(input.quantity)
-    }).pipe(
+    return this.api.createService(Number(budgetId), serviceInput(input)).pipe(
       map(toService),
       tap(service => this.budgets.get(budgetId)?.services.push(service))
     );
@@ -354,12 +378,7 @@ export class ProjectService {
     service: ServiceItem,
     input: NewService
   ): Observable<ServiceItem> {
-    return this.api.updateService(Number(service.id), {
-      code: input.code,
-      description: input.description,
-      unit: input.unit,
-      quantity: String(input.quantity)
-    }).pipe(
+    return this.api.updateService(Number(service.id), serviceInput(input)).pipe(
       map(toService),
       map(updated => {
         const cached = this.findService(budgetId, service) ?? service;
@@ -368,11 +387,59 @@ export class ProjectService {
         cached.description = updated.description;
         cached.unit = updated.unit;
         cached.quantity = updated.quantity;
+        cached.groupId = updated.groupId;
         cached.compositions.forEach(composition => {
           composition.quantity = updated.quantity * composition.factor;
         });
 
         return cached;
+      })
+    );
+  }
+
+  // ==========================================================
+  // GRUPOS DE SERVIÇOS (UC12) — usados pelo orçamento e pelo PATO
+  // ==========================================================
+
+  createServiceGroup(budgetId: string, input: NewServiceGroup): Observable<ServiceGroup> {
+    return this.api.createServiceGroup(Number(budgetId), input).pipe(
+      map(toServiceGroup),
+      tap(group => {
+        const budget = this.budgets.get(budgetId);
+        if (budget) {
+          budget.serviceGroups = sortGroups([...(budget.serviceGroups ?? []), group]);
+        }
+      })
+    );
+  }
+
+  updateServiceGroup(budgetId: string, groupId: string, input: Partial<NewServiceGroup>): Observable<ServiceGroup> {
+    return this.api.updateServiceGroup(Number(groupId), input).pipe(
+      map(toServiceGroup),
+      tap(group => {
+        const budget = this.budgets.get(budgetId);
+        if (budget) {
+          budget.serviceGroups = sortGroups(
+            (budget.serviceGroups ?? []).map(item => (item.id === group.id ? group : item))
+          );
+        }
+      })
+    );
+  }
+
+  /** Os serviços do grupo ficam sem grupo. */
+  deleteServiceGroup(budgetId: string, groupId: string): Observable<void> {
+    return this.api.deleteServiceGroup(Number(groupId)).pipe(
+      tap(() => {
+        const budget = this.budgets.get(budgetId);
+        if (budget) {
+          budget.serviceGroups = (budget.serviceGroups ?? []).filter(item => item.id !== groupId);
+          budget.services.forEach(service => {
+            if (service.groupId === groupId) {
+              service.groupId = null;
+            }
+          });
+        }
       })
     );
   }

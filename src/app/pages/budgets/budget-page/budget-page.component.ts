@@ -186,7 +186,73 @@ export class BudgetPageComponent {
       nonNullable: true,
       validators: [Validators.required, Validators.min(0)],
     }),
+
+    /** Grupo (UC12); '' = sem grupo. */
+    groupId: new FormControl('', { nonNullable: true }),
   });
+
+  // ==========================================================
+  // GRUPOS DE SERVIÇOS (UC12) — os mesmos do PATO
+  // ==========================================================
+
+  showGroupForm = false;
+
+  isSavingGroup = false;
+
+  groupSaveError: string | null = null;
+
+  groupForm = new FormGroup({
+    code: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    description: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+  });
+
+  get serviceGroups() {
+    return this.budget?.serviceGroups ?? [];
+  }
+
+  groupLabel(service: ServiceItem): string {
+    const group = this.serviceGroups.find((item) => item.id === service.groupId);
+    return group ? group.code : '—';
+  }
+
+  groupTitle(service: ServiceItem): string {
+    const group = this.serviceGroups.find((item) => item.id === service.groupId);
+    return group ? `${group.code} — ${group.description}` : 'Sem grupo';
+  }
+
+  openGroupForm(): void {
+    this.groupForm.reset({ code: '', description: '' });
+    this.groupSaveError = null;
+    this.showGroupForm = true;
+  }
+
+  createGroup(): void {
+    const budget = this.budget;
+    if (!budget || this.groupForm.invalid || this.isSavingGroup) {
+      this.groupForm.markAllAsTouched();
+      return;
+    }
+    this.isSavingGroup = true;
+    this.groupSaveError = null;
+    const value = this.groupForm.getRawValue();
+    this.projectService
+      .createServiceGroup(budget.id, {
+        code: value.code.trim(),
+        description: value.description.trim(),
+        position: this.serviceGroups.length + 1,
+      })
+      .pipe(refreshView(this.cdr))
+      .subscribe({
+        next: () => {
+          this.isSavingGroup = false;
+          this.showGroupForm = false;
+        },
+        error: (error: unknown) => {
+          this.isSavingGroup = false;
+          this.groupSaveError = apiErrorMessage(error);
+        },
+      });
+  }
 
   get isFinalized(): boolean {
     return this.budget?.status === 'FINALIZED';
@@ -244,6 +310,7 @@ export class BudgetPageComponent {
       description: '',
       unit: '',
       quantity: 0,
+      groupId: '',
     });
 
     this.serviceSaveError = null;
@@ -274,16 +341,13 @@ export class BudgetPageComponent {
 
     const previousCode = editing?.code;
 
+    const value = this.serviceForm.getRawValue();
+
+    const input = { ...value, groupId: value.groupId || null };
+
     const request = editing
-      ? this.projectService.updateService(
-          this.budget.id,
-          editing,
-          this.serviceForm.getRawValue(),
-        )
-      : this.projectService.addServiceToBudget(
-          this.budget.id,
-          this.serviceForm.getRawValue(),
-        );
+      ? this.projectService.updateService(this.budget.id, editing, input)
+      : this.projectService.addServiceToBudget(this.budget.id, input);
 
     request.pipe(refreshView(this.cdr)).subscribe({
       next: (service) => {
@@ -317,6 +381,7 @@ export class BudgetPageComponent {
       description: service.description,
       unit: service.unit,
       quantity: service.quantity,
+      groupId: service.groupId ?? '',
     });
 
     this.serviceSaveError = null;
