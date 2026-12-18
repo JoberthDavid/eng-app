@@ -1132,7 +1132,7 @@ export interface ApiCompositionStructureUpdate {
 // ITENS PRÓPRIOS (UC-19): fora do SICRO, preço por projeto
 // ==========================================================
 
-export type ApiOwnItemKind = 'MA' | 'EQ' | 'MO';
+export type ApiOwnItemKind = 'MA' | 'EQ' | 'MO' | 'CO';
 
 export interface ApiOwnItem {
   id: number;
@@ -1190,4 +1190,31 @@ export interface ApiOwnItemPriceInput {
   productive_value?: string | null;
   unproductive_value?: string | null;
   source?: string;
+}
+
+/** Item da composição própria (UC-19, passo 2): mesmo formato do 13.2. */
+export interface ApiOwnCompositionItem {
+  input_group: string;
+  code: string;
+  description: string;
+  unit: string;
+  quantity: string;
+  input_use: string | null;
+  proprietary_item?: string;
+  /** Item próprio do domínio (descrição e unidade vêm do cadastro). */
+  own?: boolean;
+}
+
+export interface ApiOwnCompositionStructure extends ApiOwnItem {
+  production: string | null;
+  fic: string | null;
+  composition_group: string;
+  items: ApiOwnCompositionItem[];
+}
+
+export interface ApiOwnCompositionInput {
+  production: string;
+  fic: string;
+  composition_group: string;
+  items: Omit<ApiOwnCompositionItem, 'own'>[];
 }

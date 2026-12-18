@@ -4,9 +4,10 @@
       <span class="page-eyebrow">CADASTROS E REFERÊNCIAS</span>
       <h1>Itens próprios</h1>
       <p>
-        Material, equipamento e mão de obra que não existem no SICRO. Cada item é seu ou de uma equipe sua e
-        serve aos projetos desse domínio. O preço é informado em cada projeto (Projeto › Preços dos itens
-        próprios) e reajustado até a data-base de cada orçamento.
+        Material, equipamento, mão de obra e composição que não existem no SICRO. Cada item é seu ou de uma
+        equipe sua e serve aos projetos desse domínio. O preço dos insumos é informado em cada projeto (Projeto ›
+        Preços dos itens próprios) e reajustado até a data-base de cada orçamento; o custo da composição sai
+        da estrutura dela.
       </p>
     </div>
   </header>
@@ -151,7 +152,13 @@
                     }
                   </td>
                 } @else {
-                  <td><strong>{{ item.code }}</strong></td>
+                  <td>
+                    <strong>{{ item.code }}</strong>
+                    @if (item.kind === 'CO') {
+                      <a class="structure-link" [routerLink]="['/itens-proprios', item.id, 'estrutura']"
+                         [attr.data-testid]="'own-structure-' + item.code">Estrutura</a>
+                    }
+                  </td>
                   <td>{{ kindLabels[item.kind] }}</td>
                   <td>{{ item.description }}</td>
                   <td>{{ item.unit }}</td>

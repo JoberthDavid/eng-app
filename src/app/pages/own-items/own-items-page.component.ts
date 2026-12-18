@@ -8,6 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { Observable, filter, switchMap } from 'rxjs';
 
 import { apiErrorMessage } from '../../core/api/api-error';
@@ -22,12 +23,13 @@ export const OWN_KIND_LABELS: Record<ApiOwnItemKind, string> = {
   MA: 'Material',
   EQ: 'Equipamento',
   MO: 'Mão de obra',
+  CO: 'Composição',
 };
 
-export const OWN_KINDS: ApiOwnItemKind[] = ['MA', 'EQ', 'MO'];
+export const OWN_KINDS: ApiOwnItemKind[] = ['MA', 'EQ', 'MO', 'CO'];
 
 /** Unidade sugerida para o tipo novo. */
-const DEFAULT_UNITS: Record<ApiOwnItemKind, string> = { MA: '', EQ: 'h', MO: 'h' };
+const DEFAULT_UNITS: Record<ApiOwnItemKind, string> = { MA: '', EQ: 'h', MO: 'h', CO: '' };
 
 interface Draft {
   description: string;
@@ -37,14 +39,15 @@ interface Draft {
 }
 
 /**
- * Itens próprios (UC-19; /itens-proprios): material, equipamento e mão de
- * obra que não existem no SICRO. O item é do usuário ou de uma equipe dele
+ * Itens próprios (UC-19; /itens-proprios): material, equipamento, mão de
+ * obra e composição que não existem no SICRO. A estrutura da composição
+ * fica em /itens-proprios/:id/estrutura. O item é do usuário ou de uma equipe dele
  * e serve aos projetos desse domínio; o preço é informado em cada projeto
  * (Projeto › Preços dos itens próprios).
  */
 @Component({
   selector: 'app-own-items-page',
-  imports: [FormsModule],
+  imports: [FormsModule, RouterLink],
   templateUrl: './own-items-page.component.html',
   styleUrl: './own-items-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -75,7 +78,7 @@ export class OwnItemsPageComponent implements OnInit {
   });
 
   readonly counts = computed(() => {
-    const counts: Record<string, number> = { '': 0, MA: 0, EQ: 0, MO: 0 };
+    const counts: Record<string, number> = { '': 0, MA: 0, EQ: 0, MO: 0, CO: 0 };
     for (const item of this.items()) {
       if (this.showInactive() || item.active) {
         counts[item.kind]++;
@@ -189,7 +192,10 @@ export class OwnItemsPageComponent implements OnInit {
       }),
       (created) => {
         this.items.update((list) => sortItems([...list, created]));
-        this.message = `${created.code} cadastrado. Informe o preço dele em cada projeto que o usar.`;
+        this.message =
+          created.kind === 'CO'
+            ? `${created.code} cadastrada. Monte a estrutura dela em "Estrutura".`
+            : `${created.code} cadastrado. Informe o preço dele em cada projeto que o usar.`;
         this.description = this.unitMass = '';
         this.code = '';
         this.unit = DEFAULT_UNITS[this.kind];

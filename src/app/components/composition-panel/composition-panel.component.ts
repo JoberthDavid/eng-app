@@ -32,6 +32,9 @@ export class CompositionPanelComponent {
 
   @Input() compositionCatalog: CompositionCatalogData | null = null;
 
+  /** UC-19: códigos de itens e composições próprios (selo "Próprio"). */
+  @Input() ownCodes: ReadonlySet<string> = new Set<string>();
+
   @Input()
   calculation: CompositionCalculationDetailResponse | null = null;
 

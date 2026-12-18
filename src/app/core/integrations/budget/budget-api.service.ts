@@ -43,6 +43,8 @@ import {
   ApiBudgetInputValue,
   ApiOwnItem,
   ApiOwnItemInput,
+  ApiOwnCompositionInput,
+  ApiOwnCompositionStructure,
   ApiOwnItemPriceInput,
   ApiOwnItemWithPrice,
   ApiProjectOwnItemPrices,
@@ -694,6 +696,21 @@ export class BudgetApiService {
 
   deleteOwnItem(itemId: number): Observable<void> {
     return this.http.delete<void>(operationUrl('excluir-item-proprio'), {
+      params: new HttpParams().set('own_item_id', itemId)
+    });
+  }
+
+  getOwnCompositionStructure(itemId: number | string): Observable<ApiOwnCompositionStructure> {
+    return this.http.get<ApiOwnCompositionStructure>(operationUrl('consultar-estrutura-composicao-propria'), {
+      params: new HttpParams().set('own_item_id', itemId)
+    });
+  }
+
+  saveOwnCompositionStructure(
+    itemId: number | string,
+    input: ApiOwnCompositionInput
+  ): Observable<ApiOwnCompositionStructure> {
+    return this.http.put<ApiOwnCompositionStructure>(operationUrl('gravar-estrutura-composicao-propria'), input, {
       params: new HttpParams().set('own_item_id', itemId)
     });
   }

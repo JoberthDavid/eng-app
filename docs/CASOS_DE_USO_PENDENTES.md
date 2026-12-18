@@ -1027,14 +1027,39 @@ pricebook-engine:
     PM-0001 a R$ 80,00 em 07/2023 foram reajustados pelo IGP-DI para
     91,04/36,42 e 48,56; o PE-0001 entrou na estrutura da 1416201 e na
     curva ABC de insumos (R$ 1,29, classe A dos equipamentos).
-- [ ] **Passo 2: composições próprias.**
-  - [ ] Cabeçalho e itens, auxiliar própria, verificação de ciclo.
-  - [ ] Entrada da composição própria no serviço do orçamento.
-  - [ ] composition-engine: composição raiz ou auxiliar sem SICRO.
-  - [ ] Detalhe da composição (painel) com a origem "Próprio".
+- [x] **Passo 2: composições próprias** — feito em 18/12/2026.
+  - [x] budget-engine: `OwnItem` do tipo `CO` (código PC-0001) com produção
+    da equipe, FIC e grupo; itens em `OwnCompositionItem` (EQ com
+    utilização, MO, MA, AX, TF e transportes), do SICRO ou próprios. API
+    `/own-items/{id}/structure` (GET/PUT). Recusa item próprio no grupo
+    errado, a composição como auxiliar dela mesma e ciclos de auxiliares
+    ("Ciclo de auxiliares: PC-0002 → PC-0001 → PC-0002."). Composição
+    própria não tem preço por projeto: o custo sai da estrutura.
+  - [x] Cálculo: a estrutura própria vai ao composition-engine com
+    data-base `*` (vale em todas as datas do orçamento), como raiz ou como
+    auxiliar, junto com as auxiliares próprias alcançáveis. Composição sem
+    produção, ou insumo próprio sem preço dentro dela, vira aviso. Os
+    transportes da composição própria ainda não entram no custo (aviso
+    `OWN_COMPOSITION_TRANSPORTS`).
+  - [x] composition-engine: sem mudança; a estrutura enviada no cálculo já
+    substitui a do pricebook.
+  - [x] manifold: `consultar-estrutura-composicao-propria` e
+    `gravar-estrutura-composicao-propria`.
+  - [x] eng-app: aba "Composições" em "Itens próprios" com o link
+    "Estrutura" (editor no estilo do 13.2, grupo sugerido pelo código);
+    no serviço do orçamento, as próprias aparecem primeiro na busca (selo
+    "Própria", filtro "Só próprias") e entram sem prévia; o detalhe da
+    composição mostra cabeçalho e árvore da própria, com o selo "Próprio"
+    nos itens.
+  - [x] E2E (orçamento 1, serviço S1): PC-0001 (produção 20, FIC 0,01; PE-0001
+    1 h com utilização 0,8, P9825 2 h e 0,1 m³ da auxiliar PC-0002) custou
+    R$ 11,72/m², total R$ 187,52; a PC-0002 (PM-0001 1,1 m³ e P9825 1 h,
+    produção 8) custou R$ 55,98/m³. A curva ABC trouxe PM-0001, P9825 e
+    PE-0001.
 - [ ] **Passo 3: o resto do orçamento.**
-  - [ ] Cópia na finalização.
-  - [ ] ABC, cronograma, PATO, transportes (massa unitária) e mobilização.
+  - [ ] Cópia na finalização (itens e composições próprias).
+  - [ ] ABC, cronograma, PATO, transportes da composição própria (massa
+    unitária, consulta de fatores com as estruturas) e mobilização.
   - [ ] Testes de ponta a ponta, E2E e documentação.
 
 **Fora deste caso de uso** (depois, se quiser):
@@ -1330,7 +1355,7 @@ orçamento).
 7. ~~**17, fornecedor e local na cotação:**~~ feito em 18/12/2026.
 8. ~~**18, origens asfálticas por shapefile:**~~ feito em 18/12/2026.
 9. **19, itens próprios fora do SICRO** (pedido em 18/12/2026): ~~passo 1
-   (insumos próprios)~~ feito em 18/12/2026, passo 2 (composições próprias), passo 3
+   (insumos próprios)~~ e ~~passo 2 (composições próprias)~~ feitos em 18/12/2026, passo 3
    (finalização e relatórios). Decisões 1, 2 e 3 confirmadas em 18/12/2026,
    com o preço por projeto.
 

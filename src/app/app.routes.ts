@@ -237,6 +237,13 @@ export const routes: Routes = [
     data: { operation: 'budget-engine/listar-itens-proprios' }
   },
   {
+    path: 'itens-proprios/:id/estrutura',
+    loadComponent: () => import('./pages/own-items/own-composition/own-composition-page.component')
+      .then(m => m.OwnCompositionPageComponent),
+    canActivate: [authGuard],
+    data: { operation: 'budget-engine/consultar-estrutura-composicao-propria' }
+  },
+  {
     path: 'projetos/:id/itens-proprios',
     loadComponent: () => import('./pages/projects/project-own-prices/project-own-prices-page.component')
       .then(m => m.ProjectOwnPricesPageComponent),

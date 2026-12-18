@@ -73,6 +73,8 @@ export function treePathFromParam(value: string | null): string[] {
  * O Angular reaproveita esta tela quando só os parâmetros mudam, então ela
  * acompanha os parâmetros em vez de lê-los uma vez.
  */
+const EMPTY_CODES: ReadonlySet<string> = new Set<string>();
+
 @Component({
   selector: 'app-composition-page',
   imports: [CompositionPanelComponent, CompositionTreeComponent, RouterLink],
@@ -117,6 +119,28 @@ export class CompositionPageComponent {
    * sem permissão ou com erro (custo referencial do SICRO).
    */
   calculationData: ApiBudgetCalculationData | null = null;
+
+  /**
+   * UC-19: códigos próprios do cálculo: insumos marcados como próprios e
+   * composições enviadas pelo orçamento fora do padrão do SICRO (7 dígitos).
+   */
+  ownCodes: ReadonlySet<string> = EMPTY_CODES;
+
+  private ownCodesOf(data: ApiBudgetCalculationData | null): ReadonlySet<string> {
+    if (!data) {
+      return EMPTY_CODES;
+    }
+    const codes = new Set(data.input_values.filter((item) => item.own).map((item) => item.code));
+    for (const structures of Object.values(data.compositions_by_base_date)) {
+      for (const structure of structures) {
+        const code = String(structure['generic_item'] ?? '');
+        if (code && !/^\d{7}$/.test(code)) {
+          codes.add(code);
+        }
+      }
+    }
+    return codes;
+  }
 
   /** Transporte da composição no orçamento (momento × preço por via). */
   transport: ApiCompositionTransport | null = null;
@@ -278,6 +302,7 @@ export class CompositionPageComponent {
    */
   private loadBudgetDataThenCalculate(): void {
     this.calculationData = null;
+    this.ownCodes = EMPTY_CODES;
 
     if (!this.budgetId || !this.auth.can('budget-engine/consultar-dados-calculo-orcamento')) {
       this.loadFitThenCalculate();
@@ -293,6 +318,11 @@ export class CompositionPageComponent {
         .subscribe({
           next: (data) => {
             this.calculationData = data;
+            this.ownCodes = this.ownCodesOf(data);
+            if (!this.compositionCatalog) {
+              this.compositionCatalog = this.ownRootCatalog();
+              this.describeTreeRoot();
+            }
             this.loadFitThenCalculate();
           },
           error: () => this.loadFitThenCalculate(),
@@ -451,6 +481,41 @@ export class CompositionPageComponent {
     };
   }
 
+  /** Cabeçalho da composição raiz quando o SICRO não a tem (própria, UC-19). */
+  private ownRootCatalog(): CompositionCatalogData | null {
+    return this.composition ? this.structureCatalog(this.composition.code, this.composition.referenceDate) : null;
+  }
+
+  /**
+   * Cabeçalho (descrição, unidade, produção, FIC) tirado da estrutura que o
+   * orçamento manda ao cálculo: serve à composição própria, que o catálogo
+   * do SICRO não tem.
+   */
+  private structureCatalog(code: string, referenceDate: string): CompositionCatalogData | null {
+    const data = this.calculationData;
+    if (!data) {
+      return null;
+    }
+    let base: string;
+    try {
+      base = this.normalizeDateForApi(referenceDate);
+    } catch {
+      return null;
+    }
+    const structure = (data.compositions_by_base_date[base] ?? []).find((item) => item['generic_item'] === code);
+    if (!structure) {
+      return null;
+    }
+    return {
+      id: 0,
+      code,
+      description: String(structure['generic_description'] ?? ''),
+      unit: String(structure['unit'] ?? ''),
+      fic: Number(structure['fic'] ?? 0),
+      production: Number(structure['production'] ?? 0),
+    };
+  }
+
   private loadCompositionCatalog(): void {
     if (!this.composition) {
       this.compositionCatalog = null;
@@ -466,12 +531,13 @@ export class CompositionPageComponent {
         .pipe(refreshView(this.cdr))
         .subscribe({
           next: (catalog) => {
-            this.compositionCatalog = catalog;
+            this.compositionCatalog = catalog ?? this.ownRootCatalog();
             this.describeTreeRoot();
           },
 
           error: () => {
-            this.compositionCatalog = null;
+            this.compositionCatalog = this.ownRootCatalog();
+            this.describeTreeRoot();
           },
         }),
     );
@@ -666,7 +732,8 @@ export class CompositionPageComponent {
       calculation: this.compositionService.calculateDetail(request),
     }).pipe(refreshView(this.cdr)).subscribe({
       next: (response) => {
-        this.selectedCompositionCatalog = response.catalog;
+        this.selectedCompositionCatalog =
+          response.catalog ?? this.structureCatalog(node.composition.code, node.composition.referenceDate);
         this.selectedCalculation = response.calculation;
         this.selectedSectionTotals = this.calculateSectionTotals(
           response.calculation,

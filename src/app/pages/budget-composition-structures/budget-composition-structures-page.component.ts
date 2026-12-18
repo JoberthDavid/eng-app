@@ -41,6 +41,20 @@ export const STRUCTURE_GROUP_LABELS: Record<ApiStructureGroup, string> = {
 
 export const STRUCTURE_GROUPS = Object.keys(STRUCTURE_GROUP_LABELS) as ApiStructureGroup[];
 
+/**
+ * Grupo pelo padrão do código do SICRO: composição (7 dígitos) é
+ * auxiliar; E0000 equipamento; P0000 mão de obra; M0000 material.
+ * Null quando o código não diz o grupo.
+ */
+export function sicroGroupOf(code: string): ApiStructureGroup | null {
+  const value = code.trim().toUpperCase();
+  if (/^\d{7}$/.test(value)) {
+    return 'AX';
+  }
+  const prefix: Record<string, ApiStructureGroup> = { E: 'EQ', P: 'MO', M: 'MA' };
+  return /^[EPM]\d{4}$/.test(value) ? prefix[value[0]] : null;
+}
+
 /** Linha da estrutura em edição. */
 export interface DraftItem {
   key: number;
@@ -164,10 +178,11 @@ export class BudgetCompositionStructuresPageComponent implements OnInit {
   /** Código de item próprio digitado: grupo, descrição e unidade dele. */
   codeChanged(item: DraftItem, code: string): void {
     item.code = code;
+    item.input_group = sicroGroupOf(code) ?? item.input_group;
     const own = this.ownItems().find((entry) => entry.code === code.trim().toUpperCase());
     if (own) {
       item.code = own.code;
-      item.input_group = own.kind;
+      item.input_group = own.kind === 'CO' ? 'AX' : own.kind;
       item.description = own.description;
       item.unit = own.unit;
     }

@@ -67,6 +67,17 @@ describe('OwnItemsPageComponent', () => {
 
   afterEach(() => http?.verify());
 
+  it('UC-19 passo 2: composição própria com link para a estrutura, também para quem só lê', () => {
+    const calcada = item({ id: 9, kind: 'CO', kind_label: 'Composição', code: 'PC-0001', description: 'Calçada', unit: 'm²', unit_mass: null });
+    setUp(['budget-engine/listar-itens-proprios'], [item(), calcada]);
+    component.kindFilter.set('CO');
+    fixture.detectChanges();
+    expect(component.counts()['CO']).toBe(1);
+    const link = query('[data-testid="own-structure-PC-0001"]') as HTMLAnchorElement;
+    expect(link.getAttribute('href')).toBe('/itens-proprios/9/estrutura');
+    expect(query('[data-testid="own-structure-PM-0001"]')).toBeNull();
+  });
+
   it('lista os ativos com tipo, domínio e massa; inativos só a pedido', () => {
     setUp(editor);
     const brita = query('[data-testid="own-item-PM-0001"]')!;

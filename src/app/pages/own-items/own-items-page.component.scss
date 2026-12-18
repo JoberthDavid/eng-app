@@ -82,3 +82,8 @@
 tr.inactive td {
   color: var(--color-text-muted);
 }
+
+.structure-link {
+  margin-left: var(--space-2, 0.5rem);
+  font-size: 0.875rem;
+}

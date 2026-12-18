@@ -1,0 +1,170 @@
+<div class="page">
+  <header class="page-header">
+    <div>
+      <span class="page-eyebrow">ITENS PRÓPRIOS · COMPOSIÇÃO</span>
+      <h1>
+        @if (composition) {
+          {{ composition.code }} — {{ composition.description }}
+        } @else {
+          Composição própria
+        }
+      </h1>
+      @if (composition) {
+        <p>
+          Unidade {{ composition.unit }}. A estrutura vale em todos os projetos do domínio e em qualquer
+          data-base: as auxiliares do SICRO usam a data-base da composição no orçamento, e os insumos próprios
+          usam o preço de cada projeto.
+        </p>
+      }
+    </div>
+    <a class="secondary-action" routerLink="/itens-proprios">← Itens próprios</a>
+  </header>
+
+  @if (error) {
+    <p class="alert alert--danger" role="alert" data-testid="own-composition-error">{{ error }}</p>
+  }
+  @if (message) {
+    <p class="alert alert--success" role="status" data-testid="own-composition-message">{{ message }}</p>
+  }
+
+  @if (loading) {
+    <p class="state-message" role="status">Carregando a composição…</p>
+  } @else if (composition) {
+    <section class="table-card" data-testid="own-composition-editor">
+      <div class="header-form">
+        <div class="form-field">
+          <label for="oc-production">Produção ({{ composition.unit }}/h)</label>
+          <input id="oc-production" type="text" inputmode="decimal" class="numeric" [(ngModel)]="production"
+                 [disabled]="!canEdit" data-testid="oc-production" />
+        </div>
+        <div class="form-field">
+          <label for="oc-fic">FIC</label>
+          <input id="oc-fic" type="text" inputmode="decimal" class="numeric" [(ngModel)]="fic" [disabled]="!canEdit"
+                 data-testid="oc-fic" />
+        </div>
+        <div class="form-field">
+          <label for="oc-group">Grupo</label>
+          <input id="oc-group" type="text" maxlength="10" [(ngModel)]="compositionGroup" [disabled]="!canEdit"
+                 data-testid="oc-group" />
+        </div>
+      </div>
+
+      @if (suggestions().length) {
+        <datalist id="own-composition-codes">
+          @for (own of suggestions(); track own.id) {
+            <option [value]="own.code">{{ own.description }} ({{ own.unit }})</option>
+          }
+        </datalist>
+      }
+      <p class="hint">
+        Use códigos do SICRO ou itens próprios (sugeridos ao digitar). Uma composição própria entra como
+        atividade auxiliar; a que usa esta composição, direta ou indiretamente, é recusada.
+      </p>
+
+      <div class="table-scroll">
+        <table class="data-table" data-testid="own-composition-items">
+          <thead>
+            <tr>
+              <th scope="col">Grupo</th>
+              <th scope="col">Código</th>
+              <th scope="col">Item</th>
+              <th scope="col">Un.</th>
+              <th scope="col" class="numeric">Quantidade</th>
+              <th scope="col" class="numeric">Utilização</th>
+              @if (canEdit) {
+                <th scope="col"><span class="visually-hidden">Ações</span></th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows; track row.key) {
+              <tr [attr.data-testid]="'oc-row-' + (row.code || 'novo-' + row.key)">
+                <td>
+                  @if (canEdit) {
+                    <select class="edit-input" [name]="'group-' + row.key" [(ngModel)]="row.input_group" aria-label="Grupo">
+                      @for (group of groups; track group) {
+                        <option [value]="group">{{ groupLabels[group] }}</option>
+                      }
+                    </select>
+                  } @else {
+                    {{ groupLabels[row.input_group] }}
+                  }
+                </td>
+                <td>
+                  @if (canEdit) {
+                    <input type="text" class="edit-input" maxlength="20" [name]="'code-' + row.key" [ngModel]="row.code"
+                           (ngModelChange)="codeChanged(row, $event)" list="own-composition-codes" aria-label="Código"
+                           data-testid="oc-code" />
+                  } @else {
+                    {{ row.code }}
+                  }
+                  @if (isOwn(row.code)) {
+                    <span class="badge own-badge" data-testid="oc-own-badge">Próprio</span>
+                  }
+                </td>
+                <td>
+                  @if (canEdit) {
+                    <input type="text" class="edit-input wide-input" maxlength="250" [name]="'description-' + row.key"
+                           [(ngModel)]="row.description" aria-label="Descrição" />
+                  } @else {
+                    {{ row.description || '—' }}
+                  }
+                </td>
+                <td>
+                  @if (canEdit) {
+                    <input type="text" class="edit-input narrow-input" maxlength="30" [name]="'unit-' + row.key"
+                           [(ngModel)]="row.unit" aria-label="Unidade" />
+                  } @else {
+                    {{ row.unit }}
+                  }
+                </td>
+                <td class="numeric">
+                  @if (canEdit) {
+                    <input type="text" inputmode="decimal" class="numeric edit-input" [name]="'quantity-' + row.key"
+                           [(ngModel)]="row.quantity" [attr.aria-label]="'Quantidade de ' + row.code"
+                           [attr.data-testid]="'oc-quantity-' + row.key" />
+                  } @else {
+                    {{ row.quantity }}
+                  }
+                </td>
+                <td class="numeric">
+                  @if (row.input_group === 'EQ') {
+                    @if (canEdit) {
+                      <input type="text" inputmode="decimal" class="numeric edit-input" [name]="'use-' + row.key"
+                             [(ngModel)]="row.input_use" [attr.aria-label]="'Utilização de ' + row.code"
+                             [attr.data-testid]="'oc-use-' + row.key" />
+                    } @else {
+                      {{ row.input_use }}
+                    }
+                  } @else {
+                    —
+                  }
+                </td>
+                @if (canEdit) {
+                  <td class="actions">
+                    <button type="button" class="table-action danger" (click)="removeRow(row)">Remover</button>
+                  </td>
+                }
+              </tr>
+            } @empty {
+              <tr>
+                <td [attr.colspan]="canEdit ? 7 : 6" class="state-message" data-testid="oc-empty">
+                  Nenhum item: inclua equipamentos, mão de obra, materiais e atividades.
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (canEdit) {
+        <footer class="editor-footer">
+          <button type="button" class="secondary-action" (click)="addRow()" data-testid="oc-add">Incluir item</button>
+          <output class="hint" data-testid="oc-invalid">{{ invalidReason }}</output>
+          <button type="button" class="primary-action" [disabled]="saving || !!invalidReason" (click)="save()"
+                  data-testid="oc-save">Gravar estrutura</button>
+        </footer>
+      }
+    </section>
+  }
+</div>

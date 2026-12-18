@@ -152,6 +152,9 @@
 
                 <td>
                   {{ equipment.description }}
+                  @if (ownCodes.has(equipment.code)) {
+                    <span class="badge" data-testid="panel-own-badge">Próprio</span>
+                  }
                 </td>
 
                 <td>
@@ -259,6 +262,9 @@
 
                 <td>
                   {{ labor.description }}
+                  @if (ownCodes.has(labor.code)) {
+                    <span class="badge" data-testid="panel-own-badge">Próprio</span>
+                  }
                 </td>
 
                 <td>
@@ -358,6 +364,9 @@
 
                 <td>
                   {{ material.description }}
+                  @if (ownCodes.has(material.code)) {
+                    <span class="badge" data-testid="panel-own-badge">Próprio</span>
+                  }
                 </td>
 
                 <td>
@@ -456,6 +465,9 @@
 
                 <td>
                   {{ auxiliary.description }}
+                  @if (ownCodes.has(auxiliary.code)) {
+                    <span class="badge" data-testid="panel-own-badge">Próprio</span>
+                  }
                 </td>
 
                 <td>
@@ -554,6 +566,9 @@
 
                 <td>
                   {{ fixedTime.description }}
+                  @if (ownCodes.has(fixedTime.code)) {
+                    <span class="badge" data-testid="panel-own-badge">Próprio</span>
+                  }
                 </td>
 
                 <td>

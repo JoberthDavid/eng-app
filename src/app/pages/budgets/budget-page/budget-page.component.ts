@@ -867,6 +867,40 @@ export class BudgetPageComponent {
           console.error('Erro ao buscar as descrições das composições:', error);
         },
       });
+
+    this.loadOwnCompositionDescriptions(compositions);
+  }
+
+  /** UC-19: a descrição da composição própria vem do cadastro do domínio. */
+  private loadOwnCompositionDescriptions(compositions: { code: string; description: string }[]): void {
+    const projectId = this.budget?.projectId;
+
+    if (
+      !projectId ||
+      // Composição do SICRO tem 7 dígitos; outro código pode ser própria.
+      !compositions.some((composition) => !/^\d{7}$/.test(composition.code)) ||
+      (this.auth.user() && !this.auth.can('budget-engine/listar-itens-proprios'))
+    ) {
+      return;
+    }
+
+    this.budgetApi
+      .listOwnItems({ projectId, kind: 'CO' })
+      .pipe(refreshView(this.cdr))
+      .subscribe({
+        next: (response) => {
+          const byCode = new Map(response.results.map((item) => [item.code, item.description]));
+
+          for (const composition of compositions) {
+            const description = byCode.get(composition.code);
+
+            if (description) {
+              composition.description = description;
+            }
+          }
+        },
+        error: () => undefined,
+      });
   }
 
   calculateCosts(): void {

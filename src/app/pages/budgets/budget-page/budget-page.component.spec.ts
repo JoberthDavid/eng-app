@@ -71,6 +71,9 @@ const calculated = (unitCost: string, totalCost: string) => ({
 /** Itens que o catálogo devolve às descrições das composições (code__in). */
 let catalogItems: SicroItem[] = [];
 
+/** UC-19: composições próprias do projeto (listar-itens-proprios). */
+let ownCompositions: object[] = [];
+
 describe('BudgetPageComponent', () => {
   let component: BudgetPageComponent;
   let fixture: ComponentFixture<BudgetPageComponent>;
@@ -149,7 +152,14 @@ describe('BudgetPageComponent', () => {
     detectOnPush(fixture);
   }
 
+  function flushOwn(): void {
+    http
+      .match((req) => req.url === url('listar-itens-proprios'))
+      .forEach((request) => request.flush({ results: ownCompositions }));
+  }
+
   function flushDescriptions(): void {
+    flushOwn();
     http
       .match((req) => req.url === SEARCH_URL && req.params.has('code__in'))
       .forEach((request) =>
@@ -165,9 +175,11 @@ describe('BudgetPageComponent', () => {
   /** Abre o formulário de composição e devolve o componente filho. */
   function openForm(): BudgetCompositionFormComponent {
     detectOnPush(fixture);
-    return fixture.debugElement.query(
+    const form = fixture.debugElement.query(
       By.directive(BudgetCompositionFormComponent),
     ).componentInstance;
+    flushOwn();
+    return form;
   }
 
   /** Abre o formulário de dados do orçamento e devolve o filho. */
@@ -177,7 +189,10 @@ describe('BudgetPageComponent', () => {
       .componentInstance;
   }
 
-  beforeEach(() => (catalogItems = []));
+  beforeEach(() => {
+    catalogItems = [];
+    ownCompositions = [];
+  });
 
   afterEach(() => http.verify());
 
@@ -533,6 +548,53 @@ describe('BudgetPageComponent', () => {
       source_files: sourceFiles,
       descriptions: [{ id: 1, source_files: [], group: 'CO', description }],
     });
+
+    it('UC-19: junta as composições próprias, filtra só as próprias e grava sem prévia', fakeAsync(() => {
+      ownCompositions = [
+        {
+          id: 4, kind: 'CO', kind_label: 'Composição', code: 'PC-0001', description: 'Calçada própria',
+          unit: 'm²', unit_mass: null, active: true, team_id: null, owner_user_id: 1, in_use: false, updated_at: '',
+        },
+      ];
+      setUpSync();
+      compositionServiceMock.calculate.calls.reset();
+
+      component.openAddComposition(component.budget!.services[0]);
+      const form = openForm();
+      expect(form.ownCompositions.length).toBe(1);
+
+      // Com o SICRO: a própria vem primeiro.
+      form.compositionSearch.setValue('calç');
+      tick(300);
+      http.expectOne((req) => req.url === SEARCH_URL).flush({
+        count: 1, next: null, previous: null, results: [SICRO('4011209', 'Calçada de concreto')],
+      });
+      expect(form.compositionSuggestions.map((item) => [item.code, !!item.own])).toEqual([
+        ['PC-0001', true],
+        ['4011209', false],
+      ]);
+
+      // Só próprias: não consulta o SICRO.
+      form.toggleOnlyOwn(true);
+      tick(300);
+      http.expectNone((req) => req.url === SEARCH_URL);
+      expect(form.compositionSuggestions.map((item) => item.code)).toEqual(['PC-0001']);
+
+      form.selectComposition(form.compositionSuggestions[0]);
+      form.compositionForm.controls.referenceDate.setValue('2023-07-01');
+      form.addComposition();
+
+      expect(compositionServiceMock.calculate).not.toHaveBeenCalled();
+      const request = http.expectOne(url('adicionar-composicao'));
+      expect(request.request.body.composition_id).toBe('PC-0001');
+      request.flush({
+        id: 9, label: 2, composition_id: 'PC-0001', reference_base_date: '2023-07-01', factor: '1.000000',
+        budget_bdi_id: null,
+      });
+      http.expectOne(url('calcular-orcamento')).flush(calculated('12.00', '120.00'));
+      flushOwn();
+      expect(component.budget!.services[0].compositions.at(-1)?.description).toBe('Calçada própria');
+    }));
 
     it('busca no pricebook-engine pelo termo digitado e escolhe a composição', fakeAsync(() => {
       setUpSync();

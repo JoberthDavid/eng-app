@@ -232,7 +232,7 @@ describe('BituminousMaterialsPageComponent', () => {
     fixture.detectChanges();
   };
 
-  afterEach(() => http.verify());
+  afterEach(() => http?.verify());
 
   it('sem orçamento, orienta a abrir pelo orçamento', () => {
     setup({});

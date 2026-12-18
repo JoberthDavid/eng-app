@@ -67,6 +67,36 @@ describe('CompositionPanelComponent', () => {
     } as never;
   }
 
+  it('UC-19: selo "Próprio" nos itens e auxiliares próprios', () => {
+    component.composition = { code: 'PC-0001', description: 'Calçada', referenceDate: '2023-07-01' } as never;
+    component.ownCodes = new Set(['PM-0001', 'PC-0002']);
+    component.calculation = {
+      composition_id: 'PC-0001',
+      reference_base_date: '2023-07-01',
+      unit_cost: '11.72',
+      costs: {},
+      detail: {
+        equipment: [],
+        labor: [],
+        materials: [
+          { code: 'PM-0001', description: 'Brita reciclada', unit: 'm³', quantity: '1', monetary_value: '48.55', total_cost: '48.55' },
+          { code: 'M1796', description: 'Gás acetileno', unit: 'kg', quantity: '1', monetary_value: '2', total_cost: '2' },
+        ],
+        composition_references: [
+          { code: 'PC-0002', description: 'Base de brita', group: 'AX', quantity: '0.1', unit_cost: '55.98', total_cost: '5.598' },
+        ],
+      },
+    } as never;
+    detectOnPush(fixture);
+
+    const rows = [...fixture.nativeElement.querySelectorAll('[data-testid="panel-own-badge"]')].map(
+      (badge: HTMLElement) => badge.closest('tr')!.textContent!.replace(/\s+/g, ' ').trim(),
+    );
+    expect(rows.length).toBe(2);
+    expect(rows[0]).toContain('PM-0001');
+    expect(rows[1]).toContain('PC-0002');
+  });
+
   it('mostra a data-base dos preços do orçamento, não a da estrutura', () => {
     component.composition = { code: '0307731', description: 'Apoio', referenceDate: '2023-07-01' } as never;
     component.monetaryBaseDate = '2017-01-01';

@@ -49,6 +49,9 @@ import { CompositionService } from '../../../../core/integrations/composition/co
 import { apiErrorMessage } from '../../../../core/api/api-error';
 
 import { SicroCompositionCatalogService } from '../../../../services/sicro-composition-catalog.service';
+import { AuthService } from '../../../../core/auth/auth.service';
+import { ApiOwnItem } from '../../../../core/integrations/budget/budget-api.models';
+import { BudgetApiService } from '../../../../core/integrations/budget/budget-api.service';
 import { refreshView } from '../../../../core/view/refresh-view';
 
 /** Sugestão da busca de composições (pricebook-engine). */
@@ -60,6 +63,8 @@ export interface CompositionSuggestion {
    * existe no catálogo; null quando desconhecida.
    */
   latestReferenceDate?: string | null;
+  /** UC-19: composição própria do domínio do projeto. */
+  own?: boolean;
 }
 
 /** Maior data ISO (AAAA-MM-DD) da lista, ou null se vazia. */
@@ -97,6 +102,16 @@ export class BudgetCompositionFormComponent implements OnInit {
   private readonly compositionService = inject(CompositionService);
 
   private readonly sicroCatalog = inject(SicroCompositionCatalogService);
+
+  private readonly budgetApi = inject(BudgetApiService);
+
+  private readonly auth = inject(AuthService);
+
+  /** UC-19: composições próprias ativas do projeto, para a busca. */
+  ownCompositions: ApiOwnItem[] = [];
+
+  /** Filtro "Só próprias": a busca não consulta o SICRO. */
+  onlyOwn = false;
 
   private readonly destroyRef = inject(DestroyRef);
 
@@ -174,6 +189,43 @@ export class BudgetCompositionFormComponent implements OnInit {
     this.compositionForm.controls.budgetBdiId.setValue(
       bdis.length === 1 ? bdis[0].id : '',
     );
+
+    this.loadOwnCompositions();
+  }
+
+  private loadOwnCompositions(): void {
+    const projectId = this.budget().projectId;
+
+    if (!projectId || (this.auth.user() && !this.auth.can('budget-engine/listar-itens-proprios'))) {
+      return;
+    }
+
+    this.budgetApi
+      .listOwnItems({ projectId, kind: 'CO', active: true })
+      .pipe(refreshView(this.cdr))
+      .subscribe({
+        next: (response) => (this.ownCompositions = response.results),
+        error: () => undefined,
+      });
+  }
+
+  /** Liga ou desliga o filtro "Só próprias" e refaz a busca. */
+  toggleOnlyOwn(value: boolean): void {
+    this.onlyOwn = value;
+    this.compositionSearch.setValue(this.compositionSearch.value);
+  }
+
+  /** Composições próprias que casam com o termo (código ou descrição). */
+  private findOwnCompositions(term: string): CompositionSuggestion[] {
+    const needle = term.toLowerCase();
+
+    return this.ownCompositions
+      .filter(
+        (item) =>
+          item.code.toLowerCase().startsWith(needle) ||
+          item.description.toLowerCase().includes(needle),
+      )
+      .map((item) => ({ code: item.code, description: item.description, own: true }));
   }
 
   cancel(): void {
@@ -233,9 +285,16 @@ export class BudgetCompositionFormComponent implements OnInit {
 
     this.showCompositionSuggestions = true;
 
+    const own = this.findOwnCompositions(term);
+
+    if (this.onlyOwn) {
+      return of(own);
+    }
+
     return this.sicroCatalog.searchCompositions(term).pipe(
-      map((response) =>
-        response.results.map((item) => ({
+      map((response) => [
+        ...own,
+        ...response.results.map((item) => ({
           code: item.code,
           description:
             item.descriptions.find((d) => d.group === 'CO')?.description ??
@@ -243,7 +302,7 @@ export class BudgetCompositionFormComponent implements OnInit {
             '',
           latestReferenceDate: latestIsoDate(item.source_files),
         })),
-      ),
+      ]),
 
       catchError((error: unknown) => {
         console.error('Erro ao buscar composições:', error);
@@ -252,7 +311,7 @@ export class BudgetCompositionFormComponent implements OnInit {
           'Não foi possível consultar o catálogo de composições. ' +
           'Mostrando só as composições já conhecidas.';
 
-        return of(this.findLocalCompositions(term));
+        return of([...own, ...this.findLocalCompositions(term)]);
       }),
     );
   }
@@ -480,6 +539,11 @@ export class BudgetCompositionFormComponent implements OnInit {
 
     const factor = this.compositionForm.controls.factor.value;
 
+    if (this.selectedComposition?.own && this.selectedComposition.code === compositionCode) {
+      this.addOwnComposition(catalogComposition, factor);
+      return;
+    }
+
     let request: CompositionCalculationRequest;
 
     /*
@@ -559,6 +623,49 @@ export class BudgetCompositionFormComponent implements OnInit {
         this.isCalculatingComposition = false;
       },
     });
+  }
+
+  /**
+   * Composição própria (UC-19): não existe no SICRO, então não há prévia
+   * no composition-engine; grava e o pai recalcula o orçamento, que manda
+   * a estrutura própria no cálculo.
+   */
+  private addOwnComposition(composition: CompositionSuggestion, factor: number): void {
+    let referenceDate: string;
+
+    try {
+      referenceDate = this.normalizeDateForApi(this.compositionForm.controls.referenceDate.value);
+    } catch (error: unknown) {
+      this.compositionCalculationError = this.getCalculationErrorMessage(error);
+      return;
+    }
+
+    this.compositionCalculationError = null;
+    this.isCalculatingComposition = true;
+
+    this.projectService
+      .addCompositionToService(
+        this.budget().id,
+        this.service(),
+        {
+          code: composition.code,
+          referenceDate,
+          factor,
+          budgetBdiId: this.compositionForm.controls.budgetBdiId.value || null,
+        },
+        { description: composition.description },
+      )
+      .pipe(refreshView(this.cdr))
+      .subscribe({
+        next: () => {
+          this.isCalculatingComposition = false;
+          this.saved.emit();
+        },
+        error: (error: unknown) => {
+          this.compositionCalculationError = apiErrorMessage(error);
+          this.isCalculatingComposition = false;
+        },
+      });
   }
 
   /**

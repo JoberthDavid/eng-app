@@ -100,6 +100,9 @@
                   >
                     <strong>{{ suggestion.code }}</strong>
                     <span>{{ suggestion.description }}</span>
+                    @if (suggestion.own) {
+                      <small class="badge own-badge" data-testid="own-composition-badge">Própria</small>
+                    }
                     @if (suggestion.latestReferenceDate) {
                       <small
                         class="composition-suggestion-date"
@@ -125,6 +128,14 @@
           }
 
         </div>
+
+        @if (ownCompositions.length) {
+          <label class="only-own">
+            <input type="checkbox" [checked]="onlyOwn" (change)="toggleOnlyOwn($any($event.target).checked)"
+                   data-testid="only-own-compositions" />
+            Só próprias ({{ ownCompositions.length }})
+          </label>
+        }
 
         @if (compositionSearchError) {
           <small class="composition-search-hint" role="status">
