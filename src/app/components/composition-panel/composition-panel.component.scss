@@ -9,6 +9,7 @@
    títulos das colunas (tela da composição com a estrutura ao lado). */
 $columns-standard: 10% 36% 9% 12% 20% 13%;
 $columns-equipment: 9% 26% 8% 12% 8% 12% 13% 12%;
+$columns-transport: 9% 27% 6% 11% 10% 12% 12% 13%;
 $table-min-width: 720px;
 
 @mixin column-widths($widths) {
@@ -163,7 +164,8 @@ $table-min-width: 720px;
 }
 
 .input-section-header--standard,
-.input-section-header--equipment {
+.input-section-header--equipment,
+.input-section-header--transport {
   display: grid;
   padding: 0;
 
@@ -179,6 +181,10 @@ $table-min-width: 720px;
 
 .input-section-header--equipment {
   grid-template-columns: $columns-equipment;
+}
+
+.input-section-header--transport {
+  grid-template-columns: $columns-transport;
 }
 
 .section-metrics {
@@ -261,6 +267,35 @@ $table-min-width: 720px;
 
 .calculation-table-equipment {
   @include column-widths($columns-equipment);
+}
+
+.calculation-table-transport {
+  @include column-widths($columns-transport);
+}
+
+/* Transportes: observações abaixo da tabela */
+.transport-notes {
+  min-width: $table-min-width;
+  padding: var(--space-2) var(--space-3);
+  border-top: var(--border-width) solid var(--color-divider);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+
+  p {
+    margin: var(--space-1) 0;
+  }
+
+  strong {
+    color: var(--color-text);
+  }
+}
+
+.transport-error {
+  color: var(--color-danger-text);
+}
+
+.muted {
+  color: var(--color-text-secondary);
 }
 
 .empty-panel {

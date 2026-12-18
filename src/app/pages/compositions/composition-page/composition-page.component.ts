@@ -418,10 +418,6 @@ export class CompositionPageComponent {
     );
   }
 
-  get hasLinesWithoutRoute(): boolean {
-    return !!this.transport?.lines.some((line) => !line.has_route);
-  }
-
   /** Custo unitário da composição somado ao transporte (modo EMBEDDED). */
   get unitCostWithTransport(): number | null {
     if (

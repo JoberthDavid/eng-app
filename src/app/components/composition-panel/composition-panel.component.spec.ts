@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 
 import { CompositionPanelComponent } from './composition-panel.component';
 import { detectOnPush } from '../../core/view/detect-on-push.testing';
@@ -9,7 +10,8 @@ describe('CompositionPanelComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [CompositionPanelComponent]
+      imports: [CompositionPanelComponent],
+      providers: [provideRouter([])]
     })
     .compileComponents();
 
@@ -102,5 +104,60 @@ describe('CompositionPanelComponent', () => {
 
     component.compositionCatalog = null;
     expect(component.title).toBe('0307731');
+  });
+
+  it('mostra os transportes depois dos tempos fixos', () => {
+    component.composition = { code: '4915757', description: 'Tapa buraco', referenceDate: '2023-07-01' } as never;
+    component.calculation = {
+      composition_id: '4915757',
+      reference_base_date: '2023-07-01',
+      unit_cost: '255.10',
+      costs: {},
+      detail: { equipment: [], labor: [], materials: [], composition_references: [] },
+    } as never;
+    component.budgetId = '1';
+    component.unitCostWithTransport = 300.1;
+    component.transport = {
+      mode: 'EMBEDDED',
+      service: { id: 7, code: '001', description: 'Tapa buraco' },
+      composition_id: '4915757',
+      reference_base_date: '2023-07-01',
+      lines: [
+        {
+          item_code: '4900001', item_description: 'CBUQ faixa C', item_unit: 't', via: 'PV',
+          factor: '2.4', km: '30', transport_code: '5914374', transport_description: 'Transporte PV',
+          transport_unit: 'tkm', transport_unit_cost: '0.625', cost: '45.0000', has_route: true,
+        },
+        {
+          item_code: 'M3507', item_description: 'Material retirado', item_unit: 'm³', via: 'LN',
+          factor: '1.5', km: '0', transport_code: '5914359', transport_description: 'Transporte LN',
+          transport_unit: 'tkm', transport_unit_cost: null, cost: null, has_route: false,
+        },
+      ],
+      transport_unit_cost: '45.0000',
+      issues: [],
+    };
+    detectOnPush(fixture);
+
+    const element: HTMLElement = fixture.nativeElement;
+    const titles = [...element.querySelectorAll('.input-section h3')].map((h3) => h3.textContent?.trim());
+    expect(titles.slice(-2)).toEqual(['Tempos fixos', 'Transportes']);
+    const section = element.querySelector('[data-testid="composition-transport"]') as HTMLElement;
+    const text = section.textContent!.replace(/\s+/g, ' ');
+    expect(text).toContain('R$ 45,0000');
+    expect(text).toContain('4900001');
+    expect(text).toContain('2,40000');
+    expect(text).toContain('sem rota');
+    expect(text).toContain('R$ 300,1000 com transporte');
+    expect(section.querySelector('a')?.getAttribute('href')).toBe('/orcamentos/1/transportes');
+  });
+
+  it('sem transporte, não mostra a seção', () => {
+    component.calculation = {
+      composition_id: 'x', reference_base_date: '2023-07-01', unit_cost: '1', costs: {},
+      detail: { equipment: [], labor: [], materials: [], composition_references: [] },
+    } as never;
+    detectOnPush(fixture);
+    expect(fixture.nativeElement.querySelector('[data-testid="composition-transport"]')).toBeNull();
   });
 });

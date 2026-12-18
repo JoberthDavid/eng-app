@@ -220,7 +220,6 @@ describe('CompositionPageComponent', () => {
     component.transport = transport;
 
     expect(component.unitCostWithTransport).toBeCloseTo(300.1, 4);
-    expect(component.hasLinesWithoutRoute).toBeTrue();
 
     component.transport = { ...transport, mode: 'SERVICES' };
     expect(component.unitCostWithTransport).toBeNull();

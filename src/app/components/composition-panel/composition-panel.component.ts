@@ -1,6 +1,7 @@
 import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 
 import { DecimalPipe, registerLocaleData } from '@angular/common';
+import { RouterLink } from '@angular/router';
 
 import localePt from '@angular/common/locales/pt';
 
@@ -14,12 +15,13 @@ import {
 } from '../../core/integrations/composition/composition.models';
 
 import { CompositionCatalogData } from '../../services/composition-catalog.service';
+import { ApiCompositionTransport } from '../../core/integrations/budget/budget-api.models';
 
 import { formatPercent } from '../../core/format/format';
 
 @Component({
   selector: 'app-composition-panel',
-  imports: [DecimalPipe],
+  imports: [DecimalPipe, RouterLink],
   templateUrl: './composition-panel.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './composition-panel.component.scss',
@@ -42,6 +44,28 @@ export class CompositionPanelComponent {
   /** Data-base dos preços do orçamento (a do cálculo é a da estrutura). */
   @Input()
   monetaryBaseDate: string | null = null;
+
+  /**
+   * Transporte da composição no orçamento (UC10, seção F do SICRO): vem
+   * depois dos tempos fixos. null fora de um orçamento ou sem transporte.
+   */
+  @Input()
+  transport: ApiCompositionTransport | null = null;
+
+  @Input()
+  transportError: string | null = null;
+
+  /** Custo unitário com o transporte embutido (modo EMBEDDED). */
+  @Input()
+  unitCostWithTransport: number | null = null;
+
+  /** Orçamento, para o link "Informar as distâncias". */
+  @Input()
+  budgetId: string | null = null;
+
+  get hasLinesWithoutRoute(): boolean {
+    return !!this.transport?.lines.some((line) => !line.has_route);
+  }
 
   /** Custo do FIT (UC9) por unidade; null quando o FIT não entrou. */
   get fitCost(): string | null {
