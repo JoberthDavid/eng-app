@@ -128,6 +128,16 @@ export const routes: Routes = [
     canActivate: [authGuard],
     data: { operation: 'budget-engine/listar-valores-insumo' }
   },
+  /* Cotações: insumos novos que substituem itens do SICRO no orçamento. */
+  {
+    path: 'orcamentos/:budgetId/cotacoes',
+    loadComponent: () =>
+      import('./pages/budget-quotations/budget-quotations-page.component').then(
+        module => module.BudgetQuotationsPageComponent
+      ),
+    canActivate: [authGuard],
+    data: { operation: 'budget-engine/listar-substituicoes-insumo' }
+  },
   /* Estruturas de composição: editadas na tela da composição (13, passo 2). */
   { path: 'orcamentos/:budgetId/estruturas-composicao', redirectTo: 'orcamentos/:budgetId' },
   { path: 'orcamentos/:budgetId/plano-anual', redirectTo: 'orcamentos/:budgetId/planos-trabalho' },

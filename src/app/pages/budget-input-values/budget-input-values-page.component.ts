@@ -39,7 +39,7 @@ export const CLASSIFICATION_LABELS: Record<ApiInputClassification, string> = {
  * Valores de insumo do orçamento (13, passo 1; orcamentos/:budgetId/valores-insumo).
  * O orçamento guarda só os insumos cujo valor muda; o resto vem do SICRO.
  * O valor vale para todas as composições do orçamento. Material também
- * entra pela pesquisa de preços (Cotações do orçamento → Adotar).
+ * entra pela pesquisa de preços (Adotar); trocar o insumo por outro é em Cotações.
  */
 @Component({
   selector: 'app-budget-input-values-page',

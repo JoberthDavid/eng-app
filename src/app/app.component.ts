@@ -171,6 +171,7 @@ export class AppComponent {
       ['/materiais-asfalticos', 'Materiais asfálticos'],
       ['/planos-trabalho', 'Planos de trabalho'],
       ['/valores-insumo', 'Valores de insumo'],
+      ['/cotacoes', 'Cotações'],
     ];
 
     if (url.startsWith('/orcamentos')) {
@@ -182,7 +183,7 @@ export class AppComponent {
     const sections: Array<[string, string]> = [
       ['/bdi', 'BDI'],
       ['/projetos', 'Projetos'],
-      ['/cotacao-materiais', 'Cotação de materiais'],
+      ['/cotacao-materiais', 'Pesquisa de preços de materiais'],
       ['/materiais-asfalticos', 'Materiais asfálticos'],
       ['/materiais', 'Materiais'],
       ['/ocorrencias', 'Mapa de ocorrências'],

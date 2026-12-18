@@ -131,7 +131,8 @@ describe('sidebar-menu', () => {
   });
 
   it('reconhece as telas das páginas gerais', () => {
-    expect(isReferenceUrl('/materiais')).toBeTrue();
+    expect(isReferenceUrl('/itens-proprios')).toBeTrue();
+    expect(isReferenceUrl('/materiais')).toBeFalse();
     expect(isReferenceUrl('/bdi/4?orcamento=1')).toBeTrue();
     expect(isReferenceUrl('/orcamentos/1/bdi')).toBeFalse();
     expect(isReferenceUrl('/materiais-asfalticos')).toBeFalse();
@@ -169,7 +170,7 @@ describe('SidebarComponent', () => {
       'Plano de trabalho',
       'BDI do orçamento',
       'NER do orçamento',
-      'Cotações do orçamento',
+      'Cotações',
       'Valores de insumo',
       'FIT',
       'Transportes',
@@ -182,7 +183,7 @@ describe('SidebarComponent', () => {
       element.querySelector(`[data-testid="${id}"]`)?.getAttribute('href');
     expect(href('budget-nav-bdi')).toBe('/orcamentos/12/bdi');
     expect(href('budget-nav-ner')).toBe('/ner?orcamento=12');
-    expect(href('budget-nav-quotations')).toBe('/cotacao-materiais?orcamento=12');
+    expect(href('budget-nav-quotations')).toBe('/orcamentos/12/cotacoes');
     expect(href('budget-nav-fit')).toBe('/orcamentos/12/fit');
     expect(href('budget-nav-input-values')).toBe('/orcamentos/12/valores-insumo');
     expect(href('budget-nav-work-plans')).toBe('/orcamentos/12/planos-trabalho');
@@ -298,26 +299,20 @@ describe('SidebarComponent', () => {
           ].includes(operation),
       });
 
-      expect(ids(element)).toEqual([
-        'nav-materials',
-        'nav-occurrences',
-        'nav-bdi',
-        'nav-ner',
-        'nav-quotations',
-        'nav-teams',
-      ]);
+      // Materiais e cotações ficam no orçamento (Cotações).
+      expect(ids(element)).toEqual(['nav-occurrences', 'nav-bdi', 'nav-ner', 'nav-teams']);
       expect(group(element).open).toBeTrue();
       expect(texts(element, '[data-testid="nav-references"] a')).toContain('Cálculo de NER');
       // Projetos sem a lista geral de orçamentos (outra permissão).
       expect(texts(element, 'nav[aria-label="Navegação principal"] a')).toEqual(['Projetos']);
     });
 
-    it('o Cotador vê só Cotações e as páginas sem permissão própria', async () => {
+    it('o Cotador vê só as páginas sem permissão própria', async () => {
       const { element } = await render({
         can: (operation) => operation === 'budget-engine/listar-cotacoes',
       });
 
-      expect(ids(element)).toEqual(['nav-quotations', 'nav-teams']);
+      expect(ids(element)).toEqual(['nav-teams']);
       expect(element.querySelector('[data-testid="nav-projects"]')).toBeNull();
     });
 

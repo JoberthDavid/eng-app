@@ -1102,6 +1102,40 @@ pricebook-engine:
   para a equipe;
 - usar outra base de referência (SINAPI) como fonte.
 
+### 20. Cotações: insumo novo no lugar do item do SICRO (18/12/2026) ✅
+
+Pedido: "'Cotações de materiais' vamos corrigir para 'Cotações' e faremos uma
+aba para Equipamentos, outra para Materiais, outra para Mão de Obra, outra
+para Atividades auxiliares", cada uma com botão para criar o insumo novo que
+substitui o item do SICRO indicado. Decisões: a troca vale em **todo o
+orçamento, inclusive dentro das atividades auxiliares**; a auxiliar
+substituída entra com **preço unitário fechado**; cotações e insumos vão
+para o menu do orçamento.
+
+- **budget-engine**: `BudgetInputSubstitution` (EQ, MA, MO, AX) e API
+  `budgets/<id>/input-substitutions`, `input-substitutions/<id>`.
+  Equipamento (horas produtiva e improdutiva), material e mão de obra viram
+  valores de insumo do item do SICRO com o código e a descrição do novo;
+  a auxiliar vira estrutura de preço fechado (o novo como material, quantidade
+  1, produção 1) em qualquer data-base, por cima de estruturas gravadas ou
+  copiadas na finalização. O mesmo item não pode ter, ao mesmo tempo, valor
+  em Valores de insumo ou estrutura própria (409 nos dois sentidos). Código
+  gerado (CT-EQ-001…) quando vazio.
+- **composition-engine**: a linha do cálculo mostra o código e a descrição do
+  insumo novo.
+- **manifold**: listar/criar/atualizar/excluir-substituicao-insumo (Revisor
+  consulta; Orçamentista grava).
+- **eng-app**: tela **Cotações** (`/orcamentos/:id/cotacoes`, `?aba=`) com as
+  quatro abas. Em equipamentos, materiais e mão de obra, a lista **Insumos do
+  orçamento** (da curva ABC de insumos) tem **Substituir** em cada linha. A
+  aba Materiais leva à pesquisa de preços de fornecedores
+  (`/cotacao-materiais?orcamento=`, agora "Pesquisa de preços de materiais").
+- **Menu**: "Cotações" no orçamento no lugar de "Cotações do orçamento"; o
+  grupo geral perdeu "Materiais (SICRO)" e "Cotações de materiais" (rotas
+  mantidas; o Cotador continua entrando em `/cotacao-materiais`). "Preços
+  dos itens próprios" fica: os itens próprios seguem necessários para as
+  composições próprias (UC-19).
+
 ---
 
 ## Fases de revisão (Volta 4)

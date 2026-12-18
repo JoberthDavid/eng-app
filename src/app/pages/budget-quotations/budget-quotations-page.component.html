@@ -1,0 +1,265 @@
+<div class="page">
+  <header class="page-header">
+    <div>
+      <span class="page-eyebrow">PREÇOS</span>
+      <h1>Cotações</h1>
+      <p>
+        Orçamento {{ budgetId }} · {{ items().length }} insumo(s) do SICRO substituído(s). O insumo novo vale em todo o
+        orçamento, inclusive dentro das atividades auxiliares, na unidade do SICRO e na data-base do orçamento.
+      </p>
+    </div>
+    <div class="header-actions">
+      <a class="secondary-action" [routerLink]="['/orcamentos', budgetId]">← Orçamento</a>
+    </div>
+  </header>
+
+  @if (error) {
+    <p class="alert alert--danger" role="alert" data-testid="quotations-error">{{ error }}</p>
+  }
+  @if (message) {
+    <p class="alert alert--success" role="status" data-testid="quotations-message">{{ message }}</p>
+  }
+  @if (finalized()) {
+    <p class="alert alert--warning" role="status" data-testid="finalized-notice">
+      Orçamento finalizado: as cotações não mudam.
+    </p>
+  }
+
+  <section class="table-card">
+    <div class="quotation-tabs" role="tablist" aria-label="Grupos de insumos">
+      @for (item of tabs; track item.group) {
+        <button type="button" role="tab" class="quotation-tab" [class.active]="item === tab()"
+                [attr.aria-selected]="item === tab()" [attr.data-testid]="'tab-' + item.group" (click)="selectTab(item)">
+          {{ item.label }}
+        </button>
+      }
+    </div>
+
+    <header class="section-header">
+      <div>
+        <span class="page-eyebrow">{{ tab().label | uppercase }}</span>
+        <h2>Insumos novos</h2>
+      </div>
+      <div class="header-actions">
+        @if (tab().group === 'MA') {
+          <a class="secondary-action" [routerLink]="['/cotacao-materiais']" [queryParams]="{ orcamento: budgetId }"
+             data-testid="supplier-quotations">
+            Pesquisa de preços de fornecedores
+          </a>
+        }
+        @if (canEdit && !formOpen) {
+          <button type="button" class="primary-action" (click)="openNew()" data-testid="new-substitution">
+            {{ tab().newLabel }}
+          </button>
+        }
+      </div>
+    </header>
+
+    @if (formOpen) {
+      <form class="substitution-form" (ngSubmit)="submit()" data-testid="substitution-form">
+        <fieldset>
+          <legend>{{ tab().itemLabel }} do SICRO substituído</legend>
+          <div class="form-field">
+            <label for="sb-sicro-code">Código SICRO</label>
+            <input id="sb-sicro-code" name="sicroCode" type="text" maxlength="20" [(ngModel)]="form.sicroCode"
+                   [readonly]="editingId !== null" data-testid="sb-sicro-code" />
+          </div>
+          @if (tab().group === 'EQ' || tab().group === 'MO') {
+            <div class="form-field wide">
+              <label for="sb-sicro-description">Descrição no SICRO</label>
+              <input id="sb-sicro-description" name="sicroDescription" type="text" maxlength="500"
+                     [(ngModel)]="form.sicroDescription" [readonly]="editingId !== null" />
+            </div>
+            <div class="form-field narrow">
+              <label for="sb-sicro-unit">Unidade</label>
+              <input id="sb-sicro-unit" name="sicroUnit" type="text" maxlength="30" [(ngModel)]="form.sicroUnit"
+                     [readonly]="editingId !== null" />
+            </div>
+          } @else if (form.sicroDescription) {
+            <p class="sicro-item">{{ form.sicroDescription }} · {{ form.sicroUnit }}</p>
+          }
+        </fieldset>
+        <fieldset>
+          <legend>Insumo novo</legend>
+          <div class="form-field">
+            <label for="sb-code">Código</label>
+            <input id="sb-code" name="code" type="text" maxlength="20" placeholder="gerado se vazio"
+                   [(ngModel)]="form.code" data-testid="sb-code" />
+          </div>
+          <div class="form-field wide">
+            <label for="sb-description">Descrição</label>
+            <input id="sb-description" name="description" type="text" maxlength="250" [(ngModel)]="form.description"
+                   data-testid="sb-description" />
+          </div>
+          @if (isEquipment) {
+            <div class="form-field">
+              <label for="sb-productive">Hora produtiva (R$)</label>
+              <input id="sb-productive" name="productiveValue" type="text" inputmode="decimal" class="numeric"
+                     [(ngModel)]="form.productiveValue" data-testid="sb-productive" />
+            </div>
+            <div class="form-field">
+              <label for="sb-unproductive">Hora improdutiva (R$)</label>
+              <input id="sb-unproductive" name="unproductiveValue" type="text" inputmode="decimal" class="numeric"
+                     [(ngModel)]="form.unproductiveValue" data-testid="sb-unproductive" />
+            </div>
+          } @else {
+            <div class="form-field">
+              <label for="sb-value">{{ tab().group === 'AX' ? 'Preço unitário fechado (R$)' : 'Valor (R$)' }}</label>
+              <input id="sb-value" name="value" type="text" inputmode="decimal" class="numeric" [(ngModel)]="form.value"
+                     data-testid="sb-value" />
+            </div>
+          }
+        </fieldset>
+        <fieldset>
+          <legend>Origem da cotação</legend>
+          <div class="form-field">
+            <label for="sb-supplier">Fornecedor</label>
+            <input id="sb-supplier" name="supplier" type="text" maxlength="200" [(ngModel)]="form.supplier" />
+          </div>
+          <div class="form-field narrow-date">
+            <label for="sb-quoted-at">Data</label>
+            <input id="sb-quoted-at" name="quotedAt" type="date" [(ngModel)]="form.quotedAt" />
+          </div>
+          <div class="form-field">
+            <label for="sb-document">Documento</label>
+            <input id="sb-document" name="sourceDocument" type="text" maxlength="500" [(ngModel)]="form.sourceDocument" />
+          </div>
+          <div class="form-field wide">
+            <label for="sb-justification">Justificativa</label>
+            <input id="sb-justification" name="justification" type="text" [(ngModel)]="form.justification" />
+          </div>
+        </fieldset>
+        <div class="form-actions">
+          <button type="button" class="secondary-action" (click)="closeForm()">Cancelar</button>
+          <button type="submit" class="primary-action" [disabled]="!canSubmit" data-testid="sb-save">
+            {{ editingId === null ? 'Substituir no orçamento' : 'Salvar' }}
+          </button>
+        </div>
+        <p class="hint">
+          @switch (tab().group) {
+            @case ('MA') { Descrição e unidade do material vêm do SICRO da UF e data-base do orçamento. }
+            @case ('AX') {
+              A atividade auxiliar passa a custar o preço fechado em todas as composições que a usam, sem a estrutura
+              do SICRO.
+            }
+            @default { Valor na unidade do SICRO, na data-base do orçamento. }
+          }
+        </p>
+      </form>
+    }
+
+    @if (loading) {
+      <p class="state-message" role="status">Carregando cotações…</p>
+    } @else if (tabItems().length === 0) {
+      <p class="state-message" data-testid="substitutions-empty">
+        Nenhum item de {{ tab().label | lowercase }} substituído: o orçamento usa o SICRO.
+      </p>
+    } @else {
+      <div class="table-scroll">
+        <table class="data-table" data-testid="substitutions-table">
+          <thead>
+            <tr>
+              <th scope="col">SICRO</th>
+              <th scope="col">Insumo novo</th>
+              <th scope="col">Un.</th>
+              <th scope="col" class="numeric">{{ isEquipment ? 'Produtiva / improdutiva' : 'Valor' }}</th>
+              <th scope="col">Cotação</th>
+              @if (canEdit) {
+                <th scope="col"><span class="visually-hidden">Ações</span></th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of tabItems(); track item.id) {
+              <tr [attr.data-testid]="'substitution-' + item.sicro_code">
+                <td>
+                  <strong>{{ item.sicro_code }}</strong>
+                  <span class="muted">{{ item.sicro_description || '—' }}</span>
+                </td>
+                <td>
+                  <strong>{{ item.code }}</strong>
+                  <span class="muted">{{ item.description }}</span>
+                </td>
+                <td>{{ item.sicro_unit || '—' }}</td>
+                <td class="numeric"><strong>{{ valueText(item) }}</strong></td>
+                <td>
+                  {{ item.supplier || '—' }}
+                  <span class="muted">
+                    {{ item.quoted_at ? formatDate(item.quoted_at) : '' }}
+                    {{ item.source_document }}
+                  </span>
+                </td>
+                @if (canEdit) {
+                  <td class="actions">
+                    <button type="button" class="table-action" [disabled]="saving" (click)="openEdit(item)">Alterar</button>
+                    <button type="button" class="table-action danger" [disabled]="saving" (click)="remove(item)"
+                            [attr.data-testid]="'remove-' + item.id">
+                      Voltar ao SICRO
+                    </button>
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  @if (tab().group !== 'AX' && canReadUsed) {
+    <section class="table-card" data-testid="used-inputs">
+      <header class="section-header">
+        <div>
+          <span class="page-eyebrow">INSUMOS DO ORÇAMENTO</span>
+          <h2>{{ tab().label }} usados nas composições</h2>
+        </div>
+      </header>
+      @if (usedError()) {
+        <p class="alert alert--warning" role="status">{{ usedError() }}</p>
+      }
+      @if (usedInputs() === null) {
+        <p class="state-message" role="status">Calculando os insumos do orçamento…</p>
+      } @else if (tabUsed().length === 0) {
+        <p class="state-message">Nenhum item deste grupo nas composições do orçamento.</p>
+      } @else {
+        <div class="table-scroll">
+          <table class="data-table" data-testid="used-inputs-table">
+            <thead>
+              <tr>
+                <th scope="col">Código</th>
+                <th scope="col">Insumo</th>
+                <th scope="col">Un.</th>
+                <th scope="col" class="numeric">Preço</th>
+                <th scope="col" class="numeric">Custo no orçamento</th>
+                <th scope="col">Composições</th>
+                <th scope="col"><span class="visually-hidden">Ações</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of tabUsed(); track item.code) {
+                <tr [attr.data-testid]="'used-' + item.code">
+                  <td>{{ item.code }}</td>
+                  <td>{{ item.description }}</td>
+                  <td>{{ item.unit }}</td>
+                  <td class="numeric">{{ usedPrice(item) }}</td>
+                  <td class="numeric">{{ formatMoney(item.total_cost) }}</td>
+                  <td class="codes">{{ item.composition_codes.join(', ') }}</td>
+                  <td class="actions">
+                    @if (replacement(item); as row) {
+                      <span class="badge badge--success">{{ row.code }} no lugar de {{ row.sicro_code }}</span>
+                    } @else if (canEdit) {
+                      <button type="button" class="table-action" (click)="openNew(item)"
+                              [attr.data-testid]="'replace-' + item.code">
+                        Substituir
+                      </button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+</div>

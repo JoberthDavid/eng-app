@@ -1060,6 +1060,58 @@ export interface ApiBudgetInputValue {
   updated_at: string;
 }
 
+/** Cotações: grupo do item do SICRO substituído (AX: atividade auxiliar). */
+export type ApiSubstitutionGroup = 'EQ' | 'MA' | 'MO' | 'AX';
+
+/** Insumo novo que substitui um item do SICRO em todo o orçamento. */
+export interface ApiInputSubstitution {
+  id: number;
+  budget_id: number;
+  group: ApiSubstitutionGroup;
+  sicro_code: string;
+  sicro_description: string;
+  sicro_unit: string;
+  code: string;
+  description: string;
+  value: string | null;
+  productive_value: string | null;
+  unproductive_value: string | null;
+  supplier: string;
+  quoted_at: string | null;
+  source_document: string;
+  justification: string;
+  updated_by_user_id: number | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ApiInputSubstitutions {
+  budget_id: number;
+  budget_status: string;
+  results: ApiInputSubstitution[];
+}
+
+export interface ApiInputSubstitutionChanges {
+  /** Vazio: o budget-engine gera (CT-EQ-001...). */
+  code?: string;
+  description?: string;
+  value?: string | null;
+  productive_value?: string | null;
+  unproductive_value?: string | null;
+  supplier?: string;
+  quoted_at?: string | null;
+  source_document?: string;
+  justification?: string;
+}
+
+export interface ApiInputSubstitutionInput extends ApiInputSubstitutionChanges {
+  group: ApiSubstitutionGroup;
+  sicro_code: string;
+  sicro_description?: string;
+  sicro_unit?: string;
+  description: string;
+}
+
 export interface ApiBudgetInputValues {
   budget_id: number;
   budget_status: string;

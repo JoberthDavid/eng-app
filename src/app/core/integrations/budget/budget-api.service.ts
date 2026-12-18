@@ -18,6 +18,10 @@ import {
 
 import {
   ApiAbcCompositions,
+  ApiInputSubstitution,
+  ApiInputSubstitutionChanges,
+  ApiInputSubstitutionInput,
+  ApiInputSubstitutions,
   ApiAbcInputs,
   ApiBudget,
   ApiBudgetCalculationData,
@@ -648,6 +652,32 @@ export class BudgetApiService {
   deleteInputValue(inputValueId: number): Observable<void> {
     return this.http.delete<void>(operationUrl('excluir-valor-insumo'), {
       params: new HttpParams().set('input_value_id', inputValueId)
+    });
+  }
+
+  /** Cotações: insumos novos que substituem itens do SICRO no orçamento. */
+  listInputSubstitutions(budgetId: number | string): Observable<ApiInputSubstitutions> {
+    return this.http.get<ApiInputSubstitutions>(operationUrl('listar-substituicoes-insumo'), {
+      params: new HttpParams().set('budget_id', budgetId)
+    });
+  }
+
+  createInputSubstitution(budgetId: number | string, input: ApiInputSubstitutionInput): Observable<ApiInputSubstitution> {
+    return this.http.post<ApiInputSubstitution>(operationUrl('criar-substituicao-insumo'), {
+      budget_id: Number(budgetId),
+      ...input
+    });
+  }
+
+  updateInputSubstitution(substitutionId: number, changes: ApiInputSubstitutionChanges): Observable<ApiInputSubstitution> {
+    return this.http.patch<ApiInputSubstitution>(operationUrl('atualizar-substituicao-insumo'), changes, {
+      params: new HttpParams().set('substitution_id', substitutionId)
+    });
+  }
+
+  deleteInputSubstitution(substitutionId: number): Observable<void> {
+    return this.http.delete<void>(operationUrl('excluir-substituicao-insumo'), {
+      params: new HttpParams().set('substitution_id', substitutionId)
     });
   }
 

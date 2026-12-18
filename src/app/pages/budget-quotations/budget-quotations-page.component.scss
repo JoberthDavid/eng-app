@@ -1,0 +1,100 @@
+.table-card {
+  margin-bottom: var(--space-4);
+}
+
+.quotation-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-5);
+  border-bottom: var(--border-width) solid var(--color-border);
+}
+
+.quotation-tab {
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-weight: 600;
+  cursor: pointer;
+
+  &.active {
+    border-color: var(--color-link);
+    color: var(--color-link);
+  }
+}
+
+.substitution-form {
+  padding: 0 var(--space-5) var(--space-4);
+
+  fieldset {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--space-3);
+    margin: 0 0 var(--space-3);
+    padding: var(--space-3);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-sm);
+  }
+
+  legend {
+    padding: 0 var(--space-1);
+    font-weight: 600;
+  }
+
+  .form-field {
+    flex: 1 1 140px;
+  }
+
+  .narrow {
+    flex: 0 1 90px;
+  }
+
+  .narrow-date {
+    flex: 0 1 150px;
+  }
+
+  .wide {
+    flex: 3 1 260px;
+  }
+}
+
+.sicro-item {
+  margin: 0;
+  align-self: center;
+  color: var(--color-text-muted);
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.hint {
+  margin: var(--space-3) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.actions {
+  white-space: nowrap;
+}
+
+.codes {
+  max-width: 220px;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.muted {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}

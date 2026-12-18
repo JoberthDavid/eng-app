@@ -78,14 +78,12 @@ export const GLOBAL_ITEMS: readonly NavItem[] = [
   },
 ];
 
-/** Páginas gerais, fora de um orçamento (grupo recolhível no fim). */
+/**
+ * Páginas gerais, fora de um orçamento (grupo recolhível no fim). Cotações
+ * e insumos ficam no orçamento (Cotações); /materiais e /cotacao-materiais
+ * seguem abertas por link.
+ */
 export const REFERENCE_ITEMS: readonly NavItem[] = [
-  {
-    label: 'Materiais (SICRO)',
-    link: '/materiais',
-    operations: ['pricebook-engine/buscar-valores-monetarios'],
-    testId: 'nav-materials',
-  },
   {
     label: 'Ocorrências e fornecedores',
     link: '/ocorrencias',
@@ -110,12 +108,6 @@ export const REFERENCE_ITEMS: readonly NavItem[] = [
     link: '/itens-proprios',
     operations: ['budget-engine/listar-itens-proprios'],
     testId: 'nav-own-items',
-  },
-  {
-    label: 'Cotações de materiais',
-    link: '/cotacao-materiais',
-    operations: ['budget-engine/listar-cotacoes'],
-    testId: 'nav-quotations',
   },
   // Equipes são de cada usuário no manifold: valem para todos.
   { label: 'Equipes de usuários', link: '/equipes', testId: 'nav-teams' },
@@ -197,14 +189,7 @@ export function budgetMenu(budgetId: string): BudgetMenu {
             testId: 'budget-nav-ner',
             match: MATCH_PAGE_WITH_QUERY,
           },
-          {
-            label: 'Cotações do orçamento',
-            link: '/cotacao-materiais',
-            queryParams: { orcamento: budgetId },
-            operations: ['budget-engine/listar-cotacoes-orcamento'],
-            testId: 'budget-nav-quotations',
-            match: MATCH_PAGE_WITH_QUERY,
-          },
+          page('Cotações', 'cotacoes', 'budget-engine/listar-substituicoes-insumo', 'budget-nav-quotations'),
           page(
             'Valores de insumo',
             'valores-insumo',

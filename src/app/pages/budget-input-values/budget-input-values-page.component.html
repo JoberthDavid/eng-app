@@ -10,9 +10,7 @@
       </p>
     </div>
     <div class="header-actions">
-      <a class="secondary-action" [routerLink]="['/cotacao-materiais']" [queryParams]="{ orcamento: budgetId }">
-        Cotações do orçamento
-      </a>
+      <a class="secondary-action" [routerLink]="['/orcamentos', budgetId, 'cotacoes']">Cotações</a>
       <a class="secondary-action" [routerLink]="['/orcamentos', budgetId]">← Orçamento</a>
     </div>
   </header>
@@ -85,7 +83,7 @@
       </form>
       <p class="hint">
         Material: descrição, unidade e valor de referência vêm do SICRO da UF e data-base do orçamento. Para usar uma
-        cotação, adote-a em Cotações do orçamento.
+        cotação de fornecedor, adote-a na pesquisa de preços; para trocar o insumo do SICRO por outro, use Cotações.
       </p>
     </section>
   }
