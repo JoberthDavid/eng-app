@@ -166,6 +166,7 @@ describe('SidebarComponent', () => {
     ]);
     expect(texts(element, '.budget-navigation app-nav-links a')).toEqual([
       'Serviços e composições',
+      'Plano de trabalho',
       'BDI do orçamento',
       'NER do orçamento',
       'Cotações do orçamento',
@@ -176,7 +177,6 @@ describe('SidebarComponent', () => {
       'Mobilização',
       'Cronograma',
       'Curva ABC',
-      'Planos de trabalho',
       'Comentários',
     ]);
     const href = (id: string) =>

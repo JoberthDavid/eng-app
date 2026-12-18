@@ -254,6 +254,51 @@ describe('WorkPlansPageComponent', () => {
     expect(element('[data-testid="plan-total-price"]').textContent).toContain('750,00');
   }));
 
+  it('mostra a descrição, o preço unitário e o total de cada composição medida', fakeAsync(() => {
+    setup([...WRITER, 'budget-engine/calcular-plano-trabalho', 'pricebook-engine/buscar-itens'], LIST(), { plano: '1' });
+    http
+      .expectOne((r) => r.url === integrationUrl('pricebook-engine', 'buscar-itens') && r.params.get('code__in') === '4805751')
+      .flush({
+        count: 1,
+        results: [{
+          code: '4805751',
+          descriptions: [{ description: 'Roçada manual de faixa de domínio', group: 'CO', unit: 'm²', source_files: ['2023-07-01'] }],
+        }],
+      });
+    flushDetail(1);
+    http.expectOne((r) => r.url === url('calcular-plano-trabalho') && r.params.get('plan_id') === '1').flush({
+      calculation_id: 'c1',
+      budget: {
+        total_cost: '634.00',
+        total_price: '750.00',
+        services: [{
+          id: '100', code: 'S-01', unit_cost: '2.54', total_cost: '634.00', unit_price: '3.00', total_price: '750.00',
+          compositions: [{
+            composition_id: '4805751', reference_base_date: '2023-07-01', factor: '0.5',
+            unit_cost: '5.07', total_cost: '634.00', unit_price: '6.00', total_price: '750.00',
+          }],
+        }],
+      },
+      issues: [],
+    });
+    render();
+    expect(element('[data-testid="composition-label-7"]').textContent).toContain(
+      '4805751 — Roçada manual de faixa de domínio',
+    );
+    expect(element('[data-testid="composition-unit-price-7"]').textContent).toContain('6,00');
+    expect(element('[data-testid="composition-total-7"]').textContent).toContain('750,00'); // 125 × 6
+    expect(element('[data-testid="unit-price-S-01"]').textContent).toContain('3,00'); // 0,5 × 6
+    expect(element('[data-testid="total-price-S-01"]').textContent).toContain('750,00');
+    expect(element('[data-testid="plan-costs"]')).toBeNull(); // o quadro de custos segue no botão
+
+    // A prévia das medições muda o total, não o preço unitário.
+    component.draft(100).inventory_quantity = '200';
+    component.touch();
+    render();
+    expect(element('[data-testid="composition-unit-price-7"]').textContent).toContain('6,00');
+    expect(element('[data-testid="composition-total-7"]').textContent).toContain('1.500,00'); // 250 × 6
+  }));
+
   it('exclui o plano e relê a lista', fakeAsync(() => {
     setup(WRITER, LIST(), { plano: '1' });
     flushDetail(1);

@@ -31,6 +31,10 @@ import { formatDate, formatMoney, formatNumber } from '../../core/format/format'
 import { refreshView } from '../../core/view/refresh-view';
 import { Budget, ServiceItem } from '../../models/budget.model';
 import { ProjectService } from '../../services/project.service';
+import {
+  SicroCompositionCatalogService,
+  sicroDescription,
+} from '../../services/sicro-composition-catalog.service';
 import { decimalValue } from '../budget-mobilization/budget-mobilization-page.component';
 import { BudgetCompositionFormComponent } from '../budgets/budget-page/composition-form/budget-composition-form.component';
 
@@ -154,6 +158,7 @@ export class WorkPlansPageComponent implements OnInit {
   private readonly api = inject(BudgetApiService);
   private readonly projects = inject(ProjectService);
   private readonly dialog = inject(ConfirmDialogService);
+  private readonly sicroCatalog = inject(SicroCompositionCatalogService);
 
   readonly budgetId: string | null = this.route.snapshot.paramMap.get('budgetId');
 
@@ -188,6 +193,16 @@ export class WorkPlansPageComponent implements OnInit {
 
   /** Custos do plano (calcular-plano-trabalho). */
   calculation: ApiBudgetCalculationResponse | null = null;
+
+  /**
+   * Preços unitários das composições do plano escolhido (o mesmo cálculo
+   * de "Custos do plano", pedido ao abrir o plano). O preço unitário não
+   * depende da quantidade: o total da linha acompanha a prévia das medições.
+   */
+  prices: ApiBudgetCalculationResponse | null = null;
+
+  /** Descrição de cada composição do orçamento (catálogo SICRO ou item próprio). */
+  descriptions = new Map<string, string>();
 
   loading = true;
   loadError = '';
@@ -323,6 +338,64 @@ export class WorkPlansPageComponent implements OnInit {
   compositionQuantity(serviceId: number, factor: string): number | null {
     const work = this.quantity(serviceId);
     return work === null ? null : Math.round(work * Number(factor) * 10 ** QUANTITY_PLACES) / 10 ** QUANTITY_PLACES;
+  }
+
+  /** "código — descrição"; sem descrição, só o código. */
+  compositionLabel(code: string): string {
+    const description = this.descriptions.get(code);
+    return description && description !== code ? `${code} — ${description}` : code;
+  }
+
+  /** Preço unitário (com BDI, ou o custo sem BDI) da composição no cálculo do plano. */
+  compositionUnitPrice(serviceId: number, index: number, code: string): number | null {
+    const calculated = this.prices?.budget?.services.find((item) => item.id === String(serviceId));
+    if (!calculated) {
+      return null;
+    }
+    const byPosition = calculated.compositions[index];
+    const item =
+      byPosition?.composition_id === code
+        ? byPosition
+        : calculated.compositions.find((composition) => composition.composition_id === code);
+    return item ? Number(item.unit_price ?? item.unit_cost) : null;
+  }
+
+  /** Total da linha: quantidade da composição no plano × preço unitário. */
+  compositionTotal(serviceId: number, index: number, composition: { composition_id: string; factor: string }): number | null {
+    const unit = this.compositionUnitPrice(serviceId, index, composition.composition_id);
+    const quantity = this.compositionQuantity(serviceId, composition.factor);
+    return unit === null || quantity === null ? null : Math.round(unit * quantity * 100) / 100;
+  }
+
+  /** Preço unitário do serviço: Σ fator × preço unitário das composições. */
+  serviceUnitPrice(service: ApiWorkPlanStructureService): number | null {
+    return this.sumCompositions(service, (composition, index) => {
+      const unit = this.compositionUnitPrice(service.id, index, composition.composition_id);
+      return unit === null ? null : unit * Number(composition.factor);
+    });
+  }
+
+  /** Total do serviço: soma dos totais das composições. */
+  serviceTotal(service: ApiWorkPlanStructureService): number | null {
+    return this.sumCompositions(service, (composition, index) => this.compositionTotal(service.id, index, composition));
+  }
+
+  private sumCompositions(
+    service: ApiWorkPlanStructureService,
+    value: (composition: ApiWorkPlanStructureService['compositions'][number], index: number) => number | null,
+  ): number | null {
+    if (!service.compositions.length) {
+      return null;
+    }
+    let total = 0;
+    for (const [index, composition] of service.compositions.entries()) {
+      const amount = value(composition, index);
+      if (amount === null) {
+        return null;
+      }
+      total += amount;
+    }
+    return Math.round(total * 100) / 100;
   }
 
   sectionPlanned(section: PlanSection): number {
@@ -796,6 +869,7 @@ export class WorkPlansPageComponent implements OnInit {
 
   private applyList(data: ApiBudgetWorkPlans): void {
     this.data = data;
+    this.loadDescriptions(data.services);
     if (!data.plans.some((item) => item.id === this.selectedPlanId)) {
       this.selectedPlanId = data.plans.at(-1)?.id ?? null;
     }
@@ -804,6 +878,78 @@ export class WorkPlansPageComponent implements OnInit {
   private applyDetail(detail: ApiWorkPlanDetail): void {
     this.detail = detail;
     this.resetDrafts();
+    this.loadPrices(detail);
+  }
+
+  /** Preços unitários do plano; sem permissão de calcular ou sem medições, a coluna fica com "—". */
+  private loadPrices(detail: ApiWorkPlanDetail): void {
+    this.prices = null;
+    const planId = detail.plan.id;
+    if (!detail.plan.measurements.length || !this.auth.allows('budget-engine/calcular-plano-trabalho')) {
+      return;
+    }
+    this.api
+      .calculateWorkPlan(planId)
+      .pipe(refreshView(this.cdr))
+      .subscribe({
+        next: (calculation) => {
+          if (this.detail?.plan.id === planId) {
+            this.prices = calculation;
+          }
+        },
+        error: () => undefined,
+      });
+  }
+
+  /**
+   * O orçamento guarda só o código da composição: a descrição vem do
+   * catálogo SICRO, na data-base de referência, ou do cadastro de itens
+   * próprios do projeto (código que não é de 7 dígitos).
+   */
+  private loadDescriptions(services: ApiWorkPlanStructureService[]): void {
+    const compositions = services
+      .flatMap((service) => service.compositions)
+      .filter((composition) => !this.descriptions.has(composition.composition_id));
+    if (!compositions.length) {
+      return;
+    }
+    const sicro = compositions.filter((composition) => /^\d{7}$/.test(composition.composition_id));
+    if (sicro.length && this.auth.allows('pricebook-engine/buscar-itens')) {
+      this.sicroCatalog
+        .byCodes(sicro.map((composition) => composition.composition_id))
+        .pipe(refreshView(this.cdr))
+        .subscribe({
+          next: (items) => {
+            const byCode = new Map(items.map((item) => [item.code, item]));
+            for (const composition of sicro) {
+              const item = byCode.get(composition.composition_id);
+              const description = item ? sicroDescription(item, composition.reference_base_date) : '';
+              if (description) {
+                this.descriptions.set(composition.composition_id, description);
+              }
+            }
+          },
+          error: () => undefined,
+        });
+    }
+    const projectId = this.budget?.projectId;
+    if (
+      projectId &&
+      compositions.length > sicro.length &&
+      this.auth.allows('budget-engine/listar-itens-proprios')
+    ) {
+      this.api
+        .listOwnItems({ projectId, kind: 'CO' })
+        .pipe(refreshView(this.cdr))
+        .subscribe({
+          next: (response) => {
+            for (const item of response.results) {
+              this.descriptions.set(item.code, item.description);
+            }
+          },
+          error: () => undefined,
+        });
+    }
   }
 
   private resetDrafts(): void {

@@ -197,7 +197,8 @@
             <h2>Medições dos serviços</h2>
             <p class="muted">
               Quantidade = inventário × nível de esforço (digitado ou o NER do orçamento), ou a quantidade direta.
-              Composição = quantidade do serviço × fator.
+              Composição = quantidade do serviço × fator. Preço unitário com BDI (sem BDI, o custo) do cálculo do
+              orçamento; preço total = quantidade da linha × preço unitário.
             </p>
           </div>
           @if (!readOnly) {
@@ -316,12 +317,12 @@
                     <th>Medir</th>
                     <th>Serviço</th>
                     <th>Forma</th>
-                    <th class="numeric">Inventário</th>
-                    <th>Un. inv.</th>
+                    <th class="numeric">Inventário / un.</th>
                     <th>Esforço</th>
-                    <th class="numeric">Nível</th>
-                    <th>Un. esforço</th>
+                    <th class="numeric">Nível / un.</th>
                     <th class="numeric">Quantidade</th>
+                    <th class="numeric">Preço unitário</th>
+                    <th class="numeric">Preço total</th>
                     <th>Justificativa</th>
                     @if (!readOnly) {
                       <th>Estrutura</th>
@@ -354,13 +355,15 @@
                         </td>
                         @if (row.quantity_mode === 'INVENTORY_X_EFFORT') {
                           <td class="numeric">
-                            <input class="cell-input" [name]="'inv-' + service.id" [(ngModel)]="row.inventory_quantity"
-                              [class.invalid]="invalidQuantity(row.inventory_quantity)" [disabled]="!editable"
-                              (ngModelChange)="touch()" [attr.data-testid]="'inventory-' + service.code" />
-                          </td>
-                          <td>
-                            <input class="cell-input unit-input" [name]="'inv-unit-' + service.id" [(ngModel)]="row.inventory_unit"
-                              [disabled]="!editable" (ngModelChange)="touch()" placeholder="km" />
+                            <div class="stacked-cell">
+                              <input class="cell-input" [name]="'inv-' + service.id" [(ngModel)]="row.inventory_quantity"
+                                [class.invalid]="invalidQuantity(row.inventory_quantity)" [disabled]="!editable"
+                                (ngModelChange)="touch()" [attr.data-testid]="'inventory-' + service.code"
+                                [attr.aria-label]="'Inventário do serviço ' + service.code" />
+                              <input class="cell-input unit-input" [name]="'inv-unit-' + service.id" [(ngModel)]="row.inventory_unit"
+                                [disabled]="!editable" (ngModelChange)="touch()" placeholder="km"
+                                [attr.aria-label]="'Unidade do inventário do serviço ' + service.code" />
+                            </div>
                           </td>
                           <td>
                             <select class="cell-input" [name]="'source-' + service.id" [(ngModel)]="row.effort_source"
@@ -370,20 +373,22 @@
                             </select>
                           </td>
                           <td class="numeric">
-                            @if (row.effort_source === 'NER') {
-                              <span [attr.data-testid]="'ner-' + service.code">{{ ner ? number(ner, 0, 6) : '0' }}</span>
-                            } @else {
-                              <input class="cell-input" [name]="'effort-' + service.id" [(ngModel)]="row.effort_level"
-                                [class.invalid]="invalidEffort(row)" [disabled]="!editable" (ngModelChange)="touch()"
-                                [attr.data-testid]="'effort-' + service.code" />
-                            }
-                          </td>
-                          <td>
-                            <input class="cell-input unit-input" [name]="'effort-unit-' + service.id" [(ngModel)]="row.effort_unit"
-                              [disabled]="!editable" (ngModelChange)="touch()" />
+                            <div class="stacked-cell">
+                              @if (row.effort_source === 'NER') {
+                                <span [attr.data-testid]="'ner-' + service.code">{{ ner ? number(ner, 0, 6) : '0' }}</span>
+                              } @else {
+                                <input class="cell-input" [name]="'effort-' + service.id" [(ngModel)]="row.effort_level"
+                                  [class.invalid]="invalidEffort(row)" [disabled]="!editable" (ngModelChange)="touch()"
+                                  [attr.data-testid]="'effort-' + service.code"
+                                  [attr.aria-label]="'Nível de esforço do serviço ' + service.code" />
+                              }
+                              <input class="cell-input unit-input" [name]="'effort-unit-' + service.id" [(ngModel)]="row.effort_unit"
+                                [disabled]="!editable" (ngModelChange)="touch()" placeholder="unidade"
+                                [attr.aria-label]="'Unidade do esforço do serviço ' + service.code" />
+                            </div>
                           </td>
                         } @else {
-                          <td class="numeric" colspan="5">
+                          <td class="numeric" colspan="3">
                             <input class="cell-input" [name]="'direct-' + service.id" [(ngModel)]="row.direct_quantity"
                               [class.invalid]="invalidQuantity(row.direct_quantity)" [disabled]="!editable"
                               (ngModelChange)="touch()" [attr.data-testid]="'direct-' + service.code"
@@ -392,6 +397,10 @@
                         }
                         <td class="numeric" [attr.data-testid]="'quantity-' + service.code">
                           <strong>{{ number(quantity(service.id), 0, 4) }}</strong> {{ service.unit }}
+                        </td>
+                        <td class="numeric" [attr.data-testid]="'unit-price-' + service.code">{{ money(serviceUnitPrice(service)) }}</td>
+                        <td class="numeric" [attr.data-testid]="'total-price-' + service.code">
+                          <strong>{{ money(serviceTotal(service)) }}</strong>
                         </td>
                         <td>
                           <input class="cell-input" [name]="'just-' + service.id" [(ngModel)]="row.justification"
@@ -417,11 +426,20 @@
                       }
                     </tr>
                     @if (row.measured) {
-                      @for (composition of service.compositions; track composition.id) {
+                      @for (composition of service.compositions; track composition.id; let index = $index) {
                         <tr class="composition-row" [attr.data-testid]="'plan-composition-' + composition.id">
                           <td></td>
-                          <td colspan="7">↳ {{ composition.composition_id }} · fator {{ number(composition.factor, 0, 6) }}</td>
+                          <td colspan="5" class="composition-label">
+                            ↳ <span [attr.data-testid]="'composition-label-' + composition.id">{{ compositionLabel(composition.composition_id) }}</span>
+                            · fator {{ number(composition.factor, 0, 6) }}
+                          </td>
                           <td class="numeric">{{ number(compositionQuantity(service.id, composition.factor), 0, 4) }}</td>
+                          <td class="numeric" [attr.data-testid]="'composition-unit-price-' + composition.id">
+                            {{ money(compositionUnitPrice(service.id, index, composition.composition_id)) }}
+                          </td>
+                          <td class="numeric" [attr.data-testid]="'composition-total-' + composition.id">
+                            {{ money(compositionTotal(service.id, index, composition)) }}
+                          </td>
                           <td [attr.colspan]="readOnly ? 1 : 2"></td>
                         </tr>
                       }
@@ -487,7 +505,7 @@
                   </tr>
                   @for (composition of row.calculated.compositions; track $index) {
                     <tr class="composition-row">
-                      <td>↳ {{ composition.composition_id }}</td>
+                      <td>↳ {{ compositionLabel(composition.composition_id) }}</td>
                       <td class="numeric">{{ number(compositionQuantity(row.service.id, composition.factor), 0, 4) }}</td>
                       <td class="numeric">{{ money(composition.unit_cost) }}</td>
                       <td class="numeric">{{ money(composition.total_cost) }}</td>
