@@ -42,6 +42,7 @@ import {
   ApiAsphaltConfigInput,
   ApiAsphaltRouteInput,
   ApiBudgetAsphaltMaterials,
+  ApiAsphaltCompositionInput,
   ApiBudgetComment,
   ApiBudgetCommentInput,
   ApiBudgetInputValue,
@@ -598,6 +599,17 @@ export class BudgetApiService {
     return this.http.patch<ApiBudgetAsphaltMaterials>(
       operationUrl('atualizar-materiais-asfalticos'),
       { budget_id: budgetId, ...changes }
+    );
+  }
+
+  /** Auxiliar com o transporte calculado e principal (material + auxiliar) no serviço. */
+  createAsphaltCompositions(
+    budgetId: number,
+    input: ApiAsphaltCompositionInput
+  ): Observable<ApiBudgetAsphaltMaterials> {
+    return this.http.post<ApiBudgetAsphaltMaterials>(
+      operationUrl('criar-composicoes-materiais-asfalticos'),
+      { budget_id: budgetId, ...input }
     );
   }
 

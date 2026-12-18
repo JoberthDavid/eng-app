@@ -22,6 +22,8 @@ import {
   ApiAsphaltOriginPrice,
   ApiAsphaltRouteInput,
   ApiBudgetAsphaltMaterials,
+  ApiBudgetService,
+  ApiQuantitySource,
   ApiTransportVia,
 } from '../../../core/integrations/budget/budget-api.models';
 
@@ -100,6 +102,27 @@ export function monthLabel(value: string | null | undefined): string {
   }
   const [year, month] = value.split('-');
   return `${month}/${year}`;
+}
+
+/**
+ * Origem do transporte da composição auxiliar: a adotada; sem ela, a de
+ * menor frete entre as que têm rota (a mesma regra do budget-engine).
+ */
+export function transportOrigin(material: ApiAsphaltMaterial): ApiAsphaltOriginPrice | null {
+  const adopted = material.origins.find((item) => item.adopted && item.freight_lines.length);
+  if (adopted) {
+    return adopted;
+  }
+  const withFreight = material.origins.filter((item) => item.freight_lines.length && item.freight !== null);
+  if (!withFreight.length) {
+    return null;
+  }
+  return withFreight.reduce((best, item) =>
+    Number(item.freight) < Number(best.freight) ||
+    (Number(item.freight) === Number(best.freight) && item.origin_id < best.origin_id)
+      ? item
+      : best,
+  );
 }
 
 /**
@@ -259,6 +282,7 @@ export class BituminousMaterialsPageComponent implements OnInit {
       error: () => (this.indexOptions = []),
     });
     this.load();
+    this.loadServices();
   }
 
   load(): void {
@@ -343,6 +367,168 @@ export class BituminousMaterialsPageComponent implements OnInit {
           `${material.code} voltou ao preço do SICRO.`,
         ),
       );
+  }
+
+  // ==========================================================
+  // COMPOSIÇÕES DE FORNECIMENTO E TRANSPORTE
+  // ==========================================================
+
+  readonly transportOrigin = transportOrigin;
+
+  /** Serviços do orçamento (carregados ao abrir o formulário). */
+  services: ApiBudgetService[] | null = null;
+
+  quantitySource: ApiQuantitySource | null = null;
+
+  /** Material com o formulário aberto. */
+  composeFor: string | null = null;
+
+  composeError = '';
+
+  /** service: id do serviço ou 'new'. */
+  composeForm = {
+    service: '',
+    description: '',
+    unit: '',
+    quantity: '',
+    factor: '1',
+    budget_bdi_id: '',
+  };
+
+  get canCompose(): boolean {
+    return !this.isFinalized && this.auth.allows('budget-engine/criar-composicoes-materiais-asfalticos');
+  }
+
+  get fromPlans(): boolean {
+    return this.quantitySource === 'WORK_PLANS';
+  }
+
+  /** Onde a composição principal aparece: o plano de trabalho ou o orçamento. */
+  get structureLink(): (string | number)[] {
+    return this.fromPlans
+      ? ['/orcamentos', this.budgetId ?? 0, 'planos-trabalho']
+      : ['/orcamentos', this.budgetId ?? 0];
+  }
+
+  originName(originId: number): string {
+    return this.data()?.origins.find((origin) => origin.id === originId)?.name ?? `Origem ${originId}`;
+  }
+
+  serviceLabel(serviceId: number): string {
+    const service = this.services?.find((item) => item.id === serviceId);
+    return service ? `${service.label} - ${service.description}` : `serviço ${serviceId}`;
+  }
+
+  openCompose(material: ApiAsphaltMaterial): void {
+    this.composeFor = material.code;
+    this.composeError = '';
+    this.composeForm = {
+      service: '',
+      description: `Fornecimento e transporte de ${material.description}`,
+      unit: material.unit,
+      quantity: '',
+      factor: '1',
+      budget_bdi_id: '',
+    };
+    this.loadServices();
+  }
+
+  cancelCompose(): void {
+    this.composeFor = null;
+    this.composeError = '';
+  }
+
+  /**
+   * Cria (ou atualiza) a auxiliar "Transporte de <material>" com o frete da
+   * origem e a principal (material + auxiliar), e põe a principal no serviço
+   * com o fator e o BDI escolhidos.
+   */
+  submitCompose(material: ApiAsphaltMaterial): void {
+    const budgetId = this.budgetId;
+    if (!budgetId) {
+      return;
+    }
+    const form = this.composeForm;
+    const factor = decimalInput(form.factor, 0.000001, 1e9, 6);
+    const isNew = form.service === 'new';
+    if (!form.service) {
+      this.composeError = 'Escolha o serviço ou crie um novo.';
+      return;
+    }
+    if (!form.budget_bdi_id) {
+      this.composeError = 'Escolha o BDI da composição principal.';
+      return;
+    }
+    if (!factor) {
+      this.composeError = 'Informe o fator (maior que zero).';
+      return;
+    }
+    const quantity = isNew && !this.fromPlans ? decimalInput(form.quantity || '0', 0, 1e12, 6) : '0';
+    if (isNew && (!form.description.trim() || !form.unit.trim())) {
+      this.composeError = 'Informe a descrição e a unidade do serviço novo.';
+      return;
+    }
+    if (quantity === undefined) {
+      this.composeError = 'Quantidade do serviço inválida.';
+      return;
+    }
+    this.composeError = '';
+    this.saving = true;
+    this.actionError = '';
+    this.message = '';
+    this.api
+      .createAsphaltCompositions(budgetId, {
+        material_code: material.code,
+        factor,
+        budget_bdi_id: Number(form.budget_bdi_id),
+        ...(isNew
+          ? {
+              new_service: {
+                description: form.description.trim(),
+                unit: form.unit.trim(),
+                quantity: quantity ?? '0',
+              },
+            }
+          : { service_id: Number(form.service) }),
+      })
+      .pipe(refreshView(this.cdr))
+      .subscribe({
+        next: (data) => {
+          this.saving = false;
+          this.composeFor = null;
+          this.apply(data);
+          const created = data.created;
+          this.message = created
+            ? [
+                `Composições ${created.auxiliary_code} (transporte) e ${created.main_code} (principal) ` +
+                  `gravadas; a principal está no ${this.fromPlans ? 'plano de trabalho' : 'orçamento'}.`,
+                ...created.warnings,
+              ].join(' ')
+            : 'Composições gravadas.';
+          // Serviço novo: recarrega a lista.
+          if (isNew) {
+            this.services = null;
+          }
+          this.loadServices();
+        },
+        error: (error) => {
+          this.saving = false;
+          this.composeError = apiErrorMessage(error);
+        },
+      });
+  }
+
+  private loadServices(): void {
+    if (!this.budgetId || this.services) {
+      return;
+    }
+    this.api.getBudget(this.budgetId).pipe(refreshView(this.cdr)).subscribe({
+      next: (budget) => {
+        this.services = budget.services;
+        this.quantitySource = budget.quantity_source ?? null;
+      },
+      error: (error) => (this.composeError = apiErrorMessage(error)),
+    });
   }
 
   get configDirty(): boolean {

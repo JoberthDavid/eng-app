@@ -284,3 +284,33 @@ td.delivered {
     margin-right: var(--space-2);
   }
 }
+
+.compose-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+
+  .form-field {
+    flex: 1 1 180px;
+  }
+
+  .wide {
+    flex: 2 1 320px;
+  }
+
+  .narrow {
+    flex: 0 1 110px;
+  }
+}
+
+.compose-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.compose-note {
+  flex-basis: 100%;
+  margin: 0;
+}

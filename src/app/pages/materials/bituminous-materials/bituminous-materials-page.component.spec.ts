@@ -29,6 +29,7 @@ import {
 import { AuthService } from '../../../core/auth/auth.service';
 import { ConfirmDialogService } from '../../../core/dialog/confirm-dialog.service';
 import { of } from 'rxjs';
+import { ChangeDetectorRef } from '@angular/core';
 
 const GET_URL = integrationUrl(
   'budget-engine',
@@ -42,6 +43,15 @@ const ROUTES_URL = integrationUrl(
   'budget-engine',
   'gravar-rotas-materiais-asfalticos',
 );
+const BUDGET_URL = integrationUrl('budget-engine', 'consultar-orcamento');
+const COMPOSE_URL = integrationUrl('budget-engine', 'criar-composicoes-materiais-asfalticos');
+const BUDGET = {
+  id: 1,
+  quantity_source: 'MANUAL',
+  services: [
+    { id: 11, label: 1, code: 'S1', description: 'Fornecimento de CAP', unit: 't', quantity: '100', compositions: [] },
+  ],
+};
 const INDEXES_URL = integrationUrl(
   'pricebook-engine',
   'listar-indices-reajustamento',
@@ -227,14 +237,22 @@ describe('BituminousMaterialsPageComponent', () => {
       });
   }
 
+  /** Serviços do orçamento (pedidos ao abrir a tela e depois de gravar). */
+  const flushBudget = (body: object = BUDGET) =>
+    http.match((r) => r.url === BUDGET_URL).forEach((request) => request.flush(body));
+
   const flushGet = (body: ApiBudgetAsphaltMaterials = DATA) => {
+    flushBudget();
     const request = http.expectOne((r) => r.url === GET_URL);
     expect(request.request.params.get('budget_id')).toBe('1');
     request.flush(body);
     fixture.detectChanges();
   };
 
-  afterEach(() => http?.verify());
+  afterEach(() => {
+    flushBudget();
+    http?.verify();
+  });
 
   it('sem orçamento, orienta a abrir pelo orçamento', () => {
     setup({});
@@ -404,6 +422,76 @@ describe('BituminousMaterialsPageComponent', () => {
     remove.flush(null);
     flushGet(withPrices);
     expect(text()).toContain('M1946 voltou ao preço do SICRO');
+  });
+
+  it('cria a auxiliar de transporte e a principal no serviço com o BDI', () => {
+    setup({ budgetId: '1' });
+    flushGet();
+    const row = element('[data-testid="composition-M0104"]');
+    // Origem adotada (REGAP, 500 km PV) e o frete por t.
+    expect(row.textContent).toContain('REGAP');
+    expect(row.textContent).toContain('500 km PV (5914374)');
+    expect(row.textContent).toContain('500,00');
+    // Sem transporte calculado: sem botão.
+    expect(element('[data-testid="compose-M1946"]')).toBeNull();
+
+    (element('[data-testid="compose-M0104"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(element('[data-testid="compose-form-M0104"]')).not.toBeNull();
+
+    component.submitCompose(DATA.materials[0]);
+    expect(component.composeError).toBe('Escolha o serviço ou crie um novo.');
+    component.composeForm.service = '11';
+    component.submitCompose(DATA.materials[0]);
+    expect(component.composeError).toBe('Escolha o BDI da composição principal.');
+    component.composeForm.budget_bdi_id = '4';
+    component.composeForm.factor = '0,05';
+    component.submitCompose(DATA.materials[0]);
+
+    const create = http.expectOne((r) => r.url === COMPOSE_URL);
+    expect(create.request.body).toEqual({
+      budget_id: 1, material_code: 'M0104', factor: '0.050000', budget_bdi_id: 4, service_id: 11,
+    });
+    create.flush({
+      ...DATA,
+      materials: [
+        {
+          ...DATA.materials[0],
+          own_composition: {
+            id: 1, auxiliary_id: 21, auxiliary_code: 'PC-0001', auxiliary_description: 'Transporte de CAP',
+            main_id: 22, main_code: 'PC-0002', main_description: 'Fornecimento e transporte de CAP',
+            origin_id: 1, origin_name: 'REGAP', service_ids: [11],
+          },
+        },
+        DATA.materials[1],
+      ],
+      created: {
+        material_code: 'M0104', auxiliary_code: 'PC-0001', main_code: 'PC-0002', service_id: 11,
+        budget_composition_id: 5, warnings: ['M0104 está com o preço do SICRO na composição.'],
+      },
+    });
+    fixture.componentRef.injector.get(ChangeDetectorRef).markForCheck();
+    fixture.detectChanges();
+    expect(text()).toContain('Composições PC-0001 (transporte) e PC-0002 (principal) gravadas');
+    expect(text()).toContain('preço do SICRO na composição');
+    expect(element('[data-testid="main-M0104"]').textContent).toContain('PC-0002');
+    expect(element('[data-testid="composition-M0104"]').textContent).toContain('1 - Fornecimento de CAP');
+    expect(element('[data-testid="compose-form-M0104"]')).toBeNull();
+  });
+
+  it('serviço novo na soma dos planos vai sem quantidade', () => {
+    setup({ budgetId: '1' });
+    flushBudget({ ...BUDGET, quantity_source: 'WORK_PLANS' });
+    flushGet();
+    component.openCompose(DATA.materials[0]);
+    component.composeForm = { ...component.composeForm, service: 'new', budget_bdi_id: '4', quantity: '9' };
+    component.submitCompose(DATA.materials[0]);
+    const create = http.expectOne((r) => r.url === COMPOSE_URL);
+    expect(create.request.body.new_service).toEqual({
+      description: 'Fornecimento e transporte de Cimento asfáltico CAP 50/70', unit: 't', quantity: '0',
+    });
+    create.flush({ detail: 'M0104: nenhuma origem com transporte calculado.' }, { status: 409, statusText: 'Conflict' });
+    expect(component.composeError).toContain('nenhuma origem com transporte calculado');
   });
 
   it('sem permissão de Cotações não substitui', () => {

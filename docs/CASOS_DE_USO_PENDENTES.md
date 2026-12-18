@@ -1142,6 +1142,20 @@ para o menu do orçamento.
   aplica o BDI dela e tem o transporte do material), da origem adotada ou,
   sem distância, da de menor ANP + ICMS. É **recalculado a cada cálculo**;
   sem preço, o item fica com o SICRO e o cálculo avisa.
+- **Composição de transporte dos asfálticos** (18/12/2026): na mesma tela,
+  "Criar composições" monta duas composições próprias (UC-19) no domínio do
+  projeto: a auxiliar **Transporte de &lt;material&gt;** (t, produção 1), com uma
+  linha AX por via com a composição de transporte do SICRO (R$/t·km) e
+  quantidade = km da origem adotada (sem adotada, a de menor frete com rota),
+  e a principal **Fornecimento e transporte de &lt;material&gt;** (o material do
+  SICRO, 1 unidade, + a auxiliar). A principal entra num serviço do
+  orçamento, existente ou novo, com o **fator e o BDI escolhidos pelo
+  usuário**; na soma dos planos, o serviço novo vem sem quantidade (os planos
+  dão a quantidade). Criar de novo atualiza a auxiliar com a origem e os km
+  do momento e reaproveita a principal. O material vale o preço do SICRO ou,
+  se substituído, o calculado (ANP + ICMS). API: `POST
+  budgets/<id>/asphalt-materials/compositions` (operação
+  `criar-composicoes-materiais-asfalticos`).
 
 ---
 

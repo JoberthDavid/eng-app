@@ -813,7 +813,32 @@ export interface ApiAsphaltMaterial {
   composition_error?: string | null;
   /** Substituição do material do SICRO no orçamento (Cotações ou esta tela). */
   substitution?: { id: number; code: string; description: string; source: ApiSubstitutionSource } | null;
+  /** Composições próprias criadas nesta tela (auxiliar de transporte e principal). */
+  own_composition?: ApiAsphaltOwnComposition | null;
   origins: ApiAsphaltOriginPrice[];
+}
+
+export interface ApiAsphaltOwnComposition {
+  id: number;
+  auxiliary_id: number;
+  auxiliary_code: string;
+  auxiliary_description: string;
+  main_id: number;
+  main_code: string;
+  main_description: string;
+  origin_id: number;
+  origin_name: string;
+  /** Serviços do orçamento em que a principal está. */
+  service_ids: number[];
+}
+
+/** Criar a auxiliar de transporte e a principal no serviço (existente ou novo). */
+export interface ApiAsphaltCompositionInput {
+  material_code: string;
+  factor: string;
+  budget_bdi_id: number;
+  service_id?: number | null;
+  new_service?: { code?: string; description: string; unit: string; quantity?: string } | null;
 }
 
 export interface ApiBudgetAsphaltMaterials {
@@ -844,6 +869,15 @@ export interface ApiBudgetAsphaltMaterials {
   origins: ApiAsphaltOrigin[];
   materials: ApiAsphaltMaterial[];
   messages: string[];
+  /** Só na resposta de criar as composições. */
+  created?: {
+    material_code: string;
+    auxiliary_code: string;
+    main_code: string;
+    service_id: number | null;
+    budget_composition_id: number | null;
+    warnings: string[];
+  };
 }
 
 export interface ApiAsphaltConfigInput {
