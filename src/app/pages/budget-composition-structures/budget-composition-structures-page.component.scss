@@ -1,0 +1,83 @@
+.table-card {
+  margin-bottom: var(--space-4);
+}
+
+.copy-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5) var(--space-4);
+
+  .form-field {
+    flex: 1 1 160px;
+  }
+
+  .wide {
+    flex: 3 1 320px;
+  }
+}
+
+.hint {
+  margin: 0 var(--space-5) var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+tr.selected td {
+  background: var(--color-surface-muted, rgba(0, 0, 0, 0.03));
+}
+
+.edit-input {
+  width: 100%;
+  min-width: 90px;
+  min-height: 30px;
+}
+
+.wide-input {
+  min-width: 200px;
+}
+
+.narrow-input {
+  min-width: 60px;
+}
+
+.actions {
+  white-space: nowrap;
+}
+
+.muted {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.removed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-5);
+}
+
+.removed-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.editor-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+
+  .muted {
+    margin-right: auto;
+  }
+}

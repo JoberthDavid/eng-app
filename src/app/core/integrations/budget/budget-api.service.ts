@@ -39,6 +39,9 @@ import {
   ApiBudgetComment,
   ApiBudgetCommentInput,
   ApiBudgetInputValue,
+  ApiCompositionStructure,
+  ApiCompositionStructureUpdate,
+  ApiCompositionStructures,
   ApiBudgetInputValueInput,
   ApiBudgetInputValues,
   ApiBudgetTransports,
@@ -649,6 +652,50 @@ export class BudgetApiService {
       budget_id: Number(budgetId),
       budget_quotation_id: budgetQuotationId,
       ...(justification ? { justification } : {})
+    });
+  }
+
+  /* 13, passo 2: estruturas de composição do orçamento. */
+
+  listCompositionStructures(budgetId: number | string): Observable<ApiCompositionStructures> {
+    return this.http.get<ApiCompositionStructures>(operationUrl('listar-estruturas-composicao'), {
+      params: new HttpParams().set('budget_id', budgetId)
+    });
+  }
+
+  /** Copia a composição do SICRO (na data-base da estrutura) para o orçamento. */
+  copyCompositionStructure(
+    budgetId: number | string,
+    code: string,
+    referenceBaseDate: string,
+    justification = ''
+  ): Observable<ApiCompositionStructure> {
+    return this.http.post<ApiCompositionStructure>(operationUrl('copiar-estrutura-composicao'), {
+      budget_id: Number(budgetId),
+      code,
+      reference_base_date: referenceBaseDate,
+      ...(justification ? { justification } : {})
+    });
+  }
+
+  getCompositionStructure(structureId: number): Observable<ApiCompositionStructure> {
+    return this.http.get<ApiCompositionStructure>(operationUrl('consultar-estrutura-composicao'), {
+      params: new HttpParams().set('structure_id', structureId)
+    });
+  }
+
+  saveCompositionStructure(
+    structureId: number,
+    changes: ApiCompositionStructureUpdate
+  ): Observable<ApiCompositionStructure> {
+    return this.http.put<ApiCompositionStructure>(operationUrl('gravar-estrutura-composicao'), changes, {
+      params: new HttpParams().set('structure_id', structureId)
+    });
+  }
+
+  deleteCompositionStructure(structureId: number): Observable<void> {
+    return this.http.delete<void>(operationUrl('excluir-estrutura-composicao'), {
+      params: new HttpParams().set('structure_id', structureId)
     });
   }
 }

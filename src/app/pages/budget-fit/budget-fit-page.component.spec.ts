@@ -86,7 +86,7 @@ describe('BudgetFitPageComponent', () => {
 
   const WRITER = ['budget-engine/consultar-fit-orcamento', 'budget-engine/gravar-fit-orcamento'];
 
-  afterEach(() => http.verify());
+  afterEach(() => http?.verify());
 
   it('converte frações e porcentagens', () => {
     expect(fractionPercent('0.0193')).toBe('1,93%');

@@ -996,3 +996,72 @@ export interface ApiBudgetInputValues {
   budget_status: string;
   results: ApiBudgetInputValue[];
 }
+
+
+/* 13, passo 2: estruturas de composição do orçamento. */
+
+export type ApiStructureGroup = 'EQ' | 'MO' | 'MA' | 'AX' | 'TF' | 'LN' | 'RP' | 'PV' | 'FO';
+export type ApiStructureItemStatus = 'UNCHANGED' | 'CHANGED' | 'ADDED';
+
+export interface ApiStructureItemInput {
+  input_group: ApiStructureGroup;
+  code: string;
+  description: string;
+  unit: string;
+  quantity: string;
+  input_use: string | null;
+}
+
+export interface ApiStructureItem extends ApiStructureItemInput {
+  id: number;
+  sicro_quantity: string | null;
+  sicro_input_use: string | null;
+  status: ApiStructureItemStatus;
+}
+
+export interface ApiRemovedStructureItem {
+  input_group: ApiStructureGroup;
+  code: string;
+  description: string;
+  unit: string;
+  sicro_quantity: string;
+}
+
+export interface ApiCompositionStructureSummary {
+  id: number;
+  budget_id: number;
+  code: string;
+  reference_base_date: string;
+  description: string;
+  unit: string;
+  production: string;
+  fic: string;
+  sicro_production: string;
+  sicro_fic: string;
+  changed: boolean;
+  changed_items: number;
+  justification: string;
+  updated_by_user_id: number | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ApiCompositionStructure extends ApiCompositionStructureSummary {
+  budget_status: string;
+  used_by_services: string[];
+  items: ApiStructureItem[];
+  removed: ApiRemovedStructureItem[];
+}
+
+export interface ApiCompositionStructures {
+  budget_id: number;
+  budget_status: string;
+  results: ApiCompositionStructureSummary[];
+}
+
+export interface ApiCompositionStructureUpdate {
+  production?: string;
+  fic?: string;
+  justification?: string;
+  items?: ApiStructureItemInput[];
+}

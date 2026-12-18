@@ -88,6 +88,12 @@ const CASES: Case[] = [
   { name: 'deleteInputValue', call: (a) => a.deleteInputValue(3), method: 'DELETE', operation: 'excluir-valor-insumo', params: { input_value_id: '3' } },
   { name: 'adoptQuotation', call: (a) => a.adoptQuotation(10, 9), method: 'POST', operation: 'adotar-cotacao-valor-insumo', body: { budget_id: 10, budget_quotation_id: 9 } },
   { name: 'adoptQuotation com justificativa', call: (a) => a.adoptQuotation('10', 9, 'Menor preço'), method: 'POST', operation: 'adotar-cotacao-valor-insumo', body: { budget_id: 10, budget_quotation_id: 9, justification: 'Menor preço' } },
+  { name: 'listCompositionStructures', call: (a) => a.listCompositionStructures(10), method: 'GET', operation: 'listar-estruturas-composicao', params: { budget_id: '10' } },
+  { name: 'copyCompositionStructure', call: (a) => a.copyCompositionStructure('10', '0307731', '2023-07-01'), method: 'POST', operation: 'copiar-estrutura-composicao', body: { budget_id: 10, code: '0307731', reference_base_date: '2023-07-01' } },
+  { name: 'copyCompositionStructure com justificativa', call: (a) => a.copyCompositionStructure(10, '0307731', '2023-07-01', 'Campo'), method: 'POST', operation: 'copiar-estrutura-composicao', body: { budget_id: 10, code: '0307731', reference_base_date: '2023-07-01', justification: 'Campo' } },
+  { name: 'getCompositionStructure', call: (a) => a.getCompositionStructure(4), method: 'GET', operation: 'consultar-estrutura-composicao', params: { structure_id: '4' } },
+  { name: 'saveCompositionStructure', call: (a) => a.saveCompositionStructure(4, { production: '2' }), method: 'PUT', operation: 'gravar-estrutura-composicao', params: { structure_id: '4' }, body: { production: '2' } },
+  { name: 'deleteCompositionStructure', call: (a) => a.deleteCompositionStructure(4), method: 'DELETE', operation: 'excluir-estrutura-composicao', params: { structure_id: '4' } },
   { name: 'calculateBudget', call: (a) => a.calculateBudget({ budget_id: 10 } as never), method: 'POST', operation: 'calcular-orcamento', body: { budget_id: 10 } },
 ];
 

@@ -14,7 +14,7 @@ import { Observable, filter, switchMap } from 'rxjs';
 import { apiErrorMessage } from '../../core/api/api-error';
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmDialogService } from '../../core/dialog/confirm-dialog.service';
-import { formatDate, formatPercent, formatUnitPrice } from '../../core/format/format';
+import { formatDate, formatPercent, formatUnitPrice, normalizeDecimal } from '../../core/format/format';
 import {
   ApiBudgetInputValue,
   ApiInputClassification,
@@ -218,12 +218,6 @@ export class BudgetInputValuesPageComponent implements OnInit {
       },
     });
   }
-}
-
-/** Aceita vírgula decimal (95,5 → 95.5). */
-export function normalizeDecimal(value: string): string {
-  const text = String(value).trim();
-  return text.includes(',') ? text.replace(/\./g, '').replace(',', '.') : text;
 }
 
 const GROUP_ORDER: Record<ApiInputGroup, number> = { MA: 0, MO: 1, EQ: 2 };

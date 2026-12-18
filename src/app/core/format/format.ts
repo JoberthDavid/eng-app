@@ -111,3 +111,9 @@ export function formatPercent(
   const text = formatNumber(value, digits);
   return text === '—' ? text : `${text}%`;
 }
+
+/** Número digitado com vírgula decimal para o formato da API (95,5 → 95.5). */
+export function normalizeDecimal(value: string | number): string {
+  const text = String(value ?? '').trim();
+  return text.includes(',') ? text.replace(/\./g, '').replace(',', '.') : text;
+}

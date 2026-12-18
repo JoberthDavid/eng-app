@@ -104,7 +104,7 @@ Legenda: ✅ pronto · 🟡 parcial · ❌ não existe · — não se aplica
   - FIT do orçamento (UC 9): trechos e centros urbanos; o FIT calculado
     vai no cálculo das composições marcadas (`fit_applies`, padrão falso).
 - **manifold-api:**
-  - 109 operações cadastradas pelo `configurar_ambiente_local.py`, entre elas
+  - 114 operações cadastradas pelo `configurar_ambiente_local.py`, entre elas
     o CRUD do orçamento, o BDI, o NER, as ocorrências, o cálculo do
     orçamento, as curvas ABC, o cronograma, as cotações, os índices de
     reajustamento, os transportes, os materiais asfálticos e as leituras
@@ -194,7 +194,7 @@ URL inexistente (não há página "não encontrada").
 | 11 | Materiais asfálticos | Difícil | ✅ | — | ✅ | ✅ | ✅ |
 | 12 | Planos de trabalho (PATO) — quantidades e cronograma por plano | Muito difícil | — | — | ✅ | ✅ | ✅ |
 | 13.1 | Valores de insumo do orçamento (inclui adotar cotação) | Médio | — | ✅ | ✅ | ✅ | ✅ |
-| 13.2 | Estrutura de composição própria do orçamento | Difícil | — | ❌ | ❌ | ❌ | ❌ |
+| 13.2 | Estrutura de composição própria do orçamento | Difícil | — | ✅ | ✅ | ✅ | ✅ |
 | 13.3 | Finalização: cópia dos dados usados e do resultado | Difícil | — | — | ❌ | ❌ | ❌ |
 | 14 | Usuários: convite, senha, grupos, equipes e comentários de revisão | Médio/difícil | — | — | ✅ | ✅ | ✅ |
 | 15 | Ocorrências: cadastro de fornecedores e locais pela tela, mapa | Médio | — | — | ✅ | ✅ | ✅ |
@@ -646,17 +646,48 @@ Decisões:
   composição aberto do orçamento, os insumos com valor do orçamento
   (`input_values_applied`).
 
-#### Passo 2. Estrutura de composição do orçamento — Difícil
+#### Passo 2. Estrutura de composição do orçamento — Difícil ✅ (18/12/2026)
 
-- [ ] **budget-engine:** cópia de uma composição (auxiliar ou principal) com
-  seus itens (insumos e composições auxiliares, quantidades), feita no
-  momento em que o usuário a altera. A cópia vale para o orçamento inteiro:
-  uma auxiliar alterada muda todas as composições que a usam.
-- [ ] **composition-engine:** receber as estruturas no pedido e usá-las no
-  lugar das do SICRO ao explodir a árvore.
-- [ ] **manifold-api:** repassar as estruturas e operações de gravação.
-- [ ] **eng-app:** editar quantidade e trocar insumo da composição dentro do
-  orçamento, mostrando o que difere do SICRO.
+- [x] **composition-engine:** corpo opcional `compositions` (até 200
+  estruturas: código, produção > 0, FIC, itens EQ/MO/MA/AX/TF/LN/RP/PV/FO
+  com quantidade e utilização) em `calculate`, `calculate-detail` e
+  `inputs`. A estrutura do orçamento entra no lugar da do SICRO ao explodir
+  a árvore (principal ou auxiliar, em qualquer nível); a resposta traz
+  `compositions_applied`. Ciclo entre composições: 404 com o aviso.
+- [x] **budget-engine:** models `BudgetCompositionStructure` (única por
+  orçamento + código + data-base de referência; produção, FIC, justificativa
+  e a estrutura do SICRO guardada para comparar) e
+  `BudgetCompositionStructureItem`.
+  - [x] `GET/POST budgets/<id>/composition-structures`: copiar do SICRO
+    (lido do pricebook em `buscar-composicoes`); já copiada, 409; fora do
+    SICRO, 400; pricebook fora do ar, 502.
+  - [x] `GET/PUT/DELETE composition-structures/<id>`: o detalhe traz cada
+    item marcado (igual ao SICRO, alterado, incluído), os itens do SICRO
+    removidos, a produção e o FIC do SICRO e os serviços que usam a
+    composição. PUT grava produção, FIC, justificativa e todos os itens;
+    equipamento exige utilização de 0 a 1; a composição não pode usar a si
+    mesma. DELETE volta ao SICRO.
+  - [x] As estruturas vão no cálculo do orçamento, dos planos, do cronograma
+    e da curva ABC (sem cache quando há estruturas). Orçamento finalizado:
+    409.
+- [x] **manifold-api:** os três cálculos repassam `compositions`. Operações
+  `listar/copiar/consultar/gravar/excluir-estrutura-composicao` (114
+  operações; Revisor só consulta); o budget-engine passou a chamar
+  `buscar-composicoes` do pricebook.
+- [x] **eng-app:** tela **Estruturas de composição** no menu do orçamento
+  (Preços): copiar uma composição do orçamento (principal ou auxiliar) ou
+  informar código e data-base; editar produção, FIC, quantidades e
+  utilização, remover, restaurar e incluir itens, com a quantidade do SICRO
+  e a situação de cada linha; gravar e voltar ao SICRO. Revisor e orçamento
+  finalizado: só leitura.
+- [x] Verificado de ponta a ponta: no 0307731 (07/2023), produção de 2 para
+  1 levou o custo unitário de R$ 142,14 para R$ 162,64 (+ R$ 20,50 de
+  mão de obra) e o plano 2026 de R$ 569,94 para R$ 651,94; dobrar o M0798
+  somou R$ 120,41 ao custo unitário; voltar ao SICRO devolveu R$ 569,94.
+- [ ] Pendente: buscar o insumo pelo catálogo ao incluir item (hoje código,
+  descrição e unidade são digitados) e marcar, no detalhe da composição
+  aberto do orçamento, as composições com estrutura própria
+  (`compositions_applied`).
 
 #### Passo 3. Finalização — Difícil (antigo 13a)
 
@@ -974,8 +1005,9 @@ no celular.
 (transportes), 8b (cotação posta na obra), 11 (materiais asfálticos), 14
 (usuários e permissões), as revisões R1, R2 e R3, o 15 (ocorrências), o 16
 (mobilização de equipamentos), a revisão R4 (menu lateral), o 9 (FIT, com
-o segundo método pendente do usuário), o 12 (planos de trabalho) e o
-passo 1 do 13 (valores de insumo do orçamento).
+o segundo método pendente do usuário), o 12 (planos de trabalho) e os
+passos 1 e 2 do 13 (valores de insumo e estruturas de composição do
+orçamento).
 
 **Daqui em diante** (ordem definida em 17/12/2026):
 
@@ -989,10 +1021,11 @@ passo 1 do 13 (valores de insumo do orçamento).
 4. ~~**12, Planos de trabalho:**~~ feito em 18/12/2026.
 5. **13, dados próprios do orçamento** (reescrito em 18/12/2026, no lugar
    de 13a e 13b): ~~passo 1, valores de insumo e adotar cotação~~ feito em
-   18/12/2026; passo 2, estrutura de composição do orçamento; passo 3,
+   18/12/2026; ~~passo 2, estrutura de composição do orçamento~~ feito em
+   18/12/2026; passo 3,
    finalização com cópia de tudo o que foi usado e do resultado.
 
-Ordem já cumprida: 1 → 2 → 3 → 5 → 4 → 6 → 7 → 8 → 10 → 8b → 11 → 14 → R1 → R2 → R3 → 15 → 16 → R4 → 9 → 12 → 13.1. O 5
+Ordem já cumprida: 1 → 2 → 3 → 5 → 4 → 6 → 7 → 8 → 10 → 8b → 11 → 14 → R1 → R2 → R3 → 15 → 16 → R4 → 9 → 12 → 13.1 → 13.2. O 5
 (BDI) veio antes do 4 porque o preço com BDI é usado pelo cronograma, pelo
 PATO e pelas curvas; os transportes (10) destravaram a cotação completa e
 os materiais asfálticos.

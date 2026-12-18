@@ -4,7 +4,8 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 
-import { BudgetInputValuesPageComponent, normalizeDecimal } from './budget-input-values-page.component';
+import { BudgetInputValuesPageComponent } from './budget-input-values-page.component';
+import { normalizeDecimal } from '../../core/format/format';
 import { integrationUrl } from '../../core/api/api-url';
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmDialogService } from '../../core/dialog/confirm-dialog.service';
