@@ -29,7 +29,7 @@ import {
 import { BudgetApiService } from '../../core/integrations/budget/budget-api.service';
 import { formatDate, formatMoney, formatNumber } from '../../core/format/format';
 import { refreshView } from '../../core/view/refresh-view';
-import { Budget, ServiceItem } from '../../models/budget.model';
+import { Budget, CompositionItem, ServiceItem } from '../../models/budget.model';
 import { ProjectService } from '../../services/project.service';
 import {
   SicroCompositionCatalogService,
@@ -190,6 +190,11 @@ export class WorkPlansPageComponent implements OnInit {
   showServiceForm = false;
   serviceForm: ServiceDraft = { code: '', description: '', unit: '', groupId: '' };
   compositionService: ServiceItem | null = null;
+  /** Serviço e composição em edição (só com as quantidades somadas dos planos). */
+  editingServiceId: number | null = null;
+  serviceEdit = { code: '', description: '', unit: '' };
+  editingCompositionId: number | null = null;
+  compositionEdit = { factor: '', budgetBdiId: '' };
 
   /** Custos do plano (calcular-plano-trabalho). */
   calculation: ApiBudgetCalculationResponse | null = null;
@@ -271,6 +276,19 @@ export class WorkPlansPageComponent implements OnInit {
   /** Plano em repetição: as medições são as do plano repetido. */
   get repeating(): boolean {
     return this.detail?.plan.mode === 'REPEAT';
+  }
+
+  /**
+   * "+ Composição", "Editar" e "Excluir" dos serviços e composições: aqui
+   * quando as quantidades são a soma dos planos; na tela do orçamento
+   * quando são digitadas lá.
+   */
+  get editsStructure(): boolean {
+    return this.summing && !this.readOnly;
+  }
+
+  get bdis() {
+    return this.budget?.bdis ?? [];
   }
 
   get editable(): boolean {
@@ -742,6 +760,97 @@ export class WorkPlansPageComponent implements OnInit {
 
   openAddComposition(service: ApiWorkPlanStructureService): void {
     this.compositionService = this.budgetService(service.id) ?? null;
+  }
+
+  editService(service: ApiWorkPlanStructureService): void {
+    this.editingServiceId = service.id;
+    this.serviceEdit = { code: service.code, description: service.description, unit: service.unit };
+  }
+
+  saveService(service: ApiWorkPlanStructureService): void {
+    const item = this.budgetService(service.id);
+    const form = this.serviceEdit;
+    if (!this.budgetId || !item || !form.code.trim() || !form.description.trim() || !form.unit.trim()) {
+      return;
+    }
+    this.runStructure(
+      this.projects.updateService(this.budgetId, item, {
+        code: form.code.trim(),
+        description: form.description.trim(),
+        unit: form.unit.trim(),
+        quantity: item.quantity,
+        groupId: item.groupId ?? null,
+      }),
+      `Serviço ${form.code.trim()} alterado.`,
+      () => (this.editingServiceId = null),
+    );
+  }
+
+  deleteService(service: ApiWorkPlanStructureService): void {
+    const item = this.budgetService(service.id);
+    const budgetId = this.budgetId;
+    if (!budgetId || !item) {
+      return;
+    }
+    const count = service.compositions.length;
+    this.dialog.confirmThen(
+      `Excluir o serviço ${service.code}` +
+        (count > 0 ? ` e as suas ${count} composição(ões)?` : '?') +
+        ' As medições dele nos planos também saem.',
+      () => this.runStructure(this.projects.deleteService(budgetId, item), `Serviço ${service.code} excluído.`),
+      { view: this.cdr, confirmLabel: 'Excluir' },
+    );
+  }
+
+  /** Composição do orçamento (cache do ProjectService). */
+  budgetComposition(serviceId: number, compositionId: number): CompositionItem | undefined {
+    return this.budgetService(serviceId)?.compositions.find((item) => item.id === String(compositionId));
+  }
+
+  editComposition(service: ApiWorkPlanStructureService, compositionId: number): void {
+    const composition = this.budgetComposition(service.id, compositionId);
+    if (!composition) {
+      return;
+    }
+    this.editingCompositionId = compositionId;
+    this.compositionEdit = { factor: String(composition.factor), budgetBdiId: composition.budgetBdiId ?? '' };
+  }
+
+  saveComposition(service: ApiWorkPlanStructureService): void {
+    const item = this.budgetService(service.id);
+    const composition =
+      this.editingCompositionId === null ? undefined : this.budgetComposition(service.id, this.editingCompositionId);
+    const factor = decimalValue(this.compositionEdit.factor, 6);
+    if (!this.budgetId || !item || !composition || factor === null) {
+      this.actionError = 'Informe um fator válido.';
+      return;
+    }
+    this.runStructure(
+      this.projects.updateComposition(this.budgetId, item, composition, {
+        factor: Number(factor),
+        budgetBdiId: this.compositionEdit.budgetBdiId || null,
+      }),
+      `Composição ${composition.code} alterada.`,
+      () => (this.editingCompositionId = null),
+    );
+  }
+
+  removeComposition(service: ApiWorkPlanStructureService, compositionId: number): void {
+    const item = this.budgetService(service.id);
+    const composition = this.budgetComposition(service.id, compositionId);
+    const budgetId = this.budgetId;
+    if (!budgetId || !item || !composition) {
+      return;
+    }
+    this.dialog.confirmThen(
+      `Remover a composição ${composition.code} do serviço ${service.code}?`,
+      () =>
+        this.runStructure(
+          this.projects.removeComposition(budgetId, item, composition),
+          `Composição ${composition.code} removida.`,
+        ),
+      { view: this.cdr, confirmLabel: 'Remover' },
+    );
   }
 
   onCompositionAdded(): void {

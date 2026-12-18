@@ -200,6 +200,12 @@
               Composição = quantidade do serviço × fator. Preço unitário com BDI (sem BDI, o custo) do cálculo do
               orçamento; preço total = quantidade da linha × preço unitário.
             </p>
+            @if (!readOnly && !summing) {
+              <p class="muted" data-testid="structure-in-budget">
+                As quantidades são digitadas no orçamento: inclua, edite e exclua composições e serviços na
+                <a [routerLink]="['/orcamentos', budgetId]">tela do orçamento</a>.
+              </p>
+            }
           </div>
           @if (!readOnly) {
             <div class="section-actions">
@@ -339,7 +345,18 @@
                           [attr.aria-label]="'Medir o serviço ' + service.code" [attr.data-testid]="'measured-' + service.code" />
                       </td>
                       <td class="service-cell">
-                        <strong>{{ service.code }}</strong> {{ service.description }}
+                        @if (editingServiceId === service.id) {
+                          <div class="structure-cell">
+                            <input class="cell-input code-input" name="edit-service-code" aria-label="Código do serviço"
+                              maxlength="50" [(ngModel)]="serviceEdit.code" [attr.data-testid]="'edit-service-code-' + service.code" />
+                            <input class="cell-input" name="edit-service-description" aria-label="Descrição do serviço"
+                              [(ngModel)]="serviceEdit.description" />
+                            <input class="cell-input unit-input" name="edit-service-unit" aria-label="Unidade do serviço"
+                              [(ngModel)]="serviceEdit.unit" />
+                          </div>
+                        } @else {
+                          <strong>{{ service.code }}</strong> {{ service.description }}
+                        }
                         <small class="muted">({{ service.unit }}; no orçamento: {{ number(service.quantity, 0, 4) }})</small>
                         @if (measurement(service.id)?.inherited) {
                           <small class="muted">herdada</small>
@@ -420,7 +437,22 @@
                               <option [value]="'' + group.id">{{ group.code }}</option>
                             }
                           </select>
-                          <button type="button" class="table-action" (click)="openAddComposition(service)">+ Composição</button>
+                          @if (editsStructure) {
+                            @if (editingServiceId === service.id) {
+                              <button type="button" class="table-action" [disabled]="saving" (click)="saveService(service)"
+                                [attr.data-testid]="'save-service-' + service.code">Salvar</button>
+                              <button type="button" class="table-action" (click)="editingServiceId = null">Cancelar</button>
+                            } @else {
+                              <button type="button" class="table-action" (click)="openAddComposition(service)"
+                                [attr.data-testid]="'add-composition-' + service.code">+ Composição</button>
+                              <button type="button" class="table-action" (click)="editService(service)"
+                                [attr.aria-label]="'Editar serviço ' + service.code"
+                                [attr.data-testid]="'edit-service-' + service.code">Editar</button>
+                              <button type="button" class="table-action danger" [disabled]="saving" (click)="deleteService(service)"
+                                [attr.aria-label]="'Excluir serviço ' + service.code"
+                                [attr.data-testid]="'delete-service-' + service.code">Excluir</button>
+                            }
+                          }
                           </div>
                         </td>
                       }
@@ -440,7 +472,38 @@
                           <td class="numeric" [attr.data-testid]="'composition-total-' + composition.id">
                             {{ money(compositionTotal(service.id, index, composition)) }}
                           </td>
-                          <td [attr.colspan]="readOnly ? 1 : 2"></td>
+                          <td></td>
+                          @if (!readOnly) {
+                            <td>
+                              @if (editsStructure) {
+                                <div class="structure-cell">
+                                  @if (editingCompositionId === composition.id) {
+                                    <input class="cell-input number-input" name="edit-composition-factor"
+                                      aria-label="Fator da composição" [(ngModel)]="compositionEdit.factor"
+                                      [attr.data-testid]="'edit-factor-' + composition.id" />
+                                    <select class="cell-input" name="edit-composition-bdi" aria-label="BDI da composição"
+                                      [(ngModel)]="compositionEdit.budgetBdiId">
+                                      <option value="">Sem BDI</option>
+                                      @for (link of bdis; track link.id) {
+                                        <option [value]="link.id">{{ link.name }}</option>
+                                      }
+                                    </select>
+                                    <button type="button" class="table-action" [disabled]="saving" (click)="saveComposition(service)"
+                                      [attr.data-testid]="'save-composition-' + composition.id">Salvar</button>
+                                    <button type="button" class="table-action" (click)="editingCompositionId = null">Cancelar</button>
+                                  } @else {
+                                    <button type="button" class="table-action" (click)="editComposition(service, composition.id)"
+                                      [attr.aria-label]="'Editar composição ' + composition.composition_id"
+                                      [attr.data-testid]="'edit-composition-' + composition.id">Editar</button>
+                                    <button type="button" class="table-action danger" [disabled]="saving"
+                                      (click)="removeComposition(service, composition.id)"
+                                      [attr.aria-label]="'Remover composição ' + composition.composition_id"
+                                      [attr.data-testid]="'remove-composition-' + composition.id">Remover</button>
+                                  }
+                                </div>
+                              }
+                            </td>
+                          }
                         </tr>
                       }
                     }

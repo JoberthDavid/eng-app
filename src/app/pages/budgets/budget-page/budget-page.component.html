@@ -440,6 +440,13 @@
 
       </div>
 
+      @if (canEdit && quantityFromPlans) {
+        <p class="muted structure-hint" data-testid="structure-in-plans">
+          As quantidades são a soma dos planos de trabalho: inclua, edite e exclua composições e serviços no
+          <a [routerLink]="['/orcamentos', budget.id, 'planos-trabalho']">Plano de trabalho</a>.
+        </p>
+      }
+
       @if (contentError) {
         <p role="alert" class="form-error">{{ contentError }}</p>
       }
@@ -533,7 +540,7 @@
                 </strong>
               </td>
               <td>
-                @if (canEdit) {
+                @if (editsStructure) {
                   <button
                     type="button"
                     class="table-action"
@@ -704,7 +711,7 @@
                       Abrir composição
                     </a>
 
-                    @if (canEdit) {
+                    @if (editsStructure) {
                       @if (editingComposition === composition) {
                         <button
                           type="button"

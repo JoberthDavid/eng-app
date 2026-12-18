@@ -881,6 +881,37 @@ describe('BudgetPageComponent', () => {
       expect(component.serviceForm.controls.quantity.disabled).toBeTrue();
     });
 
+    it('com a soma dos planos, serviços e composições se editam no plano de trabalho', async () => {
+      await setUp({ ...WITH_COMPOSITION(), quantity_source: 'WORK_PLANS' });
+      http.expectOne(url('calcular-orcamento')).flush(calculated('10', '1000'));
+      component.expandedServiceCode = 'S-01';
+      detectOnPush(fixture);
+      const page: HTMLElement = fixture.nativeElement;
+
+      expect(component.editsStructure).toBeFalse();
+      expect(page.textContent).not.toContain('+ Composição');
+      expect(page.querySelector('[aria-label="Editar serviço S-01"]')).toBeNull();
+      expect(page.querySelector('[aria-label="Excluir serviço S-01"]')).toBeNull();
+      expect(page.querySelector('[aria-label^="Editar composição"]')).toBeNull();
+      expect(page.querySelector('[aria-label^="Remover composição"]')).toBeNull();
+      expect(page.querySelector('[data-testid="structure-in-plans"] a')?.getAttribute('href')).toBe(
+        '/orcamentos/10/planos-trabalho',
+      );
+    });
+
+    it('com as quantidades digitadas, os links ficam no orçamento', async () => {
+      await openWithComposition();
+      component.expandedServiceCode = 'S-01';
+      detectOnPush(fixture);
+      const page: HTMLElement = fixture.nativeElement;
+
+      expect(component.editsStructure).toBeTrue();
+      expect(page.textContent).toContain('+ Composição');
+      expect(page.querySelector('[aria-label="Editar serviço S-01"]')).not.toBeNull();
+      expect(page.querySelector('[aria-label^="Remover composição"]')).not.toBeNull();
+      expect(page.querySelector('[data-testid="structure-in-plans"]')).toBeNull();
+    });
+
     it('cancelar a troca da fonte das quantidades volta o seletor', async () => {
       await openWithComposition();
       spyOn(TestBed.inject(ConfirmDialogService), 'confirm').and.returnValue(of(false));

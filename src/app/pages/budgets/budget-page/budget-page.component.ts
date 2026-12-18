@@ -278,6 +278,15 @@ export class BudgetPageComponent {
     return this.quantitySource === 'WORK_PLANS';
   }
 
+  /**
+   * "+ Composição", "Editar" e "Excluir" de serviços e composições: aqui
+   * com as quantidades digitadas no orçamento; com a soma dos planos, na
+   * tela do plano de trabalho.
+   */
+  get editsStructure(): boolean {
+    return this.canEdit && !this.quantityFromPlans;
+  }
+
   changeQuantitySource(event: Event): void {
     const select = event.target as HTMLSelectElement;
     const source = select.value as QuantitySource;

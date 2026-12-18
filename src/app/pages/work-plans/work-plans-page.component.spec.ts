@@ -89,7 +89,12 @@ describe('WorkPlansPageComponent', () => {
     'budget-engine/gravar-medicoes-plano-trabalho',
   ];
 
-  function setup(permissions: string[], data = LIST(), query: Record<string, string> = {}): void {
+  function setup(
+    permissions: string[],
+    data = LIST(),
+    query: Record<string, string> = {},
+    budget: Record<string, unknown> = {},
+  ): void {
     TestBed.configureTestingModule({
       imports: [WorkPlansPageComponent],
       providers: [
@@ -115,7 +120,7 @@ describe('WorkPlansPageComponent', () => {
     flushList(data);
     http
       .expectOne((r) => r.url === url('consultar-orcamento'))
-      .flush(apiBudgetFixture({ service_groups: data.groups }));
+      .flush(apiBudgetFixture({ service_groups: data.groups, ...budget }));
   }
 
   afterEach(() => http?.verify());
@@ -338,6 +343,81 @@ describe('WorkPlansPageComponent', () => {
     render();
     expect(component.showServiceForm).toBeFalse();
     expect(element('[data-testid="plans-message"]').textContent).toContain('S-03');
+  }));
+
+  /** Orçamento com a composição 7 do S-01 (para editar e remover pelo plano). */
+  const BUDGET_WITH_COMPOSITION = {
+    bdis: [{ id: 3, bdi_id: 1, bdi_name: 'BDI padrão', bdi_slug: 'padrao', composition_count: 0, created_at: '2026-12-01T10:00:00Z' }],
+    services: [
+      {
+        id: 100, label: 1, code: 'S-01', description: 'Roçada manual', unit: 'm²', quantity: '500.0000', group_id: 5,
+        compositions: [
+          { id: 7, label: 1, composition_id: '4805751', reference_base_date: '2023-07-01', factor: '0.500000', budget_bdi_id: null },
+        ],
+      },
+    ],
+  };
+
+  it('soma dos planos: edita e exclui serviço e composição no plano', fakeAsync(() => {
+    setup(WRITER, LIST(), { plano: '1' }, BUDGET_WITH_COMPOSITION);
+    flushDetail(1);
+    render();
+    expect(component.editsStructure).toBeTrue();
+    expect(element('[data-testid="add-composition-S-01"]')).not.toBeNull();
+    expect(element('[data-testid="structure-in-budget"]')).toBeNull();
+
+    element<HTMLButtonElement>('[data-testid="edit-service-S-01"]').click();
+    render();
+    component.serviceEdit.description = 'Roçada mecanizada';
+    component.saveService(component.services[0]);
+    const update = http.expectOne(url('atualizar-servico'));
+    expect(update.request.body).toEqual({
+      service_id: 100, code: 'S-01', description: 'Roçada mecanizada', unit: 'm²', quantity: '500', group_id: 5,
+    });
+    update.flush({ ...BUDGET_WITH_COMPOSITION.services[0], description: 'Roçada mecanizada' });
+    flushList();
+    flushDetail(1);
+    render();
+    expect(component.editingServiceId).toBeNull();
+
+    element<HTMLButtonElement>('[data-testid="edit-composition-7"]').click();
+    render();
+    component.compositionEdit = { factor: '0,75', budgetBdiId: '3' };
+    component.saveComposition(component.services[0]);
+    const composition = http.expectOne(url('atualizar-composicao-orcamento'));
+    expect(composition.request.body).toEqual({ budget_composition_id: 7, factor: '0.75', budget_bdi_id: 3 });
+    composition.flush({ ...BUDGET_WITH_COMPOSITION.services[0].compositions[0], factor: '0.750000', budget_bdi_id: 3 });
+    flushList();
+    flushDetail(1);
+    render();
+
+    component.removeComposition(component.services[0], 7);
+    http.expectOne((r) => r.url === url('remover-composicao')).flush(null);
+    flushList();
+    flushDetail(1);
+    render();
+    expect(element('[data-testid="plans-message"]').textContent).toContain('4805751 removida');
+
+    component.deleteService(component.services[0]);
+    http.expectOne((r) => r.url === url('excluir-servico')).flush(null);
+    flushList();
+    flushDetail(1);
+    render();
+    expect(element('[data-testid="plans-message"]').textContent).toContain('S-01 excluído');
+  }));
+
+  it('quantidades digitadas: serviços e composições se editam no orçamento', fakeAsync(() => {
+    setup(WRITER, { ...LIST(), quantity_source: 'MANUAL' }, { plano: '1' }, BUDGET_WITH_COMPOSITION);
+    flushDetail(1, { ...DETAIL(1), quantity_source: 'MANUAL' });
+    render();
+    expect(component.editsStructure).toBeFalse();
+    expect(element('[data-testid="add-composition-S-01"]')).toBeNull();
+    expect(element('[data-testid="edit-service-S-01"]')).toBeNull();
+    expect(element('[data-testid="delete-service-S-01"]')).toBeNull();
+    expect(element('[data-testid="edit-composition-7"]')).toBeNull();
+    expect(element('[data-testid="structure-in-budget"]')).not.toBeNull();
+    // Mover de grupo continua nas duas telas.
+    expect(element('[data-testid="move-S-01"]')).not.toBeNull();
   }));
 
   it('quantidades digitadas: avisa que os planos não alteram o orçamento', fakeAsync(() => {
