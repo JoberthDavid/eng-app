@@ -169,7 +169,7 @@ export class AppComponent {
       ['/mobilizacao', 'Mobilização de equipamentos'],
       ['/fit', 'FIT'],
       ['/materiais-asfalticos', 'Materiais asfálticos'],
-      ['/plano-anual', 'Plano anual de trabalho'],
+      ['/planos-trabalho', 'Planos de trabalho'],
     ];
 
     if (url.startsWith('/orcamentos')) {

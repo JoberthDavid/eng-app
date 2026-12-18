@@ -294,3 +294,99 @@ describe('TimelinePageComponent', () => {
     expect(text()).toContain('Orçamento não encontrado');
   });
 });
+
+describe('TimelinePageComponent — planos de trabalho (UC12)', () => {
+  let fixture: ComponentFixture<TimelinePageComponent>;
+  let component: TimelinePageComponent;
+  let http: HttpTestingController;
+
+  const text = (): string => fixture.nativeElement.textContent;
+  const element = (selector: string): HTMLElement =>
+    fixture.nativeElement.querySelector(selector);
+
+  const setup = (params: Record<string, string>) => {
+    TestBed.configureTestingModule({
+      imports: [TimelinePageComponent],
+      providers: [
+        provideHttpClient(withXhr()),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { paramMap: convertToParamMap(params) } },
+        },
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(TimelinePageComponent);
+    component = fixture.componentInstance;
+    detectOnPush(fixture);
+  };
+
+  afterEach(() => http.verify());
+
+  it('cronograma do plano: lê e grava pelas operações do plano', () => {
+    setup({ budgetId: '1', planId: '5' });
+    const get = http.expectOne((r) => r.url === integrationUrl('budget-engine', 'consultar-cronograma-plano-trabalho'));
+    expect(get.request.params.get('plan_id')).toBe('5');
+    get.flush({
+      ...SCHEDULE,
+      plan_id: 5,
+      plan_name: '2026',
+      plan_start_date: '2026-01-01',
+      plan_end_date: '2026-12-31',
+    });
+    detectOnPush(fixture);
+
+    expect(element('[data-testid="timeline-plan"]').textContent).toContain('2026');
+    expect(text()).toContain('01/01/2026 a 31/12/2026');
+    expect(text()).toContain('← Plano de trabalho');
+    expect(component.readOnly).toBeFalse();
+
+    component.startEditing();
+    component.saveDistribution();
+    const put = http.expectOne((r) => r.url === integrationUrl('budget-engine', 'gravar-cronograma-plano-trabalho'));
+    expect(put.request.body.plan_id).toBe(5);
+    expect(put.request.body.distributions.length).toBe(2);
+    put.flush({ ...SCHEDULE, plan_id: 5, plan_name: '2026' });
+  });
+
+  it('soma dos planos: somente leitura, com a lista de planos', () => {
+    setup({ budgetId: '1' });
+    http.expectOne((r) => r.url === GET_URL).flush({
+      ...SCHEDULE,
+      aggregated: true,
+      plans: [
+        { plan_id: 5, name: '2026', start_month: '2027-12-01', duration_months: 2, total_value: '4024.65' },
+        { plan_id: 6, name: '2027', start_month: null, duration_months: null, total_value: null },
+      ],
+      issues: [
+        {
+          code: 'WORK_PLAN_WITHOUT_SCHEDULE',
+          severity: 'WARNING',
+          entity: 'WorkPlan',
+          entity_id: '6',
+          message: 'O plano 2027 não tem cronograma.',
+        },
+        ...[5, 6].map((id) => ({
+          code: 'SERVICE_ITEM_NOT_PLANNED',
+          severity: 'WARNING',
+          entity: 'ServiceItem',
+          entity_id: String(id),
+          message: 'O serviço S2 não tem quantidade nos planos de trabalho e ficou fora do cálculo.',
+        })),
+      ],
+    });
+    detectOnPush(fixture);
+
+    expect(component.readOnly).toBeTrue();
+    expect(element('[data-testid="timeline-aggregated"]')).not.toBeNull();
+    expect(element('[data-testid="timeline-plan-2026"]').textContent).toContain('12/2027');
+    expect(element('[data-testid="timeline-plan-2027"]').textContent).toContain('sem cronograma');
+    expect(text()).toContain('O plano 2027 não tem cronograma.');
+    expect(fixture.nativeElement.querySelectorAll('.alert--warning.timeline-issue').length).toBe(2);
+    expect(element('.alert--danger.timeline-issue')).toBeNull();
+    expect(element('.configuration-card')).toBeNull();
+    expect(element('.edit-distribution')).toBeNull();
+  });
+});

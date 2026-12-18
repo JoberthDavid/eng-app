@@ -5,7 +5,7 @@ import {
   ChangeDetectorRef,
 } from '@angular/core';
 
-import { Observable } from 'rxjs';
+import { Observable, filter, switchMap, tap } from 'rxjs';
 
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
@@ -20,6 +20,7 @@ import {
   BUDGET_STATUS_LABELS,
   Budget,
   BudgetStatus,
+  QuantitySource,
   ServiceItem,
   CompositionCatalogItem,
   CompositionItem,
@@ -186,7 +187,135 @@ export class BudgetPageComponent {
       nonNullable: true,
       validators: [Validators.required, Validators.min(0)],
     }),
+
+    /** Grupo (UC12); '' = sem grupo. */
+    groupId: new FormControl('', { nonNullable: true }),
   });
+
+  // ==========================================================
+  // GRUPOS DE SERVIÇOS (UC12) — os mesmos do PATO
+  // ==========================================================
+
+  showGroupForm = false;
+
+  isSavingGroup = false;
+
+  groupSaveError: string | null = null;
+
+  groupForm = new FormGroup({
+    code: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    description: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+  });
+
+  get serviceGroups() {
+    return this.budget?.serviceGroups ?? [];
+  }
+
+  groupLabel(service: ServiceItem): string {
+    const group = this.serviceGroups.find((item) => item.id === service.groupId);
+    return group ? group.code : '—';
+  }
+
+  groupTitle(service: ServiceItem): string {
+    const group = this.serviceGroups.find((item) => item.id === service.groupId);
+    return group ? `${group.code} — ${group.description}` : 'Sem grupo';
+  }
+
+  openGroupForm(): void {
+    this.groupForm.reset({ code: '', description: '' });
+    this.groupSaveError = null;
+    this.showGroupForm = true;
+  }
+
+  createGroup(): void {
+    const budget = this.budget;
+    if (!budget || this.groupForm.invalid || this.isSavingGroup) {
+      this.groupForm.markAllAsTouched();
+      return;
+    }
+    this.isSavingGroup = true;
+    this.groupSaveError = null;
+    const value = this.groupForm.getRawValue();
+    this.projectService
+      .createServiceGroup(budget.id, {
+        code: value.code.trim(),
+        description: value.description.trim(),
+        position: this.serviceGroups.length + 1,
+      })
+      .pipe(refreshView(this.cdr))
+      .subscribe({
+        next: () => {
+          this.isSavingGroup = false;
+          this.showGroupForm = false;
+        },
+        error: (error: unknown) => {
+          this.isSavingGroup = false;
+          this.groupSaveError = apiErrorMessage(error);
+        },
+      });
+  }
+
+  // ==========================================================
+  // FONTE DAS QUANTIDADES (UC12)
+  // ==========================================================
+
+  readonly quantitySourceLabels: Record<QuantitySource, string> = {
+    MANUAL: 'Digitadas no orçamento',
+    WORK_PLANS: 'Soma dos planos de trabalho',
+  };
+
+  isSavingQuantitySource = false;
+
+  get quantitySource(): QuantitySource {
+    return this.budget?.quantitySource ?? 'MANUAL';
+  }
+
+  /** Quantidade do serviço = soma dos planos: não se digita no orçamento. */
+  get quantityFromPlans(): boolean {
+    return this.quantitySource === 'WORK_PLANS';
+  }
+
+  changeQuantitySource(event: Event): void {
+    const select = event.target as HTMLSelectElement;
+    const source = select.value as QuantitySource;
+    const budget = this.budget;
+    if (!budget || source === this.quantitySource) {
+      return;
+    }
+    const message =
+      source === 'WORK_PLANS'
+        ? 'As quantidades dos serviços passam a ser a soma dos planos de trabalho (serviço sem plano fica com zero e fora do cálculo). Continuar?'
+        : 'As quantidades voltam a ser digitadas no orçamento, a partir da última soma dos planos. Continuar?';
+    this.dialog
+      .confirm(message, { confirmLabel: 'Mudar a fonte', danger: false })
+      .pipe(
+        tap((confirmed) => {
+          if (!confirmed) {
+            select.value = this.quantitySource;
+          }
+        }),
+        filter(Boolean),
+        tap(() => {
+          this.isSavingQuantitySource = true;
+          this.contentError = null;
+        }),
+        switchMap(() => this.projectService.updateBudget(budget.id, { quantity_source: source })),
+        switchMap(() => this.projectService.loadBudget(budget.id)),
+        refreshView(this.cdr),
+      )
+      .subscribe({
+        next: (loaded) => {
+          this.isSavingQuantitySource = false;
+          this.budget = loaded;
+          this.calculateCosts();
+        },
+        error: (error: unknown) => {
+          this.isSavingQuantitySource = false;
+          this.contentError = apiErrorMessage(error);
+          select.value = this.quantitySource;
+        },
+      });
+  }
 
   get isFinalized(): boolean {
     return this.budget?.status === 'FINALIZED';
@@ -244,11 +373,14 @@ export class BudgetPageComponent {
       description: '',
       unit: '',
       quantity: 0,
+      groupId: '',
     });
 
     this.serviceSaveError = null;
 
     this.editingService = null;
+
+    this.toggleQuantityControl();
 
     this.showCreateServiceForm = true;
   }
@@ -274,16 +406,13 @@ export class BudgetPageComponent {
 
     const previousCode = editing?.code;
 
+    const value = this.serviceForm.getRawValue();
+
+    const input = { ...value, groupId: value.groupId || null };
+
     const request = editing
-      ? this.projectService.updateService(
-          this.budget.id,
-          editing,
-          this.serviceForm.getRawValue(),
-        )
-      : this.projectService.addServiceToBudget(
-          this.budget.id,
-          this.serviceForm.getRawValue(),
-        );
+      ? this.projectService.updateService(this.budget.id, editing, input)
+      : this.projectService.addServiceToBudget(this.budget.id, input);
 
     request.pipe(refreshView(this.cdr)).subscribe({
       next: (service) => {
@@ -311,17 +440,29 @@ export class BudgetPageComponent {
     });
   }
 
+  private toggleQuantityControl(): void {
+    const control = this.serviceForm.controls.quantity;
+    if (this.quantityFromPlans) {
+      control.disable();
+    } else {
+      control.enable();
+    }
+  }
+
   openEditService(service: ServiceItem): void {
     this.serviceForm.reset({
       code: service.code,
       description: service.description,
       unit: service.unit,
       quantity: service.quantity,
+      groupId: service.groupId ?? '',
     });
 
     this.serviceSaveError = null;
 
     this.editingService = service;
+
+    this.toggleQuantityControl();
 
     this.showCreateServiceForm = true;
   }

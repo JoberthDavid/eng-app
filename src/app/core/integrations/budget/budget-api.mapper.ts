@@ -3,6 +3,7 @@ import {
   BudgetBdi,
   BudgetDomain,
   CompositionItem,
+  ServiceGroup,
   ServiceItem
 } from '../../../models/budget.model';
 
@@ -17,6 +18,7 @@ import {
   ApiBudgetDetail,
   ApiBudgetDomain,
   ApiBudgetService,
+  ApiBudgetServiceGroup,
   ApiProject
 } from './budget-api.models';
 
@@ -74,6 +76,7 @@ export function toBudget(
     methodology: api.methodology,
     typeSystem: api.type_system,
     status: api.status,
+    quantitySource: api.quantity_source ?? 'MANUAL',
     domains,
     highway: uniqueValues(domains.map(domain => domain.highway)).join(', '),
     SNV: uniqueValues(domains.map(domain => domain.snv)),
@@ -81,6 +84,10 @@ export function toBudget(
     totalPrice: NOT_CALCULATED,
     totalBdi: NOT_CALCULATED,
     services,
+    serviceGroups:
+      'service_groups' in api && api.service_groups
+        ? api.service_groups.map(toServiceGroup)
+        : [],
     bdis,
     ner:
       'ner' in api && api.ner
@@ -94,11 +101,22 @@ export function toBudget(
 }
 
 
+export function toServiceGroup(api: ApiBudgetServiceGroup): ServiceGroup {
+  return {
+    id: String(api.id),
+    code: api.code,
+    description: api.description,
+    position: api.position
+  };
+}
+
+
 export function toService(api: ApiBudgetService): ServiceItem {
   const quantity = Number(api.quantity);
 
   return {
     id: String(api.id),
+    groupId: api.group_id ? String(api.group_id) : null,
     code: api.code,
     description: api.description,
     unit: api.unit,

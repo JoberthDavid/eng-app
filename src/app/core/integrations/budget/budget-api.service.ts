@@ -46,6 +46,12 @@ import {
   ApiTransportMode,
   ApiTransportRouteInput,
   ApiBudgetFit,
+  ApiBudgetServiceGroup,
+  ApiBudgetServiceGroupInput,
+  ApiBudgetWorkPlans,
+  ApiWorkPlanDetail,
+  ApiWorkPlanInput,
+  ApiWorkPlanMeasurementInput,
   ApiBudgetMobilization,
   ApiFitInput,
   ApiMobilizationInput
@@ -386,6 +392,97 @@ export class BudgetApiService {
     return this.http.put<ApiBudgetFit>(operationUrl('gravar-fit-orcamento'), {
       budget_id: budgetId,
       ...input,
+    });
+  }
+
+  // ==========================================================
+  // GRUPOS DE SERVIÇOS E PLANOS DE TRABALHO (UC12)
+  // ==========================================================
+
+  createServiceGroup(budgetId: number, input: ApiBudgetServiceGroupInput): Observable<ApiBudgetServiceGroup> {
+    return this.http.post<ApiBudgetServiceGroup>(operationUrl('criar-grupo-servicos'), {
+      budget_id: budgetId,
+      ...input,
+    });
+  }
+
+  updateServiceGroup(groupId: number, input: ApiBudgetServiceGroupInput): Observable<ApiBudgetServiceGroup> {
+    return this.http.patch<ApiBudgetServiceGroup>(operationUrl('atualizar-grupo-servicos'), {
+      group_id: groupId,
+      ...input,
+    });
+  }
+
+  /** Os serviços do grupo ficam sem grupo. */
+  deleteServiceGroup(groupId: number): Observable<void> {
+    return this.http.delete<void>(operationUrl('excluir-grupo-servicos'), {
+      params: new HttpParams().set('group_id', groupId),
+    });
+  }
+
+  listWorkPlans(budgetId: number): Observable<ApiBudgetWorkPlans> {
+    return this.http.get<ApiBudgetWorkPlans>(operationUrl('listar-planos-trabalho'), {
+      params: new HttpParams().set('budget_id', budgetId),
+    });
+  }
+
+  createWorkPlan(budgetId: number, input: ApiWorkPlanInput): Observable<ApiWorkPlanDetail> {
+    return this.http.post<ApiWorkPlanDetail>(operationUrl('criar-plano-trabalho'), {
+      budget_id: budgetId,
+      ...input,
+    });
+  }
+
+  getWorkPlan(planId: number): Observable<ApiWorkPlanDetail> {
+    return this.http.get<ApiWorkPlanDetail>(operationUrl('consultar-plano-trabalho'), {
+      params: new HttpParams().set('plan_id', planId),
+    });
+  }
+
+  updateWorkPlan(planId: number, input: ApiWorkPlanInput): Observable<ApiWorkPlanDetail> {
+    return this.http.patch<ApiWorkPlanDetail>(operationUrl('atualizar-plano-trabalho'), {
+      plan_id: planId,
+      ...input,
+    });
+  }
+
+  /** Responde a lista de planos do orçamento. */
+  deleteWorkPlan(planId: number): Observable<ApiBudgetWorkPlans> {
+    return this.http.delete<ApiBudgetWorkPlans>(operationUrl('excluir-plano-trabalho'), {
+      params: new HttpParams().set('plan_id', planId),
+    });
+  }
+
+  saveWorkPlanMeasurements(planId: number, services: ApiWorkPlanMeasurementInput[]): Observable<ApiWorkPlanDetail> {
+    return this.http.put<ApiWorkPlanDetail>(operationUrl('gravar-medicoes-plano-trabalho'), {
+      plan_id: planId,
+      services,
+    });
+  }
+
+  /** Cálculo do orçamento com as quantidades do plano (mesma resposta de calcular-orcamento). */
+  calculateWorkPlan(planId: number): Observable<ApiBudgetCalculationResponse> {
+    return this.http.get<ApiBudgetCalculationResponse>(operationUrl('calcular-plano-trabalho'), {
+      params: new HttpParams().set('plan_id', planId),
+    });
+  }
+
+  getWorkPlanSchedule(planId: number): Observable<ApiBudgetSchedule> {
+    return this.http.get<ApiBudgetSchedule>(operationUrl('consultar-cronograma-plano-trabalho'), {
+      params: new HttpParams().set('plan_id', planId),
+    });
+  }
+
+  saveWorkPlanSchedule(planId: number, input: ApiBudgetScheduleInput): Observable<ApiBudgetSchedule> {
+    return this.http.put<ApiBudgetSchedule>(operationUrl('gravar-cronograma-plano-trabalho'), {
+      plan_id: planId,
+      ...input,
+    });
+  }
+
+  deleteWorkPlanSchedule(planId: number): Observable<void> {
+    return this.http.delete<void>(operationUrl('excluir-cronograma-plano-trabalho'), {
+      params: new HttpParams().set('plan_id', planId),
     });
   }
 

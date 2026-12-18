@@ -53,6 +53,16 @@ export function formatMonthYear(value: string | null | undefined): string {
   return match ? `${match[2]}/${match[1]}` : value;
 }
 
+/** AAAA-MM-DD → DD/MM/AAAA. Outro texto volta como veio. */
+export function formatDate(value: string | null | undefined): string {
+  if (!value?.trim()) {
+    return '—';
+  }
+
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value.trim());
+  return match ? `${match[3]}/${match[2]}/${match[1]}` : value;
+}
+
 export interface NumberFormatOptions {
   /** Separador de milhar (padrão: sim). Desligue em campos de formulário. */
   grouping?: boolean;

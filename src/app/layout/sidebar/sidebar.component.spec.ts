@@ -174,6 +174,7 @@ describe('SidebarComponent', () => {
       'Mobilização',
       'Cronograma',
       'Curva ABC',
+      'Planos de trabalho',
       'Comentários',
     ]);
     const href = (id: string) =>
@@ -182,6 +183,7 @@ describe('SidebarComponent', () => {
     expect(href('budget-nav-ner')).toBe('/ner?orcamento=12');
     expect(href('budget-nav-quotations')).toBe('/cotacao-materiais?orcamento=12');
     expect(href('budget-nav-fit')).toBe('/orcamentos/12/fit');
+    expect(href('budget-nav-work-plans')).toBe('/orcamentos/12/planos-trabalho');
     expect(active(element)).toEqual(['budget-nav-overview']);
     expect(
       element.querySelector('[data-testid="budget-nav-overview"]')?.getAttribute('aria-current'),

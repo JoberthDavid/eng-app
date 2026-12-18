@@ -1,4 +1,4 @@
-import { formatMoney, formatMonthYear, formatNumber, formatPercent, formatUnitPrice } from './format';
+import { formatDate, formatMoney, formatMonthYear, formatNumber, formatPercent, formatUnitPrice } from './format';
 
 
 describe('formatação comum', () => {
@@ -24,6 +24,8 @@ describe('formatação comum', () => {
   it('data-base em MM/AAAA', () => {
     expect(formatMonthYear('2017-01-01')).toBe('01/2017');
     expect(formatMonthYear('2023-07')).toBe('07/2023');
+    expect(formatDate('2026-12-31')).toBe('31/12/2026');
+    expect(formatDate('')).toBe('—');
     expect(formatMonthYear('')).toBe('—');
     expect(formatMonthYear('jul/2023')).toBe('jul/2023');
   });

@@ -23,6 +23,11 @@ export interface Budget {
   methodology: 'SC' | 'SN';
   typeSystem: 'ON' | 'DS' | 'NA';
   status: BudgetStatus;
+  /**
+   * UC12: MANUAL (quantidade digitada) ou WORK_PLANS (soma das quantidades
+   * dos planos de trabalho; o serviço não aceita quantidade digitada).
+   */
+  quantitySource?: QuantitySource;
   domains: BudgetDomain[];
   /** Rodovias dos trechos, para exibição. */
   highway: string;
@@ -33,11 +38,15 @@ export interface Budget {
   totalPrice?: string;
   totalBdi?: string;
   services: ServiceItem[];
+  /** Grupos de serviços (UC12), na ordem de exibição. */
+  serviceGroups?: ServiceGroup[];
   /** BDIs cadastrados vinculados ao orçamento. */
   bdis: BudgetBdi[];
   /** NER (roçadas por ano) vinculado; referência para os serviços de roçada. */
   ner?: BudgetNer | null;
 }
+
+export type QuantitySource = 'MANUAL' | 'WORK_PLANS';
 
 export interface BudgetNer {
   calculationId: number;
@@ -57,8 +66,18 @@ export interface BudgetBdi {
   compositionCount: number;
 }
 
+/** Grupo de serviços do orçamento (UC12): o mesmo no orçamento e no PATO. */
+export interface ServiceGroup {
+  id: string;
+  code: string;
+  description: string;
+  position: number;
+}
+
 export interface ServiceItem {
   id?: string;
+  /** Grupo do serviço (UC12); null quando sem grupo. */
+  groupId?: string | null;
   code: string;
   description: string;
   unit: string;

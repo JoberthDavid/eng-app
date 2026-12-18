@@ -751,6 +751,7 @@ describe('BudgetPageComponent', () => {
         description: 'Roçada manual',
         unit: 'm²',
         quantity: '300',
+        group_id: null,
       });
       request.flush({
         ...WITH_COMPOSITION().services[0],
@@ -765,6 +766,67 @@ describe('BudgetPageComponent', () => {
       expect(recalc.request.body.services[0].quantity).toBe('300');
       recalc.flush(calculated('10', '1500'));
       expect(component.budget!.totalCost).toBe('1500');
+    });
+
+    it('cria grupo (UC12) e grava o serviço no grupo escolhido', async () => {
+      await openWithComposition();
+      expect(fixture.nativeElement.querySelector('[data-testid="service-group-S-01"]').textContent.trim()).toBe('—');
+
+      component.openGroupForm();
+      component.groupForm.setValue({ code: '01', description: 'Roçada' });
+      component.createGroup();
+      const create = http.expectOne(url('criar-grupo-servicos'));
+      expect(create.request.body).toEqual({ budget_id: 10, code: '01', description: 'Roçada', position: 1 });
+      create.flush({ id: 6, code: '01', description: 'Roçada', position: 1 });
+      expect(component.showGroupForm).toBeFalse();
+      expect(component.serviceGroups.map((group) => group.code)).toEqual(['01']);
+
+      const service = component.budget!.services[0];
+      component.openEditService(service);
+      component.serviceForm.patchValue({ groupId: '6' });
+      component.createService();
+      const update = http.expectOne(url('atualizar-servico'));
+      expect(update.request.body.group_id).toBe(6);
+      update.flush({ ...WITH_COMPOSITION().services[0], group_id: 6 });
+      http.expectOne(url('calcular-orcamento')).flush(calculated('10', '1000'));
+      detectOnPush(fixture);
+      expect(fixture.nativeElement.querySelector('[data-testid="service-group-S-01"]').textContent.trim()).toBe('01');
+    });
+
+    it('muda a fonte das quantidades para a soma dos planos (UC12) e trava a quantidade', async () => {
+      await openWithComposition();
+      spyOn(TestBed.inject(ConfirmDialogService), 'confirm').and.returnValue(of(true));
+      const select: HTMLSelectElement = fixture.nativeElement.querySelector('[data-testid="quantity-source-select"]');
+      expect(select.value).toBe('MANUAL');
+
+      select.value = 'WORK_PLANS';
+      select.dispatchEvent(new Event('change'));
+      const update = http.expectOne(url('atualizar-orcamento'));
+      expect(update.request.body).toEqual({ budget_id: 10, quantity_source: 'WORK_PLANS' });
+      update.flush({ ...WITH_COMPOSITION(), quantity_source: 'WORK_PLANS' });
+      const reload = http.expectOne((req) => req.url === url('consultar-orcamento'));
+      reload.flush({
+        ...WITH_COMPOSITION(),
+        quantity_source: 'WORK_PLANS',
+        services: [{ ...WITH_COMPOSITION().services[0], quantity: '250.0000' }],
+      });
+      http.expectOne(url('calcular-orcamento')).flush(calculated('10', '1250'));
+      detectOnPush(fixture);
+
+      expect(component.quantityFromPlans).toBeTrue();
+      expect(component.budget!.services[0].quantity).toBe(250);
+      component.openEditService(component.budget!.services[0]);
+      expect(component.serviceForm.controls.quantity.disabled).toBeTrue();
+    });
+
+    it('cancelar a troca da fonte das quantidades volta o seletor', async () => {
+      await openWithComposition();
+      spyOn(TestBed.inject(ConfirmDialogService), 'confirm').and.returnValue(of(false));
+      const select: HTMLSelectElement = fixture.nativeElement.querySelector('[data-testid="quantity-source-select"]');
+      select.value = 'WORK_PLANS';
+      select.dispatchEvent(new Event('change'));
+      expect(select.value).toBe('MANUAL');
+      expect(component.quantitySource).toBe('MANUAL');
     });
 
     it('exclui o serviço após confirmação', async () => {

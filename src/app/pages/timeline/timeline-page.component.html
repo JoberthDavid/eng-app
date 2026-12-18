@@ -20,16 +20,29 @@
       <div>
         <span class="page-eyebrow">CRONOGRAMA</span>
         <h1>Cronograma físico-financeiro</h1>
-        <p>
-          Orçamento {{ budgetId }} · Data-base {{ formatMonthYear(data.monetaryBaseDate) }}
-          · Valores com BDI
-        </p>
+        @if (data.plan) {
+          <p data-testid="timeline-plan">
+            Plano de trabalho <strong>{{ data.plan.name }}</strong> ({{ data.plan.period }}) ·
+            Orçamento {{ budgetId }} · Data-base {{ formatMonthYear(data.monetaryBaseDate) }} · Valores com BDI
+          </p>
+        } @else {
+          <p>
+            Orçamento {{ budgetId }} · Data-base {{ formatMonthYear(data.monetaryBaseDate) }}
+            · Valores com BDI
+          </p>
+        }
       </div>
 
       <div class="header-actions">
-        <a class="secondary-action" [routerLink]="['/orcamentos', budgetId]">
-          ← Orçamento
-        </a>
+        @if (planId) {
+          <a class="secondary-action" [routerLink]="['/orcamentos', budgetId, 'planos-trabalho']" [queryParams]="planQuery">
+            ← Plano de trabalho
+          </a>
+        } @else {
+          <a class="secondary-action" [routerLink]="['/orcamentos', budgetId]">
+            ← Orçamento
+          </a>
+        }
         @if (schedule) {
           <button type="button" class="secondary-action" (click)="printReport()">
             Imprimir / PDF
@@ -38,7 +51,13 @@
       </div>
     </header>
 
-    @if (readOnly) {
+    @if (data.aggregated) {
+      <p class="alert alert--info" role="status" data-testid="timeline-aggregated">
+        As quantidades deste orçamento são a soma dos planos de trabalho: o cronograma é a soma,
+        mês a mês, dos cronogramas dos planos e fica somente para consulta. Altere os cronogramas
+        nos <a [routerLink]="['/orcamentos', budgetId, 'planos-trabalho']">planos de trabalho</a>.
+      </p>
+    } @else if (readOnly) {
       <p class="alert alert--info" role="status">
         Orçamento finalizado: o cronograma está somente para consulta.
       </p>
@@ -51,9 +70,48 @@
     @for (issue of data.issues; track $index) {
       @if (issue.severity === 'CRITICAL') {
         <p class="alert alert--danger timeline-issue" role="alert">{{ issue.message }}</p>
+      } @else if (data.aggregated) {
+        <p class="alert alert--warning timeline-issue" role="status">{{ issue.message }}</p>
       }
     }
 
+    @if (data.aggregated) {
+      <!-- PLANOS DA SOMA -->
+      <section class="table-card" data-testid="timeline-plans">
+        <div class="section-header">
+          <div>
+            <span class="page-eyebrow">PLANOS DE TRABALHO</span>
+            <h2>Cronogramas somados</h2>
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Plano</th>
+                <th>Início</th>
+                <th class="numeric">Prazo</th>
+                <th class="numeric">Valor com BDI</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (plan of data.plans; track plan.id) {
+                <tr [attr.data-testid]="'timeline-plan-' + plan.name">
+                  <td>
+                    <a [routerLink]="['/orcamentos', budgetId, 'planos-trabalho', plan.id, 'cronograma']">{{ plan.name }}</a>
+                  </td>
+                  <td>{{ plan.startLabel ?? 'sem cronograma' }}</td>
+                  <td class="numeric">{{ plan.durationMonths ? plan.durationMonths + ' mês(es)' : '—' }}</td>
+                  <td class="numeric">{{ plan.totalValue ?? '—' }}</td>
+                </tr>
+              } @empty {
+                <tr><td colspan="4">Nenhum plano de trabalho.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    } @else {
     <!-- CONFIGURAÇÃO -->
     <section class="table-card configuration-card">
       <div class="section-header">
@@ -62,7 +120,7 @@
           <h2>Parâmetros contratuais</h2>
           @if (!schedule) {
             <p>
-              Este orçamento ainda não tem cronograma. Informe o prazo e o mês
+              {{ planId ? 'Este plano' : 'Este orçamento' }} ainda não tem cronograma. Informe o prazo e o mês
               de início: os serviços começam distribuídos igualmente pelos meses.
             </p>
           }
@@ -122,6 +180,7 @@
         </div>
       </form>
     </section>
+    }
 
     @if (schedule) {
 

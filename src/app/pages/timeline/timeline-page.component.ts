@@ -22,6 +22,7 @@ import {
   TimelineMonth,
   TimelineRow,
   TimelineSchedule,
+  TimelineTarget,
   TimelineView,
 } from '../../models/timeline.models';
 
@@ -77,6 +78,10 @@ export class TimelinePageComponent implements OnInit {
   readonly budgetId: string | null =
     this.route.snapshot.paramMap.get('budgetId');
 
+  /** Cronograma de um plano de trabalho (UC12); null no do orçamento. */
+  readonly planId: string | null =
+    this.route.snapshot.paramMap.get('planId');
+
   readonly formatPercent = formatTimelinePercent;
 
   data: TimelineData | null = null;
@@ -127,7 +132,7 @@ export class TimelinePageComponent implements OnInit {
     this.loading = true;
     this.loadError = '';
 
-    this.timelineService.getTimeline(this.budgetId).pipe(refreshView(this.cdr)).subscribe({
+    this.timelineService.getTimeline(this.budgetId, this.planId).pipe(refreshView(this.cdr)).subscribe({
       next: (data) => {
         this.loading = false;
         if (data === null) {
@@ -151,8 +156,21 @@ export class TimelinePageComponent implements OnInit {
     return this.data?.schedule ?? null;
   }
 
+  /** Finalizado, ou a soma dos cronogramas dos planos (UC12). */
   get readOnly(): boolean {
-    return this.data?.status === 'FINALIZED';
+    return this.data?.status === 'FINALIZED' || !!this.data?.aggregated;
+  }
+
+  private get target(): TimelineTarget {
+    return {
+      budgetId: this.data?.budgetId ?? Number(this.budgetId),
+      planId: this.planId ? Number(this.planId) : null,
+    };
+  }
+
+  /** Volta para a lista de planos com o plano escolhido. */
+  get planQuery(): Record<string, string> {
+    return this.planId ? { plano: this.planId } : {};
   }
 
   get editing(): boolean {
@@ -268,9 +286,9 @@ export class TimelinePageComponent implements OnInit {
     const configuration = this.configurationForm.getRawValue();
     const current = this.schedule;
 
-    const budgetId = this.data.budgetId;
+    const target = this.target;
     const save = () =>
-      this.run(this.timelineService.saveTimeline(budgetId, configuration));
+      this.run(this.timelineService.saveTimeline(target, configuration));
 
     if (!current || configuration.durationMonths === current.durationMonths) {
       save();
@@ -289,16 +307,16 @@ export class TimelinePageComponent implements OnInit {
       return;
     }
 
-    const budgetId = this.data.budgetId;
+    const target = this.target;
 
     this.dialog.confirmThen(
-      'Excluir o cronograma deste orçamento?',
+      target.planId ? 'Excluir o cronograma deste plano de trabalho?' : 'Excluir o cronograma deste orçamento?',
       () => {
 
         this.saving = true;
         this.actionError = '';
 
-        this.timelineService.deleteTimeline(budgetId).pipe(refreshView(this.cdr)).subscribe({
+        this.timelineService.deleteTimeline(target).pipe(refreshView(this.cdr)).subscribe({
           next: () => {
             this.saving = false;
             this.selectedYear = '';
@@ -387,7 +405,7 @@ export class TimelinePageComponent implements OnInit {
 
     this.run(
       this.timelineService.saveTimeline(
-        this.data.budgetId,
+        this.target,
         {
           durationMonths: schedule.durationMonths,
           startMonth: schedule.startMonth,

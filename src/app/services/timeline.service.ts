@@ -25,9 +25,10 @@ import {
 
 import {
   TimelineConfiguration,
-  TimelineData
+  TimelineData,
+  TimelineTarget
 } from '../models/timeline.models';
-import { formatMoney, formatMonthYear, formatNumber, formatPercent } from '../core/format/format';
+import { formatDate, formatMoney, formatMonthYear, formatNumber, formatPercent } from '../core/format/format';
 
 
 
@@ -68,13 +69,30 @@ export function toTimelineData(response: ApiBudgetSchedule): TimelineData {
     .sort((a, b) =>
       (ISSUE_ORDER[a.severity] ?? 9) - (ISSUE_ORDER[b.severity] ?? 9)
     )
-    .map(issue => ({ severity: issue.severity, message: issue.message }));
+    .map(issue => ({ severity: issue.severity, message: issue.message }))
+    // Na soma dos planos (UC12), o mesmo aviso vem uma vez por plano.
+    .filter((issue, index, all) => all.findIndex(other => other.message === issue.message) === index);
 
   return {
     budgetId: response.budget_id,
     status: response.budget_status,
     monetaryBaseDate: monthYear(response.monetary_base_date),
     issues,
+    plan: response.plan_id
+      ? {
+          id: response.plan_id,
+          name: response.plan_name ?? '',
+          period: `${formatDate(response.plan_start_date)} a ${formatDate(response.plan_end_date)}`
+        }
+      : null,
+    aggregated: response.aggregated ?? false,
+    plans: (response.plans ?? []).map(plan => ({
+      id: plan.plan_id,
+      name: plan.name,
+      startLabel: plan.start_month ? monthYear(plan.start_month) : null,
+      durationMonths: plan.duration_months,
+      totalValue: plan.total_value === null ? null : formatTimelineMoney(plan.total_value)
+    })),
     schedule: schedule
       ? {
           durationMonths: schedule.duration_months,
@@ -122,15 +140,17 @@ export class TimelineService {
   private readonly budgetApi = inject(BudgetApiService);
 
 
-  /** Orçamento inexistente devolve null. */
-  getTimeline(budgetId: string): Observable<TimelineData | null> {
-    const id = Number(budgetId);
+  /** Orçamento (ou plano) inexistente devolve null. */
+  getTimeline(budgetId: string, planId?: string | null): Observable<TimelineData | null> {
+    const id = Number(planId ?? budgetId);
 
     if (!Number.isInteger(id) || id <= 0) {
       return of(null);
     }
 
-    return this.budgetApi.getSchedule(id).pipe(
+    const request = planId ? this.budgetApi.getWorkPlanSchedule(id) : this.budgetApi.getSchedule(id);
+
+    return request.pipe(
       map(toTimelineData),
       catchError(error => {
         if (error instanceof HttpErrorResponse && error.status === 404) {
@@ -148,11 +168,11 @@ export class TimelineService {
    * de cada serviço se o prazo não mudou, ou aplica a uniforme.
    */
   saveTimeline(
-    budgetId: number,
+    target: TimelineTarget,
     configuration: TimelineConfiguration,
     distributions?: { serviceId: number; percentages: number[] }[]
   ): Observable<TimelineData> {
-    return this.budgetApi.saveSchedule(budgetId, {
+    const input = {
       duration_months: configuration.durationMonths,
       start_month: configuration.startMonth,
       ...(distributions
@@ -163,11 +183,17 @@ export class TimelineService {
             }))
           }
         : {})
-    }).pipe(map(toTimelineData));
+    };
+    const request = target.planId
+      ? this.budgetApi.saveWorkPlanSchedule(target.planId, input)
+      : this.budgetApi.saveSchedule(target.budgetId, input);
+    return request.pipe(map(toTimelineData));
   }
 
 
-  deleteTimeline(budgetId: number): Observable<void> {
-    return this.budgetApi.deleteSchedule(budgetId);
+  deleteTimeline(target: TimelineTarget): Observable<void> {
+    return target.planId
+      ? this.budgetApi.deleteWorkPlanSchedule(target.planId)
+      : this.budgetApi.deleteSchedule(target.budgetId);
   }
 }

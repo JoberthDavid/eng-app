@@ -102,12 +102,23 @@ export const routes: Routes = [
     data: { operation: 'budget-engine/consultar-orcamento' }
   },
 
+  /*
+   * Planos de trabalho (UC12): camada de quantidades sobre a estrutura do
+   * orçamento, com cronograma por plano (a mesma tela do cronograma).
+   */
   {
-    path: 'orcamentos/:budgetId/plano-anual',
-    loadComponent: () => import('./pages/annual-work-plan-budget/annual-work-plan-budget-page.component').then(module => module.AnnualWorkPlanBudgetPageComponent),
+    path: 'orcamentos/:budgetId/planos-trabalho',
+    loadComponent: () => import('./pages/work-plans/work-plans-page.component').then(module => module.WorkPlansPageComponent),
     canActivate: [authGuard],
-    data: { operation: 'budget-engine/consultar-orcamento' }
+    data: { operation: 'budget-engine/listar-planos-trabalho' }
   },
+  {
+    path: 'orcamentos/:budgetId/planos-trabalho/:planId/cronograma',
+    loadComponent: () => import('./pages/timeline/timeline-page.component').then(module => module.TimelinePageComponent),
+    canActivate: [authGuard],
+    data: { operation: 'budget-engine/consultar-cronograma-plano-trabalho' }
+  },
+  { path: 'orcamentos/:budgetId/plano-anual', redirectTo: 'orcamentos/:budgetId/planos-trabalho' },
 
   {
     path: 'orcamentos/:budgetId/curva-abc',
@@ -267,7 +278,7 @@ export const routes: Routes = [
   },
   {
     path: 'annual-work-plan-budget/:budgetId',
-    redirectTo: 'orcamentos/:budgetId/plano-anual'
+    redirectTo: 'orcamentos/:budgetId/planos-trabalho'
   },
   { path: 'abc/:budgetId', redirectTo: 'orcamentos/:budgetId/curva-abc' },
   { path: 'timeline/:budgetId', redirectTo: 'orcamentos/:budgetId/cronograma' },

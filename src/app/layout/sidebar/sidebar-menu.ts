@@ -217,6 +217,7 @@ export function budgetMenu(budgetId: string): BudgetMenu {
         items: [
           page('Cronograma', 'cronograma', 'budget-engine/consultar-cronograma', 'budget-nav-schedule'),
           page('Curva ABC', 'curva-abc', 'budget-engine/curva-abc-composicoes', 'budget-nav-abc'),
+          page('Planos de trabalho', 'planos-trabalho', 'budget-engine/listar-planos-trabalho', 'budget-nav-work-plans'),
         ],
       },
       {

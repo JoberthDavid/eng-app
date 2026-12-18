@@ -62,8 +62,19 @@ export interface ApiBudgetComposition {
   transport_parent_id?: number | null;
 }
 
+/** Grupo de serviços do orçamento (UC12). */
+export interface ApiBudgetServiceGroup {
+  id: number;
+  code: string;
+  description: string;
+  position: number;
+}
+
+export type ApiBudgetServiceGroupInput = Partial<Omit<ApiBudgetServiceGroup, 'id'>>;
+
 export interface ApiBudgetService {
   id: number;
+  group_id?: number | null;
   label: number;
   code: string;
   description: string;
@@ -84,6 +95,8 @@ export interface ApiBudget {
   monetary_base_date: string;
   status: ApiBudgetStatus;
   domains: ApiBudgetDomain[];
+  /** UC12: MANUAL (digitada) ou WORK_PLANS (soma dos planos de trabalho). */
+  quantity_source?: ApiQuantitySource;
   created_at: string;
   updated_at: string;
 }
@@ -106,6 +119,7 @@ export interface ApiBudgetNerSummary {
 
 export interface ApiBudgetDetail extends ApiBudget {
   services: ApiBudgetService[];
+  service_groups?: ApiBudgetServiceGroup[];
   bdis: ApiBudgetBdi[];
   ner?: ApiBudgetNerSummary | null;
 }
@@ -129,6 +143,7 @@ export interface ApiBudgetInput {
   monetary_base_date?: string;
   status?: ApiBudgetStatus;
   domains?: Omit<ApiBudgetDomain, 'id'>[];
+  quantity_source?: ApiQuantitySource;
 }
 
 export interface ApiBudgetServiceInput {
@@ -136,6 +151,8 @@ export interface ApiBudgetServiceInput {
   description: string;
   unit: string;
   quantity: string;
+  /** null tira o serviço do grupo. */
+  group_id?: number | null;
 }
 
 export interface ApiBudgetCompositionInput {
@@ -303,6 +320,20 @@ export interface ApiBudgetSchedule {
     } | null;
   } | null;
   issues: ApiBudgetCalculationIssue[];
+  /** UC12: soma dos cronogramas dos planos de trabalho (somente leitura). */
+  aggregated?: boolean;
+  plans?: {
+    plan_id: number;
+    name: string;
+    start_month: string | null;
+    duration_months: number | null;
+    total_value: string | null;
+  }[];
+  /** Cronograma de um plano de trabalho. */
+  plan_id?: number;
+  plan_name?: string;
+  plan_start_date?: string;
+  plan_end_date?: string;
 }
 
 export interface ApiBudgetScheduleInput {
@@ -823,4 +854,104 @@ export interface ApiBudgetCommentInput {
   text: string;
   service_id?: number | null;
   budget_composition_id?: number | null;
+}
+
+
+
+/*
+ * Planos de trabalho (UC12). A estrutura é a do orçamento (grupos, serviços
+ * e composições); o plano guarda as medições de cada serviço e tem um
+ * cronograma próprio. Com quantity_source=WORK_PLANS a quantidade de cada
+ * serviço do orçamento é a soma dos planos.
+ */
+export type ApiQuantitySource = 'MANUAL' | 'WORK_PLANS';
+export type ApiWorkPlanMode = 'INDEPENDENT' | 'REPEAT';
+export type ApiQuantityMode = 'INVENTORY_X_EFFORT' | 'DIRECT';
+export type ApiEffortSource = 'MANUAL' | 'NER';
+
+export interface ApiWorkPlanStructureService {
+  id: number;
+  group_id: number | null;
+  code: string;
+  description: string;
+  unit: string;
+  quantity: string;
+  compositions: { id: number; composition_id: string; reference_base_date: string; factor: string }[];
+}
+
+export interface ApiWorkPlanSummary {
+  id: number;
+  name: string;
+  start_date: string;
+  end_date: string;
+  mode: ApiWorkPlanMode;
+  source_plan_id: number | null;
+  source_plan_name: string | null;
+  measured_services: number;
+  has_schedule: boolean;
+}
+
+export interface ApiWorkPlanMeasurement {
+  service_id: number;
+  /** Medição herdada do plano repetido. */
+  inherited: boolean;
+  quantity_mode: ApiQuantityMode;
+  inventory_quantity: string;
+  inventory_unit: string;
+  effort_source: ApiEffortSource;
+  effort_level: string;
+  effort_unit: string;
+  direct_quantity: string;
+  justification: string;
+  quantity: string;
+  compositions: { id: number; quantity: string }[];
+}
+
+export interface ApiPlanIssue {
+  code: string;
+  severity: string;
+  entity_id?: string;
+  entity?: string;
+  message: string;
+}
+
+export interface ApiWorkPlanStructure {
+  budget_id: number;
+  budget_status: ApiBudgetStatus;
+  quantity_source: ApiQuantitySource;
+  ner: string | null;
+  groups: ApiBudgetServiceGroup[];
+  services: ApiWorkPlanStructureService[];
+  /** Serviços do orçamento cuja quantidade (soma dos planos) mudou. */
+  budget_quantities_changed?: number[];
+}
+
+export interface ApiBudgetWorkPlans extends ApiWorkPlanStructure {
+  plans: ApiWorkPlanSummary[];
+}
+
+export interface ApiWorkPlanDetail extends ApiWorkPlanStructure {
+  plan: ApiWorkPlanSummary & { measurements: ApiWorkPlanMeasurement[] };
+  issues: ApiPlanIssue[];
+}
+
+export interface ApiWorkPlanInput {
+  name?: string;
+  start_date?: string;
+  end_date?: string;
+  mode?: ApiWorkPlanMode;
+  source_plan_id?: number | null;
+}
+
+export interface ApiWorkPlanMeasurementInput {
+  service_id: number;
+  remove?: boolean;
+  quantity_mode?: ApiQuantityMode;
+  inventory_quantity?: string;
+  inventory_unit?: string;
+  effort_source?: ApiEffortSource;
+  effort_level?: string;
+  effort_unit?: string;
+  direct_quantity?: string;
+  justification?: string;
 }
