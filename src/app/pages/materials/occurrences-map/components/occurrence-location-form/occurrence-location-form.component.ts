@@ -82,6 +82,18 @@ export class OccurrenceLocationFormComponent implements OnInit, OnChanges {
   @Input()
   natures: OccurrenceNature[] = [];
 
+  /** Novo local: fornecedor já escolhido (ex.: acabou de ser cadastrado na cotação). */
+  @Input()
+  initialSupplierId: number | null = null;
+
+  /** Novo local: materiais já marcados (ex.: o material da cotação). */
+  @Input()
+  initialMaterials: LocationMaterialChoice[] = [];
+
+  /** Há um mapa ao lado para marcar o ponto (tela de ocorrências). */
+  @Input()
+  withMap = true;
+
   /** Ponto marcado no mapa pelo pai. */
   @Input()
   point: MapPoint | null = null;
@@ -197,10 +209,17 @@ export class OccurrenceLocationFormComponent implements OnInit, OnChanges {
       this.chosenMaterials = location.materials
         .filter((material) => material.active)
         .map(({ code, description, unit }) => ({ code, description, unit }));
+    } else {
+      this.form.controls.supplier.setValue(this.initialSupplierId);
+      this.chosenMaterials = [...this.initialMaterials];
     }
   }
 
   ngOnChanges(changes: SimpleChanges): void {
+    const supplier = changes['initialSupplierId'];
+    if (supplier && !supplier.firstChange && this.isNew && this.initialSupplierId !== null) {
+      this.form.controls.supplier.setValue(this.initialSupplierId);
+    }
     const point = changes['point'];
     if (point && !point.firstChange && this.point) {
       // Clique no mapa: preenche as coordenadas.

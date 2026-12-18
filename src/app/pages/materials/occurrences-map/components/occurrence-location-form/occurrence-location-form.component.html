@@ -74,8 +74,13 @@
     </div>
 
     <p class="form-hint">
-      Clique no mapa para marcar o ponto, ou digite as coordenadas (graus
-      decimais). Sem coordenadas, o local fica fora do mapa.
+      @if (withMap) {
+        Clique no mapa para marcar o ponto, ou digite as coordenadas (graus
+        decimais). Sem coordenadas, o local fica fora do mapa.
+      } @else {
+        Coordenadas opcionais, em graus decimais. O ponto pode ser marcado
+        depois no mapa de Ocorrências e fornecedores.
+      }
     </p>
     @if (coordinatesInvalid) {
       <p class="form-error" role="alert">Informe latitude e longitude juntas, em graus decimais.</p>

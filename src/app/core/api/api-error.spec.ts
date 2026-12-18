@@ -1,6 +1,6 @@
 import { HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 
-import { apiErrorMessage, tooManyAttemptsMessage } from './api-error';
+import { GATEWAY_ENDPOINT_MISSING_MESSAGE, apiErrorMessage, tooManyAttemptsMessage } from './api-error';
 
 function tooMany(retryAfter?: string): HttpErrorResponse {
   return new HttpErrorResponse({
@@ -30,6 +30,13 @@ describe('mensagens de erro da API', () => {
     expect(apiErrorMessage(tooMany('120'))).toBe(
       'Muitas tentativas. Aguarde 2 minutos e tente de novo.'
     );
+  });
+
+  it('operação não cadastrada no manifold vira um aviso para sincronizar', () => {
+    const missing = new HttpErrorResponse({ status: 404, error: { detail: 'Endpoint técnico não encontrado.' } });
+    expect(apiErrorMessage(missing)).toBe(GATEWAY_ENDPOINT_MISSING_MESSAGE);
+    const other = new HttpErrorResponse({ status: 404, error: { detail: 'Orçamento não encontrado.' } });
+    expect(apiErrorMessage(other)).toBe('Orçamento não encontrado.');
   });
 
   it('mantém as mensagens de 400 do motor', () => {

@@ -1,0 +1,89 @@
+<section class="new-location" aria-labelledby="new-location-title" data-testid="quotation-new-location">
+  <header class="new-location-header">
+    <div>
+      <span class="page-eyebrow">NOVO LOCAL DE FORNECIMENTO</span>
+      <h3 id="new-location-title">Cadastrar fornecedor e local</h3>
+      <p>
+        O local cadastrado aqui já fica escolhido na cotação. Mapa, edição e
+        desativação ficam em <a routerLink="/ocorrencias">Ocorrências e fornecedores</a>.
+      </p>
+    </div>
+    <button type="button" class="secondary-action button-small" (click)="cancelled.emit()">Fechar</button>
+  </header>
+
+  @if (loading) {
+    <p role="status">Carregando fornecedores…</p>
+  } @else if (loadError) {
+    <p class="form-error" role="alert">{{ loadError }}</p>
+  } @else {
+    @if (supplierFormOpen) {
+      <form class="supplier-form" [formGroup]="supplierForm" (ngSubmit)="saveSupplier()"
+            aria-label="Novo fornecedor" data-testid="quotation-new-supplier">
+        <h4>Novo fornecedor</h4>
+        <div class="form-grid">
+          <div class="form-field form-field-wide">
+            <label for="new-supplier-legal-name">Razão social</label>
+            <input id="new-supplier-legal-name" type="text" formControlName="legal_name" maxlength="200" />
+            @if (supplierForm.controls.legal_name.touched && supplierForm.controls.legal_name.invalid) {
+              <span class="field-error">Informe a razão social.</span>
+            }
+          </div>
+          <div class="form-field">
+            <label for="new-supplier-trade-name">Nome fantasia</label>
+            <input id="new-supplier-trade-name" type="text" formControlName="trade_name" />
+          </div>
+          <div class="form-field">
+            <label for="new-supplier-cnpj">CNPJ</label>
+            <input id="new-supplier-cnpj" type="text" formControlName="cnpj" maxlength="18" />
+            @if (supplierForm.controls.cnpj.invalid) {
+              <span class="field-error">Use só números, ponto, barra e hífen.</span>
+            }
+          </div>
+          <div class="form-field">
+            <label for="new-supplier-phone">Telefone</label>
+            <input id="new-supplier-phone" type="tel" formControlName="phone" />
+          </div>
+          <div class="form-field">
+            <label for="new-supplier-email">E-mail</label>
+            <input id="new-supplier-email" type="email" formControlName="email" />
+            @if (supplierForm.controls.email.invalid) {
+              <span class="field-error">E-mail inválido.</span>
+            }
+          </div>
+        </div>
+        @if (supplierError) {
+          <p class="form-error" role="alert">{{ supplierError }}</p>
+        }
+        <div class="form-actions">
+          <button type="button" class="secondary-action" [disabled]="savingSupplier" (click)="closeSupplierForm()">
+            Cancelar
+          </button>
+          <button type="submit" class="primary-action" [disabled]="savingSupplier">
+            {{ savingSupplier ? 'Gravando...' : 'Gravar fornecedor' }}
+          </button>
+        </div>
+      </form>
+    } @else if (canCreateSupplier) {
+      <p class="supplier-line">
+        @if (supplierNotice) {
+          <span role="status">{{ supplierNotice }}</span>
+        } @else {
+          <span>O fornecedor não está na lista?</span>
+        }
+        <button type="button" class="secondary-action button-small" (click)="openSupplierForm()">
+          Novo fornecedor
+        </button>
+      </p>
+    }
+
+    <app-occurrence-location-form
+      [suppliers]="suppliers"
+      [natures]="natures"
+      [initialSupplierId]="chosenSupplierId"
+      [initialMaterials]="initialMaterials"
+      [withMap]="false"
+      (saved)="created.emit($event)"
+      (cancelled)="cancelled.emit()">
+    </app-occurrence-location-form>
+  }
+</section>

@@ -16,6 +16,15 @@ export function tooManyAttemptsMessage(error: HttpErrorResponse): string {
 }
 
 /*
+ * 404 do próprio manifold quando a operação não está cadastrada nele: o
+ * código chegou ao servidor, mas as integrações não foram sincronizadas.
+ */
+const GATEWAY_ENDPOINT_MISSING = 'Endpoint técnico não encontrado.';
+export const GATEWAY_ENDPOINT_MISSING_MESSAGE =
+  'Esta função ainda não foi liberada no servidor. Peça ao administrador para ' +
+  'sincronizar as integrações no manifold (admin › Integrações › Ambiente).';
+
+/*
  * Mensagem legível para um erro das operações do gateway.
  *
  * Os motores respondem:
@@ -52,6 +61,10 @@ export function apiErrorMessage(error: unknown): string {
       if (messages.length > 0) {
         return messages.join(' · ');
       }
+    }
+
+    if (error.status === 404 && record['detail'] === GATEWAY_ENDPOINT_MISSING) {
+      return GATEWAY_ENDPOINT_MISSING_MESSAGE;
     }
 
     for (const key of ['detail', 'message']) {

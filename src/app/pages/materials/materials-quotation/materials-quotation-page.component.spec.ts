@@ -662,4 +662,105 @@ describe('MaterialsQuotationPageComponent', () => {
     expect(fixture.nativeElement.querySelector('[data-testid="adopted-9"]')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('[data-testid="adopt-9"]')).toBeNull();
   }));
+
+  describe('UC17: fornecedor e local sem sair da cotação', () => {
+    function openQuotationForm(query: Record<string, string> = { orcamento: '5' }) {
+      const ctx = setup(query);
+      const { fixture, component, http } = ctx;
+      fixture.detectChanges();
+      http.expectOne((r) => r.url === budgetUrl('listar-cotacoes-orcamento')).flush(BUDGET);
+      tick();
+      http
+        .expectOne((r) => r.url === budgetUrl('listar-cotacoes'))
+        .flush({ compare: BUDGET.compare, sicro_error: null, adjustment_error: null, results: [] });
+      component.openForm();
+      http.expectOne(budgetUrl('listar-locais')).flush([]);
+      http.expectOne(budgetUrl('listar-fornecedores')).flush([]);
+      http.expectOne((r) => r.url === pricebookUrl('listar-indices-reajustamento')).flush({ results: [] });
+      fixture.detectChanges();
+      return ctx;
+    }
+
+    it('cadastra fornecedor e local e deixa o local escolhido', fakeAsync(() => {
+      const { fixture, component, http } = openQuotationForm();
+      component.selectMaterial({ code: 'M0084', description: 'Areia média', unit: 'm³' });
+      http.expectOne((r) => r.url === MASS_URL).flush(massBody([]));
+      component.form.patchValue({ unitPrice: '110' });
+
+      const page: HTMLElement = fixture.nativeElement;
+      expect(page.textContent).toContain('Nenhum local cadastrado');
+      (page.querySelector('[data-testid="quotation-new-location-button"]') as HTMLButtonElement).click();
+      fixture.detectChanges();
+      tick();
+      http.expectOne(budgetUrl('listar-fornecedores')).flush([]);
+      http.expectOne(budgetUrl('listar-naturezas')).flush([{ id: 4, code: 'areal', name: 'Areal' }]);
+      fixture.detectChanges();
+
+      // Sem fornecedor ativo, o formulário do fornecedor já vem aberto.
+      const panel = page.querySelector('[data-testid="quotation-new-location"]') as HTMLElement;
+      expect(panel).toBeTruthy();
+      const legalName = panel.querySelector('#new-supplier-legal-name') as HTMLInputElement;
+      legalName.value = 'Areal Lemos Ltda';
+      legalName.dispatchEvent(new Event('input'));
+      (panel.querySelector('[data-testid="quotation-new-supplier"] button[type="submit"]') as HTMLButtonElement).click();
+      const supplier = http.expectOne(budgetUrl('criar-fornecedor'));
+      expect(supplier.request.body.legal_name).toBe('Areal Lemos Ltda');
+      supplier.flush({ id: 2, legal_name: 'Areal Lemos Ltda', trade_name: '', active: true });
+      fixture.detectChanges();
+      expect(panel.textContent).toContain('Fornecedor Areal Lemos Ltda cadastrado');
+      expect((panel.querySelector('#location-supplier') as HTMLSelectElement).selectedIndex).toBe(1);
+      // O material da cotação já vem marcado no local.
+      expect(panel.textContent).toContain('M0084 · Areia média');
+
+      for (const [id, value] of [['#location-name', 'Porto de areia'], ['#location-municipality', 'Goiânia']]) {
+        const input = panel.querySelector(id) as HTMLInputElement;
+        input.value = value;
+        input.dispatchEvent(new Event('input'));
+      }
+      const state = panel.querySelector('#location-state') as HTMLSelectElement;
+      state.value = 'GO';
+      state.dispatchEvent(new Event('change'));
+      (panel.querySelector('app-occurrence-location-form button[type="submit"]') as HTMLButtonElement).click();
+      const location = http.expectOne(budgetUrl('criar-local'));
+      expect(location.request.body.supplier).toBe(2);
+      expect(location.request.body.material_codes).toEqual(['M0084']);
+      location.flush({ id: 3, supplier: 2, name: 'Porto de areia', municipality: 'Goiânia', state: 'GO', active: true });
+
+      http
+        .expectOne(budgetUrl('listar-locais'))
+        .flush([{ id: 3, supplier: 2, name: 'Porto de areia', municipality: 'Goiânia', state: 'GO', active: true }]);
+      http.expectOne(budgetUrl('listar-fornecedores')).flush([{ id: 2, legal_name: 'Areal Lemos Ltda', trade_name: '' }]);
+      fixture.detectChanges();
+      tick();
+
+      expect(page.querySelector('[data-testid="quotation-new-location"]')).toBeNull();
+      expect(component.form.controls.locationId.value).toBe(3);
+      expect(component.locations[0].label).toBe('Areal Lemos Ltda — Porto de areia (Goiânia/GO)');
+      // O que já estava digitado na cotação continua.
+      expect(component.material?.code).toBe('M0084');
+      expect(component.form.controls.unitPrice.value).toBe('110');
+    }));
+
+    it('quem não cadastra local não vê o botão', fakeAsync(() => {
+      const { fixture } = setup();
+      TestBed.inject(AuthService).user.set({
+        id: '3',
+        email: 'cot@example.com',
+        is_active: true,
+        is_superuser: false,
+        permissions: ['budget-engine/listar-cotacoes', 'budget-engine/criar-cotacao'],
+      } as never);
+      fixture.detectChanges();
+      const http = TestBed.inject(HttpTestingController);
+      http.expectOne((r) => r.url === pricebookUrl('listar-arquivos-base')).flush({ count: 0, results: [] });
+      tick();
+      http.match(() => true).forEach((request) => request.flush({ results: [] }));
+      fixture.componentInstance.openForm();
+      http.expectOne(budgetUrl('listar-locais')).flush([]);
+      http.expectOne(budgetUrl('listar-fornecedores')).flush([]);
+      http.match(() => true).forEach((request) => request.flush({ results: [] }));
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('[data-testid="quotation-new-location-button"]')).toBeNull();
+    }));
+  });
 });

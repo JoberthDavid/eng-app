@@ -60,6 +60,8 @@ import { ConfirmDialogService } from '../../../core/dialog/confirm-dialog.servic
 import { formatNumber, formatUnitPrice } from '../../../core/format/format';
 import { BudgetApiService } from '../../../core/integrations/budget/budget-api.service';
 import { refreshView } from '../../../core/view/refresh-view';
+import { SupplierLocation } from '../../../models/occurrence.models';
+import { QuotationNewLocationComponent } from './new-location/quotation-new-location.component';
 
 /** Material escolhido no formulário (catálogo SICRO do pricebook). */
 interface MaterialChoice {
@@ -132,7 +134,7 @@ export function normalizePrice(value: string): string {
  */
 @Component({
   selector: 'app-materials-quotation-page',
-  imports: [NgTemplateOutlet, ReactiveFormsModule, RouterLink],
+  imports: [NgTemplateOutlet, ReactiveFormsModule, RouterLink, QuotationNewLocationComponent],
   templateUrl: './materials-quotation-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './materials-quotation-page.component.scss',
@@ -213,6 +215,9 @@ export class MaterialsQuotationPageComponent implements OnInit {
   // ==========================================================
 
   formOpen = false;
+
+  /** Painel "Novo fornecedor / local" aberto dentro do formulário (UC17). */
+  newLocationOpen = false;
 
   saving = false;
 
@@ -464,6 +469,7 @@ export class MaterialsQuotationPageComponent implements OnInit {
 
   closeForm(): void {
     this.formOpen = false;
+    this.newLocationOpen = false;
     this.resetForm();
   }
 
@@ -647,6 +653,33 @@ export class MaterialsQuotationPageComponent implements OnInit {
   }
 
   // Botões de gravação conforme o grupo (o Revisor só lê; o gateway confere de novo).
+
+  /** Cadastrar local (e fornecedor) sem sair da cotação: Cotador e Orçamentista. */
+  get canCreateLocation(): boolean {
+    return this.auth.allows('budget-engine/criar-local');
+  }
+
+  openNewLocation(): void {
+    this.newLocationOpen = true;
+    // O painel fica logo abaixo do formulário da cotação (não pode ficar dentro: tem o próprio form).
+    setTimeout(() => document.getElementById('quotation-new-location')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  }
+
+  /** O local recém-cadastrado entra na lista e fica escolhido; o resto do formulário fica como está. */
+  onLocationCreated(location: SupplierLocation): void {
+    this.newLocationOpen = false;
+    this.quotationService
+      .locationOptions()
+      .pipe(refreshView(this.cdr), takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (locations) => {
+          this.locations = locations;
+          this.form.controls.locationId.setValue(location.id);
+          this.form.controls.locationId.markAsTouched();
+        },
+        error: (error) => (this.optionsError = apiErrorMessage(error)),
+      });
+  }
 
   get canCreate(): boolean {
     return this.auth.allows('budget-engine/criar-cotacao');

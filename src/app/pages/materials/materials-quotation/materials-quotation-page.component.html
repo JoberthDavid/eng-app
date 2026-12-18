@@ -173,10 +173,20 @@
           @if (form.controls.locationId.touched && form.controls.locationId.invalid) {
             <span class="field-error">Escolha o local de fornecimento.</span>
           }
+          @if (canCreateLocation && !newLocationOpen) {
+            <button type="button" class="secondary-action button-small new-location-button"
+                    data-testid="quotation-new-location-button" (click)="openNewLocation()">
+              Novo fornecedor / local
+            </button>
+          }
           @if (!locations.length && !optionsError) {
-            <small class="field-hint">Os fornecedores e locais são cadastrados no admin do budget-engine.</small>
+            <small class="field-hint">
+              Nenhum local cadastrado. Cadastre aqui ou em
+              <a routerLink="/ocorrencias">Ocorrências e fornecedores</a>.
+            </small>
           }
         </div>
+
 
         <div class="form-field">
           <label for="quotation-quoted-at">Data da cotação</label>
@@ -271,6 +281,15 @@
         </button>
       </div>
     </form>
+
+    @if (newLocationOpen) {
+      <app-quotation-new-location
+        id="quotation-new-location"
+        [material]="material"
+        (created)="onLocationCreated($event)"
+        (cancelled)="newLocationOpen = false">
+      </app-quotation-new-location>
+    }
   }
 
 

@@ -199,7 +199,7 @@ URL inexistente (não há página "não encontrada").
 | 14 | Usuários: convite, senha, grupos, equipes e comentários de revisão | Médio/difícil | — | — | ✅ | ✅ | ✅ |
 | 15 | Ocorrências: cadastro de fornecedores e locais pela tela, mapa | Médio | — | — | ✅ | ✅ | ✅ |
 | 16 | Mobilização e desmobilização de equipamentos | Médio/difícil | ✅ | — | ✅ | ✅ | ✅ |
-| 17 | Cotação: cadastrar fornecedor e local sem sair da tela | Fácil/médio | — | — | — | — | ❌ |
+| 17 | Cotação: cadastrar fornecedor e local sem sair da tela | Fácil/médio | — | — | — | — | ✅ |
 | 18 | Materiais asfálticos: carga das origens por shapefile (.zip) no admin do pricebook | Médio | ❌ | — | — | — | — |
 
 "🟡 no eng-app" quer dizer que a tela existe, mas com dados de demonstração.
@@ -211,7 +211,7 @@ Fases de revisão (Volta 4), sem caso de uso próprio:
 | R1 | Correções visíveis no eng-app | Fácil/médio | — | — | ✅ | — | ✅ |
 | R2 | Segurança e plataforma | Médio | ✅ | ✅ | ✅ | ✅ | ✅ |
 | R3 | Dívida técnica do eng-app | Médio | — | — | — | — | ✅ |
-| R5 | "Endpoint técnico não encontrado" depois de atualizar a VPS | Fácil | — | — | — | ❌ | ❌ |
+| R5 | "Endpoint técnico não encontrado" depois de atualizar a VPS | Fácil | — | — | — | ✅ | ✅ |
 
 ---
 
@@ -817,33 +817,31 @@ demonstração) foi apagada; a mobilização ficou dentro do orçamento.
 - [x] **eng-app:** tela `/orcamentos/:id/mobilizacao` ("Mobilização" no menu do orçamento); `TransportService`, modelos e tela de demonstração apagados (`/transportes` e `/logistics` redirecionam para `/orcamentos`); specs e E2E conferidos com conta independente.
 - [ ] Depois: levar o custo da mobilização para o total do orçamento (como item de administração local ou serviço próprio), quando o orçamento aceitar itens que não são composições SICRO.
 
-### 17. Cotação: cadastrar fornecedor e local sem sair da tela — Fácil/médio
+### 17. Cotação: cadastrar fornecedor e local sem sair da tela — Fácil/médio ✅
 
-Pedido em 18/12/2026. Na tela **Cotação de materiais**, o campo "Fornecedor
-e local" só lista o que já existe e manda cadastrar "no admin do
-budget-engine". Desde o UC 15 o cadastro existe na tela **Ocorrências e
-fornecedores**, mas quem está cotando precisa sair da cotação e perde o que
-já digitou.
+Pedido e concluído em 18/12/2026. Antes, o campo "Fornecedor e local" da
+**Cotação de materiais** só listava o que já existia e mandava cadastrar
+"no admin do budget-engine".
 
-- [ ] **budget-engine / manifold-api:** nada novo. Já existem criar
-  fornecedor, criar local (com naturezas, materiais SICRO e coordenadas) e
-  listar naturezas; a gravação está liberada ao Cotador e ao Orçamentista.
-- [ ] **eng-app:**
-  - [ ] Botão "Novo fornecedor / local" ao lado do campo, visível só com as
-    operações `criar-fornecedor` e `criar-local-fornecedor`. O Revisor
-    não vê.
-  - [ ] Painel lateral (ou diálogo) com dois passos: escolher um
-    fornecedor existente ou cadastrar um novo (razão social, nome
-    fantasia, CNPJ, contato); depois o local (nome, município, UF,
-    naturezas, mapa opcional). Reaproveitar o painel de fornecedores e o
-    formulário de local do UC 15, sem duplicar o código.
-  - [ ] O material da cotação entra já marcado nos materiais do local.
-  - [ ] Ao gravar, a lista de locais recarrega e o novo local fica
-    selecionado; o que já foi digitado na cotação continua lá.
-  - [ ] Trocar o texto "cadastrados no admin do budget-engine" por um link
-    para Ocorrências e fornecedores.
-  - [ ] Testes (spec do painel na cotação, permissões) e E2E com Cotador e
-    Revisor.
+- [x] **budget-engine / manifold-api:** nada novo (criar fornecedor, criar
+  local e listar naturezas já existiam desde o UC 15, com gravação para
+  Cotador e Orçamentista).
+- [x] **eng-app:**
+  - [x] Botão "Novo fornecedor / local" ao lado do campo, só com
+    `criar-local`; o Revisor não vê.
+  - [x] Painel `app-quotation-new-location` logo abaixo do formulário da
+    cotação (fora dele: o painel tem os próprios formulários). Fornecedor
+    novo com os dados básicos (razão social, fantasia, CNPJ, telefone,
+    e-mail), aberto direto quando não há fornecedor ativo; o local usa o
+    mesmo `app-occurrence-location-form` do UC 15, que ganhou
+    `initialSupplierId`, `initialMaterials` e `withMap`.
+  - [x] O material da cotação vem marcado no local; o fornecedor recém-
+    cadastrado vem escolhido.
+  - [x] Ao gravar, a lista recarrega, o novo local fica selecionado e o
+    resto da cotação (material, preço, datas) fica como estava.
+  - [x] Sem locais, o aviso aponta para Ocorrências e fornecedores.
+  - [x] Testes (Karma 400) e E2E: Orçamentista cadastrou fornecedor e
+    local pela cotação e o local ficou escolhido; o Revisor não vê o botão.
 
 ### 18. Materiais asfálticos: carga das origens por shapefile no admin do pricebook — Médio
 
@@ -1112,35 +1110,34 @@ no celular.
 - [x] As tabelas do painel de composição ganharam largura mínima (720 px)
   e rolam na horizontal em vez de encavalar os títulos das colunas.
 
-### R5. "Endpoint técnico não encontrado" depois de atualizar a VPS (18/12/2026)
+### R5. "Endpoint técnico não encontrado" depois de atualizar a VPS (18/12/2026) ✅
 
 Visto em `app.orcamentoinfra.com.br`: Valores de insumo, Estruturas de
-composição e Planos de trabalho mostram "Endpoint técnico não encontrado".
+composição e Planos de trabalho mostravam "Endpoint técnico não
+encontrado".
 
 **Causa.** É a resposta do manifold (`apps/integrations/api/views.py`)
 quando o método + caminho não está na tabela de endpoints técnicos. As
-operações novas (UC 12 e 13: planos de trabalho, valores de insumo,
-estruturas, finalização) chegam no código, mas só entram na tabela com a
-sincronização das integrações. O `deploy/vps/atualizar.sh` faz `git pull`
-e `docker compose up`, e não sincroniza: a sincronização fica a cargo de
-quem atualiza, pelo admin ou pelo terminal.
+operações novas (UC 12 e 13) chegavam no código, mas só entravam na tabela
+com a sincronização das integrações, que o `deploy/vps/atualizar.sh` não
+fazia.
 
-**Para resolver agora, na VPS** (não mexe nos tokens já ativos):
-admin do manifold › Integrações › Ambiente › Sincronizar integrações ›
-Sincronizar agora, ou o comando do passo 6 de `docs/deploy-vps.md`.
-
-- [ ] **manifold-api:**
-  - [ ] Comando `python manage.py sincronizar_integracoes`, o mesmo
-    processo do script, sem gerar token: cria e atualiza integrações,
-    operações, endpoints e permissões dos grupos.
-  - [ ] `atualizar.sh` roda esse comando depois do `docker compose up`
-    (e o `docs/deploy-vps.md` deixa de pedir o passo manual).
-  - [ ] Teste: endpoint novo no `environment_setup` aparece depois do
-    comando; rodar duas vezes não duplica nem tira permissão retirada no
-    admin.
-- [ ] **eng-app:** quando a resposta for 404 do gateway com esse texto,
-  mostrar "Esta função ainda não foi liberada no servidor (sincronize as
-  integrações no manifold)" no lugar da mensagem técnica.
+- [x] **manifold-api:**
+  - [x] Comando `python manage.py sincronizar_integracoes`: o mesmo
+    processo do admin, **sem gerar token** (serviço sem credencial só é
+    avisado). Usa os endereços gravados no admin; na primeira vez,
+    `--manifold-url`. A execução fica registrada como as do admin.
+  - [x] `atualizar.sh` roda o comando depois do `docker compose up`, com o
+    domínio do `.env` e novas tentativas enquanto o manifold sobe.
+    `docs/deploy-vps.md` deixa a sincronização pelo admin só para a
+    instalação (tokens).
+  - [x] Testes: cria os endpoints sem token, endereços gravados valem mais
+    que o parâmetro, rodar de novo não duplica nem devolve permissão
+    retirada, operação nova entra num banco existente já com os grupos.
+- [x] **eng-app:** o 404 do gateway com esse texto vira "Esta função ainda
+  não foi liberada no servidor. Peça ao administrador para sincronizar as
+  integrações no manifold". Conferido apagando um endpoint local: a
+  mensagem aparece e, depois do comando, a tela volta.
 
 ---
 
@@ -1169,12 +1166,11 @@ orçamento).
    18/12/2026; ~~passo 2, estrutura de composição do orçamento~~ feito em
    18/12/2026; ~~passo 3, finalização com cópia de tudo o que foi usado e do
    resultado~~ feito em 18/12/2026.
-6. **R5, sincronização no deploy:** primeiro, porque destrava as telas já
-   feitas na VPS.
-7. **17, fornecedor e local na cotação.**
+6. ~~**R5, sincronização no deploy:**~~ feito em 18/12/2026.
+7. ~~**17, fornecedor e local na cotação:**~~ feito em 18/12/2026.
 8. **18, origens asfálticas por shapefile** (precisa de um zip de exemplo).
 
-Ordem já cumprida: 1 → 2 → 3 → 5 → 4 → 6 → 7 → 8 → 10 → 8b → 11 → 14 → R1 → R2 → R3 → 15 → 16 → R4 → 9 → 12 → 13.1 → 13.2 → 13.3. O 5
+Ordem já cumprida: 1 → 2 → 3 → 5 → 4 → 6 → 7 → 8 → 10 → 8b → 11 → 14 → R1 → R2 → R3 → 15 → 16 → R4 → 9 → 12 → 13.1 → 13.2 → 13.3 → R5 → 17. O 5
 (BDI) veio antes do 4 porque o preço com BDI é usado pelo cronograma, pelo
 PATO e pelas curvas; os transportes (10) destravaram a cotação completa e
 os materiais asfálticos.
