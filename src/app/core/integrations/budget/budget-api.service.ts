@@ -38,6 +38,9 @@ import {
   ApiBudgetAsphaltMaterials,
   ApiBudgetComment,
   ApiBudgetCommentInput,
+  ApiBudgetInputValue,
+  ApiBudgetInputValueInput,
+  ApiBudgetInputValues,
   ApiBudgetTransports,
   ApiCommentStatus,
   ApiCompositionTransport,
@@ -604,5 +607,48 @@ export class BudgetApiService {
       operationUrl('calcular-orcamento'),
       request
     );
+  }
+
+  /* 13, passo 1: valores de insumo do orçamento. */
+
+  listInputValues(budgetId: number | string): Observable<ApiBudgetInputValues> {
+    return this.http.get<ApiBudgetInputValues>(operationUrl('listar-valores-insumo'), {
+      params: new HttpParams().set('budget_id', budgetId)
+    });
+  }
+
+  createInputValue(budgetId: number | string, input: ApiBudgetInputValueInput): Observable<ApiBudgetInputValue> {
+    return this.http.post<ApiBudgetInputValue>(operationUrl('criar-valor-insumo'), {
+      budget_id: Number(budgetId),
+      ...input
+    });
+  }
+
+  updateInputValue(
+    inputValueId: number,
+    changes: Partial<Pick<ApiBudgetInputValueInput, 'value' | 'description' | 'unit' | 'justification'>>
+  ): Observable<ApiBudgetInputValue> {
+    return this.http.patch<ApiBudgetInputValue>(operationUrl('atualizar-valor-insumo'), changes, {
+      params: new HttpParams().set('input_value_id', inputValueId)
+    });
+  }
+
+  deleteInputValue(inputValueId: number): Observable<void> {
+    return this.http.delete<void>(operationUrl('excluir-valor-insumo'), {
+      params: new HttpParams().set('input_value_id', inputValueId)
+    });
+  }
+
+  /** Adota a cotação da pesquisa de preços (preço reajustado até a data-base). */
+  adoptQuotation(
+    budgetId: number | string,
+    budgetQuotationId: number,
+    justification = ''
+  ): Observable<ApiBudgetInputValue> {
+    return this.http.post<ApiBudgetInputValue>(operationUrl('adotar-cotacao-valor-insumo'), {
+      budget_id: Number(budgetId),
+      budget_quotation_id: budgetQuotationId,
+      ...(justification ? { justification } : {})
+    });
   }
 }

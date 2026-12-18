@@ -79,6 +79,14 @@
   @if (budgetError) {
     <div class="alert alert--danger" role="alert">{{ budgetError }}</div>
   }
+  @if (adoptNotice) {
+    <div class="alert alert--success" role="status" data-testid="adopt-notice">
+      {{ adoptNotice }}
+      @if (budgetId) {
+        <a [routerLink]="['/orcamentos', budgetId, 'valores-insumo']">Ver valores de insumo</a>
+      }
+    </div>
+  }
   @if (actionError) {
     <div class="alert alert--danger" role="alert">{{ actionError }}</div>
   }
@@ -316,6 +324,10 @@
                 <td>
                   <strong>{{ link.materialCode }}</strong>
                   <div class="cell-detail">{{ link.materialDescription }}</div>
+                  @if (adopted.has(link.id)) {
+                    <span class="badge badge--success" [attr.data-testid]="'adopted-' + link.id"
+                          title="Valor deste material no orçamento">Adotada no orçamento</span>
+                  }
                 </td>
                 <td>
                   <span class="supplier">{{ link.supplier }}</span>
@@ -358,6 +370,13 @@
                   {{ link.freight.delivered || '—' }}
                 </td>
                 <td class="row-actions">
+                  @if (!current.finalized && canAdopt && link.sicro?.comparable && !adopted.has(link.id)) {
+                    <button type="button" class="secondary-action button-small" (click)="adopt(link)"
+                            [attr.data-testid]="'adopt-' + link.id"
+                            title="Usar o preço final desta cotação no lugar do SICRO em todo o orçamento">
+                      Adotar
+                    </button>
+                  }
                   @if (!current.finalized && canEditBudgetLinks) {
                     <button type="button" class="secondary-action button-small" (click)="openFreight(link)">
                       Frete

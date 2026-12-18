@@ -118,6 +118,16 @@ export const routes: Routes = [
     canActivate: [authGuard],
     data: { operation: 'budget-engine/consultar-cronograma-plano-trabalho' }
   },
+  /* Valores de insumo do orçamento (13, passo 1). */
+  {
+    path: 'orcamentos/:budgetId/valores-insumo',
+    loadComponent: () =>
+      import('./pages/budget-input-values/budget-input-values-page.component').then(
+        module => module.BudgetInputValuesPageComponent
+      ),
+    canActivate: [authGuard],
+    data: { operation: 'budget-engine/listar-valores-insumo' }
+  },
   { path: 'orcamentos/:budgetId/plano-anual', redirectTo: 'orcamentos/:budgetId/planos-trabalho' },
 
   {

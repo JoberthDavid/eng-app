@@ -25,6 +25,7 @@ import {
 } from './materials-quotation-page.component';
 import { UnitMassSuggestion } from '../../../models/quotation.models';
 import { AuthService } from '../../../core/auth/auth.service';
+import { ConfirmDialogService } from '../../../core/dialog/confirm-dialog.service';
 
 const budgetUrl = (operation: string) =>
   integrationUrl('budget-engine', operation);
@@ -262,6 +263,10 @@ describe('MaterialsQuotationPageComponent', () => {
       });
     fixture.detectChanges();
 
+    http
+      .expectOne((r) => r.url === budgetUrl('listar-valores-insumo'))
+      .flush({ budget_id: 5, budget_status: 'DRAFT', results: [] });
+    fixture.detectChanges();
     expect(component.isInBudget(component.rows[0])).toBeTrue();
     const text: string = fixture.nativeElement.textContent;
     expect(text).toContain('No orçamento');
@@ -523,7 +528,15 @@ describe('MaterialsQuotationPageComponent', () => {
       adjustment_index: null,
       unit_conversion: null,
       adjustment: null,
-      sicro: null,
+      sicro: {
+        uf: 'GO',
+        data_base: '2023-07-01',
+        unit: 'm³',
+        unit_price: '80.0000',
+        comparable: true,
+        difference: '0.0000',
+        difference_percent: '0.00',
+      },
       transport: {
         destination: '',
         km: { LN: '0.000', RP: '0.000', PV: '0.000', FO: '0.000' },
@@ -573,6 +586,11 @@ describe('MaterialsQuotationPageComponent', () => {
       });
     fixture.detectChanges();
 
+    http
+      .expectOne((r) => r.url === budgetUrl('listar-valores-insumo'))
+      .flush({ budget_id: 5, budget_status: 'DRAFT', results: [] });
+    fixture.detectChanges();
+
     const freight: string = fixture.nativeElement.querySelector(
       '[data-testid="freight"]',
     ).textContent;
@@ -610,6 +628,9 @@ describe('MaterialsQuotationPageComponent', () => {
     http
       .expectOne((r) => r.url === budgetUrl('listar-cotacoes-orcamento'))
       .flush({ ...BUDGET, results: [link] });
+    http
+      .expectOne((r) => r.url === budgetUrl('listar-valores-insumo'))
+      .flush({ budget_id: 5, budget_status: 'DRAFT', results: [] });
     tick();
     http
       .expectOne((r) => r.url === budgetUrl('listar-cotacoes'))
@@ -619,5 +640,26 @@ describe('MaterialsQuotationPageComponent', () => {
         adjustment_error: null,
         results: [],
       });
+    fixture.detectChanges();
+
+    // 13, passo 1: adota a cotação como valor do material no orçamento.
+    const adoptButton = fixture.nativeElement.querySelector('[data-testid="adopt-9"]') as HTMLButtonElement;
+    expect(adoptButton).toBeTruthy();
+    spyOn(TestBed.inject(ConfirmDialogService), 'confirmThen').and.callFake(
+      (_message: string, action: () => void) => action(),
+    );
+    adoptButton.click();
+    const adopt = http.expectOne((r) => r.url === budgetUrl('adotar-cotacao-valor-insumo'));
+    expect(adopt.request.body).toEqual({ budget_id: 5, budget_quotation_id: 9 });
+    adopt.flush({ code: 'M0028', value: '80.0000', unit: 'm³' });
+    http
+      .expectOne((r) => r.url === budgetUrl('listar-valores-insumo'))
+      .flush({ budget_id: 5, budget_status: 'DRAFT', results: [{ budget_quotation_id: 9, value: '80.0000' }] });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-testid="adopt-notice"]').textContent).toContain(
+      'M0028 passa a valer',
+    );
+    expect(fixture.nativeElement.querySelector('[data-testid="adopted-9"]')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('[data-testid="adopt-9"]')).toBeNull();
   }));
 });

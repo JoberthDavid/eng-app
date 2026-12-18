@@ -170,6 +170,7 @@ export class AppComponent {
       ['/fit', 'FIT'],
       ['/materiais-asfalticos', 'Materiais asfálticos'],
       ['/planos-trabalho', 'Planos de trabalho'],
+      ['/valores-insumo', 'Valores de insumo'],
     ];
 
     if (url.startsWith('/orcamentos')) {

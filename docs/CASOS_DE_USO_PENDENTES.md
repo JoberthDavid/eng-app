@@ -104,7 +104,7 @@ Legenda: ✅ pronto · 🟡 parcial · ❌ não existe · — não se aplica
   - FIT do orçamento (UC 9): trechos e centros urbanos; o FIT calculado
     vai no cálculo das composições marcadas (`fit_applies`, padrão falso).
 - **manifold-api:**
-  - 104 operações cadastradas pelo `configurar_ambiente_local.py`, entre elas
+  - 109 operações cadastradas pelo `configurar_ambiente_local.py`, entre elas
     o CRUD do orçamento, o BDI, o NER, as ocorrências, o cálculo do
     orçamento, as curvas ABC, o cronograma, as cotações, os índices de
     reajustamento, os transportes, os materiais asfálticos e as leituras
@@ -132,8 +132,8 @@ Legenda: ✅ pronto · 🟡 parcial · ❌ não existe · — não se aplica
 8 Cotação + reajuste + conversão ──► 8b transporte ◄── 10 Transportes
 9 FIT ─────────────────────────────────────────► 12 PATO (produção)
 10 Transportes ──► 11 Materiais asfálticos, 8b
-13a Snapshots ao finalizar ──► 12 PATO (orçamento gerado precisa ficar fixo)
-13b Overrides (transversal)
+13 Dados próprios do orçamento: passo 1 valores de insumo ◄── 8 Cotação
+   ──► passo 2 estrutura de composição ──► passo 3 finalização (cópia de tudo)
 15 Ocorrências ──► 8b e 10 (origem dos materiais), 16 Mobilização
 R1, R2, R3 (revisões) ──► antes de 9 e 12, que mexem nas mesmas telas
 ```
@@ -193,8 +193,9 @@ URL inexistente (não há página "não encontrada").
 | 10 | Transportes (DMT e momento de transporte) | Difícil | ✅ | ✅ | ✅ | ✅ | ✅ |
 | 11 | Materiais asfálticos | Difícil | ✅ | — | ✅ | ✅ | ✅ |
 | 12 | Planos de trabalho (PATO) — quantidades e cronograma por plano | Muito difícil | — | — | ✅ | ✅ | ✅ |
-| 13a | Snapshots ao finalizar o orçamento (reprodutibilidade) | Difícil | ❌ | — | ❌ | — | ❌ |
-| 13b | Overrides (cenário do usuário) | Muito difícil | ❌ | ❌ | ❌ | ❌ | ❌ |
+| 13.1 | Valores de insumo do orçamento (inclui adotar cotação) | Médio | — | ✅ | ✅ | ✅ | ✅ |
+| 13.2 | Estrutura de composição própria do orçamento | Difícil | — | ❌ | ❌ | ❌ | ❌ |
+| 13.3 | Finalização: cópia dos dados usados e do resultado | Difícil | — | — | ❌ | ❌ | ❌ |
 | 14 | Usuários: convite, senha, grupos, equipes e comentários de revisão | Médio/difícil | — | — | ✅ | ✅ | ✅ |
 | 15 | Ocorrências: cadastro de fornecedores e locais pela tela, mapa | Médio | — | — | ✅ | ✅ | ✅ |
 | 16 | Mobilização e desmobilização de equipamentos | Médio/difícil | ✅ | — | ✅ | ✅ | ✅ |
@@ -583,36 +584,89 @@ Decisões:
   - [x] Removidos o serviço e os modelos de demonstração do PATO.
   - [x] Testes e E2E.
 
-### 13. Overrides e snapshots — transversal, sem rota própria
+### 13. Dados próprios do orçamento (antigos 13a e 13b) — reescrito em 18/12/2026
 
-Previsto na especificação conceitual (`budget-engine/composition_engine_especificacao_conceitual_v1.1.md`, seções 5, 6, 8 e 9). Hoje o adapter do budget-engine recusa overrides.
+**Mudança de desenho.** No lugar de snapshots imutáveis no pricebook e de
+overrides genéricos (seções 5, 6, 8 e 9 da especificação conceitual), o
+orçamento guarda **só os dados que ele muda**, em tabelas simples do
+budget-engine. O resto continua vindo do SICRO (pricebook-engine). Exemplo:
+usar o M1335 cotado em vez do SICRO grava uma linha com o valor do M1335 no
+orçamento, e o cálculo passa a usá-la.
 
-Dividido em duas partes na Volta 4. O budget-engine recalcula o orçamento a
-cada pedido, inclusive o finalizado: se o pricebook mudar um dado já
-carregado (a ANP reprocessa preços preliminares, o que fica em
-`AsphaltPriceRevision`), o orçamento finalizado muda junto. Só as cotações
-guardam cópias. Por isso o 13a vem antes do PATO, que gera orçamentos.
+Decisões:
 
-#### 13a. Snapshots ao finalizar — Difícil
+- Copia-se só a linha alterada, não a tabela inteira do SICRO.
+- As cópias são do **orçamento**, não do plano de trabalho: valem para todos
+  os planos, serviços e composições dele.
+- Tabelas simplificadas, não réplicas dos models do pricebook: valor de
+  insumo (código, grupo, classificação, valor, unidade, origem, valor SICRO
+  de referência, quem e quando) e, no passo 2, estrutura de composição com
+  itens.
+- O composition-engine recebe as cópias no pedido de cálculo e as aplica
+  por cima do SICRO; não precisa de banco próprio.
+- O pricebook-engine não muda: não há snapshots nele.
+- Na finalização (passo 3), o orçamento copia **todas** as linhas usadas e
+  guarda o resultado calculado; finalizado não recalcula.
 
-- [ ] **pricebook-engine:** snapshots imutáveis de composição, insumo e valor monetário, com deduplicação (seção 6).
-- [ ] **budget-engine:**
-  - [ ] Congelar o resultado do cálculo ao finalizar (custos, BDI, transportes, asfálticos, cronograma), com referência aos snapshots.
-  - [ ] Orçamento finalizado lê o congelado e não recalcula; voltar a rascunho descarta o congelado.
-  - [ ] Testes: mudar um preço no pricebook não muda o finalizado.
-- [ ] **eng-app:** indicar na tela que os valores são os da finalização, com a data.
+#### Passo 1. Valores de insumo do orçamento — Médio ✅ (18/12/2026)
 
-#### 13b. Overrides — Muito difícil
+- [x] **composition-engine:** corpo opcional `input_values` (`code`, `value`,
+  `classification` PR/IM ou nula, até 2000) em `calculate`,
+  `calculate-detail` e `inputs`. O valor do orçamento substitui o do SICRO
+  depois da escolha da data-base; a resposta traz `input_values_applied`.
+  Equipamento: um valor por hora produtiva (PR) e improdutiva (IM).
+- [x] **budget-engine:** app `input_values`, model `BudgetInputValue`
+  (único por orçamento + código + classificação; EQ exige PR/IM, MA e MO não
+  têm classificação).
+  - [x] `GET/POST budgets/<id>/input-values`, `PATCH/DELETE input-values/<id>`.
+    Material informado à mão traz descrição, unidade e valor SICRO de
+    referência do pricebook (UF e data-base do orçamento); fora do SICRO, 400.
+  - [x] `POST budgets/<id>/input-values/from-quotation`: **adotar cotação**.
+    O valor é o preço final da pesquisa de preços (convertido para a unidade
+    do SICRO e reajustado até a data-base); unidade diferente sem fator, 400.
+    Adotar de novo troca o valor; digitar outro valor desfaz o vínculo.
+  - [x] Os valores vão no cálculo do orçamento, dos planos, do cronograma e
+    da curva ABC de insumos (que não usa o cache quando há valores).
+  - [x] Orçamento finalizado: 409. Acesso pelo dono do projeto (teste de
+    todas as rotas).
+- [x] **manifold-api:** `calcular-composicao`, `calcular-detalhe-composicao`
+  e `valorizar-insumos-composicao` repassam `input_values` no corpo.
+  Operações `listar/criar/atualizar/excluir-valor-insumo` e
+  `adotar-cotacao-valor-insumo` (109 operações; Revisor só consulta).
+- [x] **eng-app:** tela **Valores de insumo** no menu do orçamento (Preços):
+  lista com SICRO × orçamento × diferença, origem e justificativa; informar,
+  alterar e voltar ao SICRO. Em **Cotações do orçamento**, botão **Adotar**
+  nas cotações comparáveis com o SICRO e selo "Adotada no orçamento".
+- [x] Verificado de ponta a ponta: dobrar o M0798 e o E9592 (produtivo)
+  levou o plano 2026 de R$ 321,94 para R$ 562,94; a curva ABC mostra os
+  valores do orçamento; adotar a cotação do M0028 gravou R$ 88,5734/m³, o
+  preço final da pesquisa.
+- [ ] Pendente: valor SICRO de referência para mão de obra e equipamento (o
+  pricebook só tem a consulta de preços de material) e marcar, no detalhe da
+  composição aberto do orçamento, os insumos com valor do orçamento
+  (`input_values_applied`).
 
-- [ ] **composition-engine:**
-  - [ ] Aplicar overrides de composição, insumo e valor monetário (seção 8).
-  - [ ] Objeto efetivo (seção 9).
-  - [ ] Resolver (seção 10).
-- [ ] **budget-engine:**
-  - [ ] Guardar os overrides do cenário do usuário.
-  - [ ] Enviar os overrides no cálculo.
-- [ ] **manifold-api:** repassar os overrides no corpo das operações de cálculo.
-- [ ] **eng-app:** editar quantidade, preço ou insumo da composição dentro do orçamento, mostrando o que difere do oficial.
+#### Passo 2. Estrutura de composição do orçamento — Difícil
+
+- [ ] **budget-engine:** cópia de uma composição (auxiliar ou principal) com
+  seus itens (insumos e composições auxiliares, quantidades), feita no
+  momento em que o usuário a altera. A cópia vale para o orçamento inteiro:
+  uma auxiliar alterada muda todas as composições que a usam.
+- [ ] **composition-engine:** receber as estruturas no pedido e usá-las no
+  lugar das do SICRO ao explodir a árvore.
+- [ ] **manifold-api:** repassar as estruturas e operações de gravação.
+- [ ] **eng-app:** editar quantidade e trocar insumo da composição dentro do
+  orçamento, mostrando o que difere do SICRO.
+
+#### Passo 3. Finalização — Difícil (antigo 13a)
+
+- [ ] **budget-engine:** ao finalizar, copiar todas as linhas de SICRO usadas
+  (valores e estruturas) para as tabelas do orçamento e guardar o resultado
+  calculado (custos, BDI, transportes, asfálticos, cronograma, planos).
+  Finalizado lê o guardado; voltar a rascunho descarta as cópias
+  automáticas e mantém as alterações do usuário.
+- [ ] Testes: mudar um preço no pricebook não muda o finalizado.
+- [ ] **eng-app:** indicar que os valores são os da finalização, com a data.
 
 ### 14. Usuários, grupos, equipes e comentários — Médio/difícil ✅
 
@@ -920,23 +974,25 @@ no celular.
 (transportes), 8b (cotação posta na obra), 11 (materiais asfálticos), 14
 (usuários e permissões), as revisões R1, R2 e R3, o 15 (ocorrências), o 16
 (mobilização de equipamentos), a revisão R4 (menu lateral), o 9 (FIT, com
-o segundo método pendente do usuário) e o 12 (planos de trabalho).
+o segundo método pendente do usuário), o 12 (planos de trabalho) e o
+passo 1 do 13 (valores de insumo do orçamento).
 
 **Daqui em diante** (ordem definida em 17/12/2026):
 
 ```
-15 → 16 → 9 → 12 → 13a → 13b
+15 → 16 → 9 → 12 → 13 (passos 1, 2 e 3)
 ```
 
 1. ~~**15, Ocorrências:**~~ feito em 17/12/2026.
 2. ~~**16, Mobilização de equipamentos:**~~ feito em 17/12/2026.
 3. ~~**9, FIT:**~~ feito em 18/12/2026 (falta o segundo método, mais atual, que o usuário vai passar).
 4. ~~**12, Planos de trabalho:**~~ feito em 18/12/2026.
-5. **13a, snapshots ao finalizar:** um orçamento finalizado fica igual
-   mesmo que o pricebook mude, inclusive as quantidades vindas dos planos.
-6. **13b, Overrides:** quando o orçamento precisar de cenários próprios.
+5. **13, dados próprios do orçamento** (reescrito em 18/12/2026, no lugar
+   de 13a e 13b): ~~passo 1, valores de insumo e adotar cotação~~ feito em
+   18/12/2026; passo 2, estrutura de composição do orçamento; passo 3,
+   finalização com cópia de tudo o que foi usado e do resultado.
 
-Ordem já cumprida: 1 → 2 → 3 → 5 → 4 → 6 → 7 → 8 → 10 → 8b → 11 → 14 → R1 → R2 → R3 → 15 → 16 → R4 → 9 → 12. O 5
+Ordem já cumprida: 1 → 2 → 3 → 5 → 4 → 6 → 7 → 8 → 10 → 8b → 11 → 14 → R1 → R2 → R3 → 15 → 16 → R4 → 9 → 12 → 13.1. O 5
 (BDI) veio antes do 4 porque o preço com BDI é usado pelo cronograma, pelo
 PATO e pelas curvas; os transportes (10) destravaram a cotação completa e
 os materiais asfálticos.

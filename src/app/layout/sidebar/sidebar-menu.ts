@@ -187,6 +187,12 @@ export function budgetMenu(budgetId: string): BudgetMenu {
             match: MATCH_PAGE_WITH_QUERY,
           },
           page(
+            'Valores de insumo',
+            'valores-insumo',
+            'budget-engine/listar-valores-insumo',
+            'budget-nav-input-values',
+          ),
+          page(
             'Materiais asfálticos',
             'materiais-asfalticos',
             'budget-engine/consultar-materiais-asfalticos',

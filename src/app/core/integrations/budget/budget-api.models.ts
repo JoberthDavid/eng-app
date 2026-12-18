@@ -955,3 +955,44 @@ export interface ApiWorkPlanMeasurementInput {
   direct_quantity?: string;
   justification?: string;
 }
+
+
+/* 13, passo 1: valores de insumo do orçamento. */
+
+export type ApiInputGroup = 'MA' | 'MO' | 'EQ';
+export type ApiInputClassification = '' | 'PR' | 'IM';
+
+export interface ApiBudgetInputValueInput {
+  code: string;
+  group: ApiInputGroup;
+  classification?: ApiInputClassification;
+  value: string;
+  description?: string;
+  unit?: string;
+  justification?: string;
+}
+
+export interface ApiBudgetInputValue {
+  id: number;
+  budget_id: number;
+  code: string;
+  group: ApiInputGroup;
+  classification: ApiInputClassification;
+  description: string;
+  unit: string;
+  value: string;
+  sicro_value: string | null;
+  difference_percent: string | null;
+  source: 'MANUAL' | 'QUOTATION';
+  budget_quotation_id: number | null;
+  justification: string;
+  updated_by_user_id: number | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ApiBudgetInputValues {
+  budget_id: number;
+  budget_status: string;
+  results: ApiBudgetInputValue[];
+}

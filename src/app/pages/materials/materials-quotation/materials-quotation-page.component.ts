@@ -57,7 +57,8 @@ import {
 } from '../../../services/quotation.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ConfirmDialogService } from '../../../core/dialog/confirm-dialog.service';
-import { formatNumber } from '../../../core/format/format';
+import { formatNumber, formatUnitPrice } from '../../../core/format/format';
+import { BudgetApiService } from '../../../core/integrations/budget/budget-api.service';
 import { refreshView } from '../../../core/view/refresh-view';
 
 /** Material escolhido no formulário (catálogo SICRO do pricebook). */
@@ -153,6 +154,8 @@ export class MaterialsQuotationPageComponent implements OnInit {
 
   private readonly dialog = inject(ConfirmDialogService);
 
+  private readonly budgetApi = inject(BudgetApiService);
+
   readonly statusLabel = QUOTATION_STATUS_LABEL;
 
   readonly statuses: QuotationStatus[] = [
@@ -173,6 +176,11 @@ export class MaterialsQuotationPageComponent implements OnInit {
   budgetLoading = false;
 
   budgetError = '';
+
+  /** 13, passo 1: valor adotado no orçamento, por vínculo de cotação. */
+  adopted = new Map<number, string>();
+
+  adoptNotice = '';
 
   ufs: string[] = [];
 
@@ -367,6 +375,7 @@ export class MaterialsQuotationPageComponent implements OnInit {
           const first = this.budget === null;
           this.budgetLoading = false;
           this.budget = budget;
+          this.loadAdopted();
           if (first) {
             this.compareUf.setValue(budget.uf);
             this.compareDataBase.setValue(budget.dataBase);
@@ -654,6 +663,62 @@ export class MaterialsQuotationPageComponent implements OnInit {
   /** Frete e remoção das cotações do orçamento. */
   get canEditBudgetLinks(): boolean {
     return this.auth.allows('budget-engine/atualizar-frete-cotacao-orcamento');
+  }
+
+  /** Adotar a cotação como valor do material no orçamento (13, passo 1). */
+  get canAdopt(): boolean {
+    return this.auth.allows('budget-engine/adotar-cotacao-valor-insumo');
+  }
+
+  /** Valores de insumo do orçamento que vieram de cotação. */
+  loadAdopted(): void {
+    if (!this.budgetId || !this.budget?.rows.length || !this.auth.allows('budget-engine/listar-valores-insumo')) {
+      this.adopted = new Map();
+      return;
+    }
+    this.budgetApi
+      .listInputValues(this.budgetId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .pipe(refreshView(this.cdr))
+      .subscribe({
+        next: (response) => {
+          this.adopted = new Map(
+            response.results
+              .filter((item) => item.budget_quotation_id !== null)
+              .map((item) => [item.budget_quotation_id as number, item.value]),
+          );
+        },
+        error: () => undefined,
+      });
+  }
+
+  adopt(link: BudgetQuotationRow): void {
+    const budgetId = this.budgetId;
+    if (!budgetId) {
+      return;
+    }
+    const price = link.adjustment?.adjustedPrice || link.price;
+    this.dialog.confirmThen(
+      `Usar ${price} /${link.sicro?.unit} de ${link.supplier} para ${link.materialCode} ` +
+        'em todas as composições do orçamento, no lugar do SICRO?',
+      () => {
+        this.actionError = '';
+        this.adoptNotice = '';
+        this.budgetApi
+          .adoptQuotation(budgetId, link.id)
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .pipe(refreshView(this.cdr))
+          .subscribe({
+            next: (value) => {
+              this.adoptNotice =
+                `${value.code} passa a valer ${formatUnitPrice(value.value)} /${value.unit} no orçamento.`;
+              this.loadAdopted();
+            },
+            error: (error) => (this.actionError = apiErrorMessage(error)),
+          });
+      },
+      { confirmLabel: 'Adotar no orçamento', danger: false, view: this.cdr },
+    );
   }
 
   addToBudget(row: QuotationRow): void {

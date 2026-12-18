@@ -82,6 +82,12 @@ const CASES: Case[] = [
   { name: 'getAsphaltMaterials', call: (a) => a.getAsphaltMaterials(10), method: 'GET', operation: 'consultar-materiais-asfalticos', params: { budget_id: '10' } },
   { name: 'updateAsphaltConfig', call: (a) => a.updateAsphaltConfig(10, { icms_mode: 'X' } as never), method: 'PATCH', operation: 'atualizar-materiais-asfalticos', body: { budget_id: 10, icms_mode: 'X' } },
   { name: 'saveAsphaltRoutes', call: (a) => a.saveAsphaltRoutes(10, []), method: 'PUT', operation: 'gravar-rotas-materiais-asfalticos', body: { budget_id: 10, routes: [] } },
+  { name: 'listInputValues', call: (a) => a.listInputValues(10), method: 'GET', operation: 'listar-valores-insumo', params: { budget_id: '10' } },
+  { name: 'createInputValue', call: (a) => a.createInputValue('10', { code: 'M0028', group: 'MA', value: '1' }), method: 'POST', operation: 'criar-valor-insumo', body: { budget_id: 10, code: 'M0028', group: 'MA', value: '1' } },
+  { name: 'updateInputValue', call: (a) => a.updateInputValue(3, { value: '2' }), method: 'PATCH', operation: 'atualizar-valor-insumo', params: { input_value_id: '3' }, body: { value: '2' } },
+  { name: 'deleteInputValue', call: (a) => a.deleteInputValue(3), method: 'DELETE', operation: 'excluir-valor-insumo', params: { input_value_id: '3' } },
+  { name: 'adoptQuotation', call: (a) => a.adoptQuotation(10, 9), method: 'POST', operation: 'adotar-cotacao-valor-insumo', body: { budget_id: 10, budget_quotation_id: 9 } },
+  { name: 'adoptQuotation com justificativa', call: (a) => a.adoptQuotation('10', 9, 'Menor preço'), method: 'POST', operation: 'adotar-cotacao-valor-insumo', body: { budget_id: 10, budget_quotation_id: 9, justification: 'Menor preço' } },
   { name: 'calculateBudget', call: (a) => a.calculateBudget({ budget_id: 10 } as never), method: 'POST', operation: 'calcular-orcamento', body: { budget_id: 10 } },
 ];
 
