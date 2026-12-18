@@ -199,6 +199,8 @@ URL inexistente (não há página "não encontrada").
 | 14 | Usuários: convite, senha, grupos, equipes e comentários de revisão | Médio/difícil | — | — | ✅ | ✅ | ✅ |
 | 15 | Ocorrências: cadastro de fornecedores e locais pela tela, mapa | Médio | — | — | ✅ | ✅ | ✅ |
 | 16 | Mobilização e desmobilização de equipamentos | Médio/difícil | ✅ | — | ✅ | ✅ | ✅ |
+| 17 | Cotação: cadastrar fornecedor e local sem sair da tela | Fácil/médio | — | — | — | — | ❌ |
+| 18 | Materiais asfálticos: carga das origens por shapefile (.zip) no admin do pricebook | Médio | ❌ | — | — | — | — |
 
 "🟡 no eng-app" quer dizer que a tela existe, mas com dados de demonstração.
 
@@ -209,6 +211,7 @@ Fases de revisão (Volta 4), sem caso de uso próprio:
 | R1 | Correções visíveis no eng-app | Fácil/médio | — | — | ✅ | — | ✅ |
 | R2 | Segurança e plataforma | Médio | ✅ | ✅ | ✅ | ✅ | ✅ |
 | R3 | Dívida técnica do eng-app | Médio | — | — | — | — | ✅ |
+| R5 | "Endpoint técnico não encontrado" depois de atualizar a VPS | Fácil | — | — | — | ❌ | ❌ |
 
 ---
 
@@ -814,6 +817,75 @@ demonstração) foi apagada; a mobilização ficou dentro do orçamento.
 - [x] **eng-app:** tela `/orcamentos/:id/mobilizacao` ("Mobilização" no menu do orçamento); `TransportService`, modelos e tela de demonstração apagados (`/transportes` e `/logistics` redirecionam para `/orcamentos`); specs e E2E conferidos com conta independente.
 - [ ] Depois: levar o custo da mobilização para o total do orçamento (como item de administração local ou serviço próprio), quando o orçamento aceitar itens que não são composições SICRO.
 
+### 17. Cotação: cadastrar fornecedor e local sem sair da tela — Fácil/médio
+
+Pedido em 18/12/2026. Na tela **Cotação de materiais**, o campo "Fornecedor
+e local" só lista o que já existe e manda cadastrar "no admin do
+budget-engine". Desde o UC 15 o cadastro existe na tela **Ocorrências e
+fornecedores**, mas quem está cotando precisa sair da cotação e perde o que
+já digitou.
+
+- [ ] **budget-engine / manifold-api:** nada novo. Já existem criar
+  fornecedor, criar local (com naturezas, materiais SICRO e coordenadas) e
+  listar naturezas; a gravação está liberada ao Cotador e ao Orçamentista.
+- [ ] **eng-app:**
+  - [ ] Botão "Novo fornecedor / local" ao lado do campo, visível só com as
+    operações `criar-fornecedor` e `criar-local-fornecedor`. O Revisor
+    não vê.
+  - [ ] Painel lateral (ou diálogo) com dois passos: escolher um
+    fornecedor existente ou cadastrar um novo (razão social, nome
+    fantasia, CNPJ, contato); depois o local (nome, município, UF,
+    naturezas, mapa opcional). Reaproveitar o painel de fornecedores e o
+    formulário de local do UC 15, sem duplicar o código.
+  - [ ] O material da cotação entra já marcado nos materiais do local.
+  - [ ] Ao gravar, a lista de locais recarrega e o novo local fica
+    selecionado; o que já foi digitado na cotação continua lá.
+  - [ ] Trocar o texto "cadastrados no admin do budget-engine" por um link
+    para Ocorrências e fornecedores.
+  - [ ] Testes (spec do painel na cotação, permissões) e E2E com Cotador e
+    Revisor.
+
+### 18. Materiais asfálticos: carga das origens por shapefile no admin do pricebook — Médio
+
+Pedido em 18/12/2026. Hoje as refinarias e distribuidoras (`AsphaltOrigin`)
+são digitadas uma a uma no admin do pricebook, e a tela de materiais
+asfálticos fica vazia até alguém cadastrar. A carga passa a ser por um
+`.zip` com o shapefile (`.shp`, `.shx`, `.dbf`, `.prj` e `.cpg`/`.cst`
+com a codificação do `.dbf`).
+
+- [ ] **pricebook-engine:**
+  - [ ] `AsphaltOrigin` ganha tipo (refinaria, distribuidora, outra),
+    latitude, longitude, `source` (manual ou shapefile) e
+    `external_reference` (o código do ponto no arquivo). Migration sem
+    perda das origens já digitadas.
+  - [ ] Leitura com `pyshp` (Python puro, sem GDAL): confere se o zip tem
+    `.shp`, `.shx` e `.dbf`; lê a codificação do `.cpg`/`.cst` (padrão
+    Latin-1); aceita só pontos; converte para WGS 84 pelo `.prj`
+    (SIRGAS 2000 e WGS 84 direto; UTM SIRGAS 2000 com `pyproj`). Zip
+    acima do limite, caminhos estranhos dentro do zip ou geometria que não
+    é ponto viram erro explicado, sem gravar nada.
+  - [ ] Admin › Origens › **Importar shapefile**: envio do zip, depois uma
+    prévia com as colunas do `.dbf` e as primeiras linhas, e a escolha de
+    qual coluna é nome, município, UF, tipo e código (sugeridas pelos
+    nomes mais comuns, como `NOME`, `MUNICIPIO`, `UF`). A UF é conferida
+    contra a lista de UFs.
+  - [ ] Gravação numa transação: atualiza pela `external_reference` (ou
+    por nome + município + UF quando não há código), cria as novas e
+    mostra o resumo (novas, atualizadas, ignoradas com o motivo). Opção de
+    desativar as origens vindas de shapefile que não estão no arquivo
+    novo. Origens manuais e os materiais já marcados não são mexidos.
+  - [ ] `/origens-asfalticas/` passa a devolver tipo e coordenadas (campos
+    novos, sem quebrar o budget-engine).
+  - [ ] Testes com um shapefile pequeno gerado no próprio teste (SIRGAS e
+    UTM, Latin-1 e UTF-8, zip incompleto, reimportação sem duplicar).
+- [ ] **budget-engine / manifold-api / eng-app:** nada obrigatório. O
+  aviso "Cadastre as refinarias e distribuidoras no admin do
+  pricebook-engine" ganha a menção à importação. Depois, se quiser: usar as
+  coordenadas para sugerir os km até a obra.
+
+Para fechar o mapeamento das colunas, preciso de um zip de exemplo (o
+arquivo que você usa, ou o nome da fonte, como o WebMap da ANP/EPE).
+
 ---
 
 ## Fases de revisão (Volta 4)
@@ -1040,6 +1112,36 @@ no celular.
 - [x] As tabelas do painel de composição ganharam largura mínima (720 px)
   e rolam na horizontal em vez de encavalar os títulos das colunas.
 
+### R5. "Endpoint técnico não encontrado" depois de atualizar a VPS (18/12/2026)
+
+Visto em `app.orcamentoinfra.com.br`: Valores de insumo, Estruturas de
+composição e Planos de trabalho mostram "Endpoint técnico não encontrado".
+
+**Causa.** É a resposta do manifold (`apps/integrations/api/views.py`)
+quando o método + caminho não está na tabela de endpoints técnicos. As
+operações novas (UC 12 e 13: planos de trabalho, valores de insumo,
+estruturas, finalização) chegam no código, mas só entram na tabela com a
+sincronização das integrações. O `deploy/vps/atualizar.sh` faz `git pull`
+e `docker compose up`, e não sincroniza: a sincronização fica a cargo de
+quem atualiza, pelo admin ou pelo terminal.
+
+**Para resolver agora, na VPS** (não mexe nos tokens já ativos):
+admin do manifold › Integrações › Ambiente › Sincronizar integrações ›
+Sincronizar agora, ou o comando do passo 6 de `docs/deploy-vps.md`.
+
+- [ ] **manifold-api:**
+  - [ ] Comando `python manage.py sincronizar_integracoes`, o mesmo
+    processo do script, sem gerar token: cria e atualiza integrações,
+    operações, endpoints e permissões dos grupos.
+  - [ ] `atualizar.sh` roda esse comando depois do `docker compose up`
+    (e o `docs/deploy-vps.md` deixa de pedir o passo manual).
+  - [ ] Teste: endpoint novo no `environment_setup` aparece depois do
+    comando; rodar duas vezes não duplica nem tira permissão retirada no
+    admin.
+- [ ] **eng-app:** quando a resposta for 404 do gateway com esse texto,
+  mostrar "Esta função ainda não foi liberada no servidor (sincronize as
+  integrações no manifold)" no lugar da mensagem técnica.
+
 ---
 
 ## Ordem sugerida
@@ -1067,6 +1169,10 @@ orçamento).
    18/12/2026; ~~passo 2, estrutura de composição do orçamento~~ feito em
    18/12/2026; ~~passo 3, finalização com cópia de tudo o que foi usado e do
    resultado~~ feito em 18/12/2026.
+6. **R5, sincronização no deploy:** primeiro, porque destrava as telas já
+   feitas na VPS.
+7. **17, fornecedor e local na cotação.**
+8. **18, origens asfálticas por shapefile** (precisa de um zip de exemplo).
 
 Ordem já cumprida: 1 → 2 → 3 → 5 → 4 → 6 → 7 → 8 → 10 → 8b → 11 → 14 → R1 → R2 → R3 → 15 → 16 → R4 → 9 → 12 → 13.1 → 13.2 → 13.3. O 5
 (BDI) veio antes do 4 porque o preço com BDI é usado pelo cronograma, pelo
