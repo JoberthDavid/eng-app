@@ -251,3 +251,28 @@ td.delivered {
   margin-top: var(--space-4);
   font-size: var(--font-size-sm);
 }
+
+.transport-fields {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: var(--space-2, 0.5rem) var(--space-3, 0.75rem);
+  border: 0;
+  margin: 0;
+  padding: 0;
+
+  legend {
+    font-weight: 600;
+    margin-bottom: var(--space-1, 0.25rem);
+  }
+
+  > small {
+    grid-column: 1 / -1;
+  }
+}
+
+.transport-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1, 0.25rem);
+}

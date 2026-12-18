@@ -823,7 +823,15 @@ export interface ApiBudgetAsphaltMaterials {
     destination_latitude: string | null;
     destination_longitude: string | null;
     route_factor: string;
+    /** Composição de transporte dos asfálticos por via ('' = a do SICRO). */
+    transport_ln?: string;
+    transport_rp?: string;
+    transport_pv?: string;
+    transport_fo?: string;
   };
+  /** Transporte escolhido no orçamento, com a descrição do SICRO. */
+  transports?: { via: string; code: string; description: string }[];
+  transport_reference_date?: string | null;
   bdi: { budget_bdi_id: number; name: string; factor: string; percent: string } | null;
   budget_bdis: { id: number; name: string }[];
   adjustment_index: { id: number; name: string; label: string } | null;
@@ -840,6 +848,10 @@ export interface ApiAsphaltConfigInput {
   destination_latitude?: string | null;
   destination_longitude?: string | null;
   route_factor?: string;
+  transport_ln?: string;
+  transport_rp?: string;
+  transport_pv?: string;
+  transport_fo?: string;
 }
 
 export interface ApiAsphaltRouteInput {

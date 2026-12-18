@@ -176,6 +176,31 @@
           <small>km pela estrada ÷ km em linha reta (1,00 a 3,00).</small>
         </div>
 
+        <fieldset class="form-field transport-fields" data-testid="asphalt-transports">
+          <legend>Transporte dos materiais asfálticos (composição do SICRO, R$/t·km)</legend>
+          @for (item of transportVias; track item.key) {
+            <label class="transport-field">
+              <span>{{ item.label }}</span>
+              <input
+                type="text"
+                inputmode="numeric"
+                maxlength="7"
+                placeholder="SICRO"
+                [attr.data-testid]="'transport-' + item.via"
+                [(ngModel)]="config[item.key]"
+                [disabled]="readOnly || saving"
+              />
+              @if (transportDescription(item.via); as description) {
+                <small>{{ description }}</small>
+              }
+            </label>
+          }
+          <small>
+            O SICRO em geral não transporta o asfalto nas composições: informe a composição de transporte (caminhão
+            tanque, por exemplo) de cada via com distância. Em branco, vale a do SICRO para o material, se houver.
+          </small>
+        </fieldset>
+
         @if (configInvalid) {
           <p class="config-error" role="alert" data-testid="config-invalid">{{ configInvalid }}</p>
         }

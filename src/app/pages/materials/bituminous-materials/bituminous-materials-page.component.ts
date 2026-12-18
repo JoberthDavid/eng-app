@@ -111,6 +111,14 @@ export function monthLabel(value: string | null | undefined): string {
  * Abre por orcamentos/:budgetId/materiais-asfalticos ou
  * materiais-asfalticos?orcamento=<id>.
  */
+/** Campos do transporte dos asfálticos por via. */
+const TRANSPORT_VIAS = [
+  { key: 'transport_ln', via: 'LN', label: 'leito natural' },
+  { key: 'transport_rp', via: 'RP', label: 'revestimento primário' },
+  { key: 'transport_pv', via: 'PV', label: 'rodovia pavimentada' },
+  { key: 'transport_fo', via: 'FO', label: 'ferrovia' },
+] as const;
+
 @Component({
   selector: 'app-bituminous-materials',
   imports: [RouterLink, FormsModule],
@@ -169,7 +177,19 @@ export class BituminousMaterialsPageComponent implements OnInit {
     latitude: '',
     longitude: '',
     route_factor: '',
+    transport_ln: '',
+    transport_rp: '',
+    transport_pv: '',
+    transport_fo: '',
   };
+
+  /** Vias do transporte dos asfálticos (composição escolhida no orçamento). */
+  readonly transportVias = TRANSPORT_VIAS;
+
+  /** Descrição do SICRO do transporte gravado na via. */
+  transportDescription(via: string): string {
+    return this.data()?.transports?.find((item) => item.via === via)?.description ?? '';
+  }
 
   /** km em edição, por origem. */
   drafts = new Map<number, KmDraft>();
@@ -290,7 +310,10 @@ export class BituminousMaterialsPageComponent implements OnInit {
       this.config.destination.trim() !== current.destination ||
       !same(this.latitude, current.destination_latitude) ||
       !same(this.longitude, current.destination_longitude) ||
-      !same(this.routeFactor ?? '1.30', current.route_factor)
+      !same(this.routeFactor ?? '1.30', current.route_factor) ||
+      TRANSPORT_VIAS.some(
+        ({ key }) => this.config[key].trim() !== (current[key] ?? ''),
+      )
     );
   }
 
@@ -319,6 +342,12 @@ export class BituminousMaterialsPageComponent implements OnInit {
     }
     if (this.routeFactor === undefined) {
       return 'Fator de sinuosidade entre 1,00 e 3,00.';
+    }
+    const transport = TRANSPORT_VIAS.find(
+      ({ key }) => !/^(\d{7})?$/.test(this.config[key].trim()),
+    );
+    if (transport) {
+      return `Transporte (${transport.label}): código do SICRO com 7 dígitos.`;
     }
     return '';
   }
@@ -456,6 +485,9 @@ export class BituminousMaterialsPageComponent implements OnInit {
       destination_latitude: this.latitude ?? null,
       destination_longitude: this.longitude ?? null,
       route_factor: this.routeFactor ?? '1.30',
+      ...Object.fromEntries(
+        TRANSPORT_VIAS.map(({ key }) => [key, this.config[key].trim()]),
+      ),
     };
     this.run(
       this.api.updateAsphaltConfig(this.budgetId, changes),
@@ -512,6 +544,10 @@ export class BituminousMaterialsPageComponent implements OnInit {
       latitude: decimalText(data.config.destination_latitude, 6),
       longitude: decimalText(data.config.destination_longitude, 6),
       route_factor: decimalText(data.config.route_factor, 2),
+      transport_ln: data.config.transport_ln ?? '',
+      transport_rp: data.config.transport_rp ?? '',
+      transport_pv: data.config.transport_pv ?? '',
+      transport_fo: data.config.transport_fo ?? '',
     };
     this.drafts.clear();
     this.dirty.clear();

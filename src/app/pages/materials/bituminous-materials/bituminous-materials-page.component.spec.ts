@@ -293,6 +293,10 @@ describe('BituminousMaterialsPageComponent', () => {
       destination_latitude: null,
       destination_longitude: null,
       route_factor: '1.30',
+      transport_ln: '',
+      transport_rp: '',
+      transport_pv: '',
+      transport_fo: '',
     });
     request.flush({
       ...DATA,
@@ -390,6 +394,28 @@ describe('BituminousMaterialsPageComponent', () => {
       }),
     );
     request.flush(DATA);
+  });
+
+  it('grava a composição de transporte dos asfálticos por via', () => {
+    setup({ budgetId: '1' });
+    flushGet();
+    component.config.transport_pv = '12345';
+    expect(component.configInvalid).toBe('Transporte (rodovia pavimentada): código do SICRO com 7 dígitos.');
+    component.config.transport_pv = ' 5914647 ';
+    expect(component.configInvalid).toBe('');
+    expect(component.configDirty).toBeTrue();
+    component.saveConfig();
+    const request = http.expectOne(CONFIG_URL);
+    expect(request.request.body).toEqual(jasmine.objectContaining({ transport_pv: '5914647', transport_ln: '' }));
+    request.flush({
+      ...DATA,
+      config: { ...DATA.config, transport_pv: '5914647' },
+      transports: [{ via: 'PV', code: '5914647', description: 'Caminhão tanque - pavimentada' }],
+    });
+    fixture.detectChanges();
+    expect(component.configDirty).toBeFalse();
+    expect(component.config.transport_pv).toBe('5914647');
+    expect(text()).toContain('Caminhão tanque - pavimentada');
   });
 
   it('não grava coordenada inválida nem latitude sem longitude', fakeAsync(() => {
