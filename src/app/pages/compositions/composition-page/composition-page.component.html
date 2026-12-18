@@ -28,6 +28,16 @@
     </p>
   }
 
+  @if (structureTarget; as target) {
+    <app-composition-structure-editor
+      [budgetId]="target.budgetId"
+      [code]="target.code"
+      [referenceBaseDate]="target.referenceBaseDate"
+      [projectId]="budget?.projectId ?? null"
+      (changed)="structureChanged()"
+    />
+  }
+
 @if (composition) {
   <div class="composition-body" [class.with-structure]="hasStructure">
     @if (hasStructure) {

@@ -212,12 +212,6 @@ export function budgetMenu(budgetId: string): BudgetMenu {
             'budget-nav-input-values',
           ),
           page(
-            'Estruturas de composição',
-            'estruturas-composicao',
-            'budget-engine/listar-estruturas-composicao',
-            'budget-nav-structures',
-          ),
-          page(
             'Materiais asfálticos',
             'materiais-asfalticos',
             'budget-engine/consultar-materiais-asfalticos',

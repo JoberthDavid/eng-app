@@ -17,7 +17,7 @@ import {
   STRUCTURE_GROUPS,
   groupAfterCode,
   isTransportGroup,
-} from '../../budget-composition-structures/budget-composition-structures-page.component';
+} from '../../../components/composition-structure-editor/structure-editing';
 
 /** Linha da composição própria em edição. */
 interface Row {

@@ -118,7 +118,7 @@ describe('WorkPlansPageComponent', () => {
       .flush(apiBudgetFixture({ service_groups: data.groups }));
   }
 
-  afterEach(() => http.verify());
+  afterEach(() => http?.verify());
 
   it('calcula inventário × esforço (digitado ou NER) e a quantidade direta', () => {
     const draft: MeasurementDraft = {

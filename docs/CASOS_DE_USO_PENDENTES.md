@@ -685,6 +685,13 @@ Decisões:
   utilização, remover, restaurar e incluir itens, com a quantidade do SICRO
   e a situação de cada linha; gravar e voltar ao SICRO. Revisor e orçamento
   finalizado: só leitura.
+  - [x] Depois: a tela foi aposentada. A edição fica na própria composição
+    do orçamento (`/orcamentos/:id/composicoes/:codigo`): o bloco
+    "Estrutura no orçamento" vale para a principal ou para a auxiliar
+    escolhida na árvore; "Editar estrutura" copia do SICRO (ou abre a
+    cópia), "Cancelar" sem gravar apaga a cópia recém-feita, e gravar ou
+    "Voltar ao SICRO" recalcula a composição na hora. O link antigo leva
+    aos serviços do orçamento.
 - [x] Verificado de ponta a ponta: no 0307731 (07/2023), produção de 2 para
   1 levou o custo unitário de R$ 142,14 para R$ 162,64 (+ R$ 20,50 de
   mão de obra) e o plano 2026 de R$ 569,94 para R$ 651,94; dobrar o M0798
@@ -732,8 +739,8 @@ Decisões:
   - [x] O detalhe da composição do orçamento passou a mandar os valores de
     insumo e as estruturas do orçamento ao composition-engine (fecha o
     pendente dos passos 1 e 2) e avisa quando o orçamento está finalizado.
-  - [x] Valores de insumo e Estruturas de composição dizem quantas cópias
-    a finalização fez.
+  - [x] Valores de insumo (e, até ser aposentada, a tela de estruturas)
+    dizem quantas cópias a finalização fez.
 - [x] Verificado de ponta a ponta no orçamento 1:
   - a finalização copiou 8 valores e 6 estruturas, com total de R$ 1.139,88
     antes e depois das cópias;

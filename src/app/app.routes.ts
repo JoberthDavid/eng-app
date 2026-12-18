@@ -128,16 +128,8 @@ export const routes: Routes = [
     canActivate: [authGuard],
     data: { operation: 'budget-engine/listar-valores-insumo' }
   },
-  /* Estruturas de composição do orçamento (13, passo 2). */
-  {
-    path: 'orcamentos/:budgetId/estruturas-composicao',
-    loadComponent: () =>
-      import('./pages/budget-composition-structures/budget-composition-structures-page.component').then(
-        module => module.BudgetCompositionStructuresPageComponent
-      ),
-    canActivate: [authGuard],
-    data: { operation: 'budget-engine/listar-estruturas-composicao' }
-  },
+  /* Estruturas de composição: editadas na tela da composição (13, passo 2). */
+  { path: 'orcamentos/:budgetId/estruturas-composicao', redirectTo: 'orcamentos/:budgetId' },
   { path: 'orcamentos/:budgetId/plano-anual', redirectTo: 'orcamentos/:budgetId/planos-trabalho' },
 
   {

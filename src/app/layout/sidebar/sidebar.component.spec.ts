@@ -171,7 +171,6 @@ describe('SidebarComponent', () => {
       'NER do orçamento',
       'Cotações do orçamento',
       'Valores de insumo',
-      'Estruturas de composição',
       'FIT',
       'Transportes',
       'Mobilização',
@@ -186,7 +185,6 @@ describe('SidebarComponent', () => {
     expect(href('budget-nav-quotations')).toBe('/cotacao-materiais?orcamento=12');
     expect(href('budget-nav-fit')).toBe('/orcamentos/12/fit');
     expect(href('budget-nav-input-values')).toBe('/orcamentos/12/valores-insumo');
-    expect(href('budget-nav-structures')).toBe('/orcamentos/12/estruturas-composicao');
     expect(href('budget-nav-work-plans')).toBe('/orcamentos/12/planos-trabalho');
     expect(active(element)).toEqual(['budget-nav-overview']);
     expect(

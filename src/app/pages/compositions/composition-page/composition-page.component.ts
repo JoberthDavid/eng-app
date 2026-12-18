@@ -57,6 +57,8 @@ import { refreshView } from '../../../core/view/refresh-view';
 
 import { AuthService } from '../../../core/auth/auth.service';
 
+import { CompositionStructureEditorComponent } from '../../../components/composition-structure-editor/composition-structure-editor.component';
+
 /** Caminho do nó escolhido na estrutura (?no=0307731.4011209). */
 export function treePathFromParam(value: string | null): string[] {
   return (value ?? '')
@@ -77,7 +79,7 @@ const EMPTY_CODES: ReadonlySet<string> = new Set<string>();
 
 @Component({
   selector: 'app-composition-page',
-  imports: [CompositionPanelComponent, CompositionTreeComponent, RouterLink],
+  imports: [CompositionPanelComponent, CompositionTreeComponent, CompositionStructureEditorComponent, RouterLink],
   templateUrl: './composition-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './composition-page.component.scss',
@@ -847,6 +849,47 @@ export class CompositionPageComponent {
     }
 
     throw new Error(`Data inválida: "${value}".`);
+  }
+
+  /**
+   * Composição cuja estrutura o orçamento edita aqui: a escolhida na
+   * estrutura ou, sem escolha, a principal. Só as do SICRO (7 dígitos):
+   * a composição própria tem tela própria (UC-19).
+   */
+  get structureTarget(): { budgetId: string; code: string; referenceBaseDate: string } | null {
+    const composition = this.selectedPath.length ? this.childNode?.composition : this.composition;
+    if (!composition && (this.isCalculating || this.isSelectedCompositionLoading)) {
+      // Recalculando (estrutura gravada): o editor fica, com a mensagem.
+      return this.lastStructureTarget?.budgetId === this.budgetId ? this.lastStructureTarget : null;
+    }
+    if (!this.budgetId || !composition || !/^\d{7}$/.test(composition.code)) {
+      return null;
+    }
+    let referenceBaseDate: string;
+    try {
+      referenceBaseDate = this.normalizeDateForApi(composition.referenceDate);
+    } catch {
+      return null;
+    }
+    const target = { budgetId: this.budgetId, code: composition.code, referenceBaseDate };
+    const previous = this.lastStructureTarget;
+    if (
+      previous?.budgetId === target.budgetId &&
+      previous.code === target.code &&
+      previous.referenceBaseDate === target.referenceBaseDate
+    ) {
+      return previous;
+    }
+    this.lastStructureTarget = target;
+    return target;
+  }
+
+  private lastStructureTarget: { budgetId: string; code: string; referenceBaseDate: string } | null = null;
+
+  /** Estrutura gravada ou apagada: recalcula a composição com a nova estrutura. */
+  structureChanged(): void {
+    this.open(this.budgetId, this.compositionCode, this.serviceId);
+    this.cdr.markForCheck();
   }
 
   /** Nó escolhido na estrutura (fora a própria principal). */
