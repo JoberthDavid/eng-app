@@ -136,45 +136,6 @@ describe('ProjectService', () => {
     expect(composition?.description).toBe('Roçada manual');
   });
 
-  it('grupos de serviços (UC12): cria, move o serviço e exclui deixando-o sem grupo', () => {
-    service.loadBudget('10').subscribe();
-    http
-      .expectOne((req) => req.url === url('consultar-orcamento'))
-      .flush(apiBudgetFixture({ service_groups: [{ id: 5, code: '02', description: 'Drenagem', position: 2 }] }));
-    const budget = service.getBudgetById('10')!;
-    expect(budget.serviceGroups?.map((group) => group.code)).toEqual(['02']);
-    expect(budget.services[0].groupId).toBeNull();
-
-    service.createServiceGroup('10', { code: '01', description: 'Roçada', position: 1 }).subscribe();
-    const create = http.expectOne(url('criar-grupo-servicos'));
-    expect(create.request.body).toEqual({ budget_id: 10, code: '01', description: 'Roçada', position: 1 });
-    create.flush({ id: 6, code: '01', description: 'Roçada', position: 1 });
-    expect(budget.serviceGroups?.map((group) => group.code)).toEqual(['01', '02']);
-
-    const item = budget.services[0];
-    service
-      .updateService('10', item, { code: item.code, description: item.description, unit: item.unit, quantity: item.quantity, groupId: '6' })
-      .subscribe();
-    const update = http.expectOne(url('atualizar-servico'));
-    expect(update.request.body.group_id).toBe(6);
-    update.flush({ ...apiBudgetFixture().services[0], group_id: 6 });
-    expect(item.groupId).toBe('6');
-
-    service.deleteServiceGroup('10', '6').subscribe();
-    const remove = http.expectOne((req) => req.url === url('excluir-grupo-servicos'));
-    expect(remove.request.params.get('group_id')).toBe('6');
-    remove.flush(null);
-    expect(budget.serviceGroups?.map((group) => group.code)).toEqual(['02']);
-    expect(item.groupId).toBeNull();
-  });
-
-  it('serviço sem groupId não envia group_id', () => {
-    service.addServiceToBudget('10', { code: 'S9', description: 'X', unit: 'm', quantity: 1 }).subscribe();
-    const request = http.expectOne(url('criar-servico'));
-    expect('group_id' in request.request.body).toBeFalse();
-    request.flush({ ...apiBudgetFixture().services[0], id: 101 });
-  });
-
   it('vincula e desvincula BDI do orçamento e grava o BDI da composição', () => {
     service.loadBudget('10').subscribe();
     http

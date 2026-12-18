@@ -1,498 +1,1041 @@
-@if (loading) {
-
-  <p class="state-message" role="status">Carregando PATO…</p>
-
-} @else if (loadError) {
-
-  <div class="state-message state-message--error pato-error" role="alert">
-    <p>{{ loadError }}</p>
-    <button type="button" class="secondary-action" (click)="load()">Tentar novamente</button>
-  </div>
-
-} @else if (data && budgetId) {
+@if (pato) {
 
   <div class="page pato-page">
 
     <header class="page-header">
+
       <div>
-        <span class="page-eyebrow">PATO</span>
-        <h1>Plano anual de trabalho e orçamento</h1>
+
+        <span class="page-eyebrow">
+          PATO
+        </span>
+
+        <h1>
+          Plano Anual de Trabalho e Orçamento
+        </h1>
+
         <p>
-          Orçamento {{ budgetId }}. Grupos, serviços e composições são os do orçamento: o que for
-          incluído aqui aparece na tela do orçamento, e vice-versa.
-          NER do orçamento: <strong data-testid="pato-ner">{{ data.ner ? number(data.ner, 0, 6) : 'não vinculado' }}</strong>.
+          Orçamento {{ pato.budgetId }}
+          ·
+          Data-base {{ referenceDate }}
         </p>
+
       </div>
+
 
       <div class="header-actions">
-        <a class="secondary-action" [routerLink]="['/orcamentos', budgetId]">← Orçamento</a>
+
+        <a
+          class="secondary-action"
+          [routerLink]="[
+            '/orcamentos',
+            pato.budgetId
+          ]"
+        >
+          ← Orçamento
+        </a>
+
+        <button
+          type="button"
+          class="secondary-action"
+          (click)="generateReport()"
+        >
+          Imprimir / PDF
+        </button>
+
       </div>
+
     </header>
 
-    @if (isFinalized) {
-      <p class="alert alert--info" role="status">Orçamento finalizado: o PATO está somente para consulta.</p>
-    } @else if (readOnly) {
-      <p class="alert alert--info" role="status" data-testid="read-only-profile">
-        Seu perfil só consulta o PATO deste orçamento.
-      </p>
-    }
-    @if (actionError) {
-      <p class="alert alert--danger" role="alert">{{ actionError }}</p>
-    }
-    @if (message) {
-      <p class="alert alert--success" role="status" data-testid="pato-message">{{ message }}</p>
-    }
-    @for (issue of warnings; track $index) {
-      <p class="alert alert--warning" role="status">{{ issue.message }}</p>
-    }
 
-    <!-- PLANOS -->
-    <section class="table-card">
+    <!-- PLANOS ANUAIS -->
+
+    <section class="table-card plans-card">
+
       <div class="section-header">
+
         <div>
-          <span class="page-eyebrow">PLANOS ANUAIS</span>
-          <h2>Planos do orçamento</h2>
+
+          <span class="page-eyebrow">
+            PLANEJAMENTO ANUAL
+          </span>
+
+          <h2>
+            Planos do contrato
+          </h2>
+
         </div>
-        @if (!readOnly) {
-          <div class="section-actions">
-            <button type="button" class="primary-action" data-testid="new-plan" (click)="openPlanForm()">+ Plano anual</button>
-          </div>
-        }
+
+
+        <button
+          type="button"
+          class="secondary-action"
+          disabled
+        >
+          + Novo PATO
+        </button>
+
       </div>
 
-      @if (showPlanForm) {
-        <form class="inline-form" data-testid="plan-form" (ngSubmit)="createPlan()">
-          <div class="form-grid">
-            <div class="form-field">
-              <label for="plan-year">Ano</label>
-              <input id="plan-year" name="year" type="text" inputmode="numeric" [(ngModel)]="planForm.year"
-                [class.invalid]="yearInvalid(planForm.year)" />
-            </div>
-            <div class="form-field">
-              <label for="plan-mode">Medições</label>
-              <select id="plan-mode" name="mode" [(ngModel)]="planForm.mode">
-                <option value="INDEPENDENT">Próprias (independente)</option>
-                <option value="REPEAT" [disabled]="!plans.length">Repetir outro plano</option>
-              </select>
-            </div>
-            @if (planForm.mode === 'REPEAT') {
-              <div class="form-field">
-                <label for="plan-source">Plano repetido</label>
-                <select id="plan-source" name="source" [(ngModel)]="planForm.source">
-                  @for (item of plans; track item.id) {
-                    <option [value]="item.id">{{ item.year }}</option>
-                  }
-                </select>
-              </div>
-            }
-          </div>
-          <div class="form-actions">
-            <button type="button" class="secondary-action" (click)="showPlanForm = false">Cancelar</button>
-            <button type="submit" class="primary-action" [disabled]="saving || yearInvalid(planForm.year)">Criar plano</button>
-          </div>
-        </form>
-      }
 
-      @if (plans.length) {
-        <div class="plan-tabs" role="tablist" aria-label="Planos anuais">
-          @for (item of plans; track item.id) {
-            <button type="button" role="tab" class="plan-tab" [class.active]="item.id === selectedPlanId"
-              [attr.aria-selected]="item.id === selectedPlanId" [attr.data-testid]="'plan-tab-' + item.year"
-              (click)="selectPlan(item.id)">
-              {{ item.year }}
-              @if (item.mode === 'REPEAT') {
-                <small>repete {{ item.source_year }}</small>
-              }
-            </button>
-          }
-        </div>
-      } @else {
-        <p class="state-message" data-testid="no-plans">Nenhum plano anual. Crie o primeiro para medir os serviços.</p>
-      }
+      <div class="plans-list">
 
-      @if (plan) {
-        <div class="plan-settings" data-testid="plan-settings">
-          <div class="form-grid">
-            <div class="form-field">
-              <label for="plan-start">Início</label>
-              <input id="plan-start" name="start" type="date" [(ngModel)]="planSettings.start" [disabled]="readOnly" />
-            </div>
-            <div class="form-field">
-              <label for="plan-end">Fim</label>
-              <input id="plan-end" name="end" type="date" [(ngModel)]="planSettings.end" [disabled]="readOnly" />
-            </div>
-            <div class="form-field">
-              <label for="plan-settings-mode">Medições</label>
-              <select id="plan-settings-mode" name="settings-mode" [(ngModel)]="planSettings.mode" [disabled]="readOnly"
-                data-testid="plan-mode">
-                <option value="INDEPENDENT">Próprias (independente)</option>
-                <option value="REPEAT">Repetir outro plano</option>
-              </select>
-            </div>
-            @if (planSettings.mode === 'REPEAT') {
-              <div class="form-field">
-                <label for="plan-settings-source">Plano repetido</label>
-                <select id="plan-settings-source" name="settings-source" [(ngModel)]="planSettings.source" [disabled]="readOnly"
-                  data-testid="plan-source">
-                  <option value="">—</option>
-                  @for (item of plans; track item.id) {
-                    @if (item.id !== plan.id) {
-                      <option [value]="item.id">{{ item.year }}</option>
-                    }
-                  }
-                </select>
-              </div>
-            }
-          </div>
-          @if (!readOnly) {
-            <div class="form-actions">
-              <button type="button" class="table-action danger" [disabled]="saving" (click)="deletePlan()">Excluir plano</button>
-              <button type="button" class="secondary-action" data-testid="save-plan-settings" [disabled]="saving"
-                (click)="savePlanSettings()">Salvar plano</button>
-            </div>
-          }
-          @if (plan.applied_at) {
-            <p class="muted">Gravado no orçamento em {{ plan.applied_at.slice(0, 10).split('-').reverse().join('/') }}.</p>
-          }
-        </div>
-      }
+        @for (
+          plan of plans;
+          track plan.id
+        ) {
+
+          <button
+            type="button"
+            class="plan-item"
+            [class.active]="
+              isActivePlan(plan.id)
+            "
+            (click)="selectPlan(plan.id)"
+          >
+
+            <span class="plan-year">
+              {{ plan.year }}
+            </span>
+
+            <span class="plan-mode">
+              {{ getPlanModeLabel(plan) }}
+            </span>
+
+          </button>
+
+        }
+
+      </div>
+
     </section>
 
-    <!-- MEDIÇÕES -->
-    @if (plan) {
-      <section class="table-card">
-        <div class="section-header">
-          <div>
-            <span class="page-eyebrow">PATO {{ plan.year }}</span>
-            <h2>Medições dos serviços</h2>
-            <p class="muted">
-              Quantidade = inventário × nível de esforço (digitado ou o NER do orçamento), ou a quantidade direta.
-              Composição = quantidade do serviço × fator.
-            </p>
-          </div>
-          @if (!readOnly) {
-            <div class="section-actions">
-              <button type="button" class="secondary-action" data-testid="new-group" (click)="openGroupForm()">+ Grupo</button>
-              <button type="button" class="secondary-action" data-testid="new-service" (click)="openServiceForm()">+ Serviço</button>
-            </div>
-          }
-        </div>
 
-        @if (repeating) {
-          <p class="alert alert--info" role="status" data-testid="repeating">
-            Este plano repete as medições do PATO {{ plan.source_year }}. Para editar, mude para medições próprias.
+    <!-- RESUMO -->
+
+    <section class="summary">
+
+      <div class="summary-card">
+
+        <span class="label">
+          Ano de referência
+        </span>
+
+        <strong>
+          {{ referenceYear }}
+        </strong>
+
+      </div>
+
+
+      <div class="summary-card">
+
+        <span class="label">
+          Grupos
+        </span>
+
+        <strong>
+          {{ groups.length }}
+        </strong>
+
+      </div>
+
+
+      <div class="summary-card">
+
+        <span class="label">
+          Tipo do plano
+        </span>
+
+        <strong>
+          {{
+            activePlan
+              ? getPlanModeLabel(activePlan)
+              : '—'
+          }}
+        </strong>
+
+      </div>
+
+
+      <div class="summary-card">
+
+        <span class="label">
+          Status
+        </span>
+
+        <strong>
+          {{ pato.status }}
+        </strong>
+
+      </div>
+
+    </section>
+
+
+    <!-- AÇÕES -->
+
+    <section class="card card--split actions-card">
+
+      <div>
+
+        <span class="page-eyebrow">
+          QUANTITATIVOS
+        </span>
+
+        <h2>
+          Quantidades dos serviços
+        </h2>
+
+        <p>
+          O inventário e o nível de esforço
+          serão utilizados para determinar os
+          quantitativos anuais.
+        </p>
+
+      </div>
+
+
+      <div class="section-actions">
+
+        <button
+          type="button"
+          class="secondary-action"
+          (click)="calculateQuantities()"
+        >
+          Calcular quantidades
+        </button>
+
+        <button
+          type="button"
+          class="primary-action"
+          (click)="applyToBudget()"
+        >
+          Aplicar ao orçamento
+        </button>
+
+      </div>
+
+    </section>
+
+
+    <!-- ESTRUTURA -->
+
+    <section class="table-card structure-card">
+
+      <div class="section-header">
+
+        <div>
+
+          <span class="page-eyebrow">
+            ESTRUTURA
+          </span>
+
+          <h2>
+            Grupos de serviços
+          </h2>
+
+          <p>
+            Estrutura organizacional do planejamento anual.
           </p>
-        }
 
-        @if (showGroupForm) {
-          <form class="inline-form" data-testid="group-form" (ngSubmit)="createGroup()">
-            <div class="form-grid">
-              <div class="form-field">
-                <label for="pato-group-code">Código do grupo</label>
-                <input id="pato-group-code" name="code" type="text" [(ngModel)]="groupForm.code" />
-              </div>
-              <div class="form-field form-field-wide">
-                <label for="pato-group-description">Descrição</label>
-                <input id="pato-group-description" name="description" type="text" [(ngModel)]="groupForm.description" />
-              </div>
-              <div class="form-field">
-                <label for="pato-group-position">Ordem</label>
-                <input id="pato-group-position" name="position" type="number" min="0" [(ngModel)]="groupForm.position" />
-              </div>
-            </div>
-            <div class="form-actions">
-              <button type="button" class="secondary-action" (click)="showGroupForm = false">Cancelar</button>
-              <button type="submit" class="primary-action" [disabled]="saving">Criar grupo</button>
-            </div>
-          </form>
-        }
-
-        @if (showServiceForm) {
-          <form class="inline-form" data-testid="service-form" (ngSubmit)="createService()">
-            <div class="form-grid">
-              <div class="form-field">
-                <label for="pato-service-code">Código</label>
-                <input id="pato-service-code" name="code" type="text" [(ngModel)]="serviceForm.code" />
-              </div>
-              <div class="form-field form-field-wide">
-                <label for="pato-service-description">Descrição</label>
-                <input id="pato-service-description" name="description" type="text" [(ngModel)]="serviceForm.description" />
-              </div>
-              <div class="form-field">
-                <label for="pato-service-unit">Unidade</label>
-                <input id="pato-service-unit" name="unit" type="text" [(ngModel)]="serviceForm.unit" />
-              </div>
-              <div class="form-field">
-                <label for="pato-service-group">Grupo</label>
-                <select id="pato-service-group" name="group" [(ngModel)]="serviceForm.groupId">
-                  <option value="">Sem grupo</option>
-                  @for (group of data.groups; track group.id) {
-                    <option [value]="group.id">{{ group.code }} — {{ group.description }}</option>
-                  }
-                </select>
-              </div>
-            </div>
-            <p class="muted">O serviço entra no orçamento com quantidade 0; o PATO grava a quantidade ao atualizar o orçamento.</p>
-            <div class="form-actions">
-              <button type="button" class="secondary-action" (click)="showServiceForm = false">Cancelar</button>
-              <button type="submit" class="primary-action" [disabled]="saving">Incluir serviço</button>
-            </div>
-          </form>
-        }
-
-        @if (compositionService && budget) {
-          <app-budget-composition-form
-            [budget]="budget"
-            [service]="compositionService"
-            (saved)="onCompositionAdded()"
-            (cancelled)="compositionService = null"
-          />
-        }
-
-        @if (!data.services.length) {
-          <p class="state-message">O orçamento ainda não tem serviços.</p>
-        }
-
-        @for (section of sections; track section.group?.id ?? 0) {
-          <div class="group-block" [attr.data-testid]="'group-' + (section.group?.code ?? 'none')">
-            <div class="group-header">
-              @if (section.group && editingGroupId === section.group.id) {
-                <input class="cell-input code-input" name="edit-code" aria-label="Código do grupo" [(ngModel)]="groupEdit.code" />
-                <input class="cell-input" name="edit-description" aria-label="Descrição do grupo" [(ngModel)]="groupEdit.description" />
-                <input class="cell-input number-input" name="edit-position" type="number" aria-label="Ordem do grupo" [(ngModel)]="groupEdit.position" />
-                <button type="button" class="table-action" [disabled]="saving" (click)="saveGroup()">Salvar</button>
-                <button type="button" class="table-action" (click)="editingGroupId = null">Cancelar</button>
-              } @else {
-                <h3>
-                  @if (section.group) {
-                    {{ section.group.code }} — {{ section.group.description }}
-                  } @else {
-                    Sem grupo
-                  }
-                </h3>
-                <span class="muted">{{ sectionPlanned(section) }} de {{ section.services.length }} serviço(s) medidos</span>
-                @if (section.group && !readOnly) {
-                  <button type="button" class="table-action" (click)="openServiceForm(section.group.id)">+ Serviço</button>
-                  <button type="button" class="table-action" (click)="editGroup(section.group)">Editar</button>
-                  <button type="button" class="table-action danger" (click)="deleteGroup(section.group)">Excluir</button>
-                }
-              }
-            </div>
-
-            <div class="table-scroll">
-              <table class="plan-table">
-                <thead>
-                  <tr>
-                    <th>Medir</th>
-                    <th>Serviço</th>
-                    <th>Forma</th>
-                    <th class="numeric">Inventário</th>
-                    <th>Un. inv.</th>
-                    <th>Esforço</th>
-                    <th class="numeric">Nível</th>
-                    <th>Un. esforço</th>
-                    <th class="numeric">Quantidade</th>
-                    <th>Justificativa</th>
-                    @if (!readOnly) {
-                      <th>Estrutura</th>
-                    }
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (service of section.services; track service.id) {
-                    @let row = draft(service.id);
-                    <tr [attr.data-testid]="'plan-service-' + service.code" [class.unmeasured]="!row.measured">
-                      <td>
-                        <input type="checkbox" [name]="'measured-' + service.id" [(ngModel)]="row.measured"
-                          [disabled]="!editable" (ngModelChange)="touch()"
-                          [attr.aria-label]="'Medir o serviço ' + service.code" [attr.data-testid]="'measured-' + service.code" />
-                      </td>
-                      <td class="service-cell">
-                        <strong>{{ service.code }}</strong> {{ service.description }}
-                        <small class="muted">({{ service.unit }}; no orçamento: {{ number(service.quantity, 0, 4) }})</small>
-                      </td>
-                      @if (row.measured) {
-                        <td>
-                          <select class="cell-input" [name]="'mode-' + service.id" [(ngModel)]="row.quantity_mode"
-                            [disabled]="!editable" (ngModelChange)="touch()" [attr.data-testid]="'mode-' + service.code">
-                            <option value="INVENTORY_X_EFFORT">Inventário × esforço</option>
-                            <option value="DIRECT">Quantidade direta</option>
-                          </select>
-                        </td>
-                        @if (row.quantity_mode === 'INVENTORY_X_EFFORT') {
-                          <td class="numeric">
-                            <input class="cell-input" [name]="'inv-' + service.id" [(ngModel)]="row.inventory_quantity"
-                              [class.invalid]="invalidQuantity(row.inventory_quantity)" [disabled]="!editable"
-                              (ngModelChange)="touch()" [attr.data-testid]="'inventory-' + service.code" />
-                          </td>
-                          <td>
-                            <input class="cell-input unit-input" [name]="'inv-unit-' + service.id" [(ngModel)]="row.inventory_unit"
-                              [disabled]="!editable" (ngModelChange)="touch()" placeholder="km" />
-                          </td>
-                          <td>
-                            <select class="cell-input" [name]="'source-' + service.id" [(ngModel)]="row.effort_source"
-                              [disabled]="!editable" (ngModelChange)="touch()" [attr.data-testid]="'source-' + service.code">
-                              <option value="MANUAL">Digitado</option>
-                              <option value="NER">NER do orçamento</option>
-                            </select>
-                          </td>
-                          <td class="numeric">
-                            @if (row.effort_source === 'NER') {
-                              <span [attr.data-testid]="'ner-' + service.code">{{ data.ner ? number(data.ner, 0, 6) : '0' }}</span>
-                            } @else {
-                              <input class="cell-input" [name]="'effort-' + service.id" [(ngModel)]="row.effort_level"
-                                [class.invalid]="invalidEffort(row)" [disabled]="!editable" (ngModelChange)="touch()"
-                                [attr.data-testid]="'effort-' + service.code" />
-                            }
-                          </td>
-                          <td>
-                            <input class="cell-input unit-input" [name]="'effort-unit-' + service.id" [(ngModel)]="row.effort_unit"
-                              [disabled]="!editable" (ngModelChange)="touch()" />
-                          </td>
-                        } @else {
-                          <td class="numeric" colspan="5">
-                            <input class="cell-input" [name]="'direct-' + service.id" [(ngModel)]="row.direct_quantity"
-                              [class.invalid]="invalidQuantity(row.direct_quantity)" [disabled]="!editable"
-                              (ngModelChange)="touch()" [attr.data-testid]="'direct-' + service.code"
-                              [attr.aria-label]="'Quantidade direta do serviço ' + service.code" />
-                          </td>
-                        }
-                        <td class="numeric" [attr.data-testid]="'quantity-' + service.code">
-                          <strong>{{ number(quantity(service.id), 0, 4) }}</strong> {{ service.unit }}
-                        </td>
-                        <td>
-                          <input class="cell-input" [name]="'just-' + service.id" [(ngModel)]="row.justification"
-                            [disabled]="!editable" (ngModelChange)="touch()" />
-                        </td>
-                      } @else {
-                        <td colspan="8" class="muted">Não medido neste plano.</td>
-                      }
-                      @if (!readOnly) {
-                        <td>
-                          <div class="structure-cell">
-                          <select class="cell-input" [name]="'group-' + service.id" [ngModel]="service.group_id ? '' + service.group_id : ''"
-                            (ngModelChange)="moveService(service, $event)" [disabled]="saving"
-                            [attr.aria-label]="'Grupo do serviço ' + service.code" [attr.data-testid]="'move-' + service.code">
-                            <option value="">Sem grupo</option>
-                            @for (group of data.groups; track group.id) {
-                              <option [value]="'' + group.id">{{ group.code }}</option>
-                            }
-                          </select>
-                          <button type="button" class="table-action" (click)="openAddComposition(service)">+ Composição</button>
-                          </div>
-                        </td>
-                      }
-                    </tr>
-                    @if (row.measured) {
-                      @for (composition of service.compositions; track composition.id) {
-                        <tr class="composition-row" [attr.data-testid]="'plan-composition-' + composition.id">
-                          <td></td>
-                          <td colspan="7">↳ {{ composition.composition_id }} · fator {{ number(composition.factor, 0, 6) }}</td>
-                          <td class="numeric">{{ number(compositionQuantity(service.id, composition.factor), 0, 4) }}</td>
-                          <td [attr.colspan]="readOnly ? 1 : 2"></td>
-                        </tr>
-                      }
-                    }
-                  }
-                </tbody>
-              </table>
-            </div>
-          </div>
-        }
-
-        <div class="save-bar">
-          @if (dirty) {
-            <span class="muted">Há medições não gravadas (quantidades em prévia).</span>
-          }
-          @if (editable) {
-            <button type="button" class="secondary-action" [disabled]="!dirty || saving" (click)="discard()">Descartar</button>
-            <button type="button" class="primary-action" data-testid="save-measurements"
-              [disabled]="!dirty || invalid || saving" (click)="saveMeasurements()">Calcular e gravar</button>
-          }
-          @if (!readOnly) {
-            <button type="button" class="secondary-action" data-testid="apply-plan" [disabled]="dirty || saving"
-              (click)="applyToBudget()">Atualizar orçamento</button>
-          }
-          <button type="button" class="secondary-action" data-testid="load-report" [disabled]="dirty || saving"
-            (click)="loadReport()">Relatório</button>
         </div>
+
+
+        <button
+          type="button"
+          class="secondary-action"
+          (click)="openGroupForm()"
+        >
+          + Grupo
+        </button>
+
+      </div>
+
+
+      <!-- NOVO GRUPO -->
+
+      @if (showGroupForm) {
+
+        <div class="group-form">
+
+          <div class="group-form-title">
+
+            <strong>
+              Novo grupo
+            </strong>
+
+            <span>
+              Cadastre o grupo que organizará os serviços.
+            </span>
+
+          </div>
+
+
+          <div class="group-form-fields">
+
+            <label>
+
+              <span>
+                Código
+              </span>
+
+              <input
+                type="text"
+                [(ngModel)]="newGroupCode"
+                placeholder="Ex.: 12"
+              />
+
+            </label>
+
+
+            <label>
+
+              <span>
+                Descrição
+              </span>
+
+              <input
+                type="text"
+                [(ngModel)]="newGroupDescription"
+                placeholder="Descrição do grupo"
+              />
+
+            </label>
+
+          </div>
+
+
+          <div class="group-form-actions">
+
+            <button
+              type="button"
+              class="ghost-button"
+              (click)="cancelGroupForm()"
+            >
+              Cancelar
+            </button>
+
+
+            <button
+              type="button"
+              class="primary-button"
+              [disabled]="
+                !newGroupCode.trim() ||
+                !newGroupDescription.trim()
+              "
+              (click)="addGroup()"
+            >
+              Adicionar grupo
+            </button>
+
+          </div>
+
+        </div>
+
+      }
+
+
+      <!-- TABELA -->
+
+      <section class="structure-table">
+
+        <div class="section-header">
+
+          <div>
+
+            <span class="page-eyebrow">
+              ESTRUTURA
+            </span>
+
+            <h2>
+              Serviços e composições
+            </h2>
+
+          </div>
+
+        </div>
+
+
+        <div class="table-scroll">
+
+          <table>
+
+            <thead>
+
+              <tr>
+
+                <th class="group-column">
+                  Grupo
+                </th>
+
+                <th class="description-column">
+                  Serviço / Composição
+                </th>
+
+                <th>
+                  Unidade
+                </th>
+
+                <th>
+                  Inventário
+                </th>
+
+                <th>
+                  Quantidade
+                </th>
+
+                <th>
+                  Nível esforço
+                </th>
+
+                <th>
+                  Unidade esforço
+                </th>
+
+                <th>
+                  Preço unitário
+                </th>
+
+                <th>
+                  Total
+                </th>
+
+              </tr>
+
+            </thead>
+
+
+            <tbody>
+
+              @for (
+                group of groups;
+                track group.id
+              ) {
+
+                <!-- GRUPO -->
+
+                <tr class="group-row">
+
+                  <td>
+
+                    <button
+                      type="button"
+                      class="tree-button"
+                      (click)="toggleGroup(group)"
+                      [attr.aria-expanded]="
+                        isGroupExpanded(group.id)
+                      "
+                    >
+
+                      <span class="tree-icon">
+                        {{
+                          isGroupExpanded(group.id)
+                            ? '▾'
+                            : '▸'
+                        }}
+                      </span>
+
+                      <strong>
+                        {{ group.code }}
+                      </strong>
+
+                    </button>
+
+                  </td>
+
+
+                  <td>
+
+                    <strong>
+                      {{ group.description }}
+                    </strong>
+
+                  </td>
+
+
+                  <td colspan="7">
+
+                    <button
+                      type="button"
+                      class="secondary-button"
+                      (click)="openServiceForm(group.id)"
+                    >
+                      + Serviço
+                    </button>
+
+                  </td>
+
+                </tr>
+
+
+                <!-- FORMULÁRIO DE SERVIÇO -->
+
+                @if (
+                  showServiceForm &&
+                  serviceFormGroupId === group.id
+                ) {
+
+                  <tr class="service-form-row">
+
+                    <td></td>
+
+                    <td colspan="8">
+
+                      <div class="service-form">
+
+                        <div class="service-form-title">
+
+                          <strong>
+                            Novo serviço
+                          </strong>
+
+                          <span>
+                            Serviço pertencente ao grupo
+                            {{ group.code }}
+                            —
+                            {{ group.description }}
+                          </span>
+
+                        </div>
+
+
+                        <div class="service-form-fields">
+
+                          <label>
+
+                            <span>
+                              Código
+                            </span>
+
+                            <input
+                              type="text"
+                              [(ngModel)]="newServiceCode"
+                              placeholder="Ex.: 01.01"
+                            />
+
+                          </label>
+
+
+                          <label>
+
+                            <span>
+                              Descrição
+                            </span>
+
+                            <input
+                              type="text"
+                              [(ngModel)]="newServiceDescription"
+                              placeholder="Descrição do serviço"
+                            />
+
+                          </label>
+
+                        </div>
+
+
+                        <div class="service-form-actions">
+
+                          <button
+                            type="button"
+                            class="ghost-button"
+                            (click)="cancelServiceForm()"
+                          >
+                            Cancelar
+                          </button>
+
+
+                          <button
+                            type="button"
+                            class="primary-button"
+                            [disabled]="
+                              !newServiceCode.trim() ||
+                              !newServiceDescription.trim()
+                            "
+                            (click)="addService()"
+                          >
+                            Adicionar serviço
+                          </button>
+
+                        </div>
+
+                      </div>
+
+                    </td>
+
+                  </tr>
+
+                }
+
+
+                <!-- SERVIÇOS -->
+
+                @if (
+                  isGroupExpanded(group.id)
+                ) {
+
+                  @for (
+                    service of group.services;
+                    track service.id
+                  ) {
+
+                    @let measurement =
+                      getMeasurement(service.id);
+
+                    <tr class="service-row">
+
+                      <td>
+
+                        <button
+                          type="button"
+                          class="tree-button service-tree"
+                          (click)="toggleService(service)"
+                          [attr.aria-expanded]="
+                            isServiceExpanded(service.id)
+                          "
+                        >
+
+                          <span class="tree-icon">
+                            {{
+                              isServiceExpanded(service.id)
+                                ? '▾'
+                                : '▸'
+                            }}
+                          </span>
+
+                          <strong>
+                            {{ service.code }}
+                          </strong>
+
+                        </button>
+
+                      </td>
+
+
+                      <td>
+
+                        <div class="service-description-cell">
+
+                          <span>
+                            {{ service.description }}
+                          </span>
+
+                          <button
+                            type="button"
+                            class="secondary-button button-small"
+                            (click)="openCompositionForm(service.id)"
+                          >
+                            + Composição
+                          </button>
+
+                        </div>
+
+                      </td>
+
+
+                      <td>
+                        {{ measurement?.workUnit || '—' }}
+                      </td>
+
+
+                      <td>
+
+                        @if (
+                          measurement?.inventoryQuantity
+                        ) {
+
+                          {{ measurement?.inventoryQuantity }}
+                          {{ ' ' }}
+                          {{ measurement?.inventoryUnit }}
+
+                        } @else {
+
+                          —
+
+                        }
+
+                      </td>
+
+
+                      <td>
+
+                        <strong>
+                          {{
+                            measurement?.workQuantity || '—'
+                          }}
+                        </strong>
+
+                      </td>
+
+
+                      <td>
+
+                        @if (
+                          measurement?.effortLevel
+                        ) {
+
+                          {{ measurement?.effortLevel }}
+
+                        } @else {
+
+                          —
+
+                        }
+
+                      </td>
+
+
+                      <td>
+
+                        @if (
+                          measurement?.effortUnit
+                        ) {
+
+                          {{ measurement?.effortUnit }}
+
+                        } @else {
+
+                          —
+
+                        }
+
+                      </td>
+
+
+                      <td>
+                        —
+                      </td>
+
+
+                      <td>
+                        —
+                      </td>
+
+                    </tr>
+
+
+                    <!-- PESQUISA -->
+
+                 @if (showCompositionForm && compositionFormServiceId === service.id) {
+                  <tr class="composition-search-row">
+                    <td colspan="9">
+
+                      <div class="composition-catalog">
+
+                        <div class="composition-catalog-header">
+                          <div>
+                            <div class="composition-catalog-label">
+                              CATÁLOGO SICRO
+                            </div>
+
+                            <div class="composition-catalog-title">
+                              Adicionar composição
+                            </div>
+
+                            <div class="composition-catalog-description">
+                              Pesquise uma composição do grupo CO para adicionar ao serviço.
+                            </div>
+                          </div>
+
+                          <button
+                            type="button"
+                            class="composition-catalog-close"
+                            (click)="cancelCompositionForm()"
+                          >
+                            Cancelar
+                          </button>
+                        </div>
+
+
+                        <div class="composition-search-form">
+
+                          <div class="composition-search-field composition-code-field">
+                            <label for="composition-code">
+                              Código
+                            </label>
+
+                            <input
+                              id="composition-code"
+                              type="text"
+                              [(ngModel)]="compositionSearchCode"
+                              placeholder="Ex.: 4915678"
+                              (keyup.enter)="searchCompositions()"
+                            />
+                          </div>
+
+
+                          <div class="composition-search-field">
+                            <label for="composition-description">
+                              Descrição
+                            </label>
+
+                            <input
+                              id="composition-description"
+                              type="text"
+                              [(ngModel)]="compositionSearchDescription"
+                              placeholder="Ex.: Tapa buraco"
+                              (keyup.enter)="searchCompositions()"
+                            />
+                          </div>
+
+
+                          <button
+                            type="button"
+                            class="primary-button composition-search-button"
+                            (click)="searchCompositions()"
+                            [disabled]="compositionSearchLoading"
+                          >
+                            @if (compositionSearchLoading) {
+                              Pesquisando...
+                            } @else {
+                              Pesquisar
+                            }
+                          </button>
+
+                        </div>
+
+
+                        @if (compositionSearchError) {
+                          <div class="composition-feedback composition-feedback-error">
+                            {{ compositionSearchError }}
+                          </div>
+                        }
+
+
+                        @if (
+                          !compositionSearchLoading &&
+                          !compositionSearchError &&
+                          compositionSearchResults.length === 0 &&
+                          (compositionSearchCode || compositionSearchDescription)
+                        ) {
+                          <div class="composition-feedback">
+                            Nenhuma composição encontrada para os critérios informados.
+                          </div>
+                        }
+
+
+                        @if (compositionSearchResults.length > 0) {
+
+                          <div class="composition-results">
+
+                            <div class="composition-results-header">
+
+                              <div>
+                                <span class="composition-results-title">
+                                  Resultados do catálogo
+                                </span>
+
+                                <span class="composition-results-count">
+                                  {{ compositionSearchResults.length }} encontrados
+                                </span>
+                              </div>
+
+                            </div>
+
+
+                            <div class="composition-results-list">
+
+                              @for (item of compositionSearchResults; track item.id) {
+
+                                <div class="composition-result">
+
+                                  <div class="composition-result-code">
+                                    {{ item.code }}
+                                  </div>
+
+
+                                  <div class="composition-result-information">
+
+                                    <div class="composition-result-description">
+                                      {{ getSicroDescription(item) }}
+                                    </div>
+
+                                    <div class="composition-result-source">
+                                      SICRO · Grupo CO
+                                    </div>
+
+                                  </div>
+
+
+                                  <button
+                                    type="button"
+                                    class="secondary-button composition-add-button"
+                                    (click)="addCompositionFromCatalog(item)"
+                                  >
+                                    + Adicionar
+                                  </button>
+
+                                </div>
+
+                              }
+
+                            </div>
+
+                          </div>
+
+                        }
+
+                      </div>
+
+                    </td>
+                  </tr>
+                }
+
+
+                    <!-- COMPOSIÇÕES -->
+
+                    @if (
+                      isServiceExpanded(service.id)
+                    ) {
+
+                      @for (
+                        composition of service.compositions;
+                        track composition.id
+                      ) {
+
+                        @let compositionPlan =
+                          getCompositionPlan(
+                            service.id,
+                            composition.id
+                          );
+
+                        <tr class="composition-row">
+
+                          <td></td>
+
+
+                          <td class="composition-description">
+
+                            <span class="composition-code">
+                              {{ composition.compositionCode }}
+                            </span>
+
+                            <span>
+                              {{ composition.description }}
+                            </span>
+
+                          </td>
+
+
+                          <td>
+                            {{ composition.unit }}
+                          </td>
+
+
+                          <td>
+                            —
+                          </td>
+
+
+                          <td>
+                            {{
+                              compositionPlan?.quantity || '—'
+                            }}
+                          </td>
+
+
+                          <td>
+                            {{ composition.factor }}
+                          </td>
+
+
+                          <td>
+                            —
+                          </td>
+
+
+                          <td>
+                            {{
+                              compositionPlan?.unitPrice || '—'
+                            }}
+                          </td>
+
+
+                          <td>
+                            {{
+                              compositionPlan?.totalCost || '—'
+                            }}
+                          </td>
+
+                        </tr>
+
+                      }
+
+                    }
+
+                  }
+
+                }
+
+              }
+
+            </tbody>
+
+          </table>
+
+        </div>
+
       </section>
-    }
+
+    </section>
+
 
     <!-- RELATÓRIO -->
-    @if (report) {
-      <section class="table-card" data-testid="pato-report">
-        <div class="section-header">
-          <div>
-            <span class="page-eyebrow">RELATÓRIO</span>
-            <h2>Custo e preço do PATO{{ reportPlan ? ' ' + reportPlan.year : '' }}</h2>
-          </div>
-        </div>
-        @if (!report.calculated) {
-          @for (issue of report.issues; track $index) {
-            <p class="alert alert--danger" role="alert">{{ issue.message }}</p>
-          }
-        } @else if (reportPlan) {
-          <div class="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Grupo / serviço / composição</th>
-                  <th class="numeric">Quantidade</th>
-                  <th class="numeric">Custo unitário</th>
-                  <th class="numeric">Custo total</th>
-                  <th class="numeric">Preço c/ BDI</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (group of reportPlan.groups; track group.group_id ?? 0) {
-                  <tr class="report-group">
-                    <td colspan="3"><strong>{{ group.code ? group.code + ' — ' : '' }}{{ group.description }}</strong></td>
-                    <td class="numeric"><strong>{{ money(group.total_cost) }}</strong></td>
-                    <td class="numeric"><strong>{{ money(group.total_price) }}</strong></td>
-                  </tr>
-                  @for (service of group.services; track service.service_id) {
-                    <tr [attr.data-testid]="'report-service-' + service.code">
-                      <td>{{ service.code }} {{ service.description }}</td>
-                      <td class="numeric">{{ number(service.work_quantity, 0, 4) }} {{ service.unit }}</td>
-                      <td></td>
-                      <td class="numeric">{{ money(service.total_cost) }}</td>
-                      <td class="numeric">{{ money(service.total_price) }}</td>
-                    </tr>
-                    @for (composition of service.compositions; track composition.id) {
-                      <tr class="composition-row">
-                        <td>↳ {{ composition.composition_id }}</td>
-                        <td class="numeric">{{ number(composition.quantity, 0, 4) }}</td>
-                        <td class="numeric">{{ money(composition.unit_cost) }}</td>
-                        <td class="numeric">{{ money(composition.total_cost) }}</td>
-                        <td class="numeric">{{ money(composition.total_price) }}</td>
-                      </tr>
-                    }
-                  }
-                }
-              </tbody>
-              <tfoot>
-                <tr>
-                  <td colspan="3"><strong>Total do PATO {{ reportPlan.year }}</strong></td>
-                  <td class="numeric" data-testid="report-total-cost"><strong>{{ money(reportPlan.total_cost) }}</strong></td>
-                  <td class="numeric" data-testid="report-total-price"><strong>{{ money(reportPlan.total_price) }}</strong></td>
-                </tr>
-                @if (report.plans.length > 1) {
-                  <tr>
-                    <td colspan="3">Todos os planos ({{ report.plans.length }})</td>
-                    <td class="numeric">{{ money(report.total_cost) }}</td>
-                    <td class="numeric">{{ money(report.total_price) }}</td>
-                  </tr>
-                }
-              </tfoot>
-            </table>
-          </div>
-          @if (reportPlan.unmeasured_services) {
-            <p class="muted">{{ reportPlan.unmeasured_services }} serviço(s) sem medição neste plano não entram no total.</p>
-          }
-        }
-      </section>
-    }
+
+    <section class="card card--split report-card">
+
+      <div>
+
+        <span class="page-eyebrow">
+          DOCUMENTO TÉCNICO
+        </span>
+
+        <h2>
+          Relatório PATO
+        </h2>
+
+        <p>
+          A geração oficial do relatório será
+          posteriormente realizada pela API.
+        </p>
+
+      </div>
+
+
+      <button
+        type="button"
+        class="primary-action"
+        (click)="generateReport()"
+      >
+        Gerar relatório
+      </button>
+
+    </section>
 
   </div>
+
+} @else {
+
+  <div class="not-found">
+
+    <h2>
+      PATO não encontrado
+    </h2>
+
+    <p>
+      Não existe um Plano Anual de Trabalho e
+      Orçamento associado a este orçamento.
+    </p>
+
+    <a
+      [routerLink]="[
+        '/orcamentos',
+        budgetId
+      ]"
+    >
+      Voltar para o orçamento
+    </a>
+
+  </div>
+
 }

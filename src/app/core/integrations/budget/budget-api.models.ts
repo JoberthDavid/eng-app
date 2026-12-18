@@ -62,19 +62,8 @@ export interface ApiBudgetComposition {
   transport_parent_id?: number | null;
 }
 
-/** Grupo de serviços do orçamento (UC12). */
-export interface ApiBudgetServiceGroup {
-  id: number;
-  code: string;
-  description: string;
-  position: number;
-}
-
-export type ApiBudgetServiceGroupInput = Partial<Omit<ApiBudgetServiceGroup, 'id'>>;
-
 export interface ApiBudgetService {
   id: number;
-  group_id?: number | null;
   label: number;
   code: string;
   description: string;
@@ -117,7 +106,6 @@ export interface ApiBudgetNerSummary {
 
 export interface ApiBudgetDetail extends ApiBudget {
   services: ApiBudgetService[];
-  service_groups?: ApiBudgetServiceGroup[];
   bdis: ApiBudgetBdi[];
   ner?: ApiBudgetNerSummary | null;
 }
@@ -148,8 +136,6 @@ export interface ApiBudgetServiceInput {
   description: string;
   unit: string;
   quantity: string;
-  /** null tira o serviço do grupo. */
-  group_id?: number | null;
 }
 
 export interface ApiBudgetCompositionInput {
@@ -837,146 +823,4 @@ export interface ApiBudgetCommentInput {
   text: string;
   service_id?: number | null;
   budget_composition_id?: number | null;
-}
-
-
-/*
- * PATO — Plano Anual de Trabalho e Orçamento (UC12). A estrutura é a do
- * orçamento (grupos, serviços e composições); os planos guardam só as
- * medições de cada serviço.
- */
-export type ApiAnnualPlanMode = 'INDEPENDENT' | 'REPEAT';
-export type ApiQuantityMode = 'INVENTORY_X_EFFORT' | 'DIRECT';
-export type ApiEffortSource = 'MANUAL' | 'NER';
-
-export interface ApiAnnualPlanService {
-  id: number;
-  group_id: number | null;
-  code: string;
-  description: string;
-  unit: string;
-  quantity: string;
-  compositions: { id: number; composition_id: string; reference_base_date: string; factor: string }[];
-}
-
-export interface ApiServicePlan {
-  service_id: number;
-  /** Medição herdada do plano repetido. */
-  inherited: boolean;
-  quantity_mode: ApiQuantityMode;
-  inventory_quantity: string;
-  inventory_unit: string;
-  effort_source: ApiEffortSource;
-  effort_level: string;
-  effort_unit: string;
-  direct_quantity: string;
-  justification: string;
-  work_quantity: string;
-  service_quantity: string;
-  compositions: { id: number; quantity: string }[];
-}
-
-export interface ApiAnnualPlan {
-  id: number;
-  year: number;
-  start_date: string;
-  end_date: string;
-  mode: ApiAnnualPlanMode;
-  source_plan_id: number | null;
-  source_year: number | null;
-  applied_at: string | null;
-  services: ApiServicePlan[];
-}
-
-export interface ApiPlanIssue {
-  code: string;
-  severity: string;
-  entity_id?: string;
-  entity?: string;
-  message: string;
-}
-
-export interface ApiBudgetAnnualPlan {
-  budget_id: number;
-  budget_status: ApiBudgetStatus;
-  ner: string | null;
-  groups: ApiBudgetServiceGroup[];
-  services: ApiAnnualPlanService[];
-  plans: ApiAnnualPlan[];
-  issues: ApiPlanIssue[];
-  applied?: { plan_id: number; updated: number[]; skipped: { service_id: number; reason: string }[] };
-}
-
-export interface ApiAnnualPlanInput {
-  year?: number;
-  start_date?: string;
-  end_date?: string;
-  mode?: ApiAnnualPlanMode;
-  source_plan_id?: number | null;
-}
-
-export interface ApiServicePlanInput {
-  service_id: number;
-  remove?: boolean;
-  quantity_mode?: ApiQuantityMode;
-  inventory_quantity?: string;
-  inventory_unit?: string;
-  effort_source?: ApiEffortSource;
-  effort_level?: string;
-  effort_unit?: string;
-  direct_quantity?: string;
-  justification?: string;
-}
-
-export interface ApiPlanReportComposition {
-  id: number;
-  composition_id: string;
-  factor: string;
-  quantity: string;
-  unit_cost: string;
-  unit_price: string;
-  total_cost: string;
-  total_price: string;
-}
-
-export interface ApiPlanReportService {
-  service_id: number;
-  code: string;
-  description: string;
-  unit: string;
-  work_quantity: string;
-  total_cost: string;
-  total_price: string;
-  compositions: ApiPlanReportComposition[];
-}
-
-export interface ApiPlanReportGroup {
-  group_id: number | null;
-  code: string;
-  description: string;
-  total_cost: string;
-  total_price: string;
-  services: ApiPlanReportService[];
-}
-
-export interface ApiPlanReportPlan {
-  plan_id: number;
-  year: number;
-  start_date: string;
-  end_date: string;
-  mode: ApiAnnualPlanMode;
-  measured_services: number;
-  unmeasured_services: number;
-  total_cost: string;
-  total_price: string;
-  groups: ApiPlanReportGroup[];
-}
-
-export interface ApiAnnualPlanReport {
-  budget_id: number;
-  calculated: boolean;
-  total_cost: string | null;
-  total_price: string | null;
-  plans: ApiPlanReportPlan[];
-  issues: ApiPlanIssue[];
 }

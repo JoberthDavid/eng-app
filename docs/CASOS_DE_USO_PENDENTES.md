@@ -53,7 +53,7 @@ Legenda: ✅ pronto · 🟡 parcial · ❌ não existe · — não se aplica
 | `/orcamentos/:budgetId/mobilizacao` | Mobilização e desmobilização de equipamentos: rota da base até a obra, modo e transportador por equipamento | ✅ budget-engine, pricebook, composition-engine (UC 16); a antiga `/transportes` (demonstração) saiu e redireciona para `/orcamentos` |
 | `/orcamentos/:budgetId/fit` | FIT do orçamento: trechos com VMD, centros urbanos, composições marcadas e o FIT resultante (a marca fica na coluna FIT da tela do orçamento) | ✅ budget-engine, composition-engine (UC 9); a antiga `/fit` (demonstração) saiu e redireciona para `/orcamentos` |
 | `/orcamentos/:budgetId/materiais-asfalticos` | Materiais asfálticos: preço posto na obra por origem e a adotada | ✅ budget-engine, pricebook, composition-engine (UC 11); `/materiais-asfalticos` sem orçamento só orienta a abrir um |
-| `/orcamentos/:budgetId/plano-anual` | Plano Anual de Trabalho e Orçamento (PATO) | ✅ API (`consultar-pato` e operações do plano) |
+| `/orcamentos/:budgetId/plano-anual` | Plano Anual de Trabalho e Orçamento (PATO) | ❌ demonstração (`AnnualWorkPlanBudgetService`) |
 
 ## Volta 2: o que cada sistema já tem
 
@@ -104,22 +104,21 @@ Legenda: ✅ pronto · 🟡 parcial · ❌ não existe · — não se aplica
   - FIT do orçamento (UC 9): trechos e centros urbanos; o FIT calculado
     vai no cálculo das composições marcadas (`fit_applies`, padrão falso).
 - **manifold-api:**
-  - 101 operações cadastradas pelo `configurar_ambiente_local.py`, entre elas
+  - 91 operações cadastradas pelo `configurar_ambiente_local.py`, entre elas
     o CRUD do orçamento, o BDI, o NER, as ocorrências, o cálculo do
     orçamento, as curvas ABC, o cronograma, as cotações, os índices de
     reajustamento, os transportes, os materiais asfálticos e as leituras
     do pricebook (inclusive preços da ANP e ICMS).
-  - Operações do FIT (`consultar-fit-orcamento`, `gravar-fit-orcamento`) e repasse do `fit_percentage` no cálculo das composições (UC 9).
-  - Operações do PATO e dos grupos de serviço (UC 12): `consultar-pato`, `relatorio-pato`, `criar/atualizar/excluir-plano-anual`, `gravar-medicoes-plano-anual`, `aplicar-plano-anual`, `criar/atualizar/excluir-grupo-servicos`; `group_id` no serviço.
+  - Operações do FIT (`consultar-fit-orcamento`, `gravar-fit-orcamento`) e repasse do `fit_percentage` no cálculo das composições (UC 9). Não há operações para o PATO.
 - **eng-app:**
   - Telas de projeto, orçamento, BDI, NER, materiais, curvas ABC,
     cronograma, cotação de materiais, transportes, materiais asfálticos,
     comentários, equipes, convite e senha ligadas às APIs.
   - Menu lateral por projeto (Projeto → Orçamento → Serviços →
     Composições), conforme as permissões do usuário.
-  - PATO (UC 12), FIT (antiga `/fit`), mobilização de equipamentos
-    (antiga `/transportes`) e ocorrências usam as APIs (UC 12, 9, 16 e 15).
-    Não sobrou tela de demonstração.
+  - PATO ainda com dados de demonstração. O FIT (antiga `/fit`), a
+    mobilização de equipamentos (antiga `/transportes`) e as ocorrências já
+    usam as APIs (UC 9, 16 e 15).
 
 ## Volta 3: dependências entre os casos de uso
 
@@ -193,7 +192,7 @@ URL inexistente (não há página "não encontrada").
 | 9 | FIT — Fator de Interferência do Tráfego | Difícil | — | ✅ | ✅ | ✅ | ✅ |
 | 10 | Transportes (DMT e momento de transporte) | Difícil | ✅ | ✅ | ✅ | ✅ | ✅ |
 | 11 | Materiais asfálticos | Difícil | ✅ | — | ✅ | ✅ | ✅ |
-| 12 | PATO — Plano Anual de Trabalho e Orçamento | Muito difícil | — | — | ✅ | ✅ | ✅ |
+| 12 | PATO — Plano Anual de Trabalho e Orçamento | Muito difícil | — | ❌ | ❌ | ❌ | 🟡 |
 | 13a | Snapshots ao finalizar o orçamento (reprodutibilidade) | Difícil | ❌ | — | ❌ | — | ❌ |
 | 13b | Overrides (cenário do usuário) | Muito difícil | ❌ | ❌ | ❌ | ❌ | ❌ |
 | 14 | Usuários: convite, senha, grupos, equipes e comentários de revisão | Médio/difícil | — | — | ✅ | ✅ | ✅ |
@@ -535,52 +534,26 @@ na tela; ICMS por UF da origem.
 - [x] **eng-app:** tela `orcamentos/:id/materiais-asfalticos` (botão no orçamento) com as colunas reais, km por origem, BDI e série, detalhe do frete e a adotada; testes.
 - [ ] Depois: o preço adotado substituir o custo do material nas composições (depende do 13).
 
-### 12. PATO — Plano Anual de Trabalho e Orçamento — Muito difícil ✅
+### 12. PATO — Plano Anual de Trabalho e Orçamento — Muito difícil
 
-Feito em 18/12/2026, com as escolhas do usuário:
+Depende de: 1, 4 (NER), 5 (BDI), 9 (FIT) e, de preferência, 6 e 13a (snapshots).
 
-- **Estrutura única, editável pelas duas telas.** Grupos, serviços e
-  composições do PATO são os do orçamento (não há cópia): incluir um grupo,
-  um serviço, mudar o serviço de grupo ou incluir uma composição na tela do
-  PATO ou na do orçamento dá no mesmo, porque as duas gravam pelas mesmas
-  operações (`ProjectService` → `criar-grupo-servicos`, `criar-servico`,
-  `atualizar-servico` com `group_id`, `adicionar-composicao`). O grupo é
-  `BudgetServiceGroup` (código único no orçamento, ordem); o serviço aponta
-  para ele (`BudgetService.group`, opcional; excluir o grupo deixa os
-  serviços sem grupo).
-- **"Atualizar orçamento" grava no mesmo orçamento**: a quantidade de
-  trabalho do plano vai para a quantidade de cada serviço medido.
-  Quantidade zero não é gravada (o cálculo do orçamento recusa serviço com
-  quantidade zero) e volta como `skipped`.
-- **NER por serviço**: em cada medição, o nível de esforço é digitado ou é
-  o NER vinculado ao orçamento (UC 4). Sem NER vinculado, o esforço é 0 e
-  aparece o aviso `PLAN_NER_MISSING`.
-
-Planos: um por ano no orçamento (início e fim, padrão o ano civil), com
-medições próprias ou **repetindo** outro plano (lê as medições dele, em
-cadeia, sem laço). Mudar de repetição para independente copia as medições;
-excluir um plano repetido copia as medições para quem o repetia.
-
-Cálculo (budget-engine, `annual_plans`): quantidade de trabalho =
-inventário × esforço, ou a quantidade direta; quantidade da composição =
-trabalho × fator; quantidades em 4 casas. Relatório: custo e preço
-unitários do cálculo do orçamento (uma chamada) × quantidade do plano, em 2
-casas (meio para cima), por composição, serviço, grupo ("Sem grupo" no fim)
-e plano, e o total de todos os planos.
-
-- [x] **composition-engine:** nada novo; o FIT (UC 9) já entra no custo
-  unitário que o relatório usa.
-- [x] **budget-engine:**
-  - [x] `BudgetServiceGroup`, `group_id` no serviço e `service_groups` no detalhe do orçamento; `POST budgets/:id/service-groups`, `PATCH/DELETE service-groups/:id`.
-  - [x] App `annual_plans`: `AnnualWorkPlan` (ano, período, modo, plano repetido, `applied_at`) e `ServicePlan` (forma, inventário e unidade, origem e nível do esforço e unidade, quantidade direta, justificativa).
-  - [x] `GET budgets/:id/annual-plan` e `.../report`, `POST budgets/:id/annual-plans`, `PATCH/DELETE annual-plans/:id`, `PUT annual-plans/:id/services`, `POST annual-plans/:id/apply`; acesso por projeto; openapi; testes.
-- [x] **manifold-api:** as 10 operações e `group_id` no serviço; Revisor só consulta.
-- [x] **eng-app:**
-  - [x] Tela `orcamentos/:id/plano-anual` pela API (item "PATO" em Análises no menu): abas dos planos, novo plano (próprio ou repetindo), período e modo, medições por grupo com prévia da quantidade, "Calcular e gravar", "Atualizar orçamento", "Relatório"; grupos, serviços e composições incluídos pela estrutura do orçamento.
-  - [x] Tela do orçamento: coluna "Grupo", grupo no formulário do serviço e "+ Grupo".
-  - [x] Removidos `AnnualWorkPlanBudgetService` e os modelos de demonstração.
-  - [x] Testes (Karma) e teste de ponta a ponta com os serviços.
-- [ ] Depois: o 13a congela os orçamentos finalizados (inclusive os atualizados pelo PATO).
+- [ ] **composition-engine:** o FIT já entra no custo (UC 9); conferir se o PATO precisa de algo além disso.
+- [ ] **budget-engine:**
+  - [ ] Modelo do plano:
+    - [ ] Contrato e planos anuais.
+    - [ ] Grupos e serviços.
+    - [ ] Inventário (extensões, áreas).
+    - [ ] Nível de esforço e unidade de esforço.
+  - [ ] Cálculo das quantidades a partir de inventário × nível de esforço (o NER para roçada).
+  - [ ] Geração ou atualização do orçamento.
+  - [ ] Relatório.
+  - [ ] Testes.
+- [ ] **manifold-api:** operações do plano (consultar, salvar, calcular quantidades, atualizar orçamento, relatório).
+- [ ] **eng-app:**
+  - [ ] Trocar `AnnualWorkPlanBudgetService` (demonstração) pela API.
+  - [ ] Ações "calcular quantidades", "atualizar orçamento" e "relatório".
+  - [ ] Testes.
 
 ### 13. Overrides e snapshots — transversal, sem rota própria
 
@@ -918,8 +891,8 @@ no celular.
 **Feitos:** 1, 2, 3, 5, 4, 6, 7, 8 (com o reajuste por índice), 10
 (transportes), 8b (cotação posta na obra), 11 (materiais asfálticos), 14
 (usuários e permissões), as revisões R1, R2 e R3, o 15 (ocorrências), o 16
-(mobilização de equipamentos), a revisão R4 (menu lateral), o 9 (FIT, com
-o segundo método pendente do usuário) e o 12 (PATO).
+(mobilização de equipamentos), a revisão R4 (menu lateral) e o 9 (FIT, com
+o segundo método pendente do usuário).
 
 **Daqui em diante** (ordem definida em 17/12/2026):
 
@@ -930,12 +903,12 @@ o segundo método pendente do usuário) e o 12 (PATO).
 1. ~~**15, Ocorrências:**~~ feito em 17/12/2026.
 2. ~~**16, Mobilização de equipamentos:**~~ feito em 17/12/2026.
 3. ~~**9, FIT:**~~ feito em 18/12/2026 (falta o segundo método, mais atual, que o usuário vai passar).
-4. ~~**12, PATO:**~~ feito em 18/12/2026.
+4. **12, PATO:** depende do 4, 5, 9 e, de preferência, do 6.
 5. **13a, snapshots ao finalizar:** um orçamento finalizado fica igual
    mesmo que o pricebook mude, inclusive os gerados pelo PATO.
 6. **13b, Overrides:** quando o orçamento precisar de cenários próprios.
 
-Ordem já cumprida: 1 → 2 → 3 → 5 → 4 → 6 → 7 → 8 → 10 → 8b → 11 → 14 → R1 → R2 → R3 → 15 → 16 → R4 → 9 → 12. O 5
+Ordem já cumprida: 1 → 2 → 3 → 5 → 4 → 6 → 7 → 8 → 10 → 8b → 11 → 14 → R1 → R2 → R3 → 15 → 16 → R4 → 9. O 5
 (BDI) veio antes do 4 porque o preço com BDI é usado pelo cronograma, pelo
 PATO e pelas curvas; os transportes (10) destravaram a cotação completa e
 os materiais asfálticos.

@@ -106,7 +106,7 @@ export const routes: Routes = [
     path: 'orcamentos/:budgetId/plano-anual',
     loadComponent: () => import('./pages/annual-work-plan-budget/annual-work-plan-budget-page.component').then(module => module.AnnualWorkPlanBudgetPageComponent),
     canActivate: [authGuard],
-    data: { operation: 'budget-engine/consultar-pato' }
+    data: { operation: 'budget-engine/consultar-orcamento' }
   },
 
   {

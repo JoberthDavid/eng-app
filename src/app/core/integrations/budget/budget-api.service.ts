@@ -46,12 +46,6 @@ import {
   ApiTransportMode,
   ApiTransportRouteInput,
   ApiBudgetFit,
-  ApiAnnualPlanInput,
-  ApiAnnualPlanReport,
-  ApiBudgetAnnualPlan,
-  ApiBudgetServiceGroup,
-  ApiBudgetServiceGroupInput,
-  ApiServicePlanInput,
   ApiBudgetMobilization,
   ApiFitInput,
   ApiMobilizationInput
@@ -393,75 +387,6 @@ export class BudgetApiService {
       budget_id: budgetId,
       ...input,
     });
-  }
-
-  // ==========================================================
-  // GRUPOS DE SERVIÇOS E PATO (UC12)
-  // ==========================================================
-
-  createServiceGroup(budgetId: number, input: ApiBudgetServiceGroupInput): Observable<ApiBudgetServiceGroup> {
-    return this.http.post<ApiBudgetServiceGroup>(operationUrl('criar-grupo-servicos'), {
-      budget_id: budgetId,
-      ...input,
-    });
-  }
-
-  updateServiceGroup(groupId: number, input: ApiBudgetServiceGroupInput): Observable<ApiBudgetServiceGroup> {
-    return this.http.patch<ApiBudgetServiceGroup>(operationUrl('atualizar-grupo-servicos'), {
-      group_id: groupId,
-      ...input,
-    });
-  }
-
-  /** Os serviços do grupo ficam sem grupo. */
-  deleteServiceGroup(groupId: number): Observable<void> {
-    return this.http.delete<void>(operationUrl('excluir-grupo-servicos'), {
-      params: new HttpParams().set('group_id', groupId),
-    });
-  }
-
-  getAnnualPlan(budgetId: number): Observable<ApiBudgetAnnualPlan> {
-    return this.http.get<ApiBudgetAnnualPlan>(operationUrl('consultar-pato'), {
-      params: new HttpParams().set('budget_id', budgetId),
-    });
-  }
-
-  getAnnualPlanReport(budgetId: number): Observable<ApiAnnualPlanReport> {
-    return this.http.get<ApiAnnualPlanReport>(operationUrl('relatorio-pato'), {
-      params: new HttpParams().set('budget_id', budgetId),
-    });
-  }
-
-  createAnnualPlan(budgetId: number, input: ApiAnnualPlanInput): Observable<ApiBudgetAnnualPlan> {
-    return this.http.post<ApiBudgetAnnualPlan>(operationUrl('criar-plano-anual'), {
-      budget_id: budgetId,
-      ...input,
-    });
-  }
-
-  updateAnnualPlan(planId: number, input: ApiAnnualPlanInput): Observable<ApiBudgetAnnualPlan> {
-    return this.http.patch<ApiBudgetAnnualPlan>(operationUrl('atualizar-plano-anual'), {
-      plan_id: planId,
-      ...input,
-    });
-  }
-
-  deleteAnnualPlan(planId: number): Observable<ApiBudgetAnnualPlan> {
-    return this.http.delete<ApiBudgetAnnualPlan>(operationUrl('excluir-plano-anual'), {
-      params: new HttpParams().set('plan_id', planId),
-    });
-  }
-
-  saveAnnualPlanServices(planId: number, services: ApiServicePlanInput[]): Observable<ApiBudgetAnnualPlan> {
-    return this.http.put<ApiBudgetAnnualPlan>(operationUrl('gravar-medicoes-plano-anual'), {
-      plan_id: planId,
-      services,
-    });
-  }
-
-  /** Grava as quantidades do plano nos serviços do orçamento. */
-  applyAnnualPlan(planId: number): Observable<ApiBudgetAnnualPlan> {
-    return this.http.post<ApiBudgetAnnualPlan>(operationUrl('aplicar-plano-anual'), { plan_id: planId });
   }
 
   saveTransportRoutes(
