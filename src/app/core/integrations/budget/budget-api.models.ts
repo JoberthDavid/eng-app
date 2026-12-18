@@ -745,6 +745,14 @@ export interface ApiFitInput {
 export interface ApiAsphaltOrigin {
   id: number;
   name: string;
+  /** refinaria, distribuidora ou outra. */
+  kind: string;
+  latitude: string | null;
+  longitude: string | null;
+  /** km em linha reta até a obra; nulo sem coordenadas da obra ou da origem. */
+  straight_km: string | null;
+  /** Linha reta × fator de sinuosidade: sugestão para a via pavimentada. */
+  suggested_km: string | null;
   municipality: string;
   uf: string;
   /** Materiais SICRO fornecidos; vazio = todos. */
@@ -802,6 +810,9 @@ export interface ApiBudgetAsphaltMaterials {
     budget_bdi_id: number | null;
     adjustment_index_id: number | null;
     destination: string;
+    destination_latitude: string | null;
+    destination_longitude: string | null;
+    route_factor: string;
   };
   bdi: { budget_bdi_id: number; name: string; factor: string; percent: string } | null;
   budget_bdis: { id: number; name: string }[];
@@ -815,6 +826,10 @@ export interface ApiAsphaltConfigInput {
   budget_bdi_id?: number | null;
   adjustment_index_id?: number | null;
   destination?: string;
+  /** Latitude e longitude vão juntas (ou ambas nulas). */
+  destination_latitude?: string | null;
+  destination_longitude?: string | null;
+  route_factor?: string;
 }
 
 export interface ApiAsphaltRouteInput {

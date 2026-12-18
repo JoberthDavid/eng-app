@@ -54,6 +54,44 @@ function kmText(value: string | undefined): string {
   return number ? formatNumber(number, 0, 3, { grouping: false }) : '';
 }
 
+/** Decimal digitado com vírgula ou ponto; '' → null; inválido → undefined. */
+export function decimalInput(
+  text: string,
+  min: number,
+  max: number,
+  places: number,
+): string | null | undefined {
+  const value = text.trim().replace(',', '.');
+  if (!value) {
+    return null;
+  }
+  if (!/^-?\d+(\.\d+)?$/.test(value)) {
+    return undefined;
+  }
+  const number = Number(value);
+  if (number < min || number > max) {
+    return undefined;
+  }
+  return number.toFixed(places);
+}
+
+/**
+ * "-19.97710, -44.09570" (como copiado de um mapa) → [lat, lon]. Exige ponto
+ * decimal nos dois números, para não partir "-19,9" digitado com vírgula.
+ */
+export function coordinatePair(text: string): [string, string] | null {
+  const match = /^\s*(-?\d+\.\d+)\s*[,;\s]\s*(-?\d+\.\d+)\s*$/.exec(
+    text,
+  );
+  return match ? [match[1], match[2]] : null;
+}
+
+function decimalText(value: string | null | undefined, places: number): string {
+  return value === null || value === undefined || value === ''
+    ? ''
+    : formatNumber(Number(value), 0, places, { grouping: false });
+}
+
 /** "2023-05-01" → "05/2023". */
 export function monthLabel(value: string | null | undefined): string {
   if (!value) {
@@ -123,8 +161,15 @@ export class BituminousMaterialsPageComponent implements OnInit {
 
   message = '';
 
-  /** Formulário do BDI, série e destino. */
-  config = { budget_bdi_id: '', adjustment_index_id: '', destination: '' };
+  /** Formulário do BDI, série, destino, coordenadas da obra e fator. */
+  config = {
+    budget_bdi_id: '',
+    adjustment_index_id: '',
+    destination: '',
+    latitude: '',
+    longitude: '',
+    route_factor: '',
+  };
 
   /** km em edição, por origem. */
   drafts = new Map<number, KmDraft>();
@@ -233,12 +278,94 @@ export class BituminousMaterialsPageComponent implements OnInit {
     if (!current) {
       return false;
     }
+    const same = (typed: string | null | undefined, saved: string | null) =>
+      typed === undefined
+        ? false
+        : (typed === null ? null : Number(typed)) ===
+          (saved === null ? null : Number(saved));
     return (
       this.config.budget_bdi_id !== String(current.budget_bdi_id ?? '') ||
       this.config.adjustment_index_id !==
         String(current.adjustment_index_id ?? '') ||
-      this.config.destination.trim() !== current.destination
+      this.config.destination.trim() !== current.destination ||
+      !same(this.latitude, current.destination_latitude) ||
+      !same(this.longitude, current.destination_longitude) ||
+      !same(this.routeFactor ?? '1.30', current.route_factor)
     );
+  }
+
+  get latitude(): string | null | undefined {
+    return decimalInput(this.config.latitude, -90, 90, 6);
+  }
+
+  get longitude(): string | null | undefined {
+    return decimalInput(this.config.longitude, -180, 180, 6);
+  }
+
+  get routeFactor(): string | null | undefined {
+    return decimalInput(this.config.route_factor, 1, 3, 2);
+  }
+
+  /** Mensagem de erro das coordenadas/fator, ou ''. */
+  get configInvalid(): string {
+    if (this.latitude === undefined) {
+      return 'Latitude inválida (entre -90 e 90).';
+    }
+    if (this.longitude === undefined) {
+      return 'Longitude inválida (entre -180 e 180).';
+    }
+    if ((this.latitude === null) !== (this.longitude === null)) {
+      return 'Informe latitude e longitude juntas.';
+    }
+    if (this.routeFactor === undefined) {
+      return 'Fator de sinuosidade entre 1,00 e 3,00.';
+    }
+    return '';
+  }
+
+  /** Colar "lat, lon" no campo da latitude preenche os dois. */
+  latitudeChanged(text: string): void {
+    const pair = coordinatePair(text);
+    if (pair) {
+      this.config.latitude = pair[0].replace('.', ',');
+      this.config.longitude = pair[1].replace('.', ',');
+    }
+  }
+
+  /** Há origens com sugestão de km (obra e origem com coordenadas). */
+  get hasSuggestions(): boolean {
+    return (this.data()?.origins ?? []).some((origin) => origin.suggested_km);
+  }
+
+  /** Origens com sugestão e ainda sem km em nenhuma via. */
+  get emptyWithSuggestion(): ApiAsphaltOrigin[] {
+    return (this.data()?.origins ?? []).filter((origin) => {
+      if (!origin.suggested_km) {
+        return false;
+      }
+      const draft = this.draft(origin);
+      return VIAS.every(({ via }) => !Number(kmValue(draft[this.kmField(via)]) ?? 0));
+    });
+  }
+
+  suggestionTitle(origin: ApiAsphaltOrigin): string {
+    return (
+      `${formatNumber(origin.straight_km, 1)} km em linha reta × ` +
+      `${formatNumber(this.data()?.config.route_factor, 2)} (fator de sinuosidade)`
+    );
+  }
+
+  /** Põe a sugestão na via pavimentada da origem (não grava). */
+  useSuggestion(origin: ApiAsphaltOrigin): void {
+    if (!origin.suggested_km) {
+      return;
+    }
+    this.draft(origin).km_pv = kmText(origin.suggested_km);
+    this.touch(origin);
+  }
+
+  fillEmptyWithSuggestions(): void {
+    this.emptyWithSuggestion.forEach((origin) => this.useSuggestion(origin));
   }
 
   kmField(via: ApiTransportVia): KmField {
@@ -315,7 +442,7 @@ export class BituminousMaterialsPageComponent implements OnInit {
   // ==========================================================
 
   saveConfig(): void {
-    if (!this.budgetId || !this.configDirty) {
+    if (!this.budgetId || !this.configDirty || this.configInvalid) {
       return;
     }
     const changes: ApiAsphaltConfigInput = {
@@ -326,10 +453,13 @@ export class BituminousMaterialsPageComponent implements OnInit {
         ? Number(this.config.adjustment_index_id)
         : null,
       destination: this.config.destination.trim(),
+      destination_latitude: this.latitude ?? null,
+      destination_longitude: this.longitude ?? null,
+      route_factor: this.routeFactor ?? '1.30',
     };
     this.run(
       this.api.updateAsphaltConfig(this.budgetId, changes),
-      'BDI, reajuste e destino gravados.',
+      'Parâmetros gravados.',
     );
   }
 
@@ -379,6 +509,9 @@ export class BituminousMaterialsPageComponent implements OnInit {
       budget_bdi_id: String(data.config.budget_bdi_id ?? ''),
       adjustment_index_id: String(data.config.adjustment_index_id ?? ''),
       destination: data.config.destination,
+      latitude: decimalText(data.config.destination_latitude, 6),
+      longitude: decimalText(data.config.destination_longitude, 6),
+      route_factor: decimalText(data.config.route_factor, 2),
     };
     this.drafts.clear();
     this.dirty.clear();

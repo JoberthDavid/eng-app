@@ -17,6 +17,8 @@ import {
 
 import {
   BituminousMaterialsPageComponent,
+  coordinatePair,
+  decimalInput,
   monthLabel,
 } from './bituminous-materials-page.component';
 import { integrationUrl } from '../../../core/api/api-url';
@@ -84,7 +86,14 @@ const DATA: ApiBudgetAsphaltMaterials = {
   uf: 'DF',
   monetary_base_date: '2023-07-01',
   target_month: '2023-07-01',
-  config: { budget_bdi_id: null, adjustment_index_id: null, destination: '' },
+  config: {
+    budget_bdi_id: null,
+    adjustment_index_id: null,
+    destination: '',
+    destination_latitude: null,
+    destination_longitude: null,
+    route_factor: '1.30',
+  },
   bdi: null,
   budget_bdis: [{ id: 4, name: 'BDI materiais' }],
   adjustment_index: { id: 6, name: 'IGP-DI', label: 'IGP-DI (08/1994 = 100)' },
@@ -92,6 +101,11 @@ const DATA: ApiBudgetAsphaltMaterials = {
     {
       id: 1,
       name: 'REGAP',
+      kind: '',
+      latitude: null,
+      longitude: null,
+      straight_km: null,
+      suggested_km: null,
       municipality: 'Betim',
       uf: 'MG',
       material_codes: [],
@@ -104,6 +118,11 @@ const DATA: ApiBudgetAsphaltMaterials = {
     {
       id: 2,
       name: 'Distribuidora',
+      kind: '',
+      latitude: null,
+      longitude: null,
+      straight_km: null,
+      suggested_km: null,
       municipality: 'Senador Canedo',
       uf: 'GO',
       material_codes: ['M0104'],
@@ -271,10 +290,13 @@ describe('BituminousMaterialsPageComponent', () => {
       budget_bdi_id: 4,
       adjustment_index_id: 7,
       destination: '',
+      destination_latitude: null,
+      destination_longitude: null,
+      route_factor: '1.30',
     });
     request.flush({
       ...DATA,
-      config: { budget_bdi_id: 4, adjustment_index_id: 7, destination: '' },
+      config: { ...DATA.config, budget_bdi_id: 4, adjustment_index_id: 7 },
       bdi: {
         budget_bdi_id: 4,
         name: 'BDI materiais',
@@ -285,7 +307,7 @@ describe('BituminousMaterialsPageComponent', () => {
     });
     fixture.detectChanges();
     expect(component.configDirty).toBeFalse();
-    expect(text()).toContain('BDI, reajuste e destino gravados.');
+    expect(text()).toContain('Parâmetros gravados.');
     expect(text()).toContain('15,00 %');
   });
 
@@ -347,5 +369,96 @@ describe('BituminousMaterialsPageComponent', () => {
     flushGet(DATA);
     expect(text()).toContain('Seu perfil só consulta');
     expect(element('[data-testid="save-routes"]')).toBeNull();
+  });
+
+  it('grava as coordenadas da obra coladas de um mapa e o fator', () => {
+    setup({ budgetId: '1' });
+    flushGet();
+    component.config.latitude = '-19.919100, -43.938600';
+    component.latitudeChanged(component.config.latitude);
+    component.config.route_factor = '1,4';
+    fixture.detectChanges();
+    expect(component.config.longitude).toBe('-43,938600');
+    expect(component.configInvalid).toBe('');
+    component.saveConfig();
+    const request = http.expectOne(CONFIG_URL);
+    expect(request.request.body).toEqual(
+      jasmine.objectContaining({
+        destination_latitude: '-19.919100',
+        destination_longitude: '-43.938600',
+        route_factor: '1.40',
+      }),
+    );
+    request.flush(DATA);
+  });
+
+  it('não grava coordenada inválida nem latitude sem longitude', fakeAsync(() => {
+    setup({ budgetId: '1' });
+    flushGet();
+    const type = (testid: string, value: string) => {
+      const input = element(`[data-testid="${testid}"]`) as HTMLInputElement;
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+      tick();
+      fixture.detectChanges();
+    };
+    type('destination-latitude', '-19,9');
+    expect(component.config.longitude).toBe('');
+    expect(text()).toContain('Informe latitude e longitude juntas.');
+    type('destination-longitude', '-200');
+    expect(text()).toContain('Longitude inválida');
+    expect(
+      (element('[data-testid="save-config"]') as HTMLButtonElement).disabled,
+    ).toBeTrue();
+    component.saveConfig();
+    http.expectNone(CONFIG_URL);
+  }));
+
+  it('mostra a sugestão de km e a põe na via pavimentada', () => {
+    setup({ budgetId: '1' });
+    const [regap, distributor] = DATA.origins;
+    flushGet({
+      ...DATA,
+      config: {
+        ...DATA.config,
+        destination_latitude: '-15.793900',
+        destination_longitude: '-47.882800',
+      },
+      origins: [
+        { ...regap, kind: 'refinaria', straight_km: '600.0', suggested_km: '780.0' },
+        { ...distributor, straight_km: '25.0', suggested_km: '32.5' },
+      ],
+    });
+    expect(component.config.latitude).toBe('-15,7939');
+    expect(element('[data-testid="suggestion-1"]').textContent).toContain('780,0');
+    // REGAP já tem km; só a distribuidora está vazia.
+    const fill = element('[data-testid="fill-suggestions"]') as HTMLButtonElement;
+    expect(fill.textContent).toContain('(1)');
+    fill.click();
+    fixture.detectChanges();
+    expect(component.draft(component.data()!.origins[1]).km_pv).toBe('32,5');
+    expect(component.dirty.has(2)).toBeTrue();
+    expect(element('[data-testid="fill-suggestions"]')).toBeNull();
+
+    (element('[data-testid="use-suggestion-1"]') as HTMLButtonElement).click();
+    expect(component.draft(component.data()!.origins[0]).km_pv).toBe('780');
+    expect(component.dirty.has(1)).toBeTrue();
+  });
+
+  it('sem sugestões não mostra a coluna', () => {
+    setup({ budgetId: '1' });
+    flushGet();
+    expect(text()).not.toContain('Sugestão (km)');
+    expect(element('[data-testid="fill-suggestions"]')).toBeNull();
+  });
+
+  it('lê decimais e pares de coordenadas', () => {
+    expect(decimalInput('-19,5', -90, 90, 6)).toBe('-19.500000');
+    expect(decimalInput('', -90, 90, 6)).toBeNull();
+    expect(decimalInput('91', -90, 90, 6)).toBeUndefined();
+    expect(decimalInput('abc', -90, 90, 6)).toBeUndefined();
+    expect(coordinatePair('-19.97710, -44.09570')).toEqual(['-19.97710', '-44.09570']);
+    expect(coordinatePair('-19,9')).toBeNull();
+    expect(coordinatePair('-19.9;-44.1')).toEqual(['-19.9', '-44.1']);
   });
 });

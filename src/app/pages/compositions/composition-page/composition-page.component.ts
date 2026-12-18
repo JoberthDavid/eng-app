@@ -8,7 +8,6 @@ import {
 
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
-import { DecimalPipe } from '@angular/common';
 
 import { BudgetApiService } from '../../../core/integrations/budget/budget-api.service';
 import { formatDate } from '../../../core/format/format';
@@ -76,7 +75,7 @@ export function treePathFromParam(value: string | null): string[] {
  */
 @Component({
   selector: 'app-composition-page',
-  imports: [CompositionPanelComponent, CompositionTreeComponent, DecimalPipe, RouterLink],
+  imports: [CompositionPanelComponent, CompositionTreeComponent, RouterLink],
   templateUrl: './composition-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './composition-page.component.scss',

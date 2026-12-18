@@ -883,7 +883,21 @@ colunas SIGLA, NOME, MUNICIPIO, UF, EMPRESA, AUT_OP, FONTE etc.).
   ("Refinaria Presidente Getúlio Vargas", Araucária/PR, -25,5651,
   -49,3687...); reimportar atualiza as 17 sem duplicar; a tela de
   materiais asfálticos do orçamento lista as 17 origens.
-- [ ] Depois, se quiser: usar as coordenadas para sugerir os km até a obra.
+- [x] Sugestão dos km até a obra pelas coordenadas (feito em 12/2026):
+  - budget-engine: `AsphaltBudgetConfig` guarda latitude e longitude da obra
+    e o fator de sinuosidade (padrão 1,30; de 1,00 a 3,00). A API devolve,
+    por origem com coordenadas, a distância em linha reta (haversine) e a
+    sugestão = linha reta × fator. A sugestão não grava rota; sem as
+    coordenadas da obra aparece um aviso pedindo-as.
+  - manifold: `atualizar-materiais-asfalticos` aceita
+    `destination_latitude`, `destination_longitude` e `route_factor`
+    (sincronizado no deploy pelo R5).
+  - eng-app: campos de latitude/longitude da obra (aceitam vírgula; colar
+    "lat, lon" de um mapa na latitude preenche os dois) e do fator; coluna
+    "Sugestão (km)" com "Usar" (põe na via pavimentada, PV) e o botão
+    "Usar sugestão nas vazias". O usuário confere e grava as distâncias.
+- [ ] Depois: distância pela malha viária (API VGeo do DNIT ou roteador) em
+  vez da linha reta × fator.
 
 ---
 

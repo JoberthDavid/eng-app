@@ -78,7 +78,7 @@
       <header class="section-header">
         <div>
           <span class="page-eyebrow">PARÂMETROS</span>
-          <h2>BDI e reajuste</h2>
+          <h2>BDI, reajuste e local da obra</h2>
         </div>
       </header>
 
@@ -131,13 +131,62 @@
           />
         </div>
 
+        <div class="form-field">
+          <label for="asphalt-latitude">Latitude da obra</label>
+          <input
+            id="asphalt-latitude"
+            type="text"
+            inputmode="decimal"
+            placeholder="-19,919100"
+            data-testid="destination-latitude"
+            [class.invalid]="latitude === undefined"
+            [(ngModel)]="config.latitude"
+            (ngModelChange)="latitudeChanged($event)"
+            [disabled]="readOnly || saving"
+          />
+          <small>Graus decimais. Cole "lat, lon" de um mapa aqui.</small>
+        </div>
+
+        <div class="form-field">
+          <label for="asphalt-longitude">Longitude da obra</label>
+          <input
+            id="asphalt-longitude"
+            type="text"
+            inputmode="decimal"
+            placeholder="-43,938600"
+            data-testid="destination-longitude"
+            [class.invalid]="longitude === undefined"
+            [(ngModel)]="config.longitude"
+            [disabled]="readOnly || saving"
+          />
+        </div>
+
+        <div class="form-field">
+          <label for="asphalt-factor">Fator de sinuosidade</label>
+          <input
+            id="asphalt-factor"
+            type="text"
+            inputmode="decimal"
+            placeholder="1,30"
+            data-testid="route-factor"
+            [class.invalid]="routeFactor === undefined"
+            [(ngModel)]="config.route_factor"
+            [disabled]="readOnly || saving"
+          />
+          <small>km pela estrada ÷ km em linha reta (1,00 a 3,00).</small>
+        </div>
+
+        @if (configInvalid) {
+          <p class="config-error" role="alert" data-testid="config-invalid">{{ configInvalid }}</p>
+        }
+
         @if (!readOnly) {
           <div class="config-actions">
             <button
               type="button"
               class="primary-action"
               data-testid="save-config"
-              [disabled]="saving || !configDirty"
+              [disabled]="saving || !configDirty || !!configInvalid"
               (click)="saveConfig()"
             >
               Gravar parâmetros
@@ -154,8 +203,26 @@
           <span class="page-eyebrow">ORIGENS</span>
           <h2>Distância de cada origem até a obra (km)</h2>
           <p class="muted">Refinarias e distribuidoras cadastradas no admin do pricebook-engine (Origens), uma a uma ou importadas de shapefile.</p>
+          @if (hasSuggestions) {
+            <p class="muted">
+              Sugestão: distância em linha reta entre as coordenadas da origem e da obra × fator de
+              sinuosidade. É uma estimativa para a via pavimentada (PV); confira e ajuste antes de gravar.
+            </p>
+          }
         </div>
         @if (!readOnly) {
+          <div class="routes-actions">
+          @if (emptyWithSuggestion.length) {
+            <button
+              type="button"
+              class="secondary-action"
+              data-testid="fill-suggestions"
+              [disabled]="saving"
+              (click)="fillEmptyWithSuggestions()"
+            >
+              Usar sugestão nas vazias ({{ emptyWithSuggestion.length }})
+            </button>
+          }
           <button
             type="button"
             class="primary-action"
@@ -165,6 +232,7 @@
           >
             Gravar distâncias
           </button>
+          </div>
         }
       </header>
 
@@ -178,6 +246,9 @@
                 <th>Origem</th>
                 <th>Município/UF</th>
                 <th>Materiais</th>
+                @if (hasSuggestions) {
+                  <th class="numeric" title="Linha reta × fator de sinuosidade">Sugestão (km)</th>
+                }
                 @for (v of vias; track v.via) {
                   <th class="numeric" [title]="v.label">{{ v.short }}</th>
                 }
@@ -191,6 +262,26 @@
                   <td class="origin-name">{{ origin.name }}</td>
                   <td>{{ origin.municipality }}/{{ origin.uf }}</td>
                   <td class="muted">{{ materialsOf(origin) }}</td>
+                  @if (hasSuggestions) {
+                    <td class="numeric suggestion-cell" [attr.data-testid]="'suggestion-' + origin.id">
+                      @if (origin.suggested_km) {
+                        <span [title]="suggestionTitle(origin)">{{ format(origin.suggested_km, 1) }}</span>
+                        @if (!readOnly) {
+                          <button
+                            type="button"
+                            class="link-button"
+                            [attr.aria-label]="'Usar a sugestão de ' + origin.name + ' na via pavimentada'"
+                            [attr.data-testid]="'use-suggestion-' + origin.id"
+                            (click)="useSuggestion(origin)"
+                          >
+                            Usar
+                          </button>
+                        }
+                      } @else {
+                        <span class="muted" title="Origem sem coordenadas">—</span>
+                      }
+                    </td>
+                  }
                   @for (v of vias; track v.via) {
                     <td class="numeric">
                       <input
