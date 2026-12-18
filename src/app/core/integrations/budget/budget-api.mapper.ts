@@ -76,6 +76,16 @@ export function toBudget(
     methodology: api.methodology,
     typeSystem: api.type_system,
     status: api.status,
+    finalization:
+      'finalization' in api && api.finalization
+        ? {
+            finalizedAt: api.finalization.finalized_at,
+            totalCost: api.finalization.total_cost,
+            totalPrice: api.finalization.total_price,
+            inputValuesCopied: api.finalization.input_values_copied,
+            structuresCopied: api.finalization.structures_copied,
+          }
+        : null,
     quantitySource: api.quantity_source ?? 'MANUAL',
     domains,
     highway: uniqueValues(domains.map(domain => domain.highway)).join(', '),

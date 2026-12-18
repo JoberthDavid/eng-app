@@ -64,6 +64,8 @@ export class BudgetInputValuesPageComponent implements OnInit {
 
   readonly items = signal<ApiBudgetInputValue[]>([]);
   readonly finalized = signal(false);
+  /** 13, passo 3: cópias do SICRO feitas na finalização (não listadas). */
+  finalizationCopies = 0;
   readonly quotationCount = computed(() => this.items().filter((item) => item.source === 'QUOTATION').length);
 
   loading = true;
@@ -108,6 +110,7 @@ export class BudgetInputValuesPageComponent implements OnInit {
       next: (response) => {
         this.items.set(sortItems(response.results));
         this.finalized.set(response.budget_status === 'FINALIZED');
+        this.finalizationCopies = response.finalization_copies ?? 0;
         this.loading = false;
       },
       error: (error) => {

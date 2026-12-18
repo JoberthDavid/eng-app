@@ -230,8 +230,11 @@ describe('CompositionPageComponent', () => {
 describe('CompositionPageComponent com FIT (UC9)', () => {
   let calculateDetail: jasmine.Spy;
   let getFit: jasmine.Spy;
+  let getCalculationData: jasmine.Spy;
 
-  function create(applies: boolean, canFit = true): void {
+  let fixture: ComponentFixture<CompositionPageComponent>;
+
+  function create(applies: boolean, canFit = true, data: unknown = null): void {
     const marked = {
       ...budget,
       services: [
@@ -245,6 +248,11 @@ describe('CompositionPageComponent com FIT (UC9)', () => {
       .createSpy('calculateDetail')
       .and.callFake((request: CompositionCalculationRequest) => of(calculation(request.composition_code, {})));
     getFit = jasmine.createSpy('getFit').and.returnValue(of({ result: { fit: '0.0193' } }));
+    getCalculationData = jasmine
+      .createSpy('getCalculationData')
+      .and.returnValue(
+        of(data ?? { budget_id: 1, budget_status: 'ACTIVE', finalization: null, input_values: [], compositions_by_base_date: {} }),
+      );
 
     TestBed.configureTestingModule({
       imports: [CompositionPageComponent],
@@ -267,12 +275,14 @@ describe('CompositionPageComponent com FIT (UC9)', () => {
           provide: BudgetApiService,
           useValue: {
             getFit,
+            getCalculationData,
             getCompositionTransport: () => of({ lines: [] } as unknown as ApiCompositionTransport),
           },
         },
       ],
     });
-    TestBed.createComponent(CompositionPageComponent).detectChanges();
+    fixture = TestBed.createComponent(CompositionPageComponent);
+    fixture.detectChanges();
   }
 
   const sentFit = () => calculateDetail.calls.mostRecent().args[0].fit_percentage;
@@ -292,6 +302,32 @@ describe('CompositionPageComponent com FIT (UC9)', () => {
   it('calcula sem FIT quando o perfil não consulta o FIT', () => {
     create(true, false);
     expect(getFit).not.toHaveBeenCalled();
+    expect(getCalculationData).not.toHaveBeenCalled();
     expect(sentFit()).toBeUndefined();
+  });
+
+  it('manda os valores e as estruturas do orçamento (13) e avisa do finalizado', () => {
+    const structure = { generic_item: '100', production: '2' };
+    create(false, true, {
+      budget_id: 1,
+      budget_status: 'FINALIZED',
+      finalization: { finalized_at: '2026-12-18T14:55:10Z' },
+      input_values: [{ code: 'M0786', value: '156.8100', classification: null }],
+      compositions_by_base_date: { '2023-07-01': [structure], '2024-01-01': [{ generic_item: 'X' }] },
+    });
+    expect(getCalculationData).toHaveBeenCalledWith('1');
+    const request = calculateDetail.calls.mostRecent().args[0];
+    expect(request.input_values).toEqual([{ code: 'M0786', value: '156.8100', classification: null }]);
+    expect(request.compositions).toEqual([structure]);
+    expect(fixture.nativeElement.querySelector('[data-testid="composition-finalized"]')?.textContent).toContain(
+      'finalizado em 18/12/2026',
+    );
+  });
+
+  it('sem dados do orçamento, não manda input_values nem compositions', () => {
+    create(false);
+    const request = calculateDetail.calls.mostRecent().args[0];
+    expect(request.input_values).toBeUndefined();
+    expect(request.compositions).toBeUndefined();
   });
 });

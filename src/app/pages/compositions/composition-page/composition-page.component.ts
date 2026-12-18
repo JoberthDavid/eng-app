@@ -11,8 +11,12 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DecimalPipe } from '@angular/common';
 
 import { BudgetApiService } from '../../../core/integrations/budget/budget-api.service';
+import { formatDate } from '../../../core/format/format';
 
-import { ApiCompositionTransport } from '../../../core/integrations/budget/budget-api.models';
+import {
+  ApiBudgetCalculationData,
+  ApiCompositionTransport,
+} from '../../../core/integrations/budget/budget-api.models';
 
 import { catchError, combineLatest, forkJoin, of, Subscription } from 'rxjs';
 
@@ -107,6 +111,13 @@ export class CompositionPageComponent {
 
   /** FIT do serviço (fração); null = não entra no cálculo. */
   fitPercentage: string | null = null;
+
+  /**
+   * 13: valores de insumo e estruturas do orçamento (com as cópias da
+   * finalização), mandados no corpo do cálculo; null fora do orçamento,
+   * sem permissão ou com erro (custo referencial do SICRO).
+   */
+  calculationData: ApiBudgetCalculationData | null = null;
 
   /** Transporte da composição no orçamento (momento × preço por via). */
   transport: ApiCompositionTransport | null = null;
@@ -256,7 +267,7 @@ export class CompositionPageComponent {
 
     this.loadCompositionCatalog();
 
-    this.loadFitThenCalculate();
+    this.loadBudgetDataThenCalculate();
 
     this.loadTransport();
   }
@@ -266,6 +277,36 @@ export class CompositionPageComponent {
    * marcada no orçamento (fitApplies). Sem a marca, sem permissão ou com
    * erro, calcula sem FIT (custo referencial).
    */
+  private loadBudgetDataThenCalculate(): void {
+    this.calculationData = null;
+
+    if (!this.budgetId || !this.auth.can('budget-engine/consultar-dados-calculo-orcamento')) {
+      this.loadFitThenCalculate();
+      return;
+    }
+
+    this.isCalculating = true;
+
+    this.contextSubscriptions.add(
+      this.budgetApi
+        .getCalculationData(this.budgetId)
+        .pipe(refreshView(this.cdr))
+        .subscribe({
+          next: (data) => {
+            this.calculationData = data;
+            this.loadFitThenCalculate();
+          },
+          error: () => this.loadFitThenCalculate(),
+        }),
+    );
+  }
+
+  /** "Finalizado em 18/12/2026", quando o orçamento está finalizado. */
+  get finalizedOn(): string {
+    const at = this.calculationData?.finalization?.finalized_at;
+    return at ? formatDate(at.slice(0, 10)) : '';
+  }
+
   private loadFitThenCalculate(): void {
     this.fitPercentage = null;
 
@@ -669,6 +710,10 @@ export class CompositionPageComponent {
       return null;
     }
 
+    const referenceBaseDate = this.normalizeDateForApi(composition.referenceDate);
+    const inputValues = this.calculationData?.input_values ?? [];
+    const structures = this.calculationData?.compositions_by_base_date[referenceBaseDate] ?? [];
+
     return {
       composition_code: composition.code,
       source_file_uf: this.budget.sourceFileUf,
@@ -677,8 +722,10 @@ export class CompositionPageComponent {
       monetary_base_date: this.normalizeDateForApi(
         this.budget.monetaryBaseDate,
       ),
-      reference_base_date: this.normalizeDateForApi(composition.referenceDate),
+      reference_base_date: referenceBaseDate,
       ...(this.fitPercentage ? { fit_percentage: this.fitPercentage } : {}),
+      ...(inputValues.length ? { input_values: inputValues } : {}),
+      ...(structures.length ? { compositions: structures } : {}),
     };
   }
 

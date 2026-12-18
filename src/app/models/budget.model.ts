@@ -13,6 +13,15 @@ export interface BudgetDomain {
   snv: string;
 }
 
+/** 13, passo 3: finalização (cópias do SICRO usadas e resultado guardado). */
+export interface BudgetFinalization {
+  finalizedAt: string;
+  totalCost: string | null;
+  totalPrice: string | null;
+  inputValuesCopied: number;
+  structuresCopied: number;
+}
+
 export interface Budget {
   id: string;
   projectId: string;
@@ -23,6 +32,8 @@ export interface Budget {
   methodology: 'SC' | 'SN';
   typeSystem: 'ON' | 'DS' | 'NA';
   status: BudgetStatus;
+  /** Só no orçamento finalizado. */
+  finalization?: BudgetFinalization | null;
   /**
    * UC12: MANUAL (quantidade digitada) ou WORK_PLANS (soma das quantidades
    * dos planos de trabalho; o serviço não aceita quantidade digitada).
@@ -198,6 +209,11 @@ export interface CompositionCalculationRequest {
   methodology: 'SC' | 'SN';
   monetary_base_date: string;
   reference_base_date: string;
+  /** FIT do orçamento (UC9). */
+  fit_percentage?: string;
+  /** 13: valores de insumo e estruturas do orçamento, por cima do SICRO. */
+  input_values?: { code: string; value: string; classification: string | null }[];
+  compositions?: Record<string, unknown>[];
 }
 
 

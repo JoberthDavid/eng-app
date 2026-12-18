@@ -122,6 +122,38 @@ export interface ApiBudgetDetail extends ApiBudget {
   service_groups?: ApiBudgetServiceGroup[];
   bdis: ApiBudgetBdi[];
   ner?: ApiBudgetNerSummary | null;
+  /** 13, passo 3: resumo da finalização; null se não finalizado. */
+  finalization?: ApiBudgetFinalizationSummary | null;
+}
+
+/** 13, passo 3: o que a finalização copiou e o resultado guardado. */
+export interface ApiBudgetFinalizationSummary {
+  finalized_at: string;
+  finalized_by_user_id: number | null;
+  /** Total calculado com o SICRO do dia, antes das cópias. */
+  total_cost_before: string | null;
+  total_cost: string | null;
+  total_price: string | null;
+  input_values_copied: number;
+  structures_copied: number;
+  /** Itens de transporte/auxiliares que o SICRO não tem como composição. */
+  missing_structures: string[];
+  /** Planos de trabalho com o resultado guardado. */
+  plans: number[];
+}
+
+/** consultar-finalizacao / finalizar-orcamento / reabrir-orcamento. */
+export interface ApiBudgetFinalization {
+  budget_id: number;
+  budget_status: ApiBudgetStatus;
+  finalization: ApiBudgetFinalizationSummary | null;
+}
+
+/** consultar-dados-calculo-orcamento: o que vai no corpo do composition-engine. */
+export interface ApiBudgetCalculationData extends ApiBudgetFinalization {
+  input_values: { code: string; value: string; classification: string | null }[];
+  /** Estruturas no formato do composition-engine, por data-base de referência. */
+  compositions_by_base_date: Record<string, Record<string, unknown>[]>;
 }
 
 /** consultar/vincular-ner-orcamento: o cálculo completo, ou null. */
@@ -995,6 +1027,8 @@ export interface ApiBudgetInputValues {
   budget_id: number;
   budget_status: string;
   results: ApiBudgetInputValue[];
+  /** 13, passo 3: cópias do SICRO feitas na finalização (fora de results). */
+  finalization_copies?: number;
 }
 
 
@@ -1057,6 +1091,8 @@ export interface ApiCompositionStructures {
   budget_id: number;
   budget_status: string;
   results: ApiCompositionStructureSummary[];
+  /** 13, passo 3: cópias do SICRO feitas na finalização (fora de results). */
+  finalization_copies?: number;
 }
 
 export interface ApiCompositionStructureUpdate {

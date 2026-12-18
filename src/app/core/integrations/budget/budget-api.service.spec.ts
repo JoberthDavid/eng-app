@@ -94,6 +94,10 @@ const CASES: Case[] = [
   { name: 'getCompositionStructure', call: (a) => a.getCompositionStructure(4), method: 'GET', operation: 'consultar-estrutura-composicao', params: { structure_id: '4' } },
   { name: 'saveCompositionStructure', call: (a) => a.saveCompositionStructure(4, { production: '2' }), method: 'PUT', operation: 'gravar-estrutura-composicao', params: { structure_id: '4' }, body: { production: '2' } },
   { name: 'deleteCompositionStructure', call: (a) => a.deleteCompositionStructure(4), method: 'DELETE', operation: 'excluir-estrutura-composicao', params: { structure_id: '4' } },
+  { name: 'getFinalization', call: (a) => a.getFinalization(10), method: 'GET', operation: 'consultar-finalizacao-orcamento', params: { budget_id: '10' } },
+  { name: 'finalizeBudget', call: (a) => a.finalizeBudget('10'), method: 'POST', operation: 'finalizar-orcamento', body: { budget_id: 10 } },
+  { name: 'reopenBudget', call: (a) => a.reopenBudget(10), method: 'DELETE', operation: 'reabrir-orcamento', params: { budget_id: '10' } },
+  { name: 'getCalculationData', call: (a) => a.getCalculationData(10), method: 'GET', operation: 'consultar-dados-calculo-orcamento', params: { budget_id: '10' } },
   { name: 'calculateBudget', call: (a) => a.calculateBudget({ budget_id: 10 } as never), method: 'POST', operation: 'calcular-orcamento', body: { budget_id: 10 } },
 ];
 

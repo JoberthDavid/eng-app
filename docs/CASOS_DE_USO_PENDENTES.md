@@ -104,7 +104,7 @@ Legenda: ✅ pronto · 🟡 parcial · ❌ não existe · — não se aplica
   - FIT do orçamento (UC 9): trechos e centros urbanos; o FIT calculado
     vai no cálculo das composições marcadas (`fit_applies`, padrão falso).
 - **manifold-api:**
-  - 114 operações cadastradas pelo `configurar_ambiente_local.py`, entre elas
+  - 118 operações cadastradas pelo `configurar_ambiente_local.py`, entre elas
     o CRUD do orçamento, o BDI, o NER, as ocorrências, o cálculo do
     orçamento, as curvas ABC, o cronograma, as cotações, os índices de
     reajustamento, os transportes, os materiais asfálticos e as leituras
@@ -195,7 +195,7 @@ URL inexistente (não há página "não encontrada").
 | 12 | Planos de trabalho (PATO) — quantidades e cronograma por plano | Muito difícil | — | — | ✅ | ✅ | ✅ |
 | 13.1 | Valores de insumo do orçamento (inclui adotar cotação) | Médio | — | ✅ | ✅ | ✅ | ✅ |
 | 13.2 | Estrutura de composição própria do orçamento | Difícil | — | ✅ | ✅ | ✅ | ✅ |
-| 13.3 | Finalização: cópia dos dados usados e do resultado | Difícil | — | — | ❌ | ❌ | ❌ |
+| 13.3 | Finalização: cópia dos dados usados e do resultado | Difícil | — | — | ✅ | ✅ | ✅ |
 | 14 | Usuários: convite, senha, grupos, equipes e comentários de revisão | Médio/difícil | — | — | ✅ | ✅ | ✅ |
 | 15 | Ocorrências: cadastro de fornecedores e locais pela tela, mapa | Médio | — | — | ✅ | ✅ | ✅ |
 | 16 | Mobilização e desmobilização de equipamentos | Médio/difícil | ✅ | — | ✅ | ✅ | ✅ |
@@ -606,7 +606,8 @@ Decisões:
   por cima do SICRO; não precisa de banco próprio.
 - O pricebook-engine não muda: não há snapshots nele.
 - Na finalização (passo 3), o orçamento copia **todas** as linhas usadas e
-  guarda o resultado calculado; finalizado não recalcula.
+  guarda o resultado calculado; finalizado não recalcula (cronograma, curva
+  ABC e detalhe recalculam só sobre as cópias). Reabrir apaga as cópias.
 
 #### Passo 1. Valores de insumo do orçamento — Médio ✅ (18/12/2026)
 
@@ -689,15 +690,57 @@ Decisões:
   aberto do orçamento, as composições com estrutura própria
   (`compositions_applied`).
 
-#### Passo 3. Finalização — Difícil (antigo 13a)
+#### Passo 3. Finalização — Difícil (antigo 13a) ✅ (18/12/2026)
 
-- [ ] **budget-engine:** ao finalizar, copiar todas as linhas de SICRO usadas
-  (valores e estruturas) para as tabelas do orçamento e guardar o resultado
-  calculado (custos, BDI, transportes, asfálticos, cronograma, planos).
-  Finalizado lê o guardado; voltar a rascunho descarta as cópias
-  automáticas e mantém as alterações do usuário.
-- [ ] Testes: mudar um preço no pricebook não muda o finalizado.
-- [ ] **eng-app:** indicar que os valores são os da finalização, com a data.
+- [x] **budget-engine:** `POST budgets/<id>/finalization` (só orçamento
+  ativo):
+  1. calcula o orçamento com o SICRO do dia;
+  2. copia do SICRO as estruturas de todas as composições da árvore (raízes,
+     auxiliares, tempos fixos e transportes), um nível por consulta ao
+     pricebook;
+  3. copia o valor de todos os insumos usados (equipamento: hora produtiva e
+     improdutiva);
+  4. calcula de novo só com as cópias e guarda o resultado do orçamento e
+     de cada plano de trabalho (`BudgetFinalization`).
+  - [x] As cópias têm origem `FINALIZATION` e não entram nas listas de
+    valores e estruturas (só a contagem). O que o usuário gravou não é
+    copiado de novo.
+  - [x] O cálculo do orçamento e dos planos finalizados devolve o resultado
+    guardado; cronograma, curva ABC e detalhe da composição recalculam sobre
+    as cópias.
+  - [x] `DELETE budgets/<id>/finalization` reabre: apaga as cópias e o
+    resultado guardado e volta a ativo; o que o usuário gravou fica.
+    Finalizar pelo PATCH do status passou a ser recusado.
+  - [x] `GET budgets/<id>/calculation-data`: valores e estruturas no formato
+    do composition-engine, para o detalhe da composição.
+  - [x] Pricebook fora do ar ou cálculo com erro: nada é gravado (502/409).
+- [x] Testes: mudar um preço no pricebook não muda o finalizado; reabrir
+  volta ao SICRO do dia e mantém o que o usuário gravou.
+- [x] **manifold-api:** `consultar-finalizacao-orcamento`,
+  `finalizar-orcamento`, `reabrir-orcamento` e
+  `consultar-dados-calculo-orcamento` (118 operações; o Revisor só
+  consulta).
+- [x] **eng-app:**
+  - [x] "Finalizar orçamento" e "Reabrir orçamento" na página do orçamento,
+    com confirmação.
+  - [x] Faixa com a data da finalização, as cópias feitas e os totais
+    guardados.
+  - [x] O detalhe da composição do orçamento passou a mandar os valores de
+    insumo e as estruturas do orçamento ao composition-engine (fecha o
+    pendente dos passos 1 e 2) e avisa quando o orçamento está finalizado.
+  - [x] Valores de insumo e Estruturas de composição dizem quantas cópias
+    a finalização fez.
+- [x] Verificado de ponta a ponta no orçamento 1:
+  - a finalização copiou 8 valores e 6 estruturas, com total de R$ 1.139,88
+    antes e depois das cópias;
+  - com o preço do M0786 multiplicado por 100 no pricebook, o plano 2026
+    (R$ 569,94), a curva ABC e o detalhe da 0307731 (R$ 142,00/dm³) não
+    mudaram;
+  - reaberto, o plano foi para R$ 959,30 e o detalhe para R$ 239,34;
+    com o preço de volta, R$ 569,94 e R$ 142,00.
+- [ ] Pendente: os preços da ANP dos materiais asfálticos (UC 11) e os
+  valores de referência da cotação continuam lidos do pricebook no
+  finalizado; a tela só os mostra, não entram no cálculo do orçamento.
 
 ### 14. Usuários, grupos, equipes e comentários — Médio/difícil ✅
 
@@ -1006,7 +1049,7 @@ no celular.
 (usuários e permissões), as revisões R1, R2 e R3, o 15 (ocorrências), o 16
 (mobilização de equipamentos), a revisão R4 (menu lateral), o 9 (FIT, com
 o segundo método pendente do usuário), o 12 (planos de trabalho) e os
-passos 1 e 2 do 13 (valores de insumo e estruturas de composição do
+13 inteiro (valores de insumo, estruturas de composição e finalização do
 orçamento).
 
 **Daqui em diante** (ordem definida em 17/12/2026):
@@ -1022,10 +1065,10 @@ orçamento).
 5. **13, dados próprios do orçamento** (reescrito em 18/12/2026, no lugar
    de 13a e 13b): ~~passo 1, valores de insumo e adotar cotação~~ feito em
    18/12/2026; ~~passo 2, estrutura de composição do orçamento~~ feito em
-   18/12/2026; passo 3,
-   finalização com cópia de tudo o que foi usado e do resultado.
+   18/12/2026; ~~passo 3, finalização com cópia de tudo o que foi usado e do
+   resultado~~ feito em 18/12/2026.
 
-Ordem já cumprida: 1 → 2 → 3 → 5 → 4 → 6 → 7 → 8 → 10 → 8b → 11 → 14 → R1 → R2 → R3 → 15 → 16 → R4 → 9 → 12 → 13.1 → 13.2. O 5
+Ordem já cumprida: 1 → 2 → 3 → 5 → 4 → 6 → 7 → 8 → 10 → 8b → 11 → 14 → R1 → R2 → R3 → 15 → 16 → R4 → 9 → 12 → 13.1 → 13.2 → 13.3. O 5
 (BDI) veio antes do 4 porque o preço com BDI é usado pelo cronograma, pelo
 PATO e pelas curvas; os transportes (10) destravaram a cotação completa e
 os materiais asfálticos.

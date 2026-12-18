@@ -95,6 +95,8 @@ export class BudgetCompositionStructuresPageComponent implements OnInit {
 
   readonly structures = signal<ApiCompositionStructureSummary[]>([]);
   readonly finalized = signal(false);
+  /** 13, passo 3: cópias do SICRO feitas na finalização (não listadas). */
+  finalizationCopies = 0;
   readonly options = signal<BudgetCompositionOption[]>([]);
   /** Composições do orçamento que ainda não têm estrutura própria. */
   readonly availableOptions = computed(() => {
@@ -148,6 +150,7 @@ export class BudgetCompositionStructuresPageComponent implements OnInit {
       next: (response) => {
         this.structures.set(response.results);
         this.finalized.set(response.budget_status === 'FINALIZED');
+        this.finalizationCopies = response.finalization_copies ?? 0;
         this.loading = false;
       },
       error: (error) => {

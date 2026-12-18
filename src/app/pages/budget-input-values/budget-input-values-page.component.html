@@ -24,7 +24,12 @@
     <p class="alert alert--success" role="status" data-testid="input-values-message">{{ message }}</p>
   }
   @if (finalized()) {
-    <p class="alert alert--warning" role="status">Orçamento finalizado: os valores não mudam.</p>
+    <p class="alert alert--warning" role="status" data-testid="finalized-notice">
+      Orçamento finalizado: os valores não mudam.
+      @if (finalizationCopies) {
+        A finalização copiou mais {{ finalizationCopies }} valores do SICRO, usados no cálculo e apagados ao reabrir.
+      }
+    </p>
   }
 
   @if (canEdit) {

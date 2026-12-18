@@ -22,7 +22,12 @@
     <p class="alert alert--success" role="status" data-testid="structures-message">{{ message }}</p>
   }
   @if (finalized()) {
-    <p class="alert alert--warning" role="status">Orçamento finalizado: as estruturas não mudam.</p>
+    <p class="alert alert--warning" role="status" data-testid="finalized-notice">
+      Orçamento finalizado: as estruturas não mudam.
+      @if (finalizationCopies) {
+        A finalização copiou mais {{ finalizationCopies }} estruturas do SICRO, usadas no cálculo e apagadas ao reabrir.
+      }
+    </p>
   }
 
   @if (canEdit) {

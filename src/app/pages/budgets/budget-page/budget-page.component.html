@@ -55,7 +55,7 @@
           @for (status of nextStatuses; track status) {
             <button
               type="button"
-              [class]="status === 'DRAFT' ? 'secondary-action' : 'primary-action'"
+              [class]="status === 'DRAFT' || isFinalized ? 'secondary-action' : 'primary-action'"
               [attr.data-status]="status"
               [disabled]="isSavingBudget"
               (click)="changeStatus(status)"
@@ -81,6 +81,16 @@
 
     </header>
 
+
+    @if (budget.finalization; as finalization) {
+      <p role="status" class="alert alert--info finalization-notice" data-testid="budget-finalization">
+        <strong>Finalizado em {{ finalizedOn }}.</strong>
+        Os valores são os da finalização: {{ finalization.inputValuesCopied }} valor(es) de insumo e
+        {{ finalization.structuresCopied }} estrutura(s) de composição do SICRO foram copiados para o orçamento,
+        e o resultado foi guardado (custo {{ formatMoney(finalization.totalCost ?? '') }}, com BDI
+        {{ formatMoney(finalization.totalPrice ?? '') }}). Mudanças no SICRO não afetam o orçamento finalizado.
+      </p>
+    }
 
     @if (budgetError) {
       <p role="alert" class="form-error">{{ budgetError }}</p>

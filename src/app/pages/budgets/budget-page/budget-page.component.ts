@@ -40,7 +40,8 @@ import {
   SicroCompositionCatalogService,
   sicroDescription,
 } from '../../../services/sicro-composition-catalog.service';
-import { formatMoney, formatMonthYear, formatNumber } from '../../../core/format/format';
+import { formatDate, formatMoney, formatMonthYear, formatNumber } from '../../../core/format/format';
+import { BudgetApiService } from '../../../core/integrations/budget/budget-api.service';
 import { ConfirmDialogService } from '../../../core/dialog/confirm-dialog.service';
 import { BudgetCompositionFormComponent } from './composition-form/budget-composition-form.component';
 import { BudgetEditFormComponent } from './edit-form/budget-edit-form.component';
@@ -74,6 +75,8 @@ export class BudgetPageComponent {
   private readonly sicroCatalog = inject(SicroCompositionCatalogService);
 
   private readonly dialog = inject(ConfirmDialogService);
+
+  private readonly budgetApi = inject(BudgetApiService);
 
   budget: Budget | null = null;
 
@@ -631,16 +634,29 @@ export class BudgetPageComponent {
       case 'DRAFT':
         return ['ACTIVE'];
       case 'ACTIVE':
-        return ['DRAFT', 'FINALIZED'];
+        return this.allows('budget-engine/finalizar-orcamento') ? ['DRAFT', 'FINALIZED'] : ['DRAFT'];
+      case 'FINALIZED':
+        // 13, passo 3: reabrir apaga as cópias da finalização.
+        return this.allows('budget-engine/reabrir-orcamento') ? ['ACTIVE'] : [];
       default:
         return [];
     }
   }
 
+  private allows(operation: string): boolean {
+    return !this.auth.user() || this.auth.can(operation);
+  }
+
+  /** "Finalizado em 18/12/2026": data da finalização, para a faixa. */
+  get finalizedOn(): string {
+    const at = this.budget?.finalization?.finalizedAt;
+    return at ? formatDate(at.slice(0, 10)) : '';
+  }
+
   statusActionLabel(status: BudgetStatus): string {
     switch (status) {
       case 'ACTIVE':
-        return 'Ativar orçamento';
+        return this.isFinalized ? 'Reabrir orçamento' : 'Ativar orçamento';
       case 'DRAFT':
         return 'Voltar para rascunho';
       default:
@@ -655,17 +671,59 @@ export class BudgetPageComponent {
       return;
     }
 
-    if (status !== 'FINALIZED') {
-      this.saveBudget({ status });
+    if (status === 'FINALIZED') {
+      this.dialog.confirmThen(
+        'Finalizar o orçamento? Os valores de insumo e as estruturas de ' +
+          'composição do SICRO usados são copiados para o orçamento e o ' +
+          'resultado é guardado: mudanças no SICRO deixam de afetá-lo. Para ' +
+          'alterar, é preciso reabrir.',
+        () => this.runFinalization(this.budgetApi.finalizeBudget(budget.id)),
+        { confirmLabel: 'Finalizar', danger: false, view: this.cdr },
+      );
       return;
     }
 
-    this.dialog.confirmThen(
-      'Finalizar o orçamento? Depois de finalizado, ele não pode mais ' +
-        'ser alterado nem voltar a rascunho.',
-      () => this.saveBudget({ status }),
-      { confirmLabel: 'Finalizar', danger: false, view: this.cdr },
-    );
+    if (this.isFinalized) {
+      this.dialog.confirmThen(
+        'Reabrir o orçamento? As cópias do SICRO feitas na finalização e o ' +
+          'resultado guardado são apagados: o orçamento volta a usar o SICRO ' +
+          'atual. O que foi gravado no orçamento fica.',
+        () => this.runFinalization(this.budgetApi.reopenBudget(budget.id)),
+        { confirmLabel: 'Reabrir', danger: true, view: this.cdr },
+      );
+      return;
+    }
+
+    this.saveBudget({ status });
+  }
+
+  /** Finalizar ou reabrir, depois recarregar o orçamento e o cálculo. */
+  private runFinalization(request: Observable<unknown>): void {
+    const budget = this.budget;
+
+    if (!budget) {
+      return;
+    }
+
+    this.isSavingBudget = true;
+    this.budgetError = null;
+
+    request
+      .pipe(
+        switchMap(() => this.projectService.loadBudget(budget.id)),
+        refreshView(this.cdr),
+      )
+      .subscribe({
+        next: (loaded) => {
+          this.isSavingBudget = false;
+          this.budget = loaded;
+          this.calculateCosts();
+        },
+        error: (error: unknown) => {
+          this.isSavingBudget = false;
+          this.budgetError = apiErrorMessage(error);
+        },
+      });
   }
 
   openEditBudget(): void {

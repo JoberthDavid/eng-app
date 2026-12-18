@@ -984,15 +984,49 @@ describe('BudgetPageComponent', () => {
 
       confirm.and.returnValue(of(true));
       component.changeStatus('FINALIZED');
-      http
-        .expectOne(url('atualizar-orcamento'))
-        .flush(apiBudgetFixture({ status: 'FINALIZED' }));
+      // 13, passo 3: finaliza pela finalização e recarrega o orçamento.
+      http.expectNone(url('atualizar-orcamento'));
+      const finalize = http.expectOne(url('finalizar-orcamento'));
+      expect(finalize.request.body).toEqual({ budget_id: 10 });
+      finalize.flush({ budget_id: 10, budget_status: 'FINALIZED', finalization: null });
+      http.expectOne((request) => request.url === url('consultar-orcamento')).flush(
+        apiBudgetFixture({
+          status: 'FINALIZED',
+          finalization: {
+            finalized_at: '2026-12-18T14:55:10Z',
+            finalized_by_user_id: 1,
+            total_cost_before: '1139.88',
+            total_cost: '1139.88',
+            total_price: '1395.81',
+            input_values_copied: 8,
+            structures_copied: 6,
+            missing_structures: [],
+            plans: [1],
+          },
+        } as never),
+      );
       detectOnPush(fixture);
 
       expect(component.isFinalized).toBeTrue();
-      expect(component.nextStatuses).toEqual([]);
+      // Reabrir fica disponível (sem usuário: o gateway confere).
+      expect(component.nextStatuses).toEqual(['ACTIVE']);
+      expect(component.statusActionLabel('ACTIVE')).toBe('Reabrir orçamento');
+      const notice = fixture.nativeElement.querySelector('[data-testid="budget-finalization"]');
+      expect(notice?.textContent).toContain('Finalizado em 18/12/2026');
+      expect(notice?.textContent).toContain('8 valor(es) de insumo');
       expect(fixture.nativeElement.textContent).not.toContain('+ Novo serviço');
       expect(fixture.nativeElement.textContent).not.toContain('Editar dados');
+
+      // Reabrir: confirma, apaga as cópias e volta a ativo.
+      component.changeStatus('ACTIVE');
+      http.expectNone(url('atualizar-orcamento'));
+      http.expectOne((request) => request.url === url('reabrir-orcamento')).flush({ budget_id: 10, budget_status: 'ACTIVE', finalization: null });
+      http
+        .expectOne((request) => request.url === url('consultar-orcamento'))
+        .flush(apiBudgetFixture({ status: 'ACTIVE' }));
+      detectOnPush(fixture);
+      expect(component.isFinalized).toBeFalse();
+      expect(fixture.nativeElement.querySelector('[data-testid="budget-finalization"]')).toBeNull();
     });
 
     it('edita a base de preços do rascunho e recalcula', async () => {

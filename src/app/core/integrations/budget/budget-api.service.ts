@@ -20,6 +20,8 @@ import {
   ApiAbcCompositions,
   ApiAbcInputs,
   ApiBudget,
+  ApiBudgetCalculationData,
+  ApiBudgetFinalization,
   ApiBudgetBdi,
   ApiBudgetCalculationRequest,
   ApiBudgetCalculationResponse,
@@ -696,6 +698,34 @@ export class BudgetApiService {
   deleteCompositionStructure(structureId: number): Observable<void> {
     return this.http.delete<void>(operationUrl('excluir-estrutura-composicao'), {
       params: new HttpParams().set('structure_id', structureId)
+    });
+  }
+
+  /** 13, passo 3: resumo da finalização (null se não finalizado). */
+  getFinalization(budgetId: number | string): Observable<ApiBudgetFinalization> {
+    return this.http.get<ApiBudgetFinalization>(operationUrl('consultar-finalizacao-orcamento'), {
+      params: new HttpParams().set('budget_id', budgetId)
+    });
+  }
+
+  /** Finaliza: copia o SICRO usado e guarda o resultado (só orçamento ativo). */
+  finalizeBudget(budgetId: number | string): Observable<ApiBudgetFinalization> {
+    return this.http.post<ApiBudgetFinalization>(operationUrl('finalizar-orcamento'), {
+      budget_id: Number(budgetId)
+    });
+  }
+
+  /** Reabre: apaga as cópias e o resultado guardado; volta a ativo. */
+  reopenBudget(budgetId: number | string): Observable<ApiBudgetFinalization> {
+    return this.http.delete<ApiBudgetFinalization>(operationUrl('reabrir-orcamento'), {
+      params: new HttpParams().set('budget_id', budgetId)
+    });
+  }
+
+  /** Valores de insumo e estruturas do orçamento para o detalhe da composição. */
+  getCalculationData(budgetId: number | string): Observable<ApiBudgetCalculationData> {
+    return this.http.get<ApiBudgetCalculationData>(operationUrl('consultar-dados-calculo-orcamento'), {
+      params: new HttpParams().set('budget_id', budgetId)
     });
   }
 }
