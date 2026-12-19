@@ -16,7 +16,9 @@ import { apiErrorMessage } from '../../../core/api/api-error';
 import { ConfirmDialogService } from '../../../core/dialog/confirm-dialog.service';
 
 import {
+  ApiAsphaltCompositionKind,
   ApiAsphaltConfigInput,
+  ApiAsphaltOwnItem,
   ApiAsphaltMaterial,
   ApiAsphaltOrigin,
   ApiAsphaltOriginPrice,
@@ -392,13 +394,24 @@ export class BituminousMaterialsPageComponent implements OnInit {
 
   quantitySource: ApiQuantitySource | null = null;
 
-  /** Material com o formulário aberto. */
-  composeFor: string | null = null;
+  /** Formulário de composição aberto. */
+  composeOpen = false;
 
   composeError = '';
 
   /** service: id do serviço ou 'new'. */
-  composeForm = {
+  composeForm: {
+    material_code: string;
+    kind: ApiAsphaltCompositionKind;
+    service: string;
+    description: string;
+    unit: string;
+    quantity: string;
+    factor: string;
+    budget_bdi_id: string;
+  } = {
+    material_code: '',
+    kind: 'ACQUISITION',
     service: '',
     description: '',
     unit: '',
@@ -406,6 +419,11 @@ export class BituminousMaterialsPageComponent implements OnInit {
     factor: '1',
     budget_bdi_id: '',
   };
+
+  readonly compositionKinds: { kind: ApiAsphaltCompositionKind; label: string }[] = [
+    { kind: 'ACQUISITION', label: 'Aquisição' },
+    { kind: 'TRANSPORT', label: 'Transporte' },
+  ];
 
   get canCompose(): boolean {
     return !this.isFinalized && this.auth.allows('budget-engine/criar-composicoes-materiais-asfalticos');
@@ -431,44 +449,90 @@ export class BituminousMaterialsPageComponent implements OnInit {
     return service ? `${service.label} - ${service.description}` : `serviço ${serviceId}`;
   }
 
-  openCompose(material: ApiAsphaltMaterial): void {
-    this.composeFor = material.code;
+  /** Composições próprias do material, na ordem aquisição, transporte e a antiga principal. */
+  ownEntries(material: ApiAsphaltMaterial): { key: string; label: string; item: ApiAsphaltOwnItem }[] {
+    const own = material.own_composition;
+    if (!own) {
+      return [];
+    }
+    const entries = [
+      { key: 'acquisition', label: 'aquisição', item: own.acquisition },
+      { key: 'transport', label: own.origin_name ? `transporte, ${own.origin_name}` : 'transporte', item: own.transport },
+      { key: 'combined', label: 'fornecimento e transporte, anterior', item: own.combined },
+    ];
+    return entries.filter((entry): entry is { key: string; label: string; item: ApiAsphaltOwnItem } => !!entry.item);
+  }
+
+  /** Material escolhido no formulário. */
+  get composeMaterial(): ApiAsphaltMaterial | undefined {
+    return this.data()?.materials.find((item) => item.code === this.composeForm.material_code);
+  }
+
+  /** Nome fixo da composição: "Aquisição de " ou "Transporte de " + descrição do material. */
+  compositionName(kind: ApiAsphaltCompositionKind, material?: ApiAsphaltMaterial): string {
+    if (!material) {
+      return '';
+    }
+    return `${kind === 'ACQUISITION' ? 'Aquisição de' : 'Transporte de'} ${material.description}`;
+  }
+
+  openCompose(material?: ApiAsphaltMaterial, kind: ApiAsphaltCompositionKind = 'ACQUISITION'): void {
+    this.composeOpen = true;
     this.composeError = '';
     this.composeForm = {
+      material_code: material?.code ?? '',
+      kind,
       service: '',
-      description: `Fornecimento e transporte de ${material.description}`,
-      unit: material.unit,
+      description: '',
+      unit: '',
       quantity: '',
       factor: '1',
       budget_bdi_id: '',
     };
+    this.composeChanged();
     this.loadServices();
   }
 
+  /** Material ou tipo mudou: o serviço novo sugere o nome e a unidade da composição. */
+  composeChanged(): void {
+    const material = this.composeMaterial;
+    this.composeForm.description = this.compositionName(this.composeForm.kind, material);
+    this.composeForm.unit = this.composeForm.kind === 'TRANSPORT' ? 't' : (material?.unit ?? '');
+  }
+
   cancelCompose(): void {
-    this.composeFor = null;
+    this.composeOpen = false;
     this.composeError = '';
   }
 
   /**
-   * Cria (ou atualiza) a auxiliar "Transporte de <material>" com o frete da
-   * origem e a principal (material + auxiliar), e põe a principal no serviço
-   * com o fator e o BDI escolhidos.
+   * Cria (ou atualiza) "Aquisição de <material>" (o material) ou
+   * "Transporte de <material>" (o frete da origem adotada) e a põe no
+   * serviço com o fator e o BDI escolhidos.
    */
-  submitCompose(material: ApiAsphaltMaterial): void {
+  submitCompose(): void {
     const budgetId = this.budgetId;
     if (!budgetId) {
       return;
     }
     const form = this.composeForm;
+    const material = this.composeMaterial;
     const factor = decimalInput(form.factor, 0.000001, 1e9, 6);
     const isNew = form.service === 'new';
+    if (!material) {
+      this.composeError = 'Escolha o material.';
+      return;
+    }
+    if (form.kind === 'TRANSPORT' && !this.transportOrigin(material)) {
+      this.composeError = `${material.code} não tem transporte calculado: informe os km de uma origem.`;
+      return;
+    }
     if (!form.service) {
       this.composeError = 'Escolha o serviço ou crie um novo.';
       return;
     }
     if (!form.budget_bdi_id) {
-      this.composeError = 'Escolha o BDI da composição principal.';
+      this.composeError = 'Escolha o BDI da composição.';
       return;
     }
     if (!factor) {
@@ -491,6 +555,7 @@ export class BituminousMaterialsPageComponent implements OnInit {
     this.api
       .createAsphaltCompositions(budgetId, {
         material_code: material.code,
+        kind: form.kind,
         factor,
         budget_bdi_id: Number(form.budget_bdi_id),
         ...(isNew
@@ -507,16 +572,16 @@ export class BituminousMaterialsPageComponent implements OnInit {
       .subscribe({
         next: (data) => {
           this.saving = false;
-          this.composeFor = null;
+          this.composeOpen = false;
           this.apply(data);
           const created = data.created;
           this.message = created
             ? [
-                `Composições ${created.auxiliary_code} (transporte) e ${created.main_code} (principal) ` +
-                  `gravadas; a principal está no ${this.fromPlans ? 'plano de trabalho' : 'orçamento'}.`,
+                `Composição ${created.code} (${created.description}) gravada; está no ` +
+                  `${this.fromPlans ? 'plano de trabalho' : 'orçamento'}.`,
                 ...created.warnings,
               ].join(' ')
-            : 'Composições gravadas.';
+            : 'Composição gravada.';
           // Serviço novo: recarrega a lista.
           if (isNew) {
             this.services = null;

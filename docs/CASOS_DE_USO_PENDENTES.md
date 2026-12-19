@@ -1159,6 +1159,19 @@ para o menu do orçamento.
   se substituído, o calculado (ANP + ICMS). API: `POST
   budgets/<id>/asphalt-materials/compositions` (operação
   `criar-composicoes-materiais-asfalticos`).
+- **Aquisição e transporte dos asfálticos** (19/12/2026): a seção passou a
+  criar duas composições **principais independentes** para o material que o
+  usuário escolhe entre os da tela, com nome fixo: **Aquisição de
+  &lt;descrição do material&gt;** (unidade do material, produção 1: o material
+  do SICRO, 1 unidade, que vale o preço da substituição ANP + ICMS) e
+  **Transporte de &lt;descrição do material&gt;** (t, produção 1: as linhas AX
+  por via × km da origem adotada; o nome não leva mais a origem). Cada uma
+  entra no seu serviço com o fator e o BDI próprios (permite o BDI
+  diferenciado do material). O corpo da criação leva `kind`
+  (`ACQUISITION` ou `TRANSPORT`). A principal "Fornecimento e transporte"
+  não é mais criada; a de registros anteriores continua no orçamento e
+  aparece na tela como "anterior" (migração `asphalt/0006`: auxiliary →
+  transport, main → combined).
 
 ---
 

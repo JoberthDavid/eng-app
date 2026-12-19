@@ -538,21 +538,117 @@
       <div class="section-header">
         <div>
           <span class="page-eyebrow">COMPOSIÇÕES PRÓPRIAS</span>
-          <h2>Composição de transporte e composição principal</h2>
+          <h2>Composições de aquisição e de transporte</h2>
           <p class="muted">
-            Cria a composição auxiliar <strong>Transporte de &lt;material&gt;</strong> (t) com o transporte calculado
-            da origem adotada (composição de transporte do SICRO de cada via × km, sem ICMS e sem BDI) e a composição
-            principal <strong>Fornecimento e transporte de &lt;material&gt;</strong> (o material + a auxiliar), que
-            entra num serviço do {{ fromPlans ? 'plano de trabalho' : 'orçamento' }} com o fator e o BDI que você
-            escolher. Criar de novo atualiza o transporte com a origem e os km do momento. Para o material valer o
-            preço calculado (ANP + ICMS), use também "Substituir no orçamento".
+            Escolha o material e o tipo. <strong>Aquisição de &lt;material&gt;</strong> (unidade do material) leva o
+            material do SICRO; para valer o preço calculado (ANP + ICMS), use também "Substituir no orçamento".
+            <strong>Transporte de &lt;material&gt;</strong> (t) leva o transporte calculado da origem adotada
+            (composição de transporte do SICRO de cada via × km, sem ICMS e sem BDI). Cada uma entra no seu serviço
+            do {{ fromPlans ? 'plano de trabalho' : 'orçamento' }} com o fator e o BDI que você escolher. Criar de
+            novo atualiza a composição (no transporte, com a origem e os km do momento).
           </p>
           <p class="muted">
             Sem transporte calculado: o material precisa do preço da ANP, do ICMS, do BDI dos materiais asfálticos
             e dos km de uma rota.
           </p>
         </div>
+        @if (canCompose && !composeOpen) {
+          <button type="button" class="primary-action" [disabled]="saving" (click)="openCompose()"
+                  data-testid="compose-open">
+            Criar composição
+          </button>
+        }
       </div>
+
+      @if (composeOpen) {
+        <form class="compose-form" (ngSubmit)="submitCompose()" data-testid="compose-form">
+          <div class="form-field wide">
+            <label for="cp-material">Material <span class="required-mark" aria-hidden="true">*</span></label>
+            <select id="cp-material" name="material" aria-required="true" [(ngModel)]="composeForm.material_code"
+                    (ngModelChange)="composeChanged()" data-testid="compose-material">
+              <option value="">Escolha…</option>
+              @for (material of report.materials; track material.code) {
+                <option [value]="material.code">{{ material.code }} · {{ material.description }} ({{ material.unit }})</option>
+              }
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="cp-kind">Composição <span class="required-mark" aria-hidden="true">*</span></label>
+            <select id="cp-kind" name="kind" aria-required="true" [(ngModel)]="composeForm.kind"
+                    (ngModelChange)="composeChanged()" data-testid="compose-kind">
+              @for (option of compositionKinds; track option.kind) {
+                <option [value]="option.kind">{{ option.label }}</option>
+              }
+            </select>
+          </div>
+          @if (composeMaterial; as material) {
+            <p class="compose-note" data-testid="compose-name">
+              Nome: <strong>{{ compositionName(composeForm.kind, material) }}</strong>
+              @if (composeForm.kind === 'TRANSPORT' && !transportOrigin(material)) {
+                <small class="field-warning">Sem transporte calculado para este material.</small>
+              }
+            </p>
+          }
+          <div class="form-field">
+            <label for="cp-service">Serviço <span class="required-mark" aria-hidden="true">*</span></label>
+            <select id="cp-service" name="service" aria-required="true" [(ngModel)]="composeForm.service"
+                    data-testid="compose-service">
+              <option value="">Escolha…</option>
+              @for (service of services ?? []; track service.id) {
+                <option [value]="service.id">{{ service.label }} - {{ service.code }} - {{ service.description }}</option>
+              }
+              <option value="new">+ Novo serviço</option>
+            </select>
+          </div>
+          @if (composeForm.service === 'new') {
+            <div class="form-field wide">
+              <label for="cp-description">Descrição do serviço <span class="required-mark" aria-hidden="true">*</span></label>
+              <input id="cp-description" name="description" type="text" maxlength="255" aria-required="true"
+                     [(ngModel)]="composeForm.description" data-testid="compose-description" />
+            </div>
+            <div class="form-field narrow">
+              <label for="cp-unit">Unidade <span class="required-mark" aria-hidden="true">*</span></label>
+              <input id="cp-unit" name="unit" type="text" maxlength="20" aria-required="true"
+                     [(ngModel)]="composeForm.unit" data-testid="compose-unit" />
+            </div>
+            @if (!fromPlans) {
+              <div class="form-field narrow">
+                <label for="cp-quantity">Quantidade</label>
+                <input id="cp-quantity" name="quantity" type="text" inputmode="decimal"
+                       [(ngModel)]="composeForm.quantity" data-testid="compose-quantity" />
+              </div>
+            }
+          }
+          <div class="form-field narrow">
+            <label for="cp-factor">Fator <span class="required-mark" aria-hidden="true">*</span></label>
+            <input id="cp-factor" name="factor" type="text" inputmode="decimal" aria-required="true"
+                   [(ngModel)]="composeForm.factor" data-testid="compose-factor" />
+          </div>
+          <div class="form-field">
+            <label for="cp-bdi">BDI da composição <span class="required-mark" aria-hidden="true">*</span></label>
+            <select id="cp-bdi" name="bdi" aria-required="true" [(ngModel)]="composeForm.budget_bdi_id"
+                    data-testid="compose-bdi">
+              <option value="">Escolha…</option>
+              @for (bdi of report.budget_bdis; track bdi.id) {
+                <option [value]="bdi.id">{{ bdi.name }}</option>
+              }
+            </select>
+          </div>
+          <div class="compose-actions">
+            <button type="submit" class="primary-action" [disabled]="saving" data-testid="compose-submit">
+              Gravar composição
+            </button>
+            <button type="button" class="secondary-action" (click)="cancelCompose()">Cancelar</button>
+          </div>
+          @if (fromPlans && composeForm.service === 'new') {
+            <p class="muted compose-note">A quantidade do serviço novo vem da soma dos planos de trabalho.</p>
+          }
+          @if (composeError) {
+            <p class="field-error compose-note" role="alert" data-testid="compose-error">{{ composeError }}</p>
+          }
+        </form>
+      }
+
       <div class="table-scroll">
         <table class="table--grid">
           <thead>
@@ -567,6 +663,7 @@
           <tbody>
             @for (material of report.materials; track material.code) {
               @let origin = transportOrigin(material);
+              @let own = material.own_composition;
               <tr [attr.data-testid]="'composition-' + material.code">
                 <td>{{ material.code }}</td>
                 <td class="material-name">{{ material.description }} <span class="muted">({{ material.unit }})</span></td>
@@ -584,95 +681,41 @@
                 </td>
                 <td class="numeric">{{ origin ? format(origin.freight) : '—' }}</td>
                 <td class="compositions-cell">
-                  @if (material.own_composition; as own) {
-                    <span>
-                      <a [routerLink]="['/itens-proprios', own.auxiliary_id, 'estrutura']"
-                         [attr.data-testid]="'auxiliary-' + material.code">{{ own.auxiliary_code }}</a> (transporte,
-                      {{ own.origin_name }}) ·
-                      <a [routerLink]="['/itens-proprios', own.main_id, 'estrutura']"
-                         [attr.data-testid]="'main-' + material.code">{{ own.main_code }}</a> (principal)
+                  @for (entry of ownEntries(material); track entry.key) {
+                    <span class="own-item">
+                      <a [routerLink]="['/itens-proprios', entry.item.id, 'estrutura']"
+                         [attr.data-testid]="'own-' + entry.key + '-' + material.code">{{ entry.item.code }}</a>
+                      ({{ entry.label }})
+                      @if (entry.item.service_ids.length) {
+                        <small class="muted">
+                          em: @for (id of entry.item.service_ids; track id) {{{ serviceLabel(id) }}{{ $last ? '' : '; ' }}}
+                        </small>
+                      }
                     </span>
-                    @if (own.service_ids.length) {
-                      <small class="muted">
-                        Em: @for (id of own.service_ids; track id) {{{ serviceLabel(id) }}{{ $last ? '' : '; ' }}}
-                        · <a [routerLink]="structureLink">ver no {{ fromPlans ? 'plano de trabalho' : 'orçamento' }}</a>
-                      </small>
-                    }
+                  }
+                  @if (own) {
+                    <small class="muted"><a [routerLink]="structureLink">ver no {{ fromPlans ? 'plano de trabalho' : 'orçamento' }}</a></small>
                   } @else {
                     <span class="muted">—</span>
                   }
-                  @if (canCompose && origin && composeFor !== material.code) {
-                    <button type="button" class="table-action" [disabled]="saving"
-                            (click)="openCompose(material)" [attr.data-testid]="'compose-' + material.code">
-                      {{ material.own_composition ? 'Atualizar / adicionar a serviço' : 'Criar composições' }}
-                    </button>
+                  @if (canCompose) {
+                    <span class="own-actions">
+                      <button type="button" class="table-action" [disabled]="saving"
+                              (click)="openCompose(material, 'ACQUISITION')"
+                              [attr.data-testid]="'compose-acquisition-' + material.code">
+                        {{ own?.acquisition ? 'Atualizar aquisição' : 'Aquisição' }}
+                      </button>
+                      @if (origin) {
+                        <button type="button" class="table-action" [disabled]="saving"
+                                (click)="openCompose(material, 'TRANSPORT')"
+                                [attr.data-testid]="'compose-transport-' + material.code">
+                          {{ own?.transport ? 'Atualizar transporte' : 'Transporte' }}
+                        </button>
+                      }
+                    </span>
                   }
                 </td>
               </tr>
-              @if (composeFor === material.code) {
-                <tr class="compose-row">
-                  <td colspan="5">
-                    <form class="compose-form" (ngSubmit)="submitCompose(material)"
-                          [attr.data-testid]="'compose-form-' + material.code">
-                      <div class="form-field">
-                        <label for="cp-service">Serviço</label>
-                        <select id="cp-service" name="service" [(ngModel)]="composeForm.service" data-testid="compose-service">
-                          <option value="">Escolha…</option>
-                          @for (service of services ?? []; track service.id) {
-                            <option [value]="service.id">{{ service.label }} - {{ service.code }} - {{ service.description }}</option>
-                          }
-                          <option value="new">+ Novo serviço</option>
-                        </select>
-                      </div>
-                      @if (composeForm.service === 'new') {
-                        <div class="form-field wide">
-                          <label for="cp-description">Descrição do serviço</label>
-                          <input id="cp-description" name="description" type="text" maxlength="255"
-                                 [(ngModel)]="composeForm.description" data-testid="compose-description" />
-                        </div>
-                        <div class="form-field narrow">
-                          <label for="cp-unit">Unidade</label>
-                          <input id="cp-unit" name="unit" type="text" maxlength="20" [(ngModel)]="composeForm.unit"
-                                 data-testid="compose-unit" />
-                        </div>
-                        @if (!fromPlans) {
-                          <div class="form-field narrow">
-                            <label for="cp-quantity">Quantidade</label>
-                            <input id="cp-quantity" name="quantity" type="text" inputmode="decimal"
-                                   [(ngModel)]="composeForm.quantity" data-testid="compose-quantity" />
-                          </div>
-                        }
-                      }
-                      <div class="form-field narrow">
-                        <label for="cp-factor">Fator</label>
-                        <input id="cp-factor" name="factor" type="text" inputmode="decimal"
-                               [(ngModel)]="composeForm.factor" data-testid="compose-factor" />
-                      </div>
-                      <div class="form-field">
-                        <label for="cp-bdi">BDI da composição principal</label>
-                        <select id="cp-bdi" name="bdi" [(ngModel)]="composeForm.budget_bdi_id" data-testid="compose-bdi">
-                          <option value="">Escolha…</option>
-                          @for (bdi of report.budget_bdis; track bdi.id) {
-                            <option [value]="bdi.id">{{ bdi.name }}</option>
-                          }
-                        </select>
-                      </div>
-                      <div class="compose-actions">
-                        <button type="submit" class="primary-action" [disabled]="saving" data-testid="compose-submit">
-                          Gravar composições
-                        </button>
-                        <button type="button" class="secondary-action" (click)="cancelCompose()">Cancelar</button>
-                      </div>
-                      @if (fromPlans && composeForm.service === 'new') {
-                        <p class="muted compose-note">A quantidade do serviço novo vem da soma dos planos de trabalho.</p>
-                      }
-                      @if (composeError) {
-                        <p class="field-error compose-note" role="alert" data-testid="compose-error">{{ composeError }}</p>
-                      }
-                    </form>
-                  </td>
-                </tr>
-              }
             }
           </tbody>
         </table>

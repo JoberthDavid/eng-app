@@ -829,28 +829,37 @@ export interface ApiAsphaltMaterial {
   composition_error?: string | null;
   /** Substituição do material do SICRO no orçamento (Cotações ou esta tela). */
   substitution?: { id: number; code: string; description: string; source: ApiSubstitutionSource } | null;
-  /** Composições próprias criadas nesta tela (auxiliar de transporte e principal). */
+  /** Composições próprias criadas nesta tela (aquisição e transporte). */
   own_composition?: ApiAsphaltOwnComposition | null;
   origins: ApiAsphaltOriginPrice[];
 }
 
-export interface ApiAsphaltOwnComposition {
+export type ApiAsphaltCompositionKind = 'ACQUISITION' | 'TRANSPORT';
+
+/** Uma composição própria da tela e os serviços em que está. */
+export interface ApiAsphaltOwnItem {
   id: number;
-  auxiliary_id: number;
-  auxiliary_code: string;
-  auxiliary_description: string;
-  main_id: number;
-  main_code: string;
-  main_description: string;
-  origin_id: number;
-  origin_name: string;
-  /** Serviços do orçamento em que a principal está. */
+  code: string;
+  description: string;
   service_ids: number[];
 }
 
-/** Criar a auxiliar de transporte e a principal no serviço (existente ou novo). */
+export interface ApiAsphaltOwnComposition {
+  id: number;
+  /** "Aquisição de <material>". */
+  acquisition: ApiAsphaltOwnItem | null;
+  /** "Transporte de <material>". */
+  transport: ApiAsphaltOwnItem | null;
+  /** Antiga principal "Fornecimento e transporte" (não é mais criada). */
+  combined: ApiAsphaltOwnItem | null;
+  origin_id: number | null;
+  origin_name: string;
+}
+
+/** Criar "Aquisição de" ou "Transporte de" o material no serviço (existente ou novo). */
 export interface ApiAsphaltCompositionInput {
   material_code: string;
+  kind: ApiAsphaltCompositionKind;
   factor: string;
   budget_bdi_id: number;
   service_id?: number | null;
@@ -888,8 +897,10 @@ export interface ApiBudgetAsphaltMaterials {
   /** Só na resposta de criar as composições. */
   created?: {
     material_code: string;
-    auxiliary_code: string;
-    main_code: string;
+    kind: ApiAsphaltCompositionKind;
+    id: number;
+    code: string;
+    description: string;
     service_id: number | null;
     budget_composition_id: number | null;
     warnings: string[];
