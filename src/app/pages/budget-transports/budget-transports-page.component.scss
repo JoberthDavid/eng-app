@@ -163,3 +163,13 @@ tfoot td {
 .route-location {
   margin-bottom: var(--space-1);
 }
+
+/* Pendências: lista com o mesmo recuo do cartão */
+.warnings ul {
+  margin: 0;
+  padding: var(--space-4) var(--space-5) var(--space-4) var(--space-10);
+
+  li + li {
+    margin-top: var(--space-1);
+  }
+}

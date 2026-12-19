@@ -37,7 +37,7 @@
     </div>
 
     @if (isLoading()) {
-      <div class="state-message">Carregando orçamentos…</div>
+      <div class="state-message" role="status">Carregando orçamentos…</div>
     } @else if (loadError()) {
       <div class="state-message state-message--error">
         {{ loadError() }}

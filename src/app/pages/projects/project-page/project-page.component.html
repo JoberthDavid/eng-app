@@ -1,5 +1,5 @@
 @if (isLoading()) {
-  <div class="empty-state">Carregando projeto…</div>
+  <div class="empty-state" role="status">Carregando projeto…</div>
 } @else {
 @if (project(); as project) {
 
@@ -75,13 +75,13 @@
 
           <div class="form-grid">
             <div class="form-field">
-              <label for="project-edit-code">Código</label>
-              <input id="project-edit-code" type="text" formControlName="code" />
+              <label for="project-edit-code">Código<span class="required-mark" aria-hidden="true">*</span></label>
+              <input aria-required="true" id="project-edit-code" type="text" formControlName="code" />
             </div>
 
             <div class="form-field form-field-wide">
-              <label for="project-edit-description">Descrição</label>
-              <input
+              <label for="project-edit-description">Descrição<span class="required-mark" aria-hidden="true">*</span></label>
+              <input aria-required="true"
                 id="project-edit-description"
                 type="text"
                 formControlName="description"
@@ -155,9 +155,9 @@
 
             <div class="form-field">
               <label for="budget-uf">
-                UF
+                UF<span class="required-mark" aria-hidden="true">*</span>
               </label>
-              <input
+              <input aria-required="true"
                 id="budget-uf"
                 type="text"
                 maxlength="2"
@@ -168,9 +168,9 @@
 
             <div class="form-field">
               <label for="budget-monetary-base-date">
-                Data-base monetária
+                Data-base monetária<span class="required-mark" aria-hidden="true">*</span>
               </label>
-              <input
+              <input aria-required="true"
                 id="budget-monetary-base-date"
                 type="date"
                 formControlName="monetaryBaseDate"
@@ -179,10 +179,10 @@
 
             <div class="form-field">
               <label for="budget-methodology">
-                Metodologia
+                Metodologia<span class="required-mark" aria-hidden="true">*</span>
               </label>
 
-              <select
+              <select aria-required="true"
                 id="budget-methodology"
                 formControlName="methodology"
               >
@@ -193,10 +193,10 @@
 
             <div class="form-field">
               <label for="budget-type-system">
-                Sistema
+                Sistema<span class="required-mark" aria-hidden="true">*</span>
               </label>
 
-              <select
+              <select aria-required="true"
                 id="budget-type-system"
                 formControlName="typeSystem"
               >
@@ -208,10 +208,10 @@
 
             <div class="form-field">
               <label for="budget-highway">
-                Rodovia
+                Rodovia<span class="required-mark" aria-hidden="true">*</span>
               </label>
 
-              <input
+              <input aria-required="true"
                 id="budget-highway"
                 type="text"
                 formControlName="highway"

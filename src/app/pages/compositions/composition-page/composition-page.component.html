@@ -75,7 +75,7 @@
             [budgetId]="budgetId"
           />
         } @else if (isCalculating) {
-          <div class="panel-status">Carregando composição principal...</div>
+          <div class="panel-status" role="status">Carregando composição principal...</div>
         } @else if (calculationError) {
           <div class="panel-status panel-status--error">
             {{ calculationError }}
@@ -94,7 +94,7 @@
 
         <div class="panel-body">
           @if (isSelectedCompositionLoading) {
-            <div class="no-child">Carregando composição selecionada...</div>
+            <div class="no-child" role="status">Carregando composição selecionada...</div>
           } @else if (selectedCompositionError) {
             <div class="no-child panel-status--error">
               {{ selectedCompositionError }}
@@ -116,7 +116,7 @@
   </div>
   </div>
 } @else if (isCalculating) {
-  <div class="no-child">Carregando composição...</div>
+  <div class="no-child" role="status">Carregando composição...</div>
 } @else {
   <div class="no-child">
     {{ calculationError || 'Não foi possível carregar a composição principal deste orçamento.' }}

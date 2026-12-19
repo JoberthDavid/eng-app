@@ -7,8 +7,8 @@
   <form [formGroup]="form" (ngSubmit)="submit()">
     <div class="form-grid">
       <div class="form-field">
-        <label for="location-supplier">Fornecedor</label>
-        <select id="location-supplier" formControlName="supplier">
+        <label for="location-supplier">Fornecedor<span class="required-mark" aria-hidden="true">*</span></label>
+        <select aria-required="true" id="location-supplier" formControlName="supplier">
           <option [ngValue]="null" disabled>Escolha o fornecedor</option>
           @for (supplier of activeSuppliers; track supplier.id) {
             <option [ngValue]="supplier.id">{{ supplier.trade_name || supplier.legal_name }}</option>
@@ -20,8 +20,8 @@
       </div>
 
       <div class="form-field form-field-wide">
-        <label for="location-name">Nome do local</label>
-        <input id="location-name" type="text" formControlName="name" maxlength="200"
+        <label for="location-name">Nome do local<span class="required-mark" aria-hidden="true">*</span></label>
+        <input aria-required="true" id="location-name" type="text" formControlName="name" maxlength="200"
                placeholder="Ex.: Pedreira Norte" />
       </div>
 
@@ -41,13 +41,13 @@
       </div>
 
       <div class="form-field">
-        <label for="location-municipality">Município</label>
-        <input id="location-municipality" type="text" formControlName="municipality" />
+        <label for="location-municipality">Município<span class="required-mark" aria-hidden="true">*</span></label>
+        <input aria-required="true" id="location-municipality" type="text" formControlName="municipality" />
       </div>
 
       <div class="form-field">
-        <label for="location-state">UF</label>
-        <select id="location-state" formControlName="state">
+        <label for="location-state">UF<span class="required-mark" aria-hidden="true">*</span></label>
+        <select aria-required="true" id="location-state" formControlName="state">
           <option value="" disabled>UF</option>
           @for (uf of ufs; track uf) {
             <option [value]="uf">{{ uf }}</option>

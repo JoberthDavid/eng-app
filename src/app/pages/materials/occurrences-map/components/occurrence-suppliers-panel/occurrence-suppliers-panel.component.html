@@ -23,8 +23,8 @@
           [attr.aria-label]="editing ? 'Editar fornecedor' : 'Novo fornecedor'">
       <div class="form-grid">
         <div class="form-field form-field-wide">
-          <label for="supplier-legal-name">Razão social</label>
-          <input id="supplier-legal-name" type="text" formControlName="legal_name" maxlength="200" />
+          <label for="supplier-legal-name">Razão social<span class="required-mark" aria-hidden="true">*</span></label>
+          <input aria-required="true" id="supplier-legal-name" type="text" formControlName="legal_name" maxlength="200" />
         </div>
         <div class="form-field">
           <label for="supplier-trade-name">Nome fantasia</label>

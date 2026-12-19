@@ -121,9 +121,9 @@
       <form [formGroup]="configurationForm" (ngSubmit)="saveConfiguration()">
         <div class="configuration-grid">
           <div class="form-field">
-            <label for="contract-term">Prazo contratual</label>
+            <label for="contract-term">Prazo contratual<span class="required-mark" aria-hidden="true">*</span></label>
             <div class="input-with-suffix">
-              <input
+              <input aria-required="true"
                 id="contract-term"
                 type="number"
                 min="1"
@@ -139,8 +139,8 @@
           </div>
 
           <div class="form-field">
-            <label for="start-month">Mês de início</label>
-            <input id="start-month" type="month" formControlName="startMonth" />
+            <label for="start-month">Mês de início<span class="required-mark" aria-hidden="true">*</span></label>
+            <input aria-required="true" id="start-month" type="month" formControlName="startMonth" />
             @if (configurationForm.controls.startMonth.invalid && configurationForm.controls.startMonth.touched) {
               <span class="field-error">Informe o mês de início.</span>
             }

@@ -1,6 +1,8 @@
 /* PATO do orçamento (UC12). Cartões, tabelas, botões e avisos vêm de
    src/styles; aqui ficam as abas dos planos, os blocos por grupo e os
    campos dentro da tabela de medições. */
+@use 'styles/mixins' as *;
+
 :host {
   display: block;
   min-width: 0;
@@ -185,4 +187,13 @@ select.cell-input {
 .composition-label {
   max-width: 0;
   white-space: normal;
+}
+
+/* Excluir fica à esquerda, longe de "Salvar plano" */
+.delete-plan {
+  margin-right: auto;
+
+  @include below($bp-sm) {
+    margin-right: 0;
+  }
 }

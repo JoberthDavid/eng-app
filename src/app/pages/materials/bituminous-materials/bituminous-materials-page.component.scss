@@ -219,12 +219,6 @@ td.empty-state {
   }
 }
 
-.row-error {
-  margin-top: var(--space-1);
-  color: var(--color-warning-text, var(--color-text-muted));
-  white-space: normal;
-}
-
 td.delivered {
   font-weight: var(--font-weight-bold);
   color: var(--color-text);

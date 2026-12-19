@@ -160,8 +160,8 @@
         </div>
 
         <div class="form-field form-field-wide">
-          <label for="quotation-location">Fornecedor e local</label>
-          <select id="quotation-location" formControlName="locationId">
+          <label for="quotation-location">Fornecedor e local<span class="required-mark" aria-hidden="true">*</span></label>
+          <select aria-required="true" id="quotation-location" formControlName="locationId">
             <option [ngValue]="null">Selecione…</option>
             @for (location of locations; track location.id) {
               <option [ngValue]="location.id">{{ location.label }}</option>
@@ -186,8 +186,8 @@
 
 
         <div class="form-field">
-          <label for="quotation-quoted-at">Data da cotação</label>
-          <input id="quotation-quoted-at" type="date" formControlName="quotedAt" />
+          <label for="quotation-quoted-at">Data da cotação<span class="required-mark" aria-hidden="true">*</span></label>
+          <input aria-required="true" id="quotation-quoted-at" type="date" formControlName="quotedAt" />
         </div>
 
         <div class="form-field">
@@ -196,8 +196,8 @@
         </div>
 
         <div class="form-field">
-          <label for="quotation-price">Preço unitário (R$)</label>
-          <input id="quotation-price" type="text" inputmode="decimal" placeholder="0,00" formControlName="unitPrice" />
+          <label for="quotation-price">Preço unitário (R$)<span class="required-mark" aria-hidden="true">*</span></label>
+          <input aria-required="true" id="quotation-price" type="text" inputmode="decimal" placeholder="0,00" formControlName="unitPrice" />
           @if (form.controls.unitPrice.touched && form.controls.unitPrice.invalid) {
             <span class="field-error">Informe um preço válido.</span>
           }
@@ -454,12 +454,12 @@
       </div>
     </section>
   } @else if (budgetLoading) {
-    <p class="state-message">Carregando a pesquisa do orçamento…</p>
+    <p class="state-message" role="status">Carregando a pesquisa do orçamento…</p>
   }
 
 
   <!-- COTAÇÕES -->
-  <section class="table-card">
+  <section class="table-card" [attr.aria-busy]="listLoading">
     <header class="section-header">
       <div>
         <span class="page-eyebrow">COTAÇÕES</span>

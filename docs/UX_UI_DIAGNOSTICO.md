@@ -292,24 +292,26 @@ permissão, cálculo ou persistência mudou.
 - Capturas antes e depois de 16 telas, a 1440×900 e a 390×844. Na comparação, nenhuma tela ficou mais larga que a janela.
 - O índice dos asfálticos foi testado no navegador: rola até a seção, leva o foco e mantém a URL.
 
+### A2. Segunda rodada (pendências da primeira lista B)
+
+| Item | O que mudou | Onde |
+|---|---|---|
+| A2, L2 | "Excluir plano" virou botão `.danger-action`, à esquerda e longe de "Salvar plano", que passou a ser a ação principal do formulário. A explicação sobre grupos e serviços saiu do cabeçalho e foi para a seção dos planos; o cabeçalho ficou com o orçamento e o NER. As ações dos grupos dizem o alvo (`aria-label`). | `work-plans-page` |
+| A4 | 30 campos obrigatórios marcados com `*` (`.required-mark`) e `aria-required="true"`. A marca segue os `Validators.required` de cada formulário, campo a campo. Ficaram de fora o login e o código de verificação, que têm um campo só. | cadastros de projeto, orçamento, serviço, grupo, composição, cronograma, fornecedores, locais e cotações |
+| E1 | `row-error`, que era local, virou `.field-warning` global para avisos de linha; o erro do formulário de composição usa `.field-error`. | `_layout.scss`, `bituminous-materials-page` |
+| E2 | 14 mensagens de carregamento com `role="status"`. `aria-busy` nas tabelas que recarregam: Curva ABC (composições e insumos) e lista de cotações. | templates |
+| E4 | Na Curva ABC, os avisos do cálculo ficaram recolhidos ("N aviso(s) do cálculo do orçamento"); abrem com um clique. | `abc-compositions-page` |
+| T3 | Cabeçalhos numéricos alinhados à direita, como os valores, na Curva ABC (composições e insumos) e na tabela de estações do NER. Uma varredura automática não achou mais cabeçalho desalinhado do valor. | `abc-compositions-page`, `ner-page` |
+| — | Transportes: a lista de pendências ganhou o recuo do cartão. | `budget-transports-page` |
+
 ### B. Pendências e melhorias futuras recomendadas
 
-Ficaram fora do que foi feito. Algumas são decisões de apresentação; as
-da seção 7 dependem de backend.
-
 - **C3 (casas decimais):** os totais dos grupos da composição ficaram com
-  4 casas, de propósito. São a soma de linhas com 4 casas, como no SICRO;
-  passar a 2 esconderia diferenças de arredondamento.
+  4 casas, de propósito. São a soma de linhas com 4 casas, como no SICRO.
 - **N5, C2, C4:** o peso dos rótulos de grupo no menu, a altura da árvore e o
-  tipo de nó como selo não foram mexidos.
-- **A2, L2:** no plano de trabalho, "Excluir plano" e "Excluir" do grupo
-  ainda são links vermelhos, e os três blocos de texto continuam antes dos
-  dados.
-- **A4, E1, E2:** a classe `.required-mark` e a regra de `aria-busy` existem,
-  mas só a tela do orçamento usa `aria-busy`. As classes locais de erro não
-  foram trocadas.
-- **E4:** o aviso do cálculo continua repetido na Curva ABC.
-- **Tabelas das telas de cadastro e preços** (materiais, cotação de
-  fornecedores, transportes, mobilização): ainda não tiveram as colunas
-  numéricas e de ação revisadas, uma a uma.
-- Os itens da seção 7 continuam válidos.
+  tipo de nó como selo continuam como estavam. São ajustes finos sem
+  problema de uso confirmado.
+- **Seção 7:** total na lista de orçamentos, descrição das composições
+  próprias na Curva ABC, busca e filtros nas listas, frete dos asfálticos
+  com os valores de insumo do orçamento e paginação no servidor. Precisam
+  de backend ou são funcionalidade nova, fora do escopo de UX.

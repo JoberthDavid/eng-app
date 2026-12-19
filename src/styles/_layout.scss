@@ -594,6 +594,15 @@ $alert-tones: (
   font-size: var(--font-size-xs);
 }
 
+/* Aviso numa linha de tabela ou campo (não impede a ação) */
+.field-warning {
+  display: block;
+  margin: var(--space-1) 0 0;
+  color: var(--color-warning-text);
+  font-size: var(--font-size-xs);
+  white-space: normal;
+}
+
 .field-hint {
   margin: var(--space-1) 0 0;
   color: var(--color-text-muted);

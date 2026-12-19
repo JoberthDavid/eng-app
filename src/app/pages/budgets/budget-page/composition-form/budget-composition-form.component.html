@@ -156,10 +156,10 @@
       <div class="form-field">
 
         <label for="composition-reference-date">
-          Data-base de referência
+          Data-base de referência<span class="required-mark" aria-hidden="true">*</span>
         </label>
 
-        <input
+        <input aria-required="true"
           id="composition-reference-date"
           type="date"
           formControlName="referenceDate"
@@ -178,10 +178,10 @@
       <div class="form-field">
 
         <label for="composition-factor">
-          Fator
+          Fator<span class="required-mark" aria-hidden="true">*</span>
         </label>
 
-        <input
+        <input aria-required="true"
           id="composition-factor"
           type="number"
           min="0.000001"

@@ -18,9 +18,8 @@
         <span class="page-eyebrow">PLANOS DE TRABALHO</span>
         <h1>Planos de trabalho do orçamento</h1>
         <p>
-          Orçamento {{ budgetId }}. Grupos, serviços e composições são os do orçamento: o que for
-          incluído aqui aparece na tela do orçamento, e vice-versa.
-          NER do orçamento: <strong data-testid="plans-ner">{{ ner ? number(ner, 0, 6) : 'não vinculado' }}</strong>.
+          Orçamento {{ budgetId }} ·
+          NER do orçamento: <strong data-testid="plans-ner">{{ ner ? number(ner, 0, 6) : 'não vinculado' }}</strong>
         </p>
       </div>
 
@@ -61,6 +60,10 @@
         <div>
           <span class="page-eyebrow">PLANOS</span>
           <h2>Planos do orçamento</h2>
+          <p class="muted">
+            Grupos, serviços e composições são os do orçamento: o que for incluído aqui aparece na tela do
+            orçamento, e vice-versa.
+          </p>
         </div>
         @if (!readOnly) {
           <div class="section-actions">
@@ -170,8 +173,8 @@
           </div>
           @if (!readOnly) {
             <div class="form-actions">
-              <button type="button" class="table-action danger" [disabled]="saving" (click)="deletePlan()">Excluir plano</button>
-              <button type="button" class="secondary-action" data-testid="save-plan-settings"
+              <button type="button" class="danger-action delete-plan" [disabled]="saving" (click)="deletePlan()">Excluir plano</button>
+              <button type="button" class="primary-action" data-testid="save-plan-settings"
                 [disabled]="saving || planInvalid(planSettings)" (click)="savePlanSettings()">Salvar plano</button>
             </div>
           }
@@ -306,9 +309,12 @@
                 </h3>
                 <span class="muted">{{ sectionPlanned(section) }} de {{ section.services.length }} serviço(s) medidos</span>
                 @if (section.group && !readOnly) {
-                  <button type="button" class="table-action" (click)="openServiceForm(section.group.id)">+ Serviço</button>
-                  <button type="button" class="table-action" (click)="editGroup(section.group)">Editar</button>
-                  <button type="button" class="table-action danger" (click)="deleteGroup(section.group)">Excluir</button>
+                  <button type="button" class="table-action" (click)="openServiceForm(section.group.id)"
+                    [attr.aria-label]="'Incluir serviço no grupo ' + section.group.code">+ Serviço</button>
+                  <button type="button" class="table-action" (click)="editGroup(section.group)"
+                    [attr.aria-label]="'Editar grupo ' + section.group.code">Editar</button>
+                  <button type="button" class="table-action danger" (click)="deleteGroup(section.group)"
+                    [attr.aria-label]="'Excluir grupo ' + section.group.code">Excluir</button>
                 }
               }
             </div>

@@ -401,7 +401,7 @@
                 <td class="origin-cell">
                   {{ row.origin.name }} <span class="muted">· {{ row.origin.municipality }}/{{ row.origin.uf }}</span>
                   @if (row.price.error) {
-                    <small class="row-error">{{ row.price.error }}</small>
+                    <small class="field-warning">{{ row.price.error }}</small>
                   }
                 </td>
                 <td class="numeric">{{ format(row.price.icms) }}</td>
@@ -500,7 +500,7 @@
                 <td>
                   {{ material.composition_origin || '—' }}
                   @if (material.composition_error) {
-                    <small class="row-error">{{ material.composition_error }}</small>
+                    <small class="field-warning">{{ material.composition_error }}</small>
                   }
                 </td>
                 <td class="numeric"><strong>{{ format(material.composition_price) }}</strong></td>
@@ -667,7 +667,7 @@
                         <p class="muted compose-note">A quantidade do serviço novo vem da soma dos planos de trabalho.</p>
                       }
                       @if (composeError) {
-                        <p class="row-error compose-note" role="alert" data-testid="compose-error">{{ composeError }}</p>
+                        <p class="field-error compose-note" role="alert" data-testid="compose-error">{{ composeError }}</p>
                       }
                     </form>
                   </td>

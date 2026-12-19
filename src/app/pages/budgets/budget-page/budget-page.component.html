@@ -1,6 +1,6 @@
 @if (isLoading) {
 
-  <div class="empty-state">
+  <div class="empty-state" role="status">
     <p>Carregando orçamento…</p>
   </div>
 
@@ -227,10 +227,10 @@
             
             <div class="form-field">
               <label for="service-code">
-                Código
+                Código<span class="required-mark" aria-hidden="true">*</span>
               </label>
 
-              <input
+              <input aria-required="true"
                 id="service-code"
                 type="text"
                 formControlName="code"
@@ -240,10 +240,10 @@
 
             <div class="form-field form-field-wide">
               <label for="service-description">
-                Descrição
+                Descrição<span class="required-mark" aria-hidden="true">*</span>
               </label>
 
-              <input
+              <input aria-required="true"
                 id="service-description"
                 type="text"
                 formControlName="description"
@@ -253,10 +253,10 @@
 
             <div class="form-field">
               <label for="service-unit">
-                Unidade
+                Unidade<span class="required-mark" aria-hidden="true">*</span>
               </label>
 
-              <input
+              <input aria-required="true"
                 id="service-unit"
                 type="text"
                 formControlName="unit"
@@ -266,10 +266,10 @@
 
             <div class="form-field">
               <label for="service-quantity">
-                Quantidade
+                Quantidade<span class="required-mark" aria-hidden="true">*</span>
               </label>
 
-              <input
+              <input aria-required="true"
                 id="service-quantity"
                 type="number"
                 min="0"
@@ -380,12 +380,12 @@
         <form class="group-form" [formGroup]="groupForm" (ngSubmit)="createGroup()" data-testid="group-form">
           <div class="form-grid">
             <div class="form-field">
-              <label for="group-code">Código do grupo</label>
-              <input id="group-code" type="text" formControlName="code" placeholder="Ex.: 01" />
+              <label for="group-code">Código do grupo<span class="required-mark" aria-hidden="true">*</span></label>
+              <input aria-required="true" id="group-code" type="text" formControlName="code" placeholder="Ex.: 01" />
             </div>
             <div class="form-field form-field-wide">
-              <label for="group-description">Descrição do grupo</label>
-              <input id="group-description" type="text" formControlName="description" placeholder="Ex.: Conservação de faixa de domínio" />
+              <label for="group-description">Descrição do grupo<span class="required-mark" aria-hidden="true">*</span></label>
+              <input aria-required="true" id="group-description" type="text" formControlName="description" placeholder="Ex.: Conservação de faixa de domínio" />
             </div>
           </div>
           @if (groupSaveError) {

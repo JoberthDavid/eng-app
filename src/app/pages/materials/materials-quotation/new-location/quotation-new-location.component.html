@@ -22,8 +22,8 @@
         <h4>Novo fornecedor</h4>
         <div class="form-grid">
           <div class="form-field form-field-wide">
-            <label for="new-supplier-legal-name">Razão social</label>
-            <input id="new-supplier-legal-name" type="text" formControlName="legal_name" maxlength="200" />
+            <label for="new-supplier-legal-name">Razão social<span class="required-mark" aria-hidden="true">*</span></label>
+            <input aria-required="true" id="new-supplier-legal-name" type="text" formControlName="legal_name" maxlength="200" />
             @if (supplierForm.controls.legal_name.touched && supplierForm.controls.legal_name.invalid) {
               <span class="field-error">Informe a razão social.</span>
             }

@@ -20,8 +20,8 @@
       <form [formGroup]="projectForm" (ngSubmit)="createProject()">
         <div class="form-grid">
           <div class="form-field">
-            <label for="project-code">Código</label>
-            <input
+            <label for="project-code">Código<span class="required-mark" aria-hidden="true">*</span></label>
+            <input aria-required="true"
               id="project-code"
               type="text"
               formControlName="code"
@@ -30,8 +30,8 @@
           </div>
 
           <div class="form-field">
-            <label for="project-description">Descrição</label>
-            <input
+            <label for="project-description">Descrição<span class="required-mark" aria-hidden="true">*</span></label>
+            <input aria-required="true"
               id="project-description"
               type="text"
               formControlName="description"
@@ -92,7 +92,7 @@
     </div>
 
     @if (isLoading()) {
-      <p class="state-message">Carregando projetos…</p>
+      <p class="state-message" role="status">Carregando projetos…</p>
     } @else if (loadError()) {
       <p class="state-message state-message--error">
         {{ loadError() }}
