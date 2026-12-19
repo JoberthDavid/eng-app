@@ -290,6 +290,13 @@ export const routes: Routes = [
   },
 
   {
+    path: 'orcamentos/:budgetId/relatorios',
+    loadComponent: () => import('./pages/budget-reports/budget-reports-page.component').then(module => module.BudgetReportsPageComponent),
+    canActivate: [authGuard],
+    data: { operation: 'budget-engine/listar-relatorios-orcamento' }
+  },
+
+  {
     path: 'orcamentos/:budgetId/fit',
     loadComponent: () => import('./pages/budget-fit/budget-fit-page.component').then(module => module.BudgetFitPageComponent),
     canActivate: [authGuard],

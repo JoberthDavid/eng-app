@@ -1180,6 +1180,49 @@ para o menu do orçamento.
 
 ---
 
+### 21. Relatórios do orçamento em planilha XLSX (19/12/2026) ✅
+
+Pedido: um app no budget-engine que gere relatórios com as informações das
+telas de cálculo, inclusive todas as composições usadas no projeto e as
+atividades auxiliares delas. Primeiro em XLSX; o PDF fica para depois (a
+coleta dos dados é a mesma, só muda o gerador).
+
+**budget-engine — app `reports`**
+
+- Modelo `BudgetReport`: seções pedidas, status (na fila, gerando, pronto,
+  falhou), andamento ("Composições: 12 de 40"), avisos e o arquivo guardado.
+  Ficam os 10 últimos por orçamento; um por vez.
+- Geração em segundo plano (thread): o gateway corta em 120 s e um
+  orçamento com muitas composições passa disso. Pedido parado há mais de
+  30 min (serviço reiniciado) vira falha.
+- `reports/collect.py`: calcula o orçamento como a tela (finalizado usa o
+  resultado guardado), abre cada composição principal no composition-engine
+  (`calcular-detalhe-composicao`, com os valores de insumo e as estruturas
+  do orçamento) e desce pelas composições referenciadas (AX, TF e
+  transportes) em largura: cada auxiliar sai uma vez, com as composições
+  que a usam. Limite de 400 composições. As demais telas vêm das mesmas
+  funções que respondem a elas. Seção que falha vira aviso; o resto sai.
+- `reports/xlsx.py` (openpyxl): abas Resumo, Orçamento (serviços e
+  composições com custo, BDI e preço), Composições (lista com link),
+  Analíticas (marcha de cálculo de cada uma: equipamentos, mão de obra,
+  FIC, FIT, materiais, auxiliares, tempos fixos, transportes; o código de
+  cada auxiliar leva à marcha dela), BDI, ABC das composições, ABC dos
+  insumos, Cronograma, Mobilização, Asfálticos, Transportes e FIT. Valores,
+  não fórmulas: o arquivo mostra o que as telas mostram.
+- Rotas: `POST/GET budgets/<id>/reports`, `GET/DELETE reports/<id>`,
+  `GET reports/<id>/file` (arquivo em base64: o gateway só repassa JSON).
+  Escopo de leitura em todas: o Revisor também gera.
+
+**manifold**: operações `criar-relatorio-orcamento`,
+`listar-relatorios-orcamento`, `consultar-relatorio`, `baixar-relatorio` e
+`excluir-relatorio`; o budget-engine passa a chamar
+`calcular-detalhe-composicao`. Depois do deploy, o `atualizar.sh` roda o
+`sincronizar_integracoes`.
+
+**eng-app**: tela "Relatórios (XLSX)" no menu do orçamento (Análises),
+rota `orcamentos/:budgetId/relatorios`: escolhe as abas, gera, acompanha o
+andamento a cada 3 s e baixa o arquivo.
+
 ## Fases de revisão (Volta 4)
 
 Problemas encontrados na avaliação de 17/12/2026. Cada item diz onde está,

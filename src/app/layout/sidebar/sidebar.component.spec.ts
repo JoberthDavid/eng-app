@@ -177,6 +177,7 @@ describe('SidebarComponent', () => {
       'Mobilização',
       'Cronograma',
       'Curva ABC',
+      'Relatórios (XLSX)',
       'Comentários',
     ]);
     const href = (id: string) =>

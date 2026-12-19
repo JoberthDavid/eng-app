@@ -1356,3 +1356,47 @@ export interface ApiOwnCompositionInput {
   composition_group: string;
   items: Omit<ApiOwnCompositionItem, 'own'>[];
 }
+
+// ==========================================================
+// RELATÓRIOS (planilha XLSX)
+// ==========================================================
+
+export type ApiReportStatus = 'PENDING' | 'RUNNING' | 'DONE' | 'FAILED';
+
+export interface ApiBudgetReport {
+  id: number;
+  budget_id: number;
+  format: 'XLSX';
+  sections: string[];
+  status: ApiReportStatus;
+  status_label: string;
+  /** Etapa atual ("Composições: 12 de 40") ou o motivo da falha. */
+  progress: string;
+  /** Avisos da geração (seção que não saiu, composição que não calculou). */
+  messages: string[];
+  filename: string;
+  size: number;
+  composition_count: number;
+  created_by_user_id: number | null;
+  created_at: string;
+  started_at: string | null;
+  finished_at: string | null;
+}
+
+export interface ApiReportSection {
+  code: string;
+  label: string;
+}
+
+export interface ApiBudgetReports {
+  budget_id: number;
+  sections: ApiReportSection[];
+  reports: ApiBudgetReport[];
+}
+
+export interface ApiReportFile {
+  filename: string;
+  content_type: string;
+  size: number;
+  content_base64: string;
+}

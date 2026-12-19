@@ -66,6 +66,9 @@ import {
   ApiTransportMode,
   ApiTransportRouteInput,
   ApiBudgetFit,
+  ApiBudgetReport,
+  ApiBudgetReports,
+  ApiReportFile,
   ApiBudgetServiceGroup,
   ApiBudgetServiceGroupInput,
   ApiBudgetWorkPlans,
@@ -848,6 +851,43 @@ export class BudgetApiService {
   getCalculationData(budgetId: number | string): Observable<ApiBudgetCalculationData> {
     return this.http.get<ApiBudgetCalculationData>(operationUrl('consultar-dados-calculo-orcamento'), {
       params: new HttpParams().set('budget_id', budgetId)
+    });
+  }
+
+  // ==========================================================
+  // RELATÓRIOS (planilha XLSX, gerada em segundo plano)
+  // ==========================================================
+
+  listReports(budgetId: number | string): Observable<ApiBudgetReports> {
+    return this.http.get<ApiBudgetReports>(operationUrl('listar-relatorios-orcamento'), {
+      params: new HttpParams().set('budget_id', budgetId),
+    });
+  }
+
+  /** 202 com o relatório na fila; 409 se já há um sendo gerado. */
+  createReport(budgetId: number | string, sections: string[]): Observable<ApiBudgetReport> {
+    return this.http.post<ApiBudgetReport>(operationUrl('criar-relatorio-orcamento'), {
+      budget_id: Number(budgetId),
+      sections,
+    });
+  }
+
+  getReport(reportId: number): Observable<ApiBudgetReport> {
+    return this.http.get<ApiBudgetReport>(operationUrl('consultar-relatorio'), {
+      params: new HttpParams().set('report_id', reportId),
+    });
+  }
+
+  /** O arquivo vem em base64: o gateway só repassa JSON. */
+  downloadReport(reportId: number): Observable<ApiReportFile> {
+    return this.http.get<ApiReportFile>(operationUrl('baixar-relatorio'), {
+      params: new HttpParams().set('report_id', reportId),
+    });
+  }
+
+  deleteReport(reportId: number): Observable<void> {
+    return this.http.delete<void>(operationUrl('excluir-relatorio'), {
+      params: new HttpParams().set('report_id', reportId),
     });
   }
 }

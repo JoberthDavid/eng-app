@@ -23,6 +23,11 @@ interface Case {
 }
 
 const CASES: Case[] = [
+  { name: 'listReports', call: (a) => a.listReports(10), method: 'GET', operation: 'listar-relatorios-orcamento', params: { budget_id: '10' } },
+  { name: 'createReport', call: (a) => a.createReport('10', ['summary']), method: 'POST', operation: 'criar-relatorio-orcamento', body: { budget_id: 10, sections: ['summary'] } },
+  { name: 'getReport', call: (a) => a.getReport(4), method: 'GET', operation: 'consultar-relatorio', params: { report_id: '4' } },
+  { name: 'downloadReport', call: (a) => a.downloadReport(4), method: 'GET', operation: 'baixar-relatorio', params: { report_id: '4' } },
+  { name: 'deleteReport', call: (a) => a.deleteReport(4), method: 'DELETE', operation: 'excluir-relatorio', params: { report_id: '4' } },
   { name: 'listProjects', call: (a) => a.listProjects(), method: 'GET', operation: 'listar-projetos', params: {} },
   { name: 'getProject', call: (a) => a.getProject(3), method: 'GET', operation: 'consultar-projeto', params: { project_id: '3' } },
   { name: 'createProject', call: (a) => a.createProject({ code: 'P-1', name: 'Rodovia' } as never), method: 'POST', operation: 'criar-projeto', body: { code: 'P-1', name: 'Rodovia' } },
