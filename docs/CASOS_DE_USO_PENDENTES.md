@@ -1172,6 +1172,11 @@ para o menu do orçamento.
   não é mais criada; a de registros anteriores continua no orçamento e
   aparece na tela como "anterior" (migração `asphalt/0006`: auxiliary →
   transport, main → combined).
+  - Migração `asphalt/0007` (19/12/2026): tira a antiga "Fornecimento e
+    transporte" dos orçamentos não finalizados (a composição sai do serviço;
+    o serviço, a quantidade e as medições ficam) e a apaga do cadastro quando
+    ninguém mais a usa. Orçamento finalizado não muda. O log do deploy lista
+    o que foi removido.
 
 ---
 
