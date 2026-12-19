@@ -1,8 +1,9 @@
 # Diagnóstico de UX/UI e plano de execução — eng-app
 
 **Data:** 19/12/2026
-**Situação:** diagnóstico (Fase 1). Nenhuma tela alterada. A implementação
-começa só depois de autorizada.
+**Situação:** fases 1 a 5 executadas. O resultado está na seção 8, que
+separa o que foi implementado (A) do que ficou pendente ou depende de
+backend (B).
 **Referência:** `docs/DESIGN_SYSTEM.md` continua sendo o padrão. Este
 documento aponta onde o código diverge dele e propõe como corrigir.
 
@@ -243,3 +244,72 @@ serão implementadas aqui.
   coluna de transporte bater com a composição auxiliar (pendência já
   levantada).
 - **Paginação no servidor** das listas grandes (materiais, origens).
+
+## 8. Execução (dezembro de 2026)
+
+Decisões da seção 6 aprovadas como propostas: breadcrumb no lugar dos
+botões de voltar, ações destrutivas visíveis com divisória, e índice no
+topo dos materiais asfálticos (sem abas).
+
+Commits no `main`: `4a2572e` (fase 2), `ec953c1` (fase 3), `3380c27`
+(fase 4) e este documento (fase 5). Nenhuma API, rota, regra, validação,
+permissão, cálculo ou persistência mudou.
+
+### A. Melhorias implementadas
+
+| Item | O que mudou | Onde |
+|---|---|---|
+| N1 | Breadcrumb no cabeçalho do app (Projetos › projeto › orçamento › tela), com os nomes que o menu já carrega; enquanto não chegam, "Projeto 3" / "Orçamento 12". No celular, mostra só os dois últimos níveis. | `layout/breadcrumb/`, `core/navigation/navigation-context.service.ts`, `sidebar.component.ts` |
+| N2 | Botões "← Projeto", "← Orçamento", "← Plano de trabalho" e "Serviços do orçamento" retirados de 18 telas. O breadcrumb leva aos mesmos destinos, inclusive ao plano escolhido (`?plano=`). Os links "Voltar para…" dos estados de erro ficaram. | telas do orçamento, NER, BDI, itens próprios |
+| N3 | Listas de projetos e orçamentos sem o eyebrow "ENG-APP". | `projects-page`, `budgets-page` |
+| N4 | Ícones de aparência em SVG (o glifo virava "‹" no celular). | `app.component.html` |
+| O1, O6 | Total com BDI primeiro e em destaque, depois custo direto e BDI; dados de identificação num cartão compacto em lista. No celular, o total aparece logo abaixo do título. | `budget-page` |
+| O2 | Seletor "Quantidades" com o estilo de campo do sistema, no cartão de dados, com o link para os planos ao lado. | `budget-page` |
+| O3 | Subtítulo sem "—" quando a rodovia está vazia; status em selo ao lado do título. | `budget-page` |
+| O4 | Divisória antes de "Excluir orçamento" e de "Excluir projeto". | `budget-page`, `project-page` |
+| O5 | Quantidade e contagem à direita; coluna de ações só para quem edita a estrutura; aviso dos planos com respiro. Nas composições do serviço, valores à direita. | `budget-page` |
+| C1 | O painel da composição principal não repete o título da página: mostra só o custo unitário. | `composition-panel` (`showTitle`), `composition-page` |
+| C5 | "Produção da equipe" no painel (era "Produtividade"). | `composition-panel` |
+| T1 | Um só invólucro de tabela nos templates: `.table-scroll`. | todos os templates |
+| T2 | `scope="col"` em todos os cabeçalhos de coluna (236 células em 17 arquivos). | todos os templates |
+| T3 | Valores à direita: orçamentos, projeto, lista de projetos, serviços e composições do orçamento, tabelas da composição, BDIs do orçamento. | idem |
+| T4 | Coluna de ações estreita e à direita (`.col-actions`), com `aria-label` que diz o alvo ("Abrir orçamento 1"). | listas, projeto, orçamento, equipes, BDIs |
+| T5 | Sombra na borda das tabelas enquanto houver colunas fora da vista. | `_layout.scss` |
+| T6 | No celular, a tabela rola na horizontal (largura mínima de 36rem); o nome do orçamento é link, para abrir sem rolar até a coluna de ação. | `_layout.scss`, `budgets-page` |
+| A1 | Cotações usa as abas segmentadas padrão (`.tabs`, `role="tablist"`, `aria-selected`). | `budget-quotations-page` |
+| A3 | Botão desabilitado em cinza legível; o motivo continua no `title`. | `_buttons.scss` |
+| E3 | Composições próprias dos asfálticos: uma nota única no lugar do texto repetido em cada material (o detalhe fica no `title`). | `bituminous-materials-page` |
+| L1 | Materiais asfálticos: índice das seções no topo (rola e leva o foco, sem trocar a rota); preços por origem logo depois das distâncias; a coluna das composições quebra linha em vez de sair da tela. | `bituminous-materials-page` |
+| R2 | Ações do cabeçalho alinhadas à esquerda e em largura total no celular. | `_layout.scss` |
+| R3 | Resumos em duas colunas no celular, em todas as telas. | `_layout.scss` |
+| — | Curva ABC: valor total primeiro e em destaque. | `abc-compositions-page` |
+| — | Padrões novos documentados no DESIGN_SYSTEM.md (seção 8.1): breadcrumb, tabelas, ações, abas, indicadores financeiros, `aria-busy`, marcador de obrigatório, formulários no celular. | `docs/DESIGN_SYSTEM.md` |
+
+### Validação
+
+- `ng build` e `ng lint` sem erros.
+- Karma: 464 testes passando, 7 deles novos para a trilha do breadcrumb. Dois testes mudaram porque checavam os botões de voltar retirados: o cronograma do plano e a tela de BDI do orçamento.
+- Capturas antes e depois de 16 telas, a 1440×900 e a 390×844. Na comparação, nenhuma tela ficou mais larga que a janela.
+- O índice dos asfálticos foi testado no navegador: rola até a seção, leva o foco e mantém a URL.
+
+### B. Pendências e melhorias futuras recomendadas
+
+Ficaram fora do que foi feito. Algumas são decisões de apresentação; as
+da seção 7 dependem de backend.
+
+- **C3 (casas decimais):** os totais dos grupos da composição ficaram com
+  4 casas, de propósito. São a soma de linhas com 4 casas, como no SICRO;
+  passar a 2 esconderia diferenças de arredondamento.
+- **N5, C2, C4:** o peso dos rótulos de grupo no menu, a altura da árvore e o
+  tipo de nó como selo não foram mexidos.
+- **A2, L2:** no plano de trabalho, "Excluir plano" e "Excluir" do grupo
+  ainda são links vermelhos, e os três blocos de texto continuam antes dos
+  dados.
+- **A4, E1, E2:** a classe `.required-mark` e a regra de `aria-busy` existem,
+  mas só a tela do orçamento usa `aria-busy`. As classes locais de erro não
+  foram trocadas.
+- **E4:** o aviso do cálculo continua repetido na Curva ABC.
+- **Tabelas das telas de cadastro e preços** (materiais, cotação de
+  fornecedores, transportes, mobilização): ainda não tiveram as colunas
+  numéricas e de ação revisadas, uma a uma.
+- Os itens da seção 7 continuam válidos.
