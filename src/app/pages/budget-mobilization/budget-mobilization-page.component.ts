@@ -5,7 +5,7 @@ import {
   OnInit,
   inject,
 } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 
 import { apiErrorMessage } from '../../core/api/api-error';
@@ -95,7 +95,7 @@ export function locationLabel(location: SupplierLocation): string {
  */
 @Component({
   selector: 'app-budget-mobilization-page',
-  imports: [FormsModule],
+  imports: [FormsModule, RouterLink],
   templateUrl: './budget-mobilization-page.component.html',
   styleUrl: './budget-mobilization-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -312,7 +312,23 @@ export class BudgetMobilizationPageComponent implements OnInit {
     if (!this.budgetId || !this.hasChanges || this.invalid || !this.routeDraft) {
       return;
     }
+    this.submit(this.changes(), 'Mobilização gravada.');
+  }
+
+  /** Grava sem mudanças: cria ou atualiza a composição da mobilização com o
+   * cálculo atual (os equipamentos das composições podem ter mudado). */
+  updateComposition(): void {
+    if (!this.budgetId || this.invalid || !this.routeDraft) {
+      return;
+    }
+    this.submit(this.hasChanges ? this.changes() : {}, 'Mobilização gravada.');
+  }
+
+  private changes(): ApiMobilizationInput {
     const input: ApiMobilizationInput = {};
+    if (!this.routeDraft) {
+      return input;
+    }
     if (this.routeDirty) {
       const route = this.routeDraft;
       Object.assign(input, {
@@ -344,7 +360,10 @@ export class BudgetMobilizationPageComponent implements OnInit {
     if (equipments.length) {
       input.equipments = equipments;
     }
+    return input;
+  }
 
+  private submit(input: ApiMobilizationInput, done: string): void {
     this.saving = true;
     this.actionError = '';
     this.message = '';
@@ -355,7 +374,11 @@ export class BudgetMobilizationPageComponent implements OnInit {
         next: (data) => {
           this.saving = false;
           this.apply(data);
-          this.message = 'Mobilização gravada.';
+          const composition = data.composition;
+          const created = composition?.main_code
+            ? ` Composição ${composition.main_code} ${composition.created ? 'criada' : 'atualizada'}.`
+            : '';
+          this.message = done + created;
         },
         error: (error) => {
           this.saving = false;

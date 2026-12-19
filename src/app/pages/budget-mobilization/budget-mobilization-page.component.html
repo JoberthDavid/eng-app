@@ -72,6 +72,51 @@
       </article>
     </section>
 
+    <!-- COMPOSIÇÃO NO ORÇAMENTO -->
+    <section class="table-card composition-card" aria-labelledby="composition-title"
+             data-testid="mobilization-composition">
+      <header class="section-header">
+        <div>
+          <span class="page-eyebrow">COMPOSIÇÃO</span>
+          <h2 id="composition-title">Composição no orçamento</h2>
+        </div>
+        @if (!readOnly) {
+          <button type="button" class="secondary-action" data-testid="update-composition"
+                  [disabled]="saving || invalid" (click)="updateComposition()">
+            {{ data.composition?.main_code ? 'Atualizar composição' : 'Criar composição' }}
+          </button>
+        }
+      </header>
+
+      @if (data.composition?.main_code; as code) {
+        <p>
+          <a [routerLink]="['/itens-proprios', data.composition?.main_id, 'estrutura']"
+             data-testid="composition-link">{{ code }}</a>
+          · {{ data.composition?.description }}
+          @if (data.composition?.service_code) {
+            <br>
+            <span class="muted">
+              Serviço {{ data.composition?.service_code }}
+              @if (data.composition?.in_budget) { com a composição } @else { sem a composição (removida) }
+              · <a [routerLink]="['/orcamentos', budgetId]">ver no orçamento</a>
+            </span>
+          }
+        </p>
+      } @else {
+        <p class="muted" data-testid="composition-empty">Ainda não criada.</p>
+      }
+      @for (text of data.composition?.messages ?? []; track $index) {
+        <p class="alert alert--info" role="status">{{ text }}</p>
+      }
+      <p class="form-hint">
+        Criada e atualizada ao gravar a mobilização: um item por veículo autopropelido e por
+        transportador, em horas de ida e volta, ao custo horário produtivo (unidade un,
+        produção 1). Na primeira vez entra num serviço novo (MOB) com quantidade 1 e fator 1
+        e, havendo planos de trabalho, com quantidade 1 no primeiro plano. Depois o fator, o
+        BDI e as quantidades ficam como você deixar.
+      </p>
+    </section>
+
     <!-- ROTA -->
     <section class="table-card route-card" aria-labelledby="route-title">
       <header class="section-header">

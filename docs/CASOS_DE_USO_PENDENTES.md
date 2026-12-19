@@ -823,7 +823,10 @@ demonstração) foi apagada; a mobilização ficou dentro do orçamento.
   - Testes do cálculo, da API e do adaptador do pricebook.
 - [x] **manifold-api:** `consultar-mobilizacao-orcamento` e `gravar-mobilizacao-orcamento`. O Revisor consulta; só o Orçamentista grava.
 - [x] **eng-app:** tela `/orcamentos/:id/mobilizacao` ("Mobilização" no menu do orçamento); `TransportService`, modelos e tela de demonstração apagados (`/transportes` e `/logistics` redirecionam para `/orcamentos`); specs e E2E conferidos com conta independente.
-- [ ] Depois: levar o custo da mobilização para o total do orçamento (como item de administração local ou serviço próprio), quando o orçamento aceitar itens que não são composições SICRO.
+- [x] **Composição da mobilização no orçamento (19/12/2026):** gravar a mobilização cria ou atualiza a composição própria "Mobilização e desmobilização de equipamentos" (`mobilization/compositions.py`, modelo `MobilizationComposition`, migração `mobilization/0002`): unidade un, produção 1, uma linha EQ por veículo com utilização 1 (custo horário produtivo) e horas de ida e volta: autopropelido = ida × quantidade × 2; transportador = (2 × ida + carga e descarga) × quantidade × 2, somado por código. O equipamento levado no transportador (CHI parado) não entra: a composição tem só os veículos, então ela fica abaixo do total da tela por essa parcela.
+  - Na primeira vez: serviço novo `MOB` (quantidade 1, unidade un), composição com fator 1, BDI do orçamento quando há um só, e medição direta de 1 no primeiro plano de trabalho independente (de preferência um que nenhum outro repete; senão, aviso). Depois disso, gravar de novo só refaz as linhas: fator, BDI e quantidades ficam como o usuário deixar.
+  - Não cria com o cálculo incompleto (sem preço) nem sem veículo que se desloque; a resposta traz o bloco `composition` com as mensagens. Os veículos da própria composição não voltam à lista de equipamentos da tela.
+  - eng-app: cartão "Composição no orçamento" com o código (link para a estrutura), o serviço e o botão "Criar/Atualizar composição" (grava sem outras mudanças).
 
 ### 17. Cotação: cadastrar fornecedor e local sem sair da tela — Fácil/médio ✅
 

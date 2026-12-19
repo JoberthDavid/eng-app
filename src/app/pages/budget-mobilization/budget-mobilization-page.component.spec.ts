@@ -258,4 +258,40 @@ describe('BudgetMobilizationPageComponent', () => {
     expect(text()).toContain('falta o CHP do transportador');
     expect(element('[data-testid="mobilization-total"]').textContent?.trim()).toBe('—');
   });
+
+  it('cria a composição sem outras mudanças e mostra o código, o serviço e os avisos', fakeAsync(() => {
+    setup(WRITER);
+    flushGet();
+    expect(element('[data-testid="composition-empty"]')).not.toBeNull();
+    const button = element<HTMLButtonElement>('[data-testid="update-composition"]');
+    expect(button.textContent).toContain('Criar composição');
+    button.click();
+    const request = http.expectOne(SAVE_URL);
+    expect(request.request.method).toBe('PUT');
+    expect(request.request.body).toEqual({ budget_id: 1 });
+    request.flush({
+      ...REPORT,
+      composition: {
+        main_id: 7, main_code: 'PC-0003', description: 'Mobilização e desmobilização de equipamentos',
+        service_id: 9, service_code: 'MOB', in_budget: true, created: true,
+        messages: ['Mobilização incluída no plano de trabalho Ano 1 com quantidade 1.'],
+      },
+    });
+    tick();
+    fixture.detectChanges();
+    expect(text()).toContain('Composição PC-0003 criada.');
+    const card = element('[data-testid="mobilization-composition"]').textContent ?? '';
+    expect(card).toContain('Serviço MOB');
+    expect(card).toContain('plano de trabalho Ano 1');
+    expect(element<HTMLAnchorElement>('[data-testid="composition-link"]').getAttribute('href'))
+      .toBe('/itens-proprios/7/estrutura');
+    expect(element('[data-testid="update-composition"]').textContent).toContain('Atualizar composição');
+  }));
+
+  it('Revisor não vê o botão da composição', () => {
+    setup(['budget-engine/consultar-mobilizacao-orcamento']);
+    flushGet();
+    expect(element('[data-testid="update-composition"]')).toBeNull();
+    expect(element('[data-testid="mobilization-composition"]')).not.toBeNull();
+  });
 });

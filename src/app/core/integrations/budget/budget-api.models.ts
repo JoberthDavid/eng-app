@@ -607,6 +607,20 @@ export interface ApiMobilizationEquipment {
   total_cost: string | null;
 }
 
+/** Composição própria da mobilização (veículos autopropelidos e
+ * transportadores), criada ou atualizada ao gravar a mobilização. */
+export interface ApiMobilizationComposition {
+  main_id?: number;
+  main_code: string | null;
+  description?: string;
+  service_id: number | null;
+  service_code: string | null;
+  in_budget?: boolean;
+  created: boolean;
+  updated_at?: string;
+  messages: string[];
+}
+
 export interface ApiBudgetMobilization {
   budget_id: number;
   budget_status: string;
@@ -620,6 +634,8 @@ export interface ApiBudgetMobilization {
   demobilization_cost: string | null;
   total_cost: string | null;
   issues: ApiBudgetCalculationIssue[];
+  /** Ausente em respostas antigas. */
+  composition?: ApiMobilizationComposition | null;
 }
 
 export interface ApiMobilizationEquipmentInput {

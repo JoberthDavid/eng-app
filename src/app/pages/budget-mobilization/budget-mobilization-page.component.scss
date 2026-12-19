@@ -24,6 +24,11 @@
   padding: var(--space-4) var(--space-5);
 }
 
+// Composição no orçamento: texto com o mesmo recuo da rota.
+.composition-card > p {
+  margin: var(--space-3) var(--space-5);
+}
+
 .vias-table {
   max-width: 640px;
 }
