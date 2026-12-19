@@ -6,7 +6,7 @@ import {
   ChangeDetectorRef,
 } from '@angular/core';
 
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 
 import { FormsModule } from '@angular/forms';
 
@@ -90,7 +90,7 @@ function kmText(value: string | undefined): string {
 
 @Component({
   selector: 'app-budget-transports-page',
-  imports: [RouterLink, FormsModule],
+  imports: [FormsModule],
   templateUrl: './budget-transports-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './budget-transports-page.component.scss',

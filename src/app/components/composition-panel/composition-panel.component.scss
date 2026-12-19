@@ -70,6 +70,20 @@ $table-min-width: 720px;
   }
 }
 
+/* Sem título (a página já mostra): só o custo unitário, numa faixa baixa. */
+.panel-header--price-only {
+  align-items: center;
+  min-height: 0;
+
+  @include below($bp-md) {
+    flex-direction: row;
+  }
+}
+
+.panel-price-label {
+  @include caps-label;
+}
+
 /* Preço unitário: numa linha só, ao lado do título. */
 .panel-price {
   flex: 0 0 auto;
@@ -226,9 +240,25 @@ $table-min-width: 720px;
     vertical-align: middle;
   }
 
-  th:nth-child(2),
-  td:nth-child(2) {
+  th:nth-child(-n + 2),
+  td:nth-child(-n + 2) {
     text-align: left;
+  }
+
+  /* Da quarta coluna em diante são valores: à direita, para comparar casas */
+  th:nth-child(n + 4),
+  td:nth-child(n + 4) {
+    text-align: right;
+  }
+
+  th:last-child,
+  td:last-child {
+    padding-right: var(--space-4);
+  }
+
+  /* Transporte: a 6ª coluna é o código da composição de transporte */
+  &.calculation-table-transport :is(th, td):nth-child(6) {
+    text-align: center;
   }
 
   th {

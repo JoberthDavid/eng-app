@@ -14,15 +14,6 @@
       <!-- CONSULTA -->
 
       @if (!isFormEditable) {
-        @if (returnBudgetId) {
-          <button
-            type="button"
-            class="secondary-action"
-            (click)="returnToBudget()"
-          >
-            ← Orçamento
-          </button>
-        }
         @if (canCreate) {
           <button
             type="button"

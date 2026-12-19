@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { Observable } from 'rxjs';
 
 import { apiErrorMessage } from '../../core/api/api-error';
@@ -36,7 +36,7 @@ export const COMMENT_STATUS_LABELS: Record<ApiCommentStatus, string> = {
  */
 @Component({
   selector: 'app-budget-comments-page',
-  imports: [FormsModule, RouterLink, DatePipe],
+  imports: [FormsModule, DatePipe],
   templateUrl: './budget-comments-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './budget-comments-page.component.scss',

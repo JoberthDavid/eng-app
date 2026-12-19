@@ -34,15 +34,6 @@
       </div>
 
       <div class="header-actions">
-        @if (planId) {
-          <a class="secondary-action" [routerLink]="['/orcamentos', budgetId, 'planos-trabalho']" [queryParams]="planQuery">
-            ← Plano de trabalho
-          </a>
-        } @else {
-          <a class="secondary-action" [routerLink]="['/orcamentos', budgetId]">
-            ← Orçamento
-          </a>
-        }
         @if (schedule) {
           <button type="button" class="secondary-action" (click)="printReport()">
             Imprimir / PDF

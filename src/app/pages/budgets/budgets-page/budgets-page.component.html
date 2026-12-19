@@ -2,7 +2,6 @@
 
   <header class="page-header">
     <div>
-      <p class="eyebrow">ENG-APP</p>
       <h1>{{ pageTitle }}</h1>
       <p class="subtitle">
         Orçamentos de todos os projetos. Para criar um orçamento,
@@ -47,7 +46,7 @@
     } @else if (rows().length === 0) {
       <div class="state-message">Nenhum orçamento cadastrado.</div>
     } @else {
-      <div class="table-wrapper">
+      <div class="table-scroll">
         <table>
           <thead>
             <tr>
@@ -56,22 +55,25 @@
               <th scope="col">UF</th>
               <th scope="col">Data-base</th>
               <th scope="col">Status</th>
-              <th scope="col">Total</th>
-              <th scope="col">Ação</th>
+              <th scope="col" class="numeric">Total</th>
+              <th scope="col" class="col-actions">Ação</th>
             </tr>
           </thead>
 
           <tbody>
             @for (row of rows(); track row.budget.id) {
               <tr>
-                <td>{{ row.project.code }}</td>
-                <td>{{ row.budget.description || row.budget.id }}</td>
+                <td><a [routerLink]="['/projetos', row.project.id]">{{ row.project.code }}</a></td>
+                <td>
+                  <!-- Link também no nome: no celular, a coluna Ação fica fora da tela. -->
+                  <a [routerLink]="['/orcamentos', row.budget.id]"><strong>{{ row.budget.description || row.budget.id }}</strong></a>
+                </td>
                 <td>{{ row.budget.sourceFileUf }}</td>
                 <td>{{ formatMonthYear(row.budget.monetaryBaseDate) }}</td>
                 <td>{{ statusLabels[row.budget.status] }}</td>
-                <td>{{ row.budget.totalCost }}</td>
-                <td>
-                  <a [routerLink]="['/orcamentos', row.budget.id]">Abrir</a>
+                <td class="numeric">{{ row.budget.totalCost }}</td>
+                <td class="col-actions">
+                  <a [routerLink]="['/orcamentos', row.budget.id]" [attr.aria-label]="'Abrir o orçamento ' + (row.budget.description || row.budget.id)">Abrir</a>
                 </td>
               </tr>
             }

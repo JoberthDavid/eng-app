@@ -113,7 +113,7 @@ export function breadcrumbTrail(url: string, context: TrailContext): Crumb[] {
     if (section === 'planos-trabalho' && detail && sub === 'cronograma') {
       return current([
         ...trail,
-        { label, link: ['/orcamentos', budgetId, section] },
+        { label, link: ['/orcamentos', budgetId, section], queryParams: { plano: detail } },
         { label: 'Cronograma do plano' },
       ]);
     }

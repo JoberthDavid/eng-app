@@ -5,7 +5,7 @@ import {
   OnInit,
   inject,
 } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 
 import { apiErrorMessage } from '../../core/api/api-error';
@@ -95,7 +95,7 @@ export function locationLabel(location: SupplierLocation): string {
  */
 @Component({
   selector: 'app-budget-mobilization-page',
-  imports: [RouterLink, FormsModule],
+  imports: [FormsModule],
   templateUrl: './budget-mobilization-page.component.html',
   styleUrl: './budget-mobilization-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 
 import { apiErrorMessage } from '../../../core/api/api-error';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -48,7 +48,7 @@ function editable(value: string | null): string {
  */
 @Component({
   selector: 'app-own-composition-page',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule],
   templateUrl: './own-composition-page.component.html',
   styleUrl: './own-composition-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

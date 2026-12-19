@@ -2,7 +2,6 @@
 
   <header class="page-header">
     <div>
-      <p class="eyebrow">ENG-APP</p>
       <h1>{{ pageTitle }}</h1>
       <p class="subtitle">
         Projetos de engenharia e infraestrutura rodoviária
@@ -109,8 +108,8 @@
             <th scope="col">Código</th>
             <th scope="col">Descrição</th>
             <th scope="col">Equipe</th>
-            <th scope="col">Orçamentos</th>
-            <th scope="col">Ação</th>
+            <th scope="col" class="numeric">Orçamentos</th>
+            <th scope="col" class="col-actions">Ação</th>
           </tr>
         </thead>
 
@@ -127,10 +126,10 @@
               <td>{{ project.description }}</td>
               <td>{{ teamName(project.teamId) || '—' }}</td>
 
-              <td>{{ project.budgetCount }}</td>
+              <td class="numeric">{{ project.budgetCount }}</td>
 
-              <td>
-                <a [routerLink]="['/projetos', project.id]">
+              <td class="col-actions">
+                <a [routerLink]="['/projetos', project.id]" [attr.aria-label]="'Abrir o projeto ' + project.code">
                   Abrir
                 </a>
               </td>

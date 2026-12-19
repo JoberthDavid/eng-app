@@ -7,15 +7,73 @@
   min-width: 0;
 }
 
-/* Voltar + ações empilhados à direita do título */
-.header-side {
+/* Status ao lado do título */
+.budget-status {
+  margin-left: var(--space-2);
+  vertical-align: middle;
+}
+
+/* Dados do orçamento: lista compacta + fonte das quantidades */
+.budget-facts {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   align-items: flex-end;
-  gap: var(--space-3);
+  justify-content: space-between;
+  gap: var(--space-4) var(--space-8);
+  margin-bottom: var(--space-6);
+
+  dl {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3) var(--space-8);
+    margin: 0;
+  }
+
+  dt {
+    @include caps-label;
+  }
+
+  dd {
+    margin: var(--space-1) 0 0;
+    color: var(--color-text);
+    font-weight: var(--font-weight-semibold);
+  }
 
   @include below($bp-sm) {
-    align-items: flex-start;
+    dl {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      width: 100%;
+    }
+  }
+}
+
+.quantity-source {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+
+  label {
+    @include caps-label;
+  }
+
+  select {
+    @include control;
+
+    width: auto;
+    min-width: 15rem;
+  }
+
+  a {
+    font-size: var(--font-size-sm);
+  }
+
+  @include below($bp-sm) {
+    select {
+      width: 100%;
+      min-width: 0;
+    }
   }
 }
 
@@ -127,14 +185,6 @@
       width: 100%;
     }
   }
-
-  .services-card {
-    overflow-x: auto;
-
-    > table {
-      min-width: 640px;
-    }
-  }
 }
 
 /* Composição de transporte importada (UC10), logo abaixo da principal. */
@@ -155,20 +205,10 @@
   border-bottom: 1px solid var(--color-border);
 }
 
-// Fonte das quantidades (UC12): seletor e link para os planos no cartão.
-.summary-card select {
-  margin-top: var(--space-1, 4px);
-  max-width: 100%;
-}
-
-.summary-link {
-  display: inline-block;
-  margin-top: var(--space-1, 4px);
-  font-size: 0.85em;
-}
-
 .structure-hint {
-  margin: 0 0 var(--space-3);
+  margin: 0;
+  padding: var(--space-3) var(--space-5);
+  border-bottom: var(--border-width) solid var(--color-divider);
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
 }

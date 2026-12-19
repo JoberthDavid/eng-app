@@ -18,64 +18,57 @@
 
         <h1>
           {{ budget.description || 'Orçamento ' + budget.id }}
+          <span class="badge budget-status" [class.badge--success]="isFinalized" data-testid="budget-status">
+            {{ statusLabels[budget.status] }}
+          </span>
         </h1>
 
         <p>
-          {{ budget.highway || '—' }}
-          ·
+          @if (budget.highway) {
+            {{ budget.highway }} ·
+          }
           {{ budget.sourceFileUf }}
-          ·
-          {{ formatMonthYear(budget.monetaryBaseDate) }}
+          · data-base {{ formatMonthYear(budget.monetaryBaseDate) }}
         </p>
 
       </div>
 
-      <div class="header-side">
+      <div class="header-actions">
 
-        <a
-          class="back-link"
-          [routerLink]="['/projetos', budget.projectId]"
-        >
-          ← {{ project?.code ?? 'Projeto' }}
-        </a>
+        @if (canEdit) {
+          <button
+            type="button"
+            class="secondary-action"
+            [disabled]="isSavingBudget"
+            (click)="openEditBudget()"
+          >
+            Editar dados
+          </button>
+        }
 
-        <div class="section-actions">
+        @for (status of nextStatuses; track status) {
+          <button
+            type="button"
+            [class]="status === 'DRAFT' || isFinalized ? 'secondary-action' : 'primary-action'"
+            [attr.data-status]="status"
+            [disabled]="isSavingBudget"
+            (click)="changeStatus(status)"
+          >
+            {{ statusActionLabel(status) }}
+          </button>
+        }
 
-          @if (canEdit) {
-            <button
-              type="button"
-              class="secondary-action"
-              [disabled]="isSavingBudget"
-              (click)="openEditBudget()"
-            >
-              Editar dados
-            </button>
-          }
-
-          @for (status of nextStatuses; track status) {
-            <button
-              type="button"
-              [class]="status === 'DRAFT' || isFinalized ? 'secondary-action' : 'primary-action'"
-              [attr.data-status]="status"
-              [disabled]="isSavingBudget"
-              (click)="changeStatus(status)"
-            >
-              {{ statusActionLabel(status) }}
-            </button>
-          }
-
-          @if (budget.status === 'DRAFT' && canEdit) {
-            <button
-              type="button"
-              class="danger-action"
-              [disabled]="isSavingBudget"
-              (click)="deleteBudget()"
-            >
-              Excluir orçamento
-            </button>
-          }
-
-        </div>
+        @if (budget.status === 'DRAFT' && canEdit) {
+          <span class="action-divider" aria-hidden="true"></span>
+          <button
+            type="button"
+            class="danger-action"
+            [disabled]="isSavingBudget"
+            (click)="deleteBudget()"
+          >
+            Excluir orçamento
+          </button>
+        }
 
       </div>
 
@@ -107,91 +100,64 @@
     }
 
 
-    <section class="summary">
+    <!-- Valores do orçamento: o total primeiro -->
+    <section class="summary summary--financial" aria-label="Valores do orçamento" [attr.aria-busy]="isCalculatingCosts">
 
-      <div class="summary-card">
-
-        <span class="label">
-          Rodovia
-        </span>
-
-        <strong>
-          {{ budget.highway || '—' }}
+      <div class="summary-card summary-card--total">
+        <span class="label">Total com BDI</span>
+        <strong data-testid="total-price">
+          {{ isCalculatingCosts ? 'Calculando...' : formatMoney(budget.totalPrice ?? '—') }}
         </strong>
-
       </div>
 
-
       <div class="summary-card">
-
-        <span class="label">
-          UF
-        </span>
-
+        <span class="label">Custo direto</span>
         <strong>
-          {{ budget.sourceFileUf }}
+          {{ isCalculatingCosts ? 'Calculando...' : formatMoney(budget.totalCost) }}
         </strong>
-
       </div>
 
-
       <div class="summary-card">
-
-        <span class="label">
-          Data-base
-        </span>
-
+        <span class="label">BDI</span>
         <strong>
-          {{ formatMonthYear(budget.monetaryBaseDate) }}
+          {{ isCalculatingCosts ? 'Calculando...' : formatMoney(budget.totalBdi ?? '—') }}
         </strong>
-
       </div>
 
-
-      <div class="summary-card">
-
-        <span class="label">
-          Metodologia
-        </span>
-
-        <strong>
-          {{ budget.methodology }}
-        </strong>
-
-      </div>
+    </section>
 
 
-      <div class="summary-card">
+    <!-- Dados do orçamento -->
+    <section class="card budget-facts" aria-label="Dados do orçamento">
+      <dl>
+        <div>
+          <dt>Rodovia</dt>
+          <dd>{{ budget.highway || '—' }}</dd>
+        </div>
+        <div>
+          <dt>UF</dt>
+          <dd>{{ budget.sourceFileUf }}</dd>
+        </div>
+        <div>
+          <dt>Data-base</dt>
+          <dd>{{ formatMonthYear(budget.monetaryBaseDate) }}</dd>
+        </div>
+        <div>
+          <dt>Metodologia</dt>
+          <dd>{{ budget.methodology }}</dd>
+        </div>
+        <div>
+          <dt>Sistema</dt>
+          <dd>{{ budget.typeSystem }}</dd>
+        </div>
+        <div>
+          <dt>Status</dt>
+          <dd>{{ statusLabels[budget.status] }}</dd>
+        </div>
+      </dl>
 
-        <span class="label">
-          Sistema
-        </span>
-
-        <strong>
-          {{ budget.typeSystem }}
-        </strong>
-
-      </div>
-
-
-      <div class="summary-card">
-
-        <span class="label">
-          Status
-        </span>
-
-        <strong>
-          {{ statusLabels[budget.status] }}
-        </strong>
-
-      </div>
-
-
-      <div class="summary-card" data-testid="quantity-source">
-
-        <label class="label" for="quantity-source">
-          Quantidades
-        </label>
+      <div class="quantity-source" data-testid="quantity-source">
+        <label for="quantity-source">Quantidades</label>
 
         @if (canEdit) {
           <select
@@ -208,51 +174,10 @@
           <strong>{{ quantitySourceLabels[quantitySource] }}</strong>
         }
 
-        <a class="summary-link" [routerLink]="['/orcamentos', budget.id, 'planos-trabalho']">
+        <a [routerLink]="['/orcamentos', budget.id, 'planos-trabalho']">
           Planos de trabalho
         </a>
-
       </div>
-
-
-      <div class="summary-card">
-
-        <span class="label">
-          Custo direto
-        </span>
-
-        <strong>
-          {{ isCalculatingCosts ? 'Calculando...' : formatMoney(budget.totalCost) }}
-        </strong>
-
-      </div>
-
-
-      <div class="summary-card">
-
-        <span class="label">
-          BDI
-        </span>
-
-        <strong>
-          {{ isCalculatingCosts ? 'Calculando...' : formatMoney(budget.totalBdi ?? '—') }}
-        </strong>
-
-      </div>
-
-
-      <div class="summary-card">
-
-        <span class="label">
-          Total com BDI
-        </span>
-
-        <strong data-testid="total-price">
-          {{ isCalculatingCosts ? 'Calculando...' : formatMoney(budget.totalPrice ?? '—') }}
-        </strong>
-
-      </div>
-
     </section>
 
 
@@ -475,6 +400,7 @@
 
       @if (budget.services.length > 0) {
 
+        <div class="table-scroll">
         <table>
 
           <thead>
@@ -483,9 +409,11 @@
               <th scope="col">Grupo</th>
               <th scope="col">Descrição</th>
               <th scope="col">Unidade</th>
-              <th scope="col">Quantidade</th>
-              <th scope="col">Composições</th>
-              <th scope="col">Ação</th>
+              <th scope="col" class="numeric">Quantidade</th>
+              <th scope="col" class="numeric">Composições</th>
+              @if (editsStructure) {
+                <th scope="col" class="col-actions">Ações</th>
+              }
             </tr>
           </thead>
 
@@ -506,8 +434,8 @@
                     [attr.aria-expanded]="expandedServiceCode === service.code"
                     [attr.aria-label]="
                       expandedServiceCode === service.code
-                        ? 'Recolher serviço'
-                        : 'Expandir serviço'
+                        ? 'Recolher serviço ' + service.code
+                        : 'Expandir serviço ' + service.code
                     "
                   >
                     <span>
@@ -530,17 +458,17 @@
                   {{ service.unit }}
                 </td>
 
-                <td>
+                <td class="numeric">
                   {{ service.quantity }}
                 </td>
 
-              <td>
+              <td class="numeric">
                 <strong>
                   {{ service.compositions.length }}
                 </strong>
               </td>
-              <td>
-                @if (editsStructure) {
+              @if (editsStructure) {
+              <td class="col-actions">
                   <button
                     type="button"
                     class="table-action"
@@ -567,13 +495,13 @@
                   >
                     Excluir
                   </button>
-                }
               </td>
+              }
 
               </tr>
               @if (expandedServiceCode === service.code) {
   <tr class="composition-detail-row">
-    <td colspan="7">
+    <td [attr.colspan]="editsStructure ? 7 : 6">
 
       <div class="composition-detail">
 
@@ -590,16 +518,16 @@
                 <th scope="col">CÓDIGO</th>
                 <th scope="col">DESCRIÇÃO</th>
                 <th scope="col">DATA-BASE</th>
-                <th scope="col">FATOR</th>
+                <th scope="col" class="numeric">FATOR</th>
                 <th scope="col">BDI</th>
                 <th scope="col">
                   <abbr title="Fator de interferência do tráfego: marque as composições executadas com a rodovia em operação">FIT</abbr>
                 </th>
-                <th scope="col">QUANTIDADE</th>
-                <th scope="col">CUSTO UNITÁRIO</th>
-                <th scope="col">CUSTO TOTAL</th>
-                <th scope="col">PREÇO C/ BDI</th>
-                <th scope="col">AÇÃO</th>
+                <th scope="col" class="numeric">QUANTIDADE</th>
+                <th scope="col" class="numeric">CUSTO UNITÁRIO</th>
+                <th scope="col" class="numeric">CUSTO TOTAL</th>
+                <th scope="col" class="numeric">PREÇO C/ BDI</th>
+                <th scope="col" class="col-actions">AÇÕES</th>
               </tr>
             </thead>
             <tbody>
@@ -657,7 +585,7 @@
 
                   } @else {
 
-                    <td>
+                    <td class="numeric">
                       {{ composition.factor }}
                     </td>
 
@@ -681,23 +609,23 @@
                     />
                   </td>
 
-                  <td>
+                  <td class="numeric">
                     {{ composition.quantity }}
                   </td>
 
-                  <td>
+                  <td class="numeric">
                     {{ formatMoney(composition.unitCost) }}
                   </td>
 
-                  <td>
+                  <td class="numeric">
                     {{ formatMoney(composition.totalCost) }}
                   </td>
 
-                  <td>
+                  <td class="numeric">
                     {{ formatMoney(composition.totalPrice ?? '—') }}
                   </td>
 
-                  <td>
+                  <td class="col-actions">
                     <a
                       class="table-action"
                       [routerLink]="[
@@ -776,6 +704,7 @@
           </tbody>
 
         </table>
+        </div>
 
       } @else {
 

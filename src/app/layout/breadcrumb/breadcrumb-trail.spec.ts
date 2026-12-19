@@ -45,6 +45,7 @@ describe('breadcrumbTrail', () => {
     expect(labels('/orcamentos/12/planos-trabalho/7/cronograma')).toEqual([
       'Projetos', 'BR-040', 'Lote 1', 'Plano de trabalho', 'Cronograma do plano',
     ]);
+    expect(breadcrumbTrail('/orcamentos/12/planos-trabalho/7/cronograma', CONTEXT)[3].queryParams).toEqual({ plano: '7' });
   });
 
   it('telas do orçamento abertas com ?orcamento=', () => {

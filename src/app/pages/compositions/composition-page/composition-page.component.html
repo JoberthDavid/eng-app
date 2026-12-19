@@ -16,9 +16,6 @@
         }
       </h1>
     </div>
-    @if (budgetId) {
-      <a class="secondary-action" [routerLink]="['/orcamentos', budgetId]">Serviços do orçamento</a>
-    }
   </header>
 
   @if (finalizedOn) {
@@ -70,6 +67,7 @@
             [calculation]="calculation"
             [sectionTotals]="sectionTotals"
             [scrollable]="true"
+            [showTitle]="false"
             [monetaryBaseDate]="budget?.monetaryBaseDate ?? null"
             [transport]="transport"
             [transportError]="transportError"

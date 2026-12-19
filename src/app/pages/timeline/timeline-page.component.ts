@@ -168,11 +168,6 @@ export class TimelinePageComponent implements OnInit {
     };
   }
 
-  /** Volta para a lista de planos com o plano escolhido. */
-  get planQuery(): Record<string, string> {
-    return this.planId ? { plano: this.planId } : {};
-  }
-
   get editing(): boolean {
     return this.draft !== null;
   }

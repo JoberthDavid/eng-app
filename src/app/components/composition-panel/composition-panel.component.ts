@@ -44,6 +44,13 @@ export class CompositionPanelComponent {
   @Input()
   scrollable = false;
 
+  /**
+   * Repete o código e a descrição no topo do painel. A tela da composição
+   * desliga para a principal, que já tem o título no cabeçalho da página.
+   */
+  @Input()
+  showTitle = true;
+
   /** Data-base dos preços do orçamento (a do cálculo é a da estrutura). */
   @Input()
   monetaryBaseDate: string | null = null;

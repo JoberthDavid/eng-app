@@ -340,7 +340,6 @@ describe('TimelinePageComponent — planos de trabalho (UC12)', () => {
 
     expect(element('[data-testid="timeline-plan"]').textContent).toContain('2026');
     expect(text()).toContain('01/01/2026 a 31/12/2026');
-    expect(text()).toContain('← Plano de trabalho');
     expect(component.readOnly).toBeFalse();
 
     component.startEditing();

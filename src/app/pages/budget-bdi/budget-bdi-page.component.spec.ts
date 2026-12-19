@@ -142,7 +142,8 @@ describe('BudgetBdiPageComponent', () => {
 
     expect(hrefs).toContain('/bdi?novo=1&orcamento=10');
     expect(hrefs).toContain('/bdi/3?orcamento=10');
-    expect(hrefs).toContain('/orcamentos/10');
+    // A volta ao orçamento fica no breadcrumb do app, não na tela.
+    expect(hrefs).not.toContain('/orcamentos/10');
   });
 
   it('mostra a recusa ao desvincular BDI usado', async () => {

@@ -3,14 +3,18 @@
     class="panel-content"
     [class.scrollable]="scrollable">
 
-    <header class="panel-header">
-      <div>
-        <h2 data-testid="composition-title">
-          {{ title }}
-        </h2>
-      </div>
+    <header class="panel-header" [class.panel-header--price-only]="!showTitle">
+      @if (showTitle) {
+        <div>
+          <h2 data-testid="composition-title">
+            {{ title }}
+          </h2>
+        </div>
+      } @else {
+        <span class="panel-price-label">Custo unitário</span>
+      }
 
-      <div class="panel-price">
+      <div class="panel-price" data-testid="composition-unit-cost">
         @if (calculation) {
           <strong>
             R$ {{ calculation.unit_cost | number:'1.2-2':'pt-BR' }} / {{ compositionCatalog?.unit }}
@@ -46,7 +50,7 @@
             </span>
 
             <span>
-              Produtividade:
+              Produção da equipe:
               <strong>
                 {{ compositionCatalog?.production }}
               </strong>

@@ -6,7 +6,7 @@ import {
   ChangeDetectorRef,
 } from '@angular/core';
 
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 
 
 import { BudgetApiService } from '../../../core/integrations/budget/budget-api.service';
@@ -79,7 +79,7 @@ const EMPTY_CODES: ReadonlySet<string> = new Set<string>();
 
 @Component({
   selector: 'app-composition-page',
-  imports: [CompositionPanelComponent, CompositionTreeComponent, CompositionStructureEditorComponent, RouterLink],
+  imports: [CompositionPanelComponent, CompositionTreeComponent, CompositionStructureEditorComponent],
   templateUrl: './composition-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './composition-page.component.scss',

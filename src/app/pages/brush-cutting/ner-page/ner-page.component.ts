@@ -12,7 +12,7 @@ import { CommonModule } from '@angular/common';
 
 import { FormsModule } from '@angular/forms';
 
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 
 import { Subscription, finalize } from 'rxjs';
 
@@ -38,7 +38,7 @@ import { refreshView } from '../../../core/view/refresh-view';
 
 @Component({
   selector: 'app-ner-page',
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule],
   templateUrl: './ner-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './ner-page.component.scss',

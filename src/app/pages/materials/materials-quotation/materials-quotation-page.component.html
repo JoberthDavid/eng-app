@@ -13,9 +13,6 @@
     </div>
 
     <div class="header-actions">
-      @if (budgetId) {
-        <a class="back-link" [routerLink]="['/orcamentos', budgetId]">← Orçamento {{ budgetId }}</a>
-      }
       @if (!formOpen && canCreate) {
         <button type="button" class="primary-action" (click)="openForm()" data-testid="new-quotation">Nova cotação</button>
       }
