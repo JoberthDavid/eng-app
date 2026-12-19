@@ -12,15 +12,15 @@
     <table class="bdi-table">
       <thead>
         <tr>
-          <th>Grupo</th>
-          <th>Parcela</th>
-          <th>Variável</th>
-          <th>Base</th>
-          <th class="parameter-column">Parâmetro</th>
-          <th class="number">% sobre PV</th>
-          <th class="number">% sobre CD</th>
+          <th scope="col">Grupo</th>
+          <th scope="col">Parcela</th>
+          <th scope="col">Variável</th>
+          <th scope="col">Base</th>
+          <th scope="col" class="parameter-column">Parâmetro</th>
+          <th scope="col" class="number">% sobre PV</th>
+          <th scope="col" class="number">% sobre CD</th>
           @if (editable()) {
-            <th class="action-column">Ações</th>
+            <th scope="col" class="action-column">Ações</th>
           }
         </tr>
       </thead>

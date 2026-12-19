@@ -100,6 +100,22 @@
   gap: var(--space-2);
 }
 
+/* Separa as ações destrutivas das demais no cabeçalho */
+.action-divider {
+  align-self: stretch;
+  width: var(--border-width);
+  margin-inline: var(--space-1);
+  background: var(--color-border);
+}
+
+.page-header .page-actions,
+.page-header .header-actions {
+  @include below($bp-sm) {
+    justify-content: flex-start;
+    width: 100%;
+  }
+}
+
 /* Link de retorno (← Projeto) */
 .back-link {
   display: inline-flex;
@@ -261,6 +277,40 @@
   }
 }
 
+/* Indicadores financeiros: o total vem primeiro e em destaque */
+.summary--financial {
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+
+  strong {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .summary-card--total {
+    grid-column: span 2;
+    border-color: var(--brand-primary);
+    background: var(--color-surface-selected);
+
+    strong {
+      font-size: var(--font-size-2xl);
+      font-weight: var(--font-weight-bold);
+    }
+  }
+
+  @include below($bp-sm) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    .summary-card,
+    > .card {
+      min-height: 0;
+      padding: var(--space-3);
+    }
+
+    strong {
+      font-size: var(--font-size-md);
+    }
+  }
+}
+
 /* Contador ao lado de um título */
 .count,
 .record-count {
@@ -290,6 +340,20 @@
   max-width: 100%;
   overflow-x: auto;
   overscroll-behavior-x: contain;
+
+  /* Sombra nas bordas enquanto houver colunas fora da vista */
+  background:
+    linear-gradient(to right, var(--color-surface) 30%, transparent) left center / 24px 100% no-repeat local,
+    linear-gradient(to left, var(--color-surface) 30%, transparent) right center / 24px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, var(--color-scroll-shadow), transparent) left center / 10px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, var(--color-scroll-shadow), transparent) right center / 10px 100% no-repeat scroll;
+
+  /* No celular a tabela rola na horizontal em vez de espremer as colunas */
+  @include below($bp-sm) {
+    > table:not(.table--fluid) {
+      min-width: 36rem;
+    }
+  }
 }
 
 .data-table,
@@ -344,6 +408,14 @@ td.numeric-cell {
   white-space: nowrap;
 }
 
+/* Coluna de ações da linha: estreita, à direita, sem quebra */
+th.col-actions,
+td.col-actions {
+  width: 1%;
+  text-align: right !important;
+  white-space: nowrap;
+}
+
 /* Valor de destaque numa célula */
 td.strong,
 .strong {
@@ -380,6 +452,16 @@ td.strong,
 /* ------------------------------------------------------------
    Estados e mensagens
    ------------------------------------------------------------ */
+
+/* Região recarregando: mantém o conteúdo visível, levemente apagado */
+[aria-busy='true'] {
+  cursor: progress;
+}
+
+:is(.card, .table-card, .table-scroll, .summary)[aria-busy='true'] > * {
+  opacity: 0.6;
+  transition: opacity var(--transition-fast);
+}
 
 .state-message {
   margin: 0;
@@ -600,11 +682,12 @@ $alert-tones: (
       background-color var(--transition-fast),
       color var(--transition-fast);
 
-    &:hover:not(.active) {
+    &:hover:not(.active, [aria-selected='true']) {
       color: var(--color-text);
     }
 
-    &.active {
+    &.active,
+    &[aria-selected='true'] {
       border-color: var(--color-border);
       background: var(--color-surface);
       box-shadow: var(--shadow-card);

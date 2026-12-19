@@ -26,13 +26,15 @@
   }
 
   <section class="table-card">
-    <div class="quotation-tabs" role="tablist" aria-label="Grupos de insumos">
-      @for (item of tabs; track item.group) {
-        <button type="button" role="tab" class="quotation-tab" [class.active]="item === tab()"
-                [attr.aria-selected]="item === tab()" [attr.data-testid]="'tab-' + item.group" (click)="selectTab(item)">
-          {{ item.label }}
-        </button>
-      }
+    <div class="quotation-tabs">
+      <div class="tabs" role="tablist" aria-label="Grupos de insumos">
+        @for (item of tabs; track item.group) {
+          <button type="button" role="tab" [class.active]="item === tab()"
+                  [attr.aria-selected]="item === tab()" [attr.data-testid]="'tab-' + item.group" (click)="selectTab(item)">
+            {{ item.label }}
+          </button>
+        }
+      </div>
     </div>
 
     <header class="section-header">

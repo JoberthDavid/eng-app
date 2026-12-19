@@ -126,11 +126,11 @@
           <table class="data-table" data-testid="materials-table">
             <thead>
               <tr>
-                <th>Item transportado</th>
-                <th class="numeric">Massa (t)</th>
-                <th class="numeric">Momento (t·km)</th>
-                <th class="numeric">DMT (km)</th>
-                <th class="numeric">Serviços</th>
+                <th scope="col">Item transportado</th>
+                <th scope="col" class="numeric">Massa (t)</th>
+                <th scope="col" class="numeric">Momento (t·km)</th>
+                <th scope="col" class="numeric">DMT (km)</th>
+                <th scope="col" class="numeric">Serviços</th>
               </tr>
             </thead>
             <tbody>
@@ -200,18 +200,18 @@
                 <table class="data-table routes-table">
                   <thead>
                     <tr>
-                      <th>Item</th>
-                      <th class="numeric">t/{{ service.unit }}</th>
-                      <th class="numeric">Massa (t)</th>
-                      <th>Origem</th>
-                      <th>Destino</th>
+                      <th scope="col">Item</th>
+                      <th scope="col" class="numeric">t/{{ service.unit }}</th>
+                      <th scope="col" class="numeric">Massa (t)</th>
+                      <th scope="col">Origem</th>
+                      <th scope="col">Destino</th>
                       @for (v of vias; track v.via) {
-                        <th class="numeric km-col" [title]="v.label">{{ v.short }} (km)</th>
+                        <th scope="col" class="numeric km-col" [title]="v.label">{{ v.short }} (km)</th>
                       }
-                      <th class="numeric">Momento (t·km)</th>
-                      <th class="numeric">DMT (km)</th>
+                      <th scope="col" class="numeric">Momento (t·km)</th>
+                      <th scope="col" class="numeric">DMT (km)</th>
                       @if (!readOnly) {
-                        <th></th>
+                        <th scope="col"></th>
                       }
                     </tr>
                   </thead>
@@ -353,9 +353,9 @@
           <table class="data-table" data-testid="transports-table">
             <thead>
               <tr>
-                <th>Transporte</th>
-                <th>Via</th>
-                <th class="numeric">Momento (t·km)</th>
+                <th scope="col">Transporte</th>
+                <th scope="col">Via</th>
+                <th scope="col" class="numeric">Momento (t·km)</th>
               </tr>
             </thead>
             <tbody>

@@ -268,16 +268,16 @@
           <table class="table--grid origins-table">
             <thead>
               <tr>
-                <th>Origem</th>
-                <th>Município/UF</th>
-                <th>Materiais</th>
+                <th scope="col">Origem</th>
+                <th scope="col">Município/UF</th>
+                <th scope="col">Materiais</th>
                 @if (hasSuggestions) {
-                  <th class="numeric" title="Linha reta × fator de sinuosidade">Sugestão (km)</th>
+                  <th scope="col" class="numeric" title="Linha reta × fator de sinuosidade">Sugestão (km)</th>
                 }
                 @for (v of vias; track v.via) {
-                  <th class="numeric" [title]="v.label">{{ v.short }}</th>
+                  <th scope="col" class="numeric" [title]="v.label">{{ v.short }}</th>
                 }
-                <th class="numeric">Total</th>
+                <th scope="col" class="numeric">Total</th>
               </tr>
             </thead>
             <tbody>
@@ -349,11 +349,11 @@
         <table class="table--grid">
           <thead>
             <tr>
-              <th>Código</th>
-              <th>Material</th>
-              <th>Origem</th>
-              <th class="numeric">Preço nas composições</th>
-              <th>Situação</th>
+              <th scope="col">Código</th>
+              <th scope="col">Material</th>
+              <th scope="col">Origem</th>
+              <th scope="col" class="numeric">Preço nas composições</th>
+              <th scope="col">Situação</th>
             </tr>
           </thead>
           <tbody>
@@ -417,11 +417,11 @@
         <table class="table--grid">
           <thead>
             <tr>
-              <th>Código</th>
-              <th>Material</th>
-              <th>Origem do transporte</th>
-              <th class="numeric">Transporte (R$/t)</th>
-              <th>Composições</th>
+              <th scope="col">Código</th>
+              <th scope="col">Material</th>
+              <th scope="col">Origem do transporte</th>
+              <th scope="col" class="numeric">Transporte (R$/t)</th>
+              <th scope="col">Composições</th>
             </tr>
           </thead>
           <tbody>
@@ -569,20 +569,20 @@
         <table class="table--grid bituminous-table">
           <thead>
             <tr>
-              <th class="sticky-code">Código</th>
-              <th class="sticky-material">Material</th>
-              <th class="origin">Origem</th>
-              <th class="numeric">ICMS (%)</th>
-              <th class="numeric" title="Mês e local do preço da ANP">Mês ANP</th>
-              <th class="numeric" title="Preço da ANP sem tributos, na unidade do SICRO">Preço ANP</th>
-              <th class="numeric" title="Reajuste do mês da ANP até a data-base">Reajuste</th>
-              <th class="numeric">Preço reajustado</th>
-              <th class="numeric" title="Preço reajustado ÷ (1 − ICMS) × (1 + BDI)">Preço c/ ICMS e BDI</th>
-              <th class="numeric">km</th>
-              <th class="numeric" title="Σ km × custo da composição de transporte do SICRO">Frete</th>
-              <th class="numeric" title="Frete ÷ (1 − ICMS) × (1 + BDI)">Frete c/ ICMS e BDI</th>
-              <th class="numeric">Posto na obra</th>
-              <th class="adopted-header">Adotado</th>
+              <th scope="col" class="sticky-code">Código</th>
+              <th scope="col" class="sticky-material">Material</th>
+              <th scope="col" class="origin">Origem</th>
+              <th scope="col" class="numeric">ICMS (%)</th>
+              <th scope="col" class="numeric" title="Mês e local do preço da ANP">Mês ANP</th>
+              <th scope="col" class="numeric" title="Preço da ANP sem tributos, na unidade do SICRO">Preço ANP</th>
+              <th scope="col" class="numeric" title="Reajuste do mês da ANP até a data-base">Reajuste</th>
+              <th scope="col" class="numeric">Preço reajustado</th>
+              <th scope="col" class="numeric" title="Preço reajustado ÷ (1 − ICMS) × (1 + BDI)">Preço c/ ICMS e BDI</th>
+              <th scope="col" class="numeric">km</th>
+              <th scope="col" class="numeric" title="Σ km × custo da composição de transporte do SICRO">Frete</th>
+              <th scope="col" class="numeric" title="Frete ÷ (1 − ICMS) × (1 + BDI)">Frete c/ ICMS e BDI</th>
+              <th scope="col" class="numeric">Posto na obra</th>
+              <th scope="col" class="adopted-header">Adotado</th>
             </tr>
           </thead>
 

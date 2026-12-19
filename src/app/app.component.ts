@@ -11,6 +11,7 @@ import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 
 import { ConfirmDialogComponent } from './core/dialog/confirm-dialog.component';
+import { BreadcrumbComponent } from './layout/breadcrumb/breadcrumb.component';
 import { SidebarComponent } from './layout/sidebar/sidebar.component';
 import { refreshView } from './core/view/refresh-view';
 
@@ -18,7 +19,7 @@ type ThemePreference = 'light' | 'dark' | 'system';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, SidebarComponent, ConfirmDialogComponent],
+  imports: [RouterOutlet, SidebarComponent, BreadcrumbComponent, ConfirmDialogComponent],
   templateUrl: './app.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './app.component.scss',
@@ -28,7 +29,6 @@ export class AppComponent {
 
   appName = 'ENG-APP';
   appSubtitle = 'Engenharia';
-  currentSection = 'Projetos';
 
   mobileNavigationOpen = false;
   themePreference: ThemePreference = 'system';
@@ -57,8 +57,6 @@ export class AppComponent {
       .pipe(filter((event) => event instanceof NavigationEnd))
       .pipe(refreshView(this.cdr))
       .subscribe(() => {
-        this.currentSection = this.getSectionFromRoute(this.router.url);
-
         this.closeMobileNavigation();
       });
 
@@ -68,8 +66,6 @@ export class AppComponent {
     });
 
     this.mediaQuery?.addEventListener('change', this.onSystemThemeChange);
-
-    this.currentSection = this.getSectionFromRoute(this.router.url);
   }
 
   get isAuthenticationPage(): boolean {
@@ -154,45 +150,4 @@ export class AppComponent {
     document.documentElement.setAttribute('data-theme', this.themePreference);
   }
 
-  private getSectionFromRoute(url: string): string {
-    /*
-     * Rotas de um orçamento: /orcamentos/:id/<seção>.
-     * Verificadas antes de /orcamentos.
-     */
-    const budgetSections: Array<[string, string]> = [
-      ['/composicoes/', 'Composições'],
-      ['/curva-abc', 'Curva ABC'],
-      ['/cronograma', 'Cronograma'],
-      ['/bdi', 'BDI'],
-      ['/comentarios', 'Comentários'],
-      ['/transportes', 'Transportes'],
-      ['/mobilizacao', 'Mobilização de equipamentos'],
-      ['/fit', 'FIT'],
-      ['/materiais-asfalticos', 'Materiais asfálticos'],
-      ['/planos-trabalho', 'Planos de trabalho'],
-      ['/valores-insumo', 'Valores de insumo'],
-      ['/cotacoes', 'Cotações'],
-    ];
-
-    if (url.startsWith('/orcamentos')) {
-      const section = budgetSections.find(([segment]) => url.includes(segment));
-
-      return section ? section[1] : 'Orçamentos';
-    }
-
-    const sections: Array<[string, string]> = [
-      ['/bdi', 'BDI'],
-      ['/projetos', 'Projetos'],
-      ['/cotacao-materiais', 'Pesquisa de preços de materiais'],
-      ['/materiais-asfalticos', 'Materiais asfálticos'],
-      ['/materiais', 'Materiais'],
-      ['/ocorrencias', 'Mapa de ocorrências'],
-      ['/ner', 'NER'],
-      ['/equipes', 'Equipes'],
-    ];
-
-    const section = sections.find(([prefix]) => url.startsWith(prefix));
-
-    return section ? section[1] : 'Projetos';
-  }
 }

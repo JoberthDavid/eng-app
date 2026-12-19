@@ -17,6 +17,7 @@ import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter, forkJoin, map } from 'rxjs';
 
 import { AuthService } from '../../core/auth/auth.service';
+import { NavigationContextService } from '../../core/navigation/navigation-context.service';
 import { BudgetApiService } from '../../core/integrations/budget/budget-api.service';
 import { Budget } from '../../models/budget.model';
 import { ProjectService } from '../../services/project.service';
@@ -68,6 +69,8 @@ export class SidebarComponent {
   private readonly router = inject(Router);
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
+
+  private readonly navigationContext = inject(NavigationContextService);
 
   readonly appName = input('ENG-APP');
 
@@ -164,6 +167,20 @@ export class SidebarComponent {
         if (isReferenceUrl(url)) {
           this.referencesOpen.set(true);
         }
+      });
+    });
+
+    // Projeto e orçamento abertos para o breadcrumb da barra superior.
+    effect(() => {
+      const project = this.project();
+      const budget = this.budget();
+      untracked(() => {
+        this.navigationContext.project.set(
+          project ? { id: project.id, code: project.code, description: project.description } : null,
+        );
+        this.navigationContext.budget.set(
+          budget ? { id: budget.id, description: budget.description, projectId: budget.projectId || null } : null,
+        );
       });
     });
 

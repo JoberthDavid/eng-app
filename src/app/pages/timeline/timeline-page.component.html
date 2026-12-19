@@ -88,10 +88,10 @@
           <table>
             <thead>
               <tr>
-                <th>Plano</th>
-                <th>Início</th>
-                <th class="numeric">Prazo</th>
-                <th class="numeric">Valor com BDI</th>
+                <th scope="col">Plano</th>
+                <th scope="col">Início</th>
+                <th scope="col" class="numeric">Prazo</th>
+                <th scope="col" class="numeric">Valor com BDI</th>
               </tr>
             </thead>
             <tbody>
@@ -286,12 +286,12 @@
           <table>
             <thead>
               <tr>
-                <th class="sticky-code">CÓDIGO</th>
-                <th class="sticky-description">DESCRIÇÃO</th>
+                <th scope="col" class="sticky-code">CÓDIGO</th>
+                <th scope="col" class="sticky-description">DESCRIÇÃO</th>
                 @for (month of visibleMonths; track month.number) {
-                  <th class="month-header">{{ month.label }}</th>
+                  <th scope="col" class="month-header">{{ month.label }}</th>
                 }
-                <th class="total-header">{{ editing ? 'SOMA' : 'TOTAL' }}</th>
+                <th scope="col" class="total-header">{{ editing ? 'SOMA' : 'TOTAL' }}</th>
               </tr>
             </thead>
 

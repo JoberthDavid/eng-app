@@ -1,0 +1,76 @@
+@use 'styles/mixins' as *;
+
+:host {
+  display: block;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.breadcrumb ol {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-size-sm);
+}
+
+li {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+
+  /* Os níveis de cima encolhem antes da tela atual. */
+  flex: 0 1 auto;
+
+  &:last-child {
+    flex-shrink: 0.2;
+  }
+
+  & + li::before {
+    content: '›';
+    flex: 0 0 auto;
+    margin: 0 var(--space-2);
+    color: var(--color-text-muted);
+  }
+}
+
+a,
+span {
+  overflow: hidden;
+  max-width: 28ch;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+a {
+  border-radius: var(--radius-sm);
+  color: var(--color-text-secondary);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--color-link);
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+}
+
+[aria-current='page'] {
+  max-width: 40ch;
+  color: var(--color-text);
+  font-weight: var(--font-weight-semibold);
+}
+
+@include below($bp-sm) {
+  .far {
+    display: none;
+  }
+
+  .far + li:not(.far)::before {
+    content: none;
+  }
+}

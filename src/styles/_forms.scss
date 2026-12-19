@@ -39,6 +39,10 @@
   grid-column: span 2;
 
   @include below($bp-sm) {
+    grid-column: 1 / -1;
+  }
+
+  @include below($bp-sm) {
     grid-column: auto;
   }
 }
@@ -193,4 +197,17 @@
   min-width: 5rem;
   min-height: var(--control-height-sm);
   padding: 0 var(--space-2);
+}
+
+/* Campo obrigatório: asterisco no rótulo (o input leva required) */
+.required-mark {
+  margin-left: 2px;
+  color: var(--color-danger-text);
+  font-weight: var(--font-weight-bold);
+}
+
+.form-grid {
+  @include below($bp-sm) {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
