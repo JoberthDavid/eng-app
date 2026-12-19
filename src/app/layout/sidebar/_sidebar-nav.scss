@@ -53,6 +53,11 @@
     outline-offset: 2px;
   }
 
+  &:focus-visible .label {
+    overflow: visible;
+    white-space: normal;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     transition: none;
   }
@@ -70,7 +75,8 @@
   margin: 0;
   padding-inline: var(--space-3);
 
-  @include caps-label(var(--color-sidebar-muted));
+  @include caps-label(var(--color-sidebar-text));
+  font-weight: var(--font-weight-bold);
 }
 
 /* Nome do projeto ou orçamento aberto, numa linha. */
@@ -89,9 +95,9 @@
   display: block;
   margin: var(--space-3) 0 var(--space-1);
   padding-inline: var(--space-3);
-  color: var(--color-sidebar-muted);
-  font-size: var(--font-size-xs);
-  letter-spacing: 0.02em;
+  color: var(--color-sidebar-text);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
 }
 
 /* <summary> de um <details> do menu, com ▸ / ▾. */
