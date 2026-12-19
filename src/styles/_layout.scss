@@ -243,6 +243,21 @@
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: var(--space-3);
   margin-bottom: var(--space-6);
+
+  /* No celular, dois indicadores por linha em vez de uma pilha */
+  @include below($bp-sm) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    > .summary-card,
+    > .card {
+      min-height: 0;
+      padding: var(--space-3);
+    }
+
+    strong {
+      font-size: var(--font-size-md);
+    }
+  }
 }
 
 .summary-card,
@@ -297,16 +312,8 @@
   }
 
   @include below($bp-sm) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-
-    .summary-card,
-    > .card {
-      min-height: 0;
-      padding: var(--space-3);
-    }
-
-    strong {
-      font-size: var(--font-size-md);
+    .summary-card--total strong {
+      font-size: var(--font-size-xl);
     }
   }
 }

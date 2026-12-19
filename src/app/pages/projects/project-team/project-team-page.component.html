@@ -85,7 +85,7 @@
               <tr>
                 <th scope="col">Membro</th>
                 <th scope="col">Papel</th>
-                <th scope="col">Ação</th>
+                <th scope="col" class="col-actions">Ação</th>
               </tr>
             </thead>
             <tbody>
@@ -98,7 +98,7 @@
                     }
                   </td>
                   <td>{{ member.is_admin ? "Administrador" : "Membro" }}</td>
-                  <td>
+                  <td class="col-actions">
                     @if (member.user_id === myId) {
                       <button
                         type="button"

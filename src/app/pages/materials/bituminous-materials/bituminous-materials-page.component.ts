@@ -285,6 +285,18 @@ export class BituminousMaterialsPageComponent implements OnInit {
     this.loadServices();
   }
 
+  /** Índice da página: rola até a seção sem trocar a rota e leva o foco. */
+  scrollTo(event: Event, id: string): void {
+    event.preventDefault();
+    const target = document.getElementById(id);
+    if (!target) {
+      return;
+    }
+    target.setAttribute('tabindex', '-1');
+    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    target.focus({ preventScroll: true });
+  }
+
   load(): void {
     if (!this.budgetId) {
       this.loading = false;
