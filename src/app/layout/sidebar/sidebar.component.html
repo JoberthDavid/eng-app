@@ -13,33 +13,42 @@
   </nav>
 
   @if (project(); as project) {
-    <nav class="navigation context-navigation" aria-label="Projeto aberto" data-testid="project-nav">
-      <span class="navigation-title">Projeto</span>
-      <span class="context-name" [title]="project.code + ' — ' + project.description">
-        {{ project.code }} — {{ project.description }}
-      </span>
+    <details
+      class="context-navigation project-context"
+      [open]="projectNavOpen()"
+      (toggle)="onProjectNavToggle($event)"
+      data-testid="project-nav"
+    >
+      <summary [attr.aria-label]="'Projeto: ' + project.code + ' — ' + project.description">
+        <span class="project-context-copy">
+          <span class="navigation-title">Projeto</span>
+          <span class="context-name" [title]="project.code + ' — ' + project.description">
+            {{ project.code }} — {{ project.description }}
+          </span>
+        </span>
+      </summary>
 
-      <app-nav-links compact [items]="projectNavItems()" (navigate)="closeNavigation()" />
+      <nav class="project-context-content" aria-label="Projeto aberto">
+        <app-nav-links compact [items]="projectNavItems()" (navigate)="closeNavigation()" />
 
-      @if (project.budgets.length > 0) {
-        <span class="navigation-subtitle">Orçamentos do projeto</span>
-        <!-- Sem destaque de item ativo: quem marca a tela é o menu do
-             orçamento logo abaixo; aqui só o orçamento aberto fica claro. -->
-        @for (item of project.budgets; track item.id) {
-          <a
-            class="budget-link"
-            [routerLink]="['/orcamentos', item.id]"
-            [class.current]="item.id === budgetId()"
-            [attr.aria-current]="item.id === budgetId() ? 'true' : null"
-            [title]="item.description"
-            [attr.data-testid]="'project-nav-budget-' + item.id"
-            (click)="closeNavigation()"
-          >
-            <span class="ellipsis">{{ item.description || 'Orçamento ' + item.id }}</span>
-          </a>
+        @if (project.budgets.length > 0) {
+          <span class="navigation-subtitle">Orçamentos do projeto</span>
+          @for (item of project.budgets; track item.id) {
+            <a
+              class="budget-link"
+              [routerLink]="['/orcamentos', item.id]"
+              [class.current]="item.id === budgetId()"
+              [attr.aria-current]="item.id === budgetId() ? 'true' : null"
+              [title]="item.description"
+              [attr.data-testid]="'project-nav-budget-' + item.id"
+              (click)="closeNavigation()"
+            >
+              <span class="ellipsis">{{ item.description || 'Orçamento ' + item.id }}</span>
+            </a>
+          }
         }
-      }
-    </nav>
+      </nav>
+    </details>
   }
 
   @if (budgetNav(); as nav) {
