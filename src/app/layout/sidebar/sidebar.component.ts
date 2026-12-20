@@ -114,6 +114,10 @@ export class SidebarComponent {
   /** Projeto da URL ou do orçamento aberto. */
   readonly projectId = computed(() => this.urlProjectId() ?? this.budget()?.projectId ?? null);
 
+  readonly projectNavOpen = signal(!this.budgetId());
+
+  private lastProjectNavContext = `${this.projectId() ?? ''}:${this.budgetId() ?? ''}`;
+
   readonly project = signal<SidebarProject | null>(null);
 
   /*
@@ -161,7 +165,15 @@ export class SidebarComponent {
 
     effect(() => {
       const url = this.url();
+      const projectId = this.projectId();
+      const budgetId = this.budgetId();
+      const projectContext = `${projectId ?? ''}:${budgetId ?? ''}`;
       untracked(() => {
+        if (projectContext !== this.lastProjectNavContext) {
+          this.lastProjectNavContext = projectContext;
+          this.projectNavOpen.set(Boolean(projectId) && !budgetId);
+        }
+
         this.refreshContext(url);
 
         if (isReferenceUrl(url)) {
@@ -197,6 +209,10 @@ export class SidebarComponent {
 
   /** Menu conforme o grupo do usuário (o gateway confere de novo). */
   readonly can = (operation: string): boolean => this.authService.can(operation);
+
+  onProjectNavToggle(event: Event): void {
+    this.projectNavOpen.set((event.target as HTMLDetailsElement).open);
+  }
 
   onReferencesToggle(event: Event): void {
     const open = (event.target as HTMLDetailsElement).open;

@@ -38,8 +38,24 @@
 
   @for (group of groups(); track group.label) {
     @if (group.label) {
-      <span class="navigation-subtitle">{{ group.label }}</span>
+      <details
+        class="budget-group"
+        [open]="isGroupOpen(group)"
+        (toggle)="onGroupToggle(group, $event)"
+      >
+        <summary
+          class="navigation-subtitle"
+          [attr.aria-label]="group.label + (isCurrentGroup(group) ? ', contém a página atual' : '')"
+        >
+          <span>{{ group.label }}</span>
+          @if (isCurrentGroup(group)) {
+            <span class="group-current" aria-hidden="true">Atual</span>
+          }
+        </summary>
+        <app-nav-links compact [items]="group.items" (navigate)="navigate.emit()" />
+      </details>
+    } @else {
+      <app-nav-links compact [items]="group.items" (navigate)="navigate.emit()" />
     }
-    <app-nav-links compact [items]="group.items" (navigate)="navigate.emit()" />
   }
 </nav>

@@ -194,6 +194,17 @@ describe('SidebarComponent', () => {
     ).toBe('page');
   });
 
+  it('abre o grupo que contém a tela atual', async () => {
+    const { element } = await render({ url: '/orcamentos/12/bdi' });
+
+    const currentGroup = element.querySelector('.budget-group[open] > summary');
+
+    expect(currentGroup?.textContent).toContain('Preços');
+    expect(currentGroup?.querySelector('.group-current')?.textContent).toBe('Atual');
+    expect(currentGroup?.getAttribute('aria-label')).toBe('Preços, contém a página atual');
+    expect(active(element)).toContain('budget-nav-bdi');
+  });
+
   it('esconde o menu do orçamento sem a permissão de consultá-lo', async () => {
     const { element } = await render({
       url: '/orcamentos/12',
