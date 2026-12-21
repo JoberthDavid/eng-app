@@ -1,3 +1,5 @@
+import type { NerCalculationResponse } from '../core/integrations/ner/ner-station.models';
+
 export type BudgetStatus = 'DRAFT' | 'ACTIVE' | 'FINALIZED';
 
 export const BUDGET_STATUS_LABELS: Record<BudgetStatus, string> = {
@@ -43,6 +45,8 @@ export interface BudgetNer {
   calculationId: number;
   ner: number;
   locationName: string;
+  /** Dados persistidos para exibir o cálculo espacial sem recalculá-lo. */
+  calculation?: NerCalculationResponse;
 }
 
 /**

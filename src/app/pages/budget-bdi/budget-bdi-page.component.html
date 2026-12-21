@@ -177,5 +177,92 @@
 
     </section>
 
+    @for (link of budget.bdis; track link.id) {
+      @if (bdiDetails(link); as detail) {
+        <section class="table-card bdi-detail-card">
+          <div class="section-header">
+            <div>
+              <span class="page-eyebrow">MEMÓRIA DO BDI</span>
+              <h2>{{ detail.name }}</h2>
+              <p>Método: {{ detail.method.method }} · {{ link.compositionCount }} composição(ões) vinculada(s)</p>
+            </div>
+            <a
+              class="table-action"
+              [routerLink]="['/bdi', detail.id]"
+              [queryParams]="{ orcamento: budget.id }"
+            >Consultar cadastro</a>
+          </div>
+
+          @if (detail.observation) {
+            <p class="bdi-observation">{{ detail.observation }}</p>
+          }
+
+          @if (detail.result; as result) {
+            <div class="bdi-result-summary">
+              <div>
+                <span>BDI sobre custo direto</span>
+                <strong>{{ formatPercent(result.bdi_over_cd) }}</strong>
+              </div>
+              <div>
+                <span>BDI sobre preço de venda</span>
+                <strong>{{ formatPercent(result.bdi_over_pv) }}</strong>
+              </div>
+              <div>
+                <span>Fator preço/custo</span>
+                <strong>{{ result.pv_over_cd }}</strong>
+              </div>
+            </div>
+
+            <div class="table-scroll">
+              <table class="bdi-quota-table">
+                <thead>
+                  <tr>
+                    <th>Grupo</th>
+                    <th>Componente</th>
+                    <th>Variável</th>
+                    <th>Parâmetro</th>
+                    <th>Base</th>
+                    <th>Contribuição sobre PV</th>
+                    <th>Contribuição sobre CD</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (quota of detail.quotas; track quota.id) {
+                    @let calculated = calculatedQuota(detail, quota.id);
+                    <tr>
+                      <td>{{ quota.group || '—' }}</td>
+                      <td>{{ quota.description }}</td>
+                      <td>{{ quota.variable }}</td>
+                      <td>{{ formatPercent(quota.percentage) }}</td>
+                      <td>{{ bdiBaseLabel(quota.base) }}</td>
+                      <td>{{ formatPercent(calculated?.pv_percent) }}</td>
+                      <td>{{ formatPercent(calculated?.cd_percent) }}</td>
+                    </tr>
+                  }
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <th colspan="5">Total</th>
+                    <th>{{ formatPercent(result.total_pv_percent) }}</th>
+                    <th>{{ formatPercent(result.total_cd_percent) }}</th>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          } @else {
+            <p class="form-error">
+              Não foi possível apresentar a memória do BDI:
+              {{ detail.result_error || 'as parcelas não produziram um resultado válido.' }}
+            </p>
+          }
+        </section>
+      } @else {
+        <section class="table-card bdi-detail-card">
+          <h2>Detalhamento do BDI indisponível</h2>
+          <p>O cadastro completo de {{ link.name }} ainda não foi carregado.</p>
+        </section>
+      }
+    }
+
   </div>
 }
