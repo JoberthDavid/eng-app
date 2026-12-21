@@ -39,6 +39,52 @@ import {
   HttpErrorResponse
 } from '@angular/common/http';
 
+const mockResponse: NerCalculationResponse = {
+  id: 1,
+  location: {
+    id: 1,
+    name: 'Teste NER',
+    description: 'Teste automatizado',
+    latitude: '-16.601000',
+    longitude: '-49.264000'
+  },
+  station_count: 2,
+  calculation_method: 'INVERSE_DISTANCE',
+  weighted_nere: '4.211718',
+  nerp: 4.21,
+  adjustment: 0,
+  ner: 4,
+  sum_weighted_nere: '0.121658754416',
+  sum_weights: '0.028885781416',
+  norm_reference: 'DNIT 182/2018 - PRO',
+  calculated_at: '2026-11-09T18:22:09.263056Z',
+  stations: [
+    {
+      sequence: 1,
+      station_code: '1750001',
+      station_name: 'Fazenda do Turno',
+      latitude: '-17.079167',
+      longitude: '-50.289444',
+      nere: '4.30',
+      nd: '0.025200',
+      distance_km: '121.397040',
+      weight: '0.008237433137',
+      weighted_nere: '0.035420962489'
+    },
+    {
+      sequence: 2,
+      station_code: '1549001',
+      station_name: 'Goianésia',
+      latitude: '-15.329167',
+      longitude: '-49.121667',
+      nere: '4.40',
+      nd: '0.026320',
+      distance_km: '142.237578',
+      weight: '0.007030490916',
+      weighted_nere: '0.030934160030'
+    }
+  ]
+};
 
 describe('NerPageComponent', () => {
 
@@ -46,71 +92,6 @@ describe('NerPageComponent', () => {
   let component: NerPageComponent;
   let service: jasmine.SpyObj<NerStationService>;
   let projectService: jasmine.SpyObj<ProjectService>;
-
-
-  const mockResponse: NerCalculationResponse = {
-
-    id: 1,
-
-    location: {
-      id: 1,
-      name: 'Teste NER',
-      description: 'Teste automatizado',
-      latitude: '-16.601000',
-      longitude: '-49.264000'
-    },
-
-    station_count: 2,
-
-    calculation_method: 'INVERSE_DISTANCE',
-
-    weighted_nere: '4.211718',
-
-    nerp: 4.21,
-
-    adjustment: 0,
-
-    ner: 4,
-
-    sum_weighted_nere: '0.121658754416',
-
-    sum_weights: '0.028885781416',
-
-    norm_reference: 'DNIT 182/2018 - PRO',
-
-    calculated_at: '2026-11-09T18:22:09.263056Z',
-
-    stations: [
-
-      {
-        sequence: 1,
-        station_code: '1750001',
-        station_name: 'Fazenda do Turno',
-        latitude: '-17.079167',
-        longitude: '-50.289444',
-        nere: '4.30',
-        nd: '0.025200',
-        distance_km: '121.397040',
-        weight: '0.008237433137',
-        weighted_nere: '0.035420962489'
-      },
-
-      {
-        sequence: 2,
-        station_code: '1549001',
-        station_name: 'Goianésia',
-        latitude: '-15.329167',
-        longitude: '-49.121667',
-        nere: '4.40',
-        nd: '0.026320',
-        distance_km: '142.237578',
-        weight: '0.007030490916',
-        weighted_nere: '0.030934160030'
-      }
-
-    ]
-
-  };
 
 
   beforeEach(async () => {
