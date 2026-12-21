@@ -497,8 +497,8 @@ export class WorkPlansPageComponent implements OnInit {
       this.syncQuery();
       this.loadDetail();
     };
-    if (this.dirty) {
-      this.dialog.confirmThen('Descartar as medições não gravadas deste plano?', go, {
+    if (this.dirty || this.fitDirty) {
+      this.dialog.confirmThen('Descartar as medições e a seleção FIT não gravadas deste plano?', go, {
         view: this.cdr,
         confirmLabel: 'Descartar',
       });
@@ -939,6 +939,7 @@ export class WorkPlansPageComponent implements OnInit {
       return;
     }
     const keep = this.dirty ? new Map(this.drafts) : null;
+    const keepFit = this.fitDirty ? new Map(this.fitDrafts) : null;
     this.saving = true;
     const planId = this.selectedPlanId;
     forkJoin({
@@ -956,6 +957,10 @@ export class WorkPlansPageComponent implements OnInit {
           if (keep) {
             keep.forEach((draft, id) => this.drafts.set(id, draft));
             this.dirty = true;
+          }
+          if (keepFit) {
+            keepFit.forEach((applies, id) => this.fitDrafts.set(id, applies));
+            this.fitDirty = true;
           }
           this.message = message;
         },
