@@ -122,6 +122,7 @@ export interface BudgetCalculationResult {
 
 export interface NewBudgetComposition {
   code: string;
+  unit: string;
   /** AAAA-MM-DD */
   referenceDate: string;
   factor: number;
@@ -267,6 +268,7 @@ export class ProjectService {
   ): Observable<CompositionItem> {
     return this.api.addComposition(Number(service.id), {
       composition_id: input.code,
+      unit: input.unit,
       reference_base_date: input.referenceDate,
       factor: String(input.factor),
       ...(input.budgetBdiId
