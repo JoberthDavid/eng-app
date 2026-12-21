@@ -38,7 +38,7 @@ export class SicroCompositionCatalogService {
 
   // Estrutura SICRO analítica: inclui a unidade da composição na data-base.
   private readonly compositionApiUrl =
-    integrationUrl('pricebook-engine', 'composicoes');
+    integrationUrl('pricebook-engine', 'buscar-composicoes');
 
 
   /** Unidade SICRO da composição na data-base de referência informada. */
@@ -47,7 +47,7 @@ export class SicroCompositionCatalogService {
       this.compositionApiUrl,
       {
         params: new HttpParams()
-          .set('generic_item__code', code.trim())
+          .set('generic_item__code__in', code.trim())
           .set('data_base', referenceDate),
       },
     ).pipe(map(response => response.results[0]?.unit ?? ''));
