@@ -32,7 +32,7 @@ import { detectOnPush } from '../../../core/view/detect-on-push.testing';
 const url = (operation: string) => integrationUrl('budget-engine', operation);
 
 const SEARCH_URL = integrationUrl('pricebook-engine', 'buscar-itens');
-const COMPOSITION_URL = integrationUrl('pricebook-engine', 'composicoes');
+const COMPOSITION_URL = integrationUrl('pricebook-engine', 'buscar-composicoes');
 
 const LINK: ApiBudgetBdi = {
   id: 5,
@@ -229,7 +229,7 @@ describe('BudgetPageComponent', () => {
     form.addComposition();
 
     const unitRequest = http.expectOne((req) => req.url === COMPOSITION_URL);
-    expect(unitRequest.request.params.get('generic_item__code')).toBe('4805751');
+    expect(unitRequest.request.params.get('generic_item__code__in')).toBe('4805751');
     expect(unitRequest.request.params.get('data_base')).toBe('2025-04-01');
     unitRequest.flush({ count: 1, next: null, previous: null, results: [{ unit: 'ha' }] });
 
