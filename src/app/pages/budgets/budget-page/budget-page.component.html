@@ -520,9 +520,11 @@
                 <th scope="col">DATA-BASE</th>
                 <th scope="col" class="numeric">FATOR</th>
                 <th scope="col">BDI</th>
-                <th scope="col">
-                  <abbr title="Fator de interferência do tráfego: marque as composições executadas com a rodovia em operação">FIT</abbr>
-                </th>
+                @if (!quantityFromPlans) {
+                  <th scope="col">
+                    <abbr title="Fator de interferência do tráfego: marque as composições executadas com a rodovia em operação">FIT</abbr>
+                  </th>
+                }
                 <th scope="col" class="numeric">QUANTIDADE</th>
                 <th scope="col" class="numeric">CUSTO UNITÁRIO</th>
                 <th scope="col" class="numeric">CUSTO TOTAL</th>
@@ -598,16 +600,18 @@
 
                   }
 
-                  <td class="fit-cell">
-                    <input
-                      type="checkbox"
-                      [checked]="composition.fitApplies === true"
-                      [disabled]="!canEdit || isSavingContent"
-                      [attr.aria-label]="'FIT na composição ' + composition.code + ' do serviço ' + service.code"
-                      [attr.data-testid]="'fit-applies-' + composition.id"
-                      (change)="toggleFit(service, composition, $any($event.target).checked)"
-                    />
-                  </td>
+                  @if (!quantityFromPlans) {
+                    <td class="fit-cell">
+                      <input
+                        type="checkbox"
+                        [checked]="composition.fitApplies === true"
+                        [disabled]="!canEdit || isSavingContent"
+                        [attr.aria-label]="'FIT na composição ' + composition.code + ' do serviço ' + service.code"
+                        [attr.data-testid]="'fit-applies-' + composition.id"
+                        (change)="toggleFit(service, composition, $any($event.target).checked)"
+                      />
+                    </td>
+                  }
 
                   <td class="numeric">
                     {{ composition.quantity }}

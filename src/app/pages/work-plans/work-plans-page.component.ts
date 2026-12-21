@@ -174,6 +174,8 @@ export class WorkPlansPageComponent implements OnInit {
   selectedPlanId: number | null = null;
   drafts = new Map<number, MeasurementDraft>();
   dirty = false;
+  fitDrafts = new Map<number, boolean>();
+  fitDirty = false;
 
   /** Novo plano. */
   showPlanForm = false;
@@ -599,14 +601,31 @@ export class WorkPlansPageComponent implements OnInit {
     this.calculation = null;
   }
 
-  /** Grava as medições alteradas; o servidor recalcula as quantidades. */
+  fitApplies(composition: ApiWorkPlanStructureService['compositions'][number]): boolean {
+    return this.fitDrafts.get(composition.id) ?? composition.fit_applies === true;
+  }
+
+  setFitApplies(composition: ApiWorkPlanStructureService['compositions'][number], applies: boolean): void {
+    this.fitDrafts.set(composition.id, applies);
+    this.fitDirty = true;
+    this.message = '';
+    this.calculation = null;
+  }
+
+  /** Grava medições e seleção FIT do plano; o servidor resolve heranças e recalcula. */
   saveMeasurements(): void {
     const detail = this.detail;
-    if (!detail || !this.editable || this.invalid || !this.dirty) {
+    if (
+      !detail ||
+      !this.editable ||
+      (this.dirty && this.invalid) ||
+      (!this.dirty && !this.fitDirty)
+    ) {
       return;
     }
     const services: ApiWorkPlanMeasurementInput[] = [];
-    for (const [serviceId, draft] of this.drafts) {
+    if (this.dirty) {
+      for (const [serviceId, draft] of this.drafts) {
       const saved = detail.plan.measurements.some((item) => item.service_id === serviceId && !item.inherited);
       if (!draft.measured) {
         if (saved) {
@@ -626,21 +645,34 @@ export class WorkPlansPageComponent implements OnInit {
         direct_quantity: decimalValue(draft.direct_quantity, QUANTITY_PLACES) as string,
         justification: draft.justification.trim(),
       });
+      }
     }
+    const fit_applies = this.fitDirty
+      ? detail.services.flatMap((service) =>
+          service.compositions.map((composition) => ({
+            composition_id: composition.id,
+            fit_applies: this.fitApplies(composition),
+          })),
+        )
+      : undefined;
     this.runDetail(
-      this.api.saveWorkPlanMeasurements(detail.plan.id, services),
-      `Medições do plano ${detail.plan.name} gravadas.`,
+      this.api.saveWorkPlanMeasurements(detail.plan.id, services, fit_applies),
+      this.fitDirty && !this.dirty
+        ? `FIT do plano ${detail.plan.name} gravado.`
+        : `Medições e FIT do plano ${detail.plan.name} gravados.`,
     );
   }
 
   discard(): void {
     this.resetDrafts();
+    this.fitDrafts.clear();
+    this.fitDirty = false;
   }
 
   /** Custo e preço do plano: o cálculo do orçamento com as quantidades do plano. */
   calculate(): void {
     const plan = this.plan;
-    if (!plan || this.dirty) {
+    if (!plan || this.dirty || this.fitDirty) {
       return;
     }
     this.saving = true;
@@ -987,6 +1019,8 @@ export class WorkPlansPageComponent implements OnInit {
   private applyDetail(detail: ApiWorkPlanDetail): void {
     this.detail = detail;
     this.resetDrafts();
+    this.fitDrafts.clear();
+    this.fitDirty = false;
     this.loadPrices(detail);
   }
 

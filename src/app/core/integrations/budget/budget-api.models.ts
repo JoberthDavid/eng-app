@@ -1012,7 +1012,14 @@ export interface ApiWorkPlanStructureService {
   description: string;
   unit: string;
   quantity: string;
-  compositions: { id: number; composition_id: string; reference_base_date: string; factor: string }[];
+  compositions: {
+    id: number;
+    composition_id: string;
+    reference_base_date: string;
+    factor: string;
+    /** FIT definido no plano; herdado da origem quando o plano é repetição. */
+    fit_applies?: boolean;
+  }[];
 }
 
 export interface ApiWorkPlanSummary {
@@ -1077,6 +1084,11 @@ export interface ApiWorkPlanInput {
   end_date?: string;
   mode?: ApiWorkPlanMode;
   source_plan_id?: number | null;
+}
+
+export interface ApiWorkPlanCompositionFitInput {
+  composition_id: number;
+  fit_applies: boolean;
 }
 
 export interface ApiWorkPlanMeasurementInput {
