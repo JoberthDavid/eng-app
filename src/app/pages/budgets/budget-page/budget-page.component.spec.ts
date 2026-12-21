@@ -853,6 +853,7 @@ describe('BudgetPageComponent', () => {
       http.expectOne(url('calcular-orcamento')).flush(calculated('10', '1000'));
       detectOnPush(fixture);
       expect(fixture.nativeElement.querySelector('[data-testid="service-group-S-01"]').textContent.trim()).toBe('01');
+      expect(fixture.nativeElement.querySelector('[data-testid="budget-group-01"]').textContent).toContain('01 — Roçada');
     });
 
     it('muda a fonte das quantidades para a soma dos planos (UC12) e trava a quantidade', async () => {
