@@ -174,8 +174,6 @@ export class WorkPlansPageComponent implements OnInit {
   selectedPlanId: number | null = null;
   drafts = new Map<number, MeasurementDraft>();
   dirty = false;
-  fitDrafts = new Map<number, boolean>();
-  fitDirty = false;
 
   /** Novo plano. */
   showPlanForm = false;
@@ -497,8 +495,8 @@ export class WorkPlansPageComponent implements OnInit {
       this.syncQuery();
       this.loadDetail();
     };
-    if (this.dirty || this.fitDirty) {
-      this.dialog.confirmThen('Descartar as medições e a seleção FIT não gravadas deste plano?', go, {
+    if (this.dirty) {
+      this.dialog.confirmThen('Descartar as medições não gravadas deste plano?', go, {
         view: this.cdr,
         confirmLabel: 'Descartar',
       });
@@ -602,25 +600,30 @@ export class WorkPlansPageComponent implements OnInit {
   }
 
   fitApplies(composition: ApiWorkPlanStructureService['compositions'][number]): boolean {
-    return this.fitDrafts.get(composition.id) ?? composition.fit_applies === true;
+    return composition.fit_applies === true;
   }
 
-  setFitApplies(composition: ApiWorkPlanStructureService['compositions'][number], applies: boolean): void {
-    this.fitDrafts.set(composition.id, applies);
-    this.fitDirty = true;
-    this.message = '';
-    this.calculation = null;
+  /** FIT é configuração da composição no orçamento, compartilhada por todos os planos. */
+  setFitApplies(
+    service: ApiWorkPlanStructureService,
+    composition: ApiWorkPlanStructureService['compositions'][number],
+    applies: boolean,
+  ): void {
+    const item = this.budgetService(service.id);
+    const budgetComposition = this.budgetComposition(service.id, composition.id);
+    if (!this.budgetId || !item || !budgetComposition || this.readOnly || this.saving) {
+      return;
+    }
+    this.runStructure(
+      this.projects.updateComposition(this.budgetId, item, budgetComposition, { fitApplies: applies }),
+      `FIT da composição ${composition.composition_id} atualizado no orçamento.`,
+    );
   }
 
-  /** Grava medições e seleção FIT do plano; o servidor resolve heranças e recalcula. */
+  /** Grava as medições próprias do plano. */
   saveMeasurements(): void {
     const detail = this.detail;
-    if (
-      !detail ||
-      !this.editable ||
-      (this.dirty && this.invalid) ||
-      (!this.dirty && !this.fitDirty)
-    ) {
+    if (!detail || !this.editable || !this.dirty || this.invalid) {
       return;
     }
     const services: ApiWorkPlanMeasurementInput[] = [];
@@ -647,32 +650,20 @@ export class WorkPlansPageComponent implements OnInit {
         });
       }
     }
-    const fit_applies = this.fitDirty
-      ? detail.services.flatMap((service) =>
-          service.compositions.map((composition) => ({
-            composition_id: composition.id,
-            fit_applies: this.fitApplies(composition),
-          })),
-        )
-      : undefined;
     this.runDetail(
-      this.api.saveWorkPlanMeasurements(detail.plan.id, services, fit_applies),
-      this.fitDirty && !this.dirty
-        ? `FIT do plano ${detail.plan.name} gravado.`
-        : `Medições e FIT do plano ${detail.plan.name} gravados.`,
+      this.api.saveWorkPlanMeasurements(detail.plan.id, services),
+      `Medições do plano ${detail.plan.name} gravadas.`,
     );
   }
 
   discard(): void {
     this.resetDrafts();
-    this.fitDrafts.clear();
-    this.fitDirty = false;
   }
 
   /** Custo e preço do plano: o cálculo do orçamento com as quantidades do plano. */
   calculate(): void {
     const plan = this.plan;
-    if (!plan || this.dirty || this.fitDirty) {
+    if (!plan || this.dirty) {
       return;
     }
     this.saving = true;
@@ -939,7 +930,6 @@ export class WorkPlansPageComponent implements OnInit {
       return;
     }
     const keep = this.dirty ? new Map(this.drafts) : null;
-    const keepFit = this.fitDirty ? new Map(this.fitDrafts) : null;
     this.saving = true;
     const planId = this.selectedPlanId;
     forkJoin({
@@ -957,10 +947,6 @@ export class WorkPlansPageComponent implements OnInit {
           if (keep) {
             keep.forEach((draft, id) => this.drafts.set(id, draft));
             this.dirty = true;
-          }
-          if (keepFit) {
-            keepFit.forEach((applies, id) => this.fitDrafts.set(id, applies));
-            this.fitDirty = true;
           }
           this.message = message;
         },
@@ -1024,8 +1010,6 @@ export class WorkPlansPageComponent implements OnInit {
   private applyDetail(detail: ApiWorkPlanDetail): void {
     this.detail = detail;
     this.resetDrafts();
-    this.fitDrafts.clear();
-    this.fitDirty = false;
     this.loadPrices(detail);
   }
 

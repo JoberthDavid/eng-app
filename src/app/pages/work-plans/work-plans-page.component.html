@@ -485,8 +485,8 @@
                               <input
                                 type="checkbox"
                                 [checked]="fitApplies(composition)"
-                                [disabled]="!editable || saving"
-                                (change)="setFitApplies(composition, $any($event.target).checked)"
+                                [disabled]="readOnly || saving"
+                                (change)="setFitApplies(service, composition, $any($event.target).checked)"
                                 [attr.aria-label]="'FIT na composição ' + composition.composition_id + ' do serviço ' + service.code"
                                 [attr.data-testid]="'plan-fit-applies-' + composition.id"
                               />
@@ -534,15 +534,15 @@
         }
 
         <div class="save-bar">
-          @if (dirty || fitDirty) {
-            <span class="muted">Há alterações não gravadas nas medições ou no FIT.</span>
+          @if (dirty) {
+            <span class="muted">Há alterações não gravadas nas medições.</span>
           }
           @if (editable) {
-            <button type="button" class="secondary-action" [disabled]="(!dirty && !fitDirty) || saving" (click)="discard()">Descartar</button>
+            <button type="button" class="secondary-action" [disabled]="!dirty || saving" (click)="discard()">Descartar</button>
             <button type="button" class="primary-action" data-testid="save-measurements"
-              [disabled]="(!dirty && !fitDirty) || (dirty && invalid) || saving" (click)="saveMeasurements()">Calcular e gravar</button>
+              [disabled]="!dirty || invalid || saving" (click)="saveMeasurements()">Calcular e gravar</button>
           }
-          <button type="button" class="secondary-action" data-testid="calculate-plan" [disabled]="dirty || fitDirty || saving"
+          <button type="button" class="secondary-action" data-testid="calculate-plan" [disabled]="dirty || saving"
             (click)="calculate()">Custos do plano</button>
         </div>
       </section>
@@ -556,8 +556,8 @@
             <span class="page-eyebrow">CUSTOS</span>
             <h2>Custo e preço do plano {{ plan.name }}</h2>
             <p class="muted">
-              Cálculo do orçamento com as quantidades e a seleção FIT deste plano; BDI e transportes
-              permanecem os do orçamento. Serviços não medidos ficam fora.
+              Cálculo do orçamento com as quantidades deste plano. FIT, BDI e transportes são
+              configurações compartilhadas do orçamento. Serviços não medidos ficam fora.
             </p>
           </div>
         </div>

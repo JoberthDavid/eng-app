@@ -75,7 +75,6 @@ import {
   ApiWorkPlanDetail,
   ApiWorkPlanInput,
   ApiWorkPlanMeasurementInput,
-  ApiWorkPlanCompositionFitInput,
   ApiBudgetMobilization,
   ApiFitInput,
   ApiMobilizationInput
@@ -480,12 +479,10 @@ export class BudgetApiService {
   saveWorkPlanMeasurements(
     planId: number,
     services: ApiWorkPlanMeasurementInput[],
-    fit_applies?: ApiWorkPlanCompositionFitInput[],
   ): Observable<ApiWorkPlanDetail> {
     return this.http.put<ApiWorkPlanDetail>(operationUrl('gravar-medicoes-plano-trabalho'), {
       plan_id: planId,
       services,
-      ...(fit_applies ? { fit_applies } : {}),
     });
   }
 
