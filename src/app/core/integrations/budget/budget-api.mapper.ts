@@ -104,7 +104,8 @@ export function toBudget(
         ? {
           calculationId: api.ner.calculation_id,
           ner: api.ner.ner,
-          locationName: api.ner.location_name
+          locationName: api.ner.location_name,
+          ...(api.ner.calculation ? { calculation: api.ner.calculation } : {})
         }
         : null
   };

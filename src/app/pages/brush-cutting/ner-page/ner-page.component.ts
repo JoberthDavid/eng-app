@@ -153,6 +153,10 @@ export class NerPageComponent implements OnInit, AfterViewInit, OnDestroy {
       next: (budget) => {
         this.linkedNer = budget.ner ?? null;
         this.budgetFinalized = budget.status === 'FINALIZED';
+
+        if (this.linkedNer?.calculation) {
+          this.applyCalculationResponse(this.linkedNer.calculation);
+        }
       },
       error: (error: unknown) => {
         this.linkError = apiErrorMessage(error);
@@ -162,6 +166,13 @@ export class NerPageComponent implements OnInit, AfterViewInit, OnDestroy {
 
   ngAfterViewInit(): void {
     this.initializeMap();
+
+    // Se a tela foi aberta a partir de um orçamento, restaura o ponto
+    // e as estações do cálculo persistido depois de criar o mapa.
+    if (this.calculationResult && this.isValidCoordinates()) {
+      this.setCalculationPoint(this.latitude!, this.longitude!);
+      this.updateStationMarkers();
+    }
 
     setTimeout(() => {
       this.map?.invalidateSize();
@@ -350,6 +361,41 @@ export class NerPageComponent implements OnInit, AfterViewInit, OnDestroy {
     this.invalidateCalculation();
   }
 
+
+  /**
+   * Restaura a resposta persistida ou aplica a resposta de um cálculo
+   * recém-executado. Os parâmetros e as estações vêm do snapshot oficial.
+   */
+  private applyCalculationResponse(response: NerCalculationResponse): void {
+
+    this.calculationResult = response;
+
+    this.latitude = Number(response.location.latitude);
+    this.longitude = Number(response.location.longitude);
+    this.stationCount = response.station_count;
+    this.adjustment = response.adjustment;
+
+    this.stations = response.stations.map(station => ({
+      code: station.station_code,
+      name: station.station_name,
+      latitude: Number(station.latitude),
+      longitude: Number(station.longitude),
+      nere: Number(station.nere),
+      nd: station.nd === null ? null : Number(station.nd),
+      sequence: station.sequence,
+      distanceKm: Number(station.distance_km),
+      weight: Number(station.weight),
+      weightedNere: Number(station.weighted_nere)
+    }));
+
+    if (this.map && this.isValidCoordinates()) {
+      this.setCalculationPoint(this.latitude!, this.longitude!);
+      this.updateStationMarkers();
+    }
+
+  }
+
+
   /*
    * CÁLCULO OFICIAL
    *
@@ -402,24 +448,7 @@ export class NerPageComponent implements OnInit, AfterViewInit, OnDestroy {
       .pipe(refreshView(this.cdr))
       .subscribe({
         next: (response) => {
-          this.calculationResult = response;
-
-          this.stations = response.stations.map((station) => ({
-            code: station.station_code,
-            name: station.station_name,
-            latitude: Number(station.latitude),
-            longitude: Number(station.longitude),
-            nere: Number(station.nere),
-
-            nd: station.nd === null ? null : Number(station.nd),
-
-            sequence: station.sequence,
-            distanceKm: Number(station.distance_km),
-            weight: Number(station.weight),
-            weightedNere: Number(station.weighted_nere),
-          }));
-
-          this.updateStationMarkers();
+          this.applyCalculationResponse(response);
         },
 
         error: (error) => {

@@ -1,3 +1,57 @@
 .bdis-card .form-field select {
   min-width: 220px;
 }
+
+
+.bdi-detail-card {
+  min-width: 0;
+
+  .section-header p {
+    margin: var(--space-1) 0 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+  }
+}
+
+.bdi-observation {
+  margin: 0 0 var(--space-3);
+  color: var(--color-text-secondary);
+}
+
+.bdi-result-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+
+  > div {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: var(--space-3);
+    border: var(--border-width) solid var(--color-divider);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-secondary);
+  }
+
+  span {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+  }
+
+  strong {
+    font-size: var(--font-size-lg);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.bdi-quota-table {
+  width: 100%;
+  min-width: 720px;
+}
+
+@media (max-width: 640px) {
+  .bdi-result-summary {
+    grid-template-columns: 1fr;
+  }
+}

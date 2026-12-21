@@ -11,7 +11,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 
 import { apiErrorMessage } from '../../core/api/api-error';
-import { Bdi } from '../../models/bdi.model';
+import { Bdi, BdiResult } from '../../models/bdi.model';
 import { Budget, BudgetBdi } from '../../models/budget.model';
 import { BdiService } from '../../services/bdi.service';
 import { ProjectService } from '../../services/project.service';
@@ -87,6 +87,29 @@ export class BudgetBdiPageComponent implements OnInit {
 
   get isFinalized(): boolean {
     return this.budget?.status === 'FINALIZED';
+  }
+
+  /** BDI completo já retornado pelo catálogo, incluindo parcelas e memória calculada. */
+  bdiDetails(link: BudgetBdi): Bdi | undefined {
+    return this.bdiCatalog.find(bdi => bdi.id === link.bdiId);
+  }
+
+  calculatedQuota(detail: Bdi, quotaId: number): BdiResult['quotas'][number] | undefined {
+    return detail.result?.quotas.find(item => item.id === quotaId);
+  }
+
+  formatPercent(value: string | number | null | undefined): string {
+    if (value === null || value === undefined || value === '') {
+      return '—';
+    }
+    const amount = Number(value);
+    return Number.isFinite(amount)
+      ? amount.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 4 }) + ' %'
+      : '—';
+  }
+
+  bdiBaseLabel(base: 'CD' | 'PV'): string {
+    return base === 'CD' ? 'Custo direto' : 'Preço de venda';
   }
 
   /** Vincular e desvincular: orçamento não finalizado e grupo com permissão (o Revisor só lê). */

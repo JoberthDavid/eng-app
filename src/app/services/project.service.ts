@@ -535,7 +535,8 @@ export class ProjectService {
           ? {
             calculationId: response.calculation.id,
             ner: response.calculation.ner,
-            locationName: response.calculation.location.name
+            locationName: response.calculation.location.name,
+            calculation: response.calculation
           }
           : null
       ),

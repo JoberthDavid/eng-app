@@ -1,3 +1,5 @@
+import type { NerCalculationResponse } from '../ner/ner-station.models';
+
 /*
  * ============================================================
  * CONTRATO DA API DE PROJETOS E ORÇAMENTOS (BUDGET-ENGINE)
@@ -116,6 +118,8 @@ export interface ApiBudgetNerSummary {
   calculation_id: number;
   ner: number;
   location_name: string;
+  /** Snapshot completo para reconstituir mapa e memória do cálculo vinculado. */
+  calculation?: NerCalculationResponse;
 }
 
 export interface ApiBudgetDetail extends ApiBudget {
@@ -170,11 +174,7 @@ export interface ApiBudgetCalculationData extends ApiBudgetFinalization {
 /** consultar/vincular-ner-orcamento: o cálculo completo, ou null. */
 export interface ApiBudgetNer {
   budget_id: number;
-  calculation: {
-    id: number;
-    ner: number;
-    location: { name: string };
-  } | null;
+  calculation: NerCalculationResponse | null;
   linked_at: string | null;
 }
 
