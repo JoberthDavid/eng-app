@@ -366,11 +366,11 @@
               <tr>
 
                 <th class="group-column">
-                  Grupo
+                  Código
                 </th>
 
                 <th class="description-column">
-                  Serviço / Composição
+                  Descrição
                 </th>
 
                 <th>
@@ -901,19 +901,15 @@
 
                         <tr class="composition-row">
 
-                          <td></td>
+                          <td>
+                            <span class="composition-code composition-tree">
+                              {{ composition.compositionCode }}
+                            </span>
+                          </td>
 
 
                           <td class="composition-description">
-
-                            <span class="composition-code">
-                              {{ composition.compositionCode }}
-                            </span>
-
-                            <span>
-                              {{ composition.description }}
-                            </span>
-
+                            {{ composition.description }}
                           </td>
 
 

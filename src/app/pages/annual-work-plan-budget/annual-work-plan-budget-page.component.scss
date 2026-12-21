@@ -192,10 +192,15 @@
 }
 
 .composition-code {
+  display: inline-block;
   flex: 0 0 auto;
   color: var(--color-text-secondary);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-bold);
+}
+
+.composition-tree {
+  padding-left: var(--space-5);
 }
 
 /* Catálogo SICRO (linha expandida) */
