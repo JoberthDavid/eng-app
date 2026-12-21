@@ -218,10 +218,11 @@ export class BudgetPageComponent {
   /** Serviços organizados visualmente sob o grupo-pai; sem grupo fica ao final. */
   get serviceSections(): { group: ServiceGroup | null; services: ServiceItem[] }[] {
     const services = this.budget?.services ?? [];
-    const sections = this.serviceGroups.map((group) => ({
-      group,
-      services: services.filter((service) => service.groupId === group.id),
-    }));
+    const sections: { group: ServiceGroup | null; services: ServiceItem[] }[] =
+      this.serviceGroups.map((group) => ({
+        group,
+        services: services.filter((service) => service.groupId === group.id),
+      }));
     const ungrouped = services.filter((service) => !service.groupId);
     if (ungrouped.length) {
       sections.push({ group: null, services: ungrouped });
