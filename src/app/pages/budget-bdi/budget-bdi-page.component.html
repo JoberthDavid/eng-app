@@ -228,15 +228,15 @@
                 </thead>
                 <tbody>
                   @for (quota of detail.quotas; track quota.id) {
-                    @let calculatedQuota = result.quotas.find(item => item.id === quota.id);
+                    @let calculated = calculatedQuota(detail, quota.id);
                     <tr>
                       <td>{{ quota.group || '—' }}</td>
                       <td>{{ quota.description }}</td>
                       <td>{{ quota.variable }}</td>
                       <td>{{ formatPercent(quota.percentage) }}</td>
                       <td>{{ bdiBaseLabel(quota.base) }}</td>
-                      <td>{{ formatPercent(calculatedQuota?.pv_percent) }}</td>
-                      <td>{{ formatPercent(calculatedQuota?.cd_percent) }}</td>
+                      <td>{{ formatPercent(calculated?.pv_percent) }}</td>
+                      <td>{{ formatPercent(calculated?.cd_percent) }}</td>
                     </tr>
                   }
                 </tbody>
