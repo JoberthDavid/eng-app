@@ -23,7 +23,29 @@ const LINK: ApiBudgetBdi = {
 };
 
 const CATALOG = [
-  { id: 3, name: 'BDI padrão', slug: 'bdi-padrao', method: { id: 1, method: 'SICRO' }, observation: '', quotas: [] },
+  {
+    id: 3,
+    name: 'BDI padrão',
+    slug: 'bdi-padrao',
+    method: { id: 1, method: 'SICRO' },
+    observation: 'BDI de referência para obras rodoviárias.',
+    quotas: [
+      { id: 31, group: 'A', description: 'ADMINISTRAÇÃO CENTRAL', percentage: 3, variable: 'AC', base: 'CD' as const },
+      { id: 32, group: 'D', description: 'LUCRO', percentage: 8, variable: 'L', base: 'CD' as const }
+    ],
+    result: {
+      pv_over_cd: '1.12',
+      bdi_over_cd: '12.00',
+      bdi_over_pv: '10.71',
+      quotas: [
+        { id: 31, group: 'A', description: 'ADMINISTRAÇÃO CENTRAL', parameter: '3', pv_percent: '2.68', cd_percent: '3.00' },
+        { id: 32, group: 'D', description: 'LUCRO', parameter: '8', pv_percent: '7.14', cd_percent: '8.00' }
+      ],
+      groups: [{ group: 'A', pv_percent: '2.68', cd_percent: '3.00' }, { group: 'D', pv_percent: '7.14', cd_percent: '8.00' }],
+      total_pv_percent: '9.82',
+      total_cd_percent: '11.00'
+    }
+  },
   { id: 4, name: 'BDI reduzido', slug: 'bdi-reduzido', method: { id: 1, method: 'SICRO' }, observation: '', quotas: [] }
 ];
 
@@ -68,6 +90,21 @@ describe('BudgetBdiPageComponent', () => {
 
     expect(component.unlinkedBdis.map(bdi => bdi.id)).toEqual([4]);
     expect(fixture.nativeElement.textContent).toContain('BDI padrão');
+  });
+
+  it('exibe os componentes e o resultado calculado do BDI vinculado', async () => {
+    await setUp(apiBudgetFixture({ bdis: [LINK] }));
+    fixture.detectChanges();
+
+    const text = fixture.nativeElement.textContent.replace(/\\s+/g, ' ');
+    expect(text).toContain('MEMÓRIA DO BDI');
+    expect(text).toContain('ADMINISTRAÇÃO CENTRAL');
+    expect(text).toContain('LUCRO');
+    expect(text).toContain('3,00 %');
+    expect(text).toContain('8,00 %');
+    expect(text).toContain('12,00 %');
+    expect(text).toContain('Fator preço/custo');
+    expect(text).toContain('BDI de referência para obras rodoviárias.');
   });
 
   it('vincula um BDI ao orçamento', async () => {
