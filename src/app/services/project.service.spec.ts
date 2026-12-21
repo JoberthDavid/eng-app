@@ -106,7 +106,7 @@ describe('ProjectService', () => {
       .addCompositionToService(
         '10',
         serviceItem,
-        { code: '4805751', referenceDate: '2025-04-01', factor: 0.5 },
+        { code: '4805751', unit: 'ha', referenceDate: '2025-04-01', factor: 0.5 },
         { description: 'Roçada manual', unitCost: '50.72' },
       )
       .subscribe();
@@ -116,6 +116,7 @@ describe('ProjectService', () => {
     expect(request.request.body).toEqual({
       service_id: 100,
       composition_id: '4805751',
+      unit: 'ha',
       reference_base_date: '2025-04-01',
       factor: '0.5',
     });
@@ -200,6 +201,7 @@ describe('ProjectService', () => {
     service
       .addCompositionToService('10', budget.services[0], {
         code: '4805751',
+        unit: 'ha',
         referenceDate: '2025-04-01',
         factor: 1,
         budgetBdiId: '5',
