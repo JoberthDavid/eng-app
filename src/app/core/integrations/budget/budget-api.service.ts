@@ -75,6 +75,7 @@ import {
   ApiWorkPlanDetail,
   ApiWorkPlanInput,
   ApiWorkPlanMeasurementInput,
+  ApiWorkPlanCompositionFitInput,
   ApiBudgetMobilization,
   ApiFitInput,
   ApiMobilizationInput

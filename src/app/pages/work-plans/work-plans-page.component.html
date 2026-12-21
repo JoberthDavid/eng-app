@@ -433,7 +433,7 @@
                             [disabled]="!editable" (ngModelChange)="touch()" />
                         </td>
                       } @else {
-                        <td colspan="9" class="muted">Não medido neste plano.</td>
+                        <td [attr.colspan]="summing ? 9 : 8" class="muted">Não medido neste plano.</td>
                       }
                       @if (!readOnly) {
                         <td>

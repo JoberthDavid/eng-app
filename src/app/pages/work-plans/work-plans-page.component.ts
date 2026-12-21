@@ -626,25 +626,25 @@ export class WorkPlansPageComponent implements OnInit {
     const services: ApiWorkPlanMeasurementInput[] = [];
     if (this.dirty) {
       for (const [serviceId, draft] of this.drafts) {
-      const saved = detail.plan.measurements.some((item) => item.service_id === serviceId && !item.inherited);
-      if (!draft.measured) {
-        if (saved) {
-          services.push({ service_id: serviceId, remove: true });
+        const saved = detail.plan.measurements.some((item) => item.service_id === serviceId && !item.inherited);
+        if (!draft.measured) {
+          if (saved) {
+            services.push({ service_id: serviceId, remove: true });
+          }
+          continue;
         }
-        continue;
-      }
-      services.push({
-        service_id: serviceId,
-        quantity_mode: draft.quantity_mode,
-        inventory_quantity: decimalValue(draft.inventory_quantity, QUANTITY_PLACES) as string,
-        inventory_unit: draft.inventory_unit.trim(),
-        effort_source: draft.effort_source,
-        effort_level:
-          draft.effort_source === 'NER' ? '0' : (decimalValue(draft.effort_level, EFFORT_PLACES) as string),
-        effort_unit: draft.effort_unit.trim(),
-        direct_quantity: decimalValue(draft.direct_quantity, QUANTITY_PLACES) as string,
-        justification: draft.justification.trim(),
-      });
+        services.push({
+          service_id: serviceId,
+          quantity_mode: draft.quantity_mode,
+          inventory_quantity: decimalValue(draft.inventory_quantity, QUANTITY_PLACES) as string,
+          inventory_unit: draft.inventory_unit.trim(),
+          effort_source: draft.effort_source,
+          effort_level:
+            draft.effort_source === 'NER' ? '0' : (decimalValue(draft.effort_level, EFFORT_PLACES) as string),
+          effort_unit: draft.effort_unit.trim(),
+          direct_quantity: decimalValue(draft.direct_quantity, QUANTITY_PLACES) as string,
+          justification: draft.justification.trim(),
+        });
       }
     }
     const fit_applies = this.fitDirty
