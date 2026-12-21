@@ -230,16 +230,6 @@ export class BudgetPageComponent {
     return sections;
   }
 
-  groupLabel(service: ServiceItem): string {
-    const group = this.serviceGroups.find((item) => item.id === service.groupId);
-    return group ? group.code : '—';
-  }
-
-  groupTitle(service: ServiceItem): string {
-    const group = this.serviceGroups.find((item) => item.id === service.groupId);
-    return group ? `${group.code} — ${group.description}` : 'Sem grupo';
-  }
-
   openGroupForm(): void {
     this.groupForm.reset({ code: '', description: '' });
     this.groupSaveError = null;
