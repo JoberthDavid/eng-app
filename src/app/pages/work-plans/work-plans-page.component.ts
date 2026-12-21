@@ -599,33 +599,56 @@ export class WorkPlansPageComponent implements OnInit {
     this.calculation = null;
   }
 
-  /** Grava as medições alteradas; o servidor recalcula as quantidades. */
+  fitApplies(composition: ApiWorkPlanStructureService['compositions'][number]): boolean {
+    return composition.fit_applies === true;
+  }
+
+  /** FIT é configuração da composição no orçamento, compartilhada por todos os planos. */
+  setFitApplies(
+    service: ApiWorkPlanStructureService,
+    composition: ApiWorkPlanStructureService['compositions'][number],
+    applies: boolean,
+  ): void {
+    const item = this.budgetService(service.id);
+    const budgetComposition = this.budgetComposition(service.id, composition.id);
+    if (!this.budgetId || !item || !budgetComposition || this.readOnly || this.saving) {
+      return;
+    }
+    this.runStructure(
+      this.projects.updateComposition(this.budgetId, item, budgetComposition, { fitApplies: applies }),
+      `FIT da composição ${composition.composition_id} atualizado no orçamento.`,
+    );
+  }
+
+  /** Grava as medições próprias do plano. */
   saveMeasurements(): void {
     const detail = this.detail;
-    if (!detail || !this.editable || this.invalid || !this.dirty) {
+    if (!detail || !this.editable || !this.dirty || this.invalid) {
       return;
     }
     const services: ApiWorkPlanMeasurementInput[] = [];
-    for (const [serviceId, draft] of this.drafts) {
-      const saved = detail.plan.measurements.some((item) => item.service_id === serviceId && !item.inherited);
-      if (!draft.measured) {
-        if (saved) {
-          services.push({ service_id: serviceId, remove: true });
+    if (this.dirty) {
+      for (const [serviceId, draft] of this.drafts) {
+        const saved = detail.plan.measurements.some((item) => item.service_id === serviceId && !item.inherited);
+        if (!draft.measured) {
+          if (saved) {
+            services.push({ service_id: serviceId, remove: true });
+          }
+          continue;
         }
-        continue;
+        services.push({
+          service_id: serviceId,
+          quantity_mode: draft.quantity_mode,
+          inventory_quantity: decimalValue(draft.inventory_quantity, QUANTITY_PLACES) as string,
+          inventory_unit: draft.inventory_unit.trim(),
+          effort_source: draft.effort_source,
+          effort_level:
+            draft.effort_source === 'NER' ? '0' : (decimalValue(draft.effort_level, EFFORT_PLACES) as string),
+          effort_unit: draft.effort_unit.trim(),
+          direct_quantity: decimalValue(draft.direct_quantity, QUANTITY_PLACES) as string,
+          justification: draft.justification.trim(),
+        });
       }
-      services.push({
-        service_id: serviceId,
-        quantity_mode: draft.quantity_mode,
-        inventory_quantity: decimalValue(draft.inventory_quantity, QUANTITY_PLACES) as string,
-        inventory_unit: draft.inventory_unit.trim(),
-        effort_source: draft.effort_source,
-        effort_level:
-          draft.effort_source === 'NER' ? '0' : (decimalValue(draft.effort_level, EFFORT_PLACES) as string),
-        effort_unit: draft.effort_unit.trim(),
-        direct_quantity: decimalValue(draft.direct_quantity, QUANTITY_PLACES) as string,
-        justification: draft.justification.trim(),
-      });
     }
     this.runDetail(
       this.api.saveWorkPlanMeasurements(detail.plan.id, services),

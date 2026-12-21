@@ -332,6 +332,9 @@
                     <th scope="col" class="numeric">Quantidade</th>
                     <th scope="col" class="numeric">Preço unitário</th>
                     <th scope="col" class="numeric">Preço total</th>
+                    @if (summing) {
+                      <th scope="col">FIT</th>
+                    }
                     <th scope="col">Justificativa</th>
                     @if (!readOnly) {
                       <th scope="col">Estrutura</th>
@@ -422,12 +425,15 @@
                         <td class="numeric" [attr.data-testid]="'total-price-' + service.code">
                           <strong>{{ money(serviceTotal(service)) }}</strong>
                         </td>
+                        @if (summing) {
+                          <td></td>
+                        }
                         <td>
                           <input class="cell-input" [name]="'just-' + service.id" [(ngModel)]="row.justification"
                             [disabled]="!editable" (ngModelChange)="touch()" />
                         </td>
                       } @else {
-                        <td colspan="8" class="muted">Não medido neste plano.</td>
+                        <td [attr.colspan]="summing ? 9 : 8" class="muted">Não medido neste plano.</td>
                       }
                       @if (!readOnly) {
                         <td>
@@ -460,21 +466,32 @@
                         </td>
                       }
                     </tr>
-                    @if (row.measured) {
-                      @for (composition of service.compositions; track composition.id; let index = $index) {
+                    @for (composition of service.compositions; track composition.id; let index = $index) {
                         <tr class="composition-row" [attr.data-testid]="'plan-composition-' + composition.id">
                           <td></td>
                           <td colspan="5" class="composition-label">
                             ↳ <span [attr.data-testid]="'composition-label-' + composition.id">{{ compositionLabel(composition.composition_id) }}</span>
                             · fator {{ number(composition.factor, 0, 6) }}
                           </td>
-                          <td class="numeric">{{ number(compositionQuantity(service.id, composition.factor), 0, 4) }}</td>
+                          <td class="numeric">{{ row.measured ? number(compositionQuantity(service.id, composition.factor), 0, 4) : '—' }}</td>
                           <td class="numeric" [attr.data-testid]="'composition-unit-price-' + composition.id">
-                            {{ money(compositionUnitPrice(service.id, index, composition.composition_id)) }}
+                            {{ row.measured ? money(compositionUnitPrice(service.id, index, composition.composition_id)) : '—' }}
                           </td>
                           <td class="numeric" [attr.data-testid]="'composition-total-' + composition.id">
-                            {{ money(compositionTotal(service.id, index, composition)) }}
+                            {{ row.measured ? money(compositionTotal(service.id, index, composition)) : '—' }}
                           </td>
+                          @if (summing) {
+                            <td class="fit-cell">
+                              <input
+                                type="checkbox"
+                                [checked]="fitApplies(composition)"
+                                [disabled]="readOnly || saving"
+                                (change)="setFitApplies(service, composition, $any($event.target).checked)"
+                                [attr.aria-label]="'FIT na composição ' + composition.composition_id + ' do serviço ' + service.code"
+                                [attr.data-testid]="'plan-fit-applies-' + composition.id"
+                              />
+                            </td>
+                          }
                           <td></td>
                           @if (!readOnly) {
                             <td>
@@ -509,7 +526,6 @@
                           }
                         </tr>
                       }
-                    }
                   }
                 </tbody>
               </table>
@@ -519,7 +535,7 @@
 
         <div class="save-bar">
           @if (dirty) {
-            <span class="muted">Há medições não gravadas (quantidades em prévia).</span>
+            <span class="muted">Há alterações não gravadas nas medições.</span>
           }
           @if (editable) {
             <button type="button" class="secondary-action" [disabled]="!dirty || saving" (click)="discard()">Descartar</button>
@@ -540,8 +556,8 @@
             <span class="page-eyebrow">CUSTOS</span>
             <h2>Custo e preço do plano {{ plan.name }}</h2>
             <p class="muted">
-              Cálculo do orçamento com as quantidades deste plano: composições, BDI, FIT e transportes
-              são os do orçamento; serviços não medidos ficam fora.
+              Cálculo do orçamento com as quantidades deste plano. FIT, BDI e transportes são
+              configurações compartilhadas do orçamento. Serviços não medidos ficam fora.
             </p>
           </div>
         </div>

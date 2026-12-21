@@ -476,7 +476,10 @@ export class BudgetApiService {
     });
   }
 
-  saveWorkPlanMeasurements(planId: number, services: ApiWorkPlanMeasurementInput[]): Observable<ApiWorkPlanDetail> {
+  saveWorkPlanMeasurements(
+    planId: number,
+    services: ApiWorkPlanMeasurementInput[],
+  ): Observable<ApiWorkPlanDetail> {
     return this.http.put<ApiWorkPlanDetail>(operationUrl('gravar-medicoes-plano-trabalho'), {
       plan_id: planId,
       services,

@@ -1012,7 +1012,14 @@ export interface ApiWorkPlanStructureService {
   description: string;
   unit: string;
   quantity: string;
-  compositions: { id: number; composition_id: string; reference_base_date: string; factor: string }[];
+  compositions: {
+    id: number;
+    composition_id: string;
+    reference_base_date: string;
+    factor: string;
+    /** FIT configurado na composição do orçamento, compartilhado por todos os planos. */
+    fit_applies?: boolean;
+  }[];
 }
 
 export interface ApiWorkPlanSummary {
