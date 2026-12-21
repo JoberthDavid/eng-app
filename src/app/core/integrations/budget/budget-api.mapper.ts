@@ -173,6 +173,7 @@ export function toComposition(
   return {
     id: String(api.id),
     code: api.composition_id,
+    unit: api.unit ?? '',
     budgetBdiId:
       api.budget_bdi_id === null ? null : String(api.budget_bdi_id),
     fitApplies: api.fit_applies ?? false,
