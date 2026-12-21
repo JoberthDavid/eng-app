@@ -832,7 +832,11 @@ describe('BudgetPageComponent', () => {
 
     it('cria grupo (UC12) e grava o serviço no grupo escolhido', async () => {
       await openWithComposition();
-      expect(fixture.nativeElement.querySelector('[data-testid="budget-group-none"]').textContent).toContain('Sem grupo');
+      const getServiceGroupCell = () =>
+        fixture.nativeElement.querySelector('[data-testid="service-group-S-01"]') as HTMLTableCellElement;
+
+      expect(getServiceGroupCell().getAttribute('title')).toBe('Sem grupo');
+      expect(getServiceGroupCell().textContent).toContain('—');
 
       component.openGroupForm();
       component.groupForm.setValue({ code: '01', description: 'Roçada' });
@@ -852,7 +856,8 @@ describe('BudgetPageComponent', () => {
       update.flush({ ...WITH_COMPOSITION().services[0], group_id: 6 });
       http.expectOne(url('calcular-orcamento')).flush(calculated('10', '1000'));
       detectOnPush(fixture);
-      expect(fixture.nativeElement.querySelector('[data-testid="budget-group-01"]').textContent).toContain('01 — Roçada');
+      expect(getServiceGroupCell().textContent).toContain('01');
+      expect(getServiceGroupCell().getAttribute('title')).toBe('01 — Roçada');
     });
 
     it('muda a fonte das quantidades para a soma dos planos (UC12) e trava a quantidade', async () => {
