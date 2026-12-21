@@ -924,7 +924,7 @@ describe('BudgetPageComponent', () => {
       expect(component.editsStructure).toBeTrue();
       expect(page.textContent).toContain('+ Composição');
       expect(page.querySelector('[aria-label="Editar serviço S-01"]')).not.toBeNull();
-      expect(page.querySelector('[aria-label^="Remover composição"]')).not.toBeNull();
+      expect(page.querySelector('[aria-label^="Remover composição"]')).toBeNull();
       expect(page.querySelector('[data-testid="structure-in-plans"]')).toBeNull();
     });
 
