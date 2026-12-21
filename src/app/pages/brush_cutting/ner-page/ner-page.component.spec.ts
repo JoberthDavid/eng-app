@@ -370,6 +370,32 @@ describe('NerPageComponent aberto a partir de um orçamento', () => {
 
   });
 
+  it('restaura ponto, parâmetros e estações do NER persistido no orçamento', () => {
+
+    projectService.loadBudget.and.returnValue(of({
+      id: '10',
+      status: 'DRAFT',
+      ner: {
+        calculationId: mockResponse.id,
+        ner: mockResponse.ner,
+        locationName: mockResponse.location.name,
+        calculation: mockResponse
+      }
+    } as Budget));
+
+    component.ngOnInit();
+
+    expect(component.calculationResult?.id).toBe(mockResponse.id);
+    expect(component.latitude).toBe(-15.78);
+    expect(component.longitude).toBe(-47.93);
+    expect(component.stationCount).toBe(2);
+    expect(component.adjustment).toBe(0);
+    expect(component.stations.length).toBe(2);
+    expect(component.stations[0].code).toBe('1750001');
+    expect(component.stations[0].distanceKm).toBe(121.397040);
+
+  });
+
   it('desvincula o NER do orçamento', () => {
 
     spyOn(window, 'confirm').and.returnValue(true);
