@@ -517,8 +517,9 @@
               <tr>
                 <th scope="col">CÓDIGO</th>
                 <th scope="col">DESCRIÇÃO</th>
-                <th scope="col">DATA-BASE</th>
-                <th scope="col" class="numeric">FATOR</th>
+                <th scope="col">UNIDADE</th>
+                <th scope="col">REFERÊNCIA</th>
+                <th scope="col" class="numeric">PROPORÇÃO</th>
                 <th scope="col">BDI</th>
                 @if (!quantityFromPlans) {
                   <th scope="col">
@@ -529,7 +530,6 @@
                 <th scope="col" class="numeric">CUSTO UNITÁRIO</th>
                 <th scope="col" class="numeric">CUSTO TOTAL</th>
                 <th scope="col" class="numeric">PREÇO C/ BDI</th>
-                <th scope="col" class="col-actions">AÇÕES</th>
               </tr>
             </thead>
             <tbody>
@@ -566,49 +566,23 @@
                   </td>
 
                   <td>
+                    {{ composition.unit || '—' }}
+                  </td>
+
+                  <td>
                     {{ formatMonthYear(composition.referenceDate) }}
                   </td>
 
-                  @if (editingComposition === composition) {
+                  <td class="numeric">
+                    {{ formatFactor(composition.factor) }}
+                  </td>
 
-                    <td [formGroup]="compositionEditForm">
-                      <input
-                        class="inline-input"
-                        type="number"
-                        min="0"
-                        step="0.0000000001"
-                        aria-label="Fator da composição"
-                        formControlName="factor"
-                      />
-                    </td>
-
-                    <td [formGroup]="compositionEditForm">
-                      <select
-                        class="inline-input"
-                        aria-label="BDI da composição"
-                        formControlName="budgetBdiId"
-                      >
-                        <option value="">Sem BDI</option>
-                        @for (link of budget.bdis; track link.id) {
-                          <option [value]="link.id">{{ link.name }}</option>
-                        }
-                      </select>
-                    </td>
-
-                  } @else {
-
-                    <td class="numeric">
-                      {{ formatFactor(composition.factor) }}
-                    </td>
-
-                    <td>
-                      {{ bdiName(composition.budgetBdiId) }}
-                      @if (composition.bdiPercent) {
-                        <small>({{ formatPercent(composition.bdiPercent) }})</small>
-                      }
-                    </td>
-
-                  }
+                  <td>
+                    {{ bdiName(composition.budgetBdiId) }}
+                    @if (composition.bdiPercent) {
+                      <small>({{ formatPercent(composition.bdiPercent) }})</small>
+                    }
+                  </td>
 
                   @if (!quantityFromPlans) {
                     <td class="fit-cell">
@@ -639,48 +613,7 @@
                     {{ formatMoney(composition.totalPrice ?? '—') }}
                   </td>
 
-                  <td class="col-actions">
-                    @if (editsStructure) {
-                      @if (editingComposition === composition) {
-                        <button
-                          type="button"
-                          class="table-action"
-                          [disabled]="isSavingContent"
-                          (click)="saveComposition(service)"
-                        >
-                          Salvar
-                        </button>
-
-                        <button
-                          type="button"
-                          class="table-action"
-                          (click)="cancelEditComposition()"
-                        >
-                          Cancelar
-                        </button>
-                      } @else {
-                        <button
-                          type="button"
-                          class="table-action"
-                          [attr.aria-label]="'Editar composição ' + composition.code"
-                          (click)="openEditComposition(composition)"
-                        >
-                          Editar
-                        </button>
-
-                        <button
-                          type="button"
-                          class="table-action danger"
-                          [attr.aria-label]="'Remover composição ' + composition.code"
-                          [disabled]="isSavingContent"
-                          (click)="removeComposition(service, composition)"
-                        >
-                          Remover
-                        </button>
-                      }
-                    }
-                  </td>
-                </tr>
+actions cell                </tr>
               }
             </tbody>
 
