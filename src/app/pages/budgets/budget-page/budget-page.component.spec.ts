@@ -32,6 +32,7 @@ import { detectOnPush } from '../../../core/view/detect-on-push.testing';
 const url = (operation: string) => integrationUrl('budget-engine', operation);
 
 const SEARCH_URL = integrationUrl('pricebook-engine', 'buscar-itens');
+const COMPOSITION_URL = integrationUrl('pricebook-engine', 'composicoes');
 
 const LINK: ApiBudgetBdi = {
   id: 5,
@@ -227,8 +228,14 @@ describe('BudgetPageComponent', () => {
     });
     form.addComposition();
 
+    const unitRequest = http.expectOne((req) => req.url === COMPOSITION_URL);
+    expect(unitRequest.request.params.get('generic_item__code')).toBe('4805751');
+    expect(unitRequest.request.params.get('data_base')).toBe('2025-04-01');
+    unitRequest.flush({ count: 1, next: null, previous: null, results: [{ unit: 'ha' }] });
+
     const request = http.expectOne(url('adicionar-composicao'));
     expect(request.request.body.budget_bdi_id).toBe(5);
+    expect(request.request.body.unit).toBe('ha');
     request.flush({
       id: 8,
       label: 1,
@@ -500,8 +507,11 @@ describe('BudgetPageComponent', () => {
       expect(compositionServiceMock.calculate).toHaveBeenCalledWith(
         jasmine.objectContaining({ reference_base_date: '2023-07-01' }),
       );
+      const unitRequest = http.expectOne((req) => req.url === COMPOSITION_URL);
+      unitRequest.flush({ count: 1, next: null, previous: null, results: [{ unit: 'm' }] });
       const request = http.expectOne(url('adicionar-composicao'));
       expect(request.request.body.reference_base_date).toBe('2023-07-01');
+      expect(request.request.body.unit).toBe('m');
       request.flush({
         id: 9,
         label: 2,
@@ -587,6 +597,7 @@ describe('BudgetPageComponent', () => {
       expect(compositionServiceMock.calculate).not.toHaveBeenCalled();
       const request = http.expectOne(url('adicionar-composicao'));
       expect(request.request.body.composition_id).toBe('PC-0001');
+      expect(request.request.body.unit).toBe('m²');
       request.flush({
         id: 9, label: 2, composition_id: 'PC-0001', reference_base_date: '2023-07-01', factor: '1.000000',
         budget_bdi_id: null,
