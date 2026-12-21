@@ -22,7 +22,6 @@ import {
   BudgetStatus,
   QuantitySource,
   ServiceItem,
-  ServiceGroup,
   CompositionCatalogItem,
   CompositionItem,
 } from '../../../models/budget.model';
@@ -127,7 +126,7 @@ export class BudgetPageComponent {
   readonly compositionEditForm = new FormGroup({
     factor: new FormControl(1, {
       nonNullable: true,
-      validators: [Validators.required, Validators.min(0.000001)],
+      validators: [Validators.required, Validators.min(0.0000000001)],
     }),
     budgetBdiId: new FormControl('', { nonNullable: true }),
   });
@@ -215,19 +214,14 @@ export class BudgetPageComponent {
     return this.budget?.serviceGroups ?? [];
   }
 
-  /** Serviços organizados visualmente sob o grupo-pai; sem grupo fica ao final. */
-  get serviceSections(): { group: ServiceGroup | null; services: ServiceItem[] }[] {
-    const services = this.budget?.services ?? [];
-    const sections: { group: ServiceGroup | null; services: ServiceItem[] }[] =
-      this.serviceGroups.map((group) => ({
-        group,
-        services: services.filter((service) => service.groupId === group.id),
-      }));
-    const ungrouped = services.filter((service) => !service.groupId);
-    if (ungrouped.length) {
-      sections.push({ group: null, services: ungrouped });
-    }
-    return sections;
+  groupLabel(service: ServiceItem): string {
+    const group = this.serviceGroups.find((item) => item.id === service.groupId);
+    return group ? group.code : '—';
+  }
+
+  groupTitle(service: ServiceItem): string {
+    const group = this.serviceGroups.find((item) => item.id === service.groupId);
+    return group ? `${group.code} — ${group.description}` : 'Sem grupo';
   }
 
   openGroupForm(): void {
@@ -967,6 +961,16 @@ export class BudgetPageComponent {
 
   /** Data-base em MM/AAAA (core/format). */
   readonly formatMonthYear = formatMonthYear;
+
+  /** Quantidade do orçamento: precisão visual fixa de três casas decimais. */
+  formatQuantity(value: string | number | null | undefined): string {
+    return formatNumber(value, 3, 3);
+  }
+
+  /** Fator da composição: precisão visual fixa de dez casas decimais. */
+  formatFactor(value: string | number | null | undefined): string {
+    return formatNumber(value, 10, 10);
+  }
 
   formatMoney(value: string): string {
     const normalizedValue = value.trim();
