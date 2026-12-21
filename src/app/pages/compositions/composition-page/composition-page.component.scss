@@ -6,12 +6,80 @@
   min-width: 0;
 }
 
+/* Cabeçalho, estrutura à esquerda (quando há auxiliares) e os painéis
+   da principal e da escolhida, um sobre o outro. */
+.composition-page {
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - var(--content-header-height));
+  min-height: 560px;
+
+  @include below($bp-sm) {
+    height: auto;
+  }
+}
+
+.composition-heading {
+  flex: 0 0 auto;
+  margin-bottom: var(--space-4);
+
+  h1 {
+    font-size: var(--font-size-2xl);
+  }
+
+  h1 small {
+    display: block;
+    margin-top: var(--space-1);
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-md);
+    font-weight: var(--font-weight-normal);
+  }
+}
+
+.composition-body {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  min-height: 0;
+
+  &.with-structure {
+    grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
+  }
+
+  @include below($bp-md) {
+    &.with-structure {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr);
+    }
+  }
+}
+
+.structure-panel {
+  @include surface;
+
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+
+  @include below($bp-md) {
+    max-height: 260px;
+  }
+}
+
+.structure-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: var(--space-2);
+  overflow: auto;
+}
+
 .composition-workspace {
   display: grid;
   grid-template-rows: minmax(0, 1fr);
-  gap: var(--space-6);
-  height: calc(100vh - var(--content-header-height));
-  min-height: 500px;
+  gap: var(--space-4);
+  min-height: 0;
 
   &.has-selected-composition {
     grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);

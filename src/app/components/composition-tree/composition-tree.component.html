@@ -1,13 +1,11 @@
-@if (root) {
-
-  <div class="tree">
-
+@if (root(); as root) {
+  <ul class="tree" role="tree" aria-label="Estrutura da composição">
     <app-composition-tree-node
+      role="none"
       [node]="root"
-      [selectedCode]="selectedCode"
-      (nodeSelected)="onNodeSelected($event)"
+      path=""
+      [selectedPath]="selectedPath()"
+      (pathSelected)="pathSelected.emit($event)"
     />
-
-  </div>
-
+  </ul>
 }

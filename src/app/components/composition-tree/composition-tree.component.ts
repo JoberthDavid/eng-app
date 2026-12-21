@@ -1,40 +1,25 @@
-import {
-  Component,
-  EventEmitter,
-  Input,
-  Output
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 
-import { CompositionTreeNode }
-  from '../../models/composition-tree.model';
+import { CompositionTreeNode } from '../../models/composition-tree.model';
 
-import { CompositionTreeNodeComponent }
-  from '../composition-tree-node/composition-tree-node.component';
+import { CompositionTreeNodeComponent } from '../composition-tree-node/composition-tree-node.component';
 
+/**
+ * Estrutura da composição: a principal e as auxiliares e de tempo fixo,
+ * em qualquer nível. Cada nó é identificado pelo caminho de códigos
+ * desde a raiz ('' é a raiz; '0307731.4011209' um neto).
+ */
 @Component({
   selector: 'app-composition-tree',
-  standalone: true,
-  imports: [
-    CompositionTreeNodeComponent
-  ],
+  imports: [CompositionTreeNodeComponent],
   templateUrl: './composition-tree.component.html',
-  styleUrl: './composition-tree.component.scss'
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './composition-tree.component.scss',
 })
 export class CompositionTreeComponent {
+  readonly root = input<CompositionTreeNode | null>(null);
 
-  @Input()
-  root: CompositionTreeNode | null = null;
+  readonly selectedPath = input('');
 
-  @Input()
-  selectedCode: string | null = null;
-
-  @Output()
-  compositionSelected =
-    new EventEmitter<CompositionTreeNode>();
-
-  onNodeSelected(
-    node: CompositionTreeNode
-  ): void {
-    this.compositionSelected.emit(node);
-  }
+  readonly pathSelected = output<string>();
 }

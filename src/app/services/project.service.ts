@@ -1,6 +1,7 @@
 import {
   Injectable,
-  inject
+  inject,
+  signal
 } from '@angular/core';
 
 import {
@@ -14,8 +15,8 @@ import {
   Budget,
   BudgetBdi,
   BudgetNer,
-  CompositionCatalogItem,
   CompositionItem,
+  ServiceGroup,
   ServiceItem
 } from '../models/budget.model';
 
@@ -31,7 +32,9 @@ import {
   ApiBudgetCalculationRequest,
   ApiBudgetCalculationResponse,
   ApiBudgetCompositionUpdate,
-  ApiBudgetInput
+  ApiBudgetInput,
+  ApiBudgetServiceInput,
+  ApiProjectInput
 } from '../core/integrations/budget/budget-api.models';
 
 import {
@@ -40,17 +43,25 @@ import {
   toBudgetBdi,
   toComposition,
   toProject,
-  toService
+  toService,
+  toServiceGroup
 } from '../core/integrations/budget/budget-api.mapper';
 
-import {
-  DEMO_COMPOSITION_CATALOG
-} from './demo-composition-catalog';
 
 
 export interface NewProject {
   code: string;
   description: string;
+  /** Só enviada quando definida (null tira a equipe). */
+  teamId?: number | null;
+}
+
+function projectInput(input: NewProject): ApiProjectInput {
+  const body: ApiProjectInput = { code: input.code, description: input.description };
+  if (input.teamId !== undefined) {
+    body.team_id = input.teamId;
+  }
+  return body;
 }
 
 export type NewBudget = Required<
@@ -65,6 +76,32 @@ export interface NewService {
   description: string;
   unit: string;
   quantity: number;
+  /** Grupo (UC12): só enviado quando definido; null tira do grupo. */
+  groupId?: string | null;
+}
+
+/** Ordem de exibição: posição, depois código. */
+export function sortGroups(groups: ServiceGroup[]): ServiceGroup[] {
+  return [...groups].sort((a, b) => a.position - b.position || a.code.localeCompare(b.code));
+}
+
+export interface NewServiceGroup {
+  code: string;
+  description: string;
+  position?: number;
+}
+
+function serviceInput(input: NewService): ApiBudgetServiceInput {
+  const body: ApiBudgetServiceInput = {
+    code: input.code,
+    description: input.description,
+    unit: input.unit,
+    quantity: String(input.quantity)
+  };
+  if (input.groupId !== undefined) {
+    body.group_id = input.groupId ? Number(input.groupId) : null;
+  }
+  return body;
 }
 
 /** Campos editáveis de uma composição do orçamento. */
@@ -72,6 +109,7 @@ export interface BudgetCompositionChanges {
   factor?: number;
   /** null retira o BDI. */
   budgetBdiId?: string | null;
+  fitApplies?: boolean;
 }
 
 export interface BudgetCalculationResult {
@@ -84,6 +122,7 @@ export interface BudgetCalculationResult {
 
 export interface NewBudgetComposition {
   code: string;
+  unit: string;
   /** AAAA-MM-DD */
   referenceDate: string;
   factor: number;
@@ -113,6 +152,19 @@ export class ProjectService {
   private readonly projects = new Map<string, Project>();
 
   private readonly budgets = new Map<string, Budget>();
+
+  /**
+   * Muda quando o cache troca um projeto ou orçamento inteiro (o menu
+   * lateral relê). Alterações no lugar não precisam: os objetos são os mesmos.
+   */
+  readonly version = signal(0);
+
+  /** Ao sair: o próximo usuário da aba não vê o cache do anterior. */
+  clearCache(): void {
+    this.projects.clear();
+    this.budgets.clear();
+    this.version.update(value => value + 1);
+  }
 
 
   // ==========================================================
@@ -171,7 +223,7 @@ export class ProjectService {
   // ==========================================================
 
   createProject(input: NewProject): Observable<Project> {
-    return this.api.createProject(input).pipe(
+    return this.api.createProject(projectInput(input)).pipe(
       map(project => this.cacheProject(toProject(project)))
     );
   }
@@ -197,21 +249,16 @@ export class ProjectService {
     budgetId: string,
     input: NewService
   ): Observable<ServiceItem> {
-    return this.api.createService(Number(budgetId), {
-      code: input.code,
-      description: input.description,
-      unit: input.unit,
-      quantity: String(input.quantity)
-    }).pipe(
+    return this.api.createService(Number(budgetId), serviceInput(input)).pipe(
       map(toService),
       tap(service => this.budgets.get(budgetId)?.services.push(service))
     );
   }
 
   /**
-   * Grava a composição no serviço. Os dados de exibição
-   * (descrição, custo unitário já calculado) completam o item
-   * devolvido, já que o orçamento guarda só código, data e fator.
+   * Grava a composição no serviço. Código, unidade, data-base de referência
+   * e fator ficam persistidos no orçamento; descrição e custo unitário
+   * completam os dados de exibição devolvidos à tela.
    */
   addCompositionToService(
     budgetId: string,
@@ -221,6 +268,7 @@ export class ProjectService {
   ): Observable<CompositionItem> {
     return this.api.addComposition(Number(service.id), {
       composition_id: input.code,
+      unit: input.unit,
       reference_base_date: input.referenceDate,
       factor: String(input.factor),
       ...(input.budgetBdiId
@@ -251,7 +299,7 @@ export class ProjectService {
   // aos objetos (orçamento, serviço, composição) já carregados.
 
   updateProject(projectId: string, input: NewProject): Observable<Project> {
-    return this.api.updateProject(Number(projectId), input).pipe(
+    return this.api.updateProject(Number(projectId), projectInput(input)).pipe(
       map(api => {
         const updated = toProject(api);
         const cached = this.projects.get(projectId);
@@ -292,6 +340,7 @@ export class ProjectService {
           budget.methodology = updated.methodology;
           budget.typeSystem = updated.typeSystem;
           budget.status = updated.status;
+          budget.quantitySource = updated.quantitySource;
           budget.domains = updated.domains;
           budget.highway = updated.highway;
           budget.SNV = updated.SNV;
@@ -309,6 +358,7 @@ export class ProjectService {
     return this.api.deleteBudget(Number(budgetId)).pipe(
       tap(() => {
         this.budgets.delete(budgetId);
+        this.version.update(value => value + 1);
 
         const project = projectId ? this.projects.get(projectId) : null;
 
@@ -331,12 +381,7 @@ export class ProjectService {
     service: ServiceItem,
     input: NewService
   ): Observable<ServiceItem> {
-    return this.api.updateService(Number(service.id), {
-      code: input.code,
-      description: input.description,
-      unit: input.unit,
-      quantity: String(input.quantity)
-    }).pipe(
+    return this.api.updateService(Number(service.id), serviceInput(input)).pipe(
       map(toService),
       map(updated => {
         const cached = this.findService(budgetId, service) ?? service;
@@ -345,11 +390,59 @@ export class ProjectService {
         cached.description = updated.description;
         cached.unit = updated.unit;
         cached.quantity = updated.quantity;
+        cached.groupId = updated.groupId;
         cached.compositions.forEach(composition => {
           composition.quantity = updated.quantity * composition.factor;
         });
 
         return cached;
+      })
+    );
+  }
+
+  // ==========================================================
+  // GRUPOS DE SERVIÇOS (UC12) — usados pelo orçamento e pelo PATO
+  // ==========================================================
+
+  createServiceGroup(budgetId: string, input: NewServiceGroup): Observable<ServiceGroup> {
+    return this.api.createServiceGroup(Number(budgetId), input).pipe(
+      map(toServiceGroup),
+      tap(group => {
+        const budget = this.budgets.get(budgetId);
+        if (budget) {
+          budget.serviceGroups = sortGroups([...(budget.serviceGroups ?? []), group]);
+        }
+      })
+    );
+  }
+
+  updateServiceGroup(budgetId: string, groupId: string, input: Partial<NewServiceGroup>): Observable<ServiceGroup> {
+    return this.api.updateServiceGroup(Number(groupId), input).pipe(
+      map(toServiceGroup),
+      tap(group => {
+        const budget = this.budgets.get(budgetId);
+        if (budget) {
+          budget.serviceGroups = sortGroups(
+            (budget.serviceGroups ?? []).map(item => (item.id === group.id ? group : item))
+          );
+        }
+      })
+    );
+  }
+
+  /** Os serviços do grupo ficam sem grupo. */
+  deleteServiceGroup(budgetId: string, groupId: string): Observable<void> {
+    return this.api.deleteServiceGroup(Number(groupId)).pipe(
+      tap(() => {
+        const budget = this.budgets.get(budgetId);
+        if (budget) {
+          budget.serviceGroups = (budget.serviceGroups ?? []).filter(item => item.id !== groupId);
+          budget.services.forEach(service => {
+            if (service.groupId === groupId) {
+              service.groupId = null;
+            }
+          });
+        }
       })
     );
   }
@@ -392,6 +485,10 @@ export class ProjectService {
         changes.budgetBdiId === null ? null : Number(changes.budgetBdiId);
     }
 
+    if (changes.fitApplies !== undefined) {
+      body.fit_applies = changes.fitApplies;
+    }
+
     return this.api.updateComposition(Number(composition.id), body).pipe(
       map(api => {
         const updated = toComposition(api, service.quantity);
@@ -404,6 +501,7 @@ export class ProjectService {
         composition.factor = updated.factor;
         composition.quantity = updated.quantity;
         composition.budgetBdiId = updated.budgetBdiId;
+        composition.fitApplies = updated.fitApplies;
 
         return composition;
       })
@@ -524,13 +622,6 @@ export class ProjectService {
     return null;
   }
 
-  /**
-   * Catálogo de demonstração do formulário de composições.
-   */
-  getCompositions(): CompositionCatalogItem[] {
-    return [...DEMO_COMPOSITION_CATALOG];
-  }
-
 
   // ==========================================================
   // CACHE
@@ -545,6 +636,7 @@ export class ProjectService {
     }
 
     this.projects.set(project.id, project);
+    this.version.update(value => value + 1);
 
     return project;
   }
@@ -586,6 +678,7 @@ export class ProjectService {
 
   private cacheBudget(budget: Budget): Budget {
     this.budgets.set(budget.id, budget);
+    this.version.update(value => value + 1);
 
     return budget;
   }

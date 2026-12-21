@@ -1,0 +1,204 @@
+<div class="page">
+  <header class="page-header">
+    <div>
+      <span class="page-eyebrow">PROJETO {{ project()?.code }}</span>
+      <h1>Equipe do projeto</h1>
+      <p>
+        Os membros da equipe dona veem e editam o projeto e os seus orçamentos.
+        Sem equipe, só o dono vê.
+        @if (project()?.ownerEmail) {
+          Dono: {{ project()?.ownerEmail }}.
+        }
+      </p>
+    </div>
+  </header>
+
+  @if (error()) {
+    <p class="alert alert--danger" role="alert">{{ error() }}</p>
+  }
+  @if (notice()) {
+    <p
+      class="alert alert--success"
+      role="status"
+      data-testid="project-team-notice"
+    >
+      {{ notice() }}
+    </p>
+  }
+
+  @if (loading()) {
+    <p class="state-message" role="status">Carregando…</p>
+  } @else if (project()) {
+    <section class="table-card">
+      <header class="section-header">
+        <div>
+          <span class="page-eyebrow">DONA DO PROJETO</span>
+          <h2 data-testid="project-team-name">
+            {{ teamLabel(project()?.teamId) }}
+          </h2>
+        </div>
+      </header>
+
+      @if (canChangeTeam()) {
+        <form class="team-form" (ngSubmit)="saveTeam()">
+          <div class="form-field">
+            <label for="project-team-select">Trocar a equipe</label>
+            <select
+              id="project-team-select"
+              name="teamId"
+              [(ngModel)]="selectedTeamId"
+            >
+              <option [ngValue]="null">Nenhuma — só o dono vê</option>
+              @for (team of myTeams(); track team.id) {
+                <option [ngValue]="team.id">{{ team.name }}</option>
+              }
+            </select>
+          </div>
+          <button
+            type="submit"
+            class="secondary-action"
+            [disabled]="saving()"
+            data-testid="save-project-team"
+          >
+            Salvar
+          </button>
+        </form>
+      } @else {
+        <p class="muted">Só o dono do projeto troca a equipe.</p>
+      }
+    </section>
+
+    @if (currentTeam(); as team) {
+      <section class="table-card" data-testid="project-team-members">
+        <header class="section-header">
+          <div>
+            <span class="page-eyebrow">{{
+              team.is_admin ? "VOCÊ ADMINISTRA" : "MEMBROS"
+            }}</span>
+            <h2>{{ team.name }}</h2>
+          </div>
+        </header>
+
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Membro</th>
+                <th scope="col">Papel</th>
+                <th scope="col" class="col-actions">Ação</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (member of team.members; track member.user_id) {
+                <tr>
+                  <td>
+                    {{ member.name || member.email }}
+                    @if (member.name) {
+                      <small class="muted">{{ member.email }}</small>
+                    }
+                  </td>
+                  <td>{{ member.is_admin ? "Administrador" : "Membro" }}</td>
+                  <td class="col-actions">
+                    @if (member.user_id === myId) {
+                      <button
+                        type="button"
+                        class="table-action"
+                        [disabled]="saving()"
+                        (click)="removeMember(team, member.user_id)"
+                      >
+                        Sair
+                      </button>
+                    } @else if (team.is_admin) {
+                      <button
+                        type="button"
+                        class="table-action"
+                        [disabled]="saving()"
+                        (click)="removeMember(team, member.user_id)"
+                      >
+                        Retirar
+                      </button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        @if (team.is_admin) {
+          <form class="team-form" (ngSubmit)="addMember(team)">
+            <div class="form-field">
+              <label for="project-team-add"
+                >Incluir membro (e-mail de quem já tem conta)</label
+              >
+              <input
+                id="project-team-add"
+                name="memberDraft"
+                type="email"
+                [(ngModel)]="memberDraft"
+              />
+            </div>
+            <button
+              type="submit"
+              class="secondary-action"
+              [disabled]="saving()"
+            >
+              Incluir
+            </button>
+          </form>
+        }
+      </section>
+    }
+
+    @if (canChangeTeam()) {
+      <section class="table-card">
+        <header class="section-header">
+          <div>
+            <span class="page-eyebrow">NOVA</span>
+            <h2>Criar equipe para este projeto</h2>
+            <p class="muted">
+              Você entra como administrador e a equipe passa a ser a dona do
+              projeto.
+            </p>
+          </div>
+        </header>
+
+        <form class="team-form" (ngSubmit)="createTeam()">
+          <div class="form-field">
+            <label for="project-team-new-name">Nome</label>
+            <input
+              id="project-team-new-name"
+              name="newName"
+              [(ngModel)]="newName"
+              maxlength="150"
+            />
+          </div>
+          <div class="form-field">
+            <label for="project-team-new-members"
+              >E-mails dos membros (opcional)</label
+            >
+            <input
+              id="project-team-new-members"
+              name="newMembers"
+              [(ngModel)]="newMembers"
+              placeholder="ana@exemplo.com, bia@exemplo.com"
+            />
+          </div>
+          <button
+            type="submit"
+            class="primary-action"
+            [disabled]="saving() || !newName.trim()"
+            data-testid="create-project-team"
+          >
+            Criar e usar
+          </button>
+        </form>
+      </section>
+    }
+
+    <p class="muted">
+      Novos usuários entram por convite do administrador do sistema.
+      <a routerLink="/equipes">Ver todas as suas equipes</a>
+    </p>
+  }
+</div>

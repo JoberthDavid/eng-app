@@ -3,6 +3,7 @@
    ============================================================ */
 
 @use 'styles/mixins' as *;
+@use 'sidebar-nav' as nav;
 
 
 :host {
@@ -104,106 +105,106 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-
   padding-inline: var(--space-1);
 }
 
-.navigation a {
-  position: relative;
+/* Projeto aberto, orçamento aberto e páginas gerais: separados do topo. */
+.context-navigation {
+  display: block;
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: var(--border-width) solid var(--color-sidebar-divider);
+}
 
+.project-context > summary {
+  @include nav.nav-summary;
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 48px;
+  padding: var(--space-2) var(--space-3);
+}
+
+.project-context-copy {
   display: flex;
-  align-items: center;
-
-  min-height: 40px;
-
-  padding-inline: var(--space-3);
-
-  border-radius: var(--radius-md);
-
-  color: var(--color-sidebar-muted);
-
-  font-size: var(--font-size-md);
-  font-weight: var(--font-weight-medium);
-
-  text-decoration: none;
-
-  transition:
-    background-color var(--transition-fast),
-    color var(--transition-fast);
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
 }
 
-.navigation a:hover {
-  background: var(--color-sidebar-hover);
-  color: var(--color-sidebar-text);
+.project-context .navigation-title {
+  padding: 0;
 }
 
-.navigation a.active {
-  background: var(--color-sidebar-active);
-  color: var(--color-sidebar-text);
+.project-context .context-name {
+  margin: 0;
+  padding: 0;
 }
 
-.navigation a.active::before {
-  position: absolute;
-  top: 8px;
-  bottom: 8px;
-  left: 0;
-
-  width: 3px;
-
-  border-radius: var(--radius-full);
-
-  background: var(--color-sidebar-indicator);
-
-  content: "";
+.project-context-content {
+  padding-top: var(--space-1);
 }
 
-.navigation a:focus-visible,
-.logout-button:focus-visible {
-  outline: 2px solid var(--color-sidebar-indicator);
-  outline-offset: 2px;
-}
-
-
-/* Menu do orçamento aberto (serviços, BDI, NER, curva ABC...). */
-.budget-navigation {
-  margin-top: var(--space-5);
-}
-
-.budget-navigation a {
-  min-height: 34px;
-
-  font-size: var(--font-size-sm);
+.project-context > summary:focus-visible .context-name {
+  overflow: visible;
+  white-space: normal;
 }
 
 .navigation-title {
-  display: block;
-
-  margin: 0 0 var(--space-1);
-  padding-inline: var(--space-3);
-
-  @include caps-label(var(--color-sidebar-muted));
+  @include nav.nav-title;
 }
 
-
-/* ------------------------------------------------------------
-   ÁRVORE DE COMPOSIÇÕES
-   ------------------------------------------------------------ */
-
-.composition-navigation {
-  min-width: 0;
-
-  margin-top: var(--space-5);
-
-  padding-inline: var(--space-2);
+.context-name {
+  @include nav.context-name;
 }
 
-.composition-navigation-title {
-  display: block;
+.navigation-subtitle {
+  @include nav.nav-subtitle;
+}
 
-  margin: 0 0 var(--space-2);
-  padding-inline: var(--space-2);
+.ellipsis {
+  @include nav.ellipsis;
+}
 
-  @include caps-label(var(--color-sidebar-muted));
+/* Orçamentos do projeto: o aberto fica claro, sem a marca de item ativo
+   (essa fica no menu do orçamento). */
+.budget-link {
+  @include nav.nav-link;
+  @include nav.nav-link-compact;
+
+  min-height: 30px;
+  padding-left: var(--space-5);
+
+  &:focus-visible .ellipsis {
+    overflow: visible;
+    white-space: normal;
+  }
+
+  &.current {
+    color: var(--color-sidebar-text);
+    font-weight: var(--font-weight-semibold);
+  }
+}
+
+/* Páginas gerais (cadastros e referências): grupo recolhível. */
+.reference-navigation {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+
+  > summary {
+    @include nav.nav-summary;
+    @include caps-label(var(--color-sidebar-muted));
+
+    min-height: 34px;
+    margin-bottom: var(--space-1);
+    padding-inline: var(--space-3);
+  }
+}
+
+.logout-button:focus-visible {
+  outline: 2px solid var(--color-sidebar-indicator);
+  outline-offset: 2px;
 }
 
 
@@ -288,8 +289,6 @@
     position: fixed;
     inset: 0 auto 0 0;
 
-    z-index: 50;
-
     width: min(
       var(--sidebar-width),
       calc(100vw - 48px)
@@ -303,9 +302,11 @@
 
     transform: translateX(-100%);
 
+    /* Ao fechar, some só depois de deslizar (atraso = duração do
+       --transition-fast, que traz também a curva e não serve de atraso). */
     transition:
       transform var(--transition-fast),
-      visibility var(--transition-fast);
+      visibility 0s linear 140ms;
   }
 
   :host(.sidebar-host-open) {
@@ -313,14 +314,17 @@
     pointer-events: auto;
 
     transform: translateX(0);
+
+    /* Ao abrir, fica visível na hora: o primeiro link já recebe o foco. */
+    transition:
+      transform var(--transition-fast),
+      visibility 0s;
   }
 
   .sidebar {
     position: static;
 
-    width: 100%;
     height: 100%;
-    min-height: 0;
   }
 }
 
@@ -330,7 +334,8 @@
    ------------------------------------------------------------ */
 
 @media (prefers-reduced-motion: reduce) {
-  :host {
+  :host,
+  :host(.sidebar-host-open) {
     transition: none;
   }
 }

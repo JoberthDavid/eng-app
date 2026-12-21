@@ -1,62 +1,47 @@
 <div class="page">
-
   <!-- CABEÇALHO -->
 
   <header class="page-header">
-
     <div>
-      <div class="eyebrow">
-        ORÇAMENTO
-      </div>
+      <div class="eyebrow">ORÇAMENTO</div>
 
       <h1>BDI</h1>
 
-      <p>
-        Benefícios e Despesas Indiretas
-      </p>
+      <p>Benefícios e Despesas Indiretas</p>
     </div>
 
     <div class="page-actions">
-
       <!-- CONSULTA -->
 
-      <ng-container *ngIf="!isFormEditable">
-
-        <button
-          type="button"
-          class="secondary-action"
-          *ngIf="returnBudgetId"
-          (click)="returnToBudget()"
-        >
-          ← Orçamento
-        </button>
-
-        <button
-          type="button"
-          class="primary-action"
-          (click)="novoBdi()"
-        >
-          Novo
-        </button>
-
-        <button
-          type="button"
-          class="secondary-action"
-          *ngIf="selectedBdi"
-          (click)="router.navigate(
-            ['/bdi', selectedBdi.id],
-            { queryParamsHandling: 'preserve' }
-          )"
-        >
-          Editar
-        </button>
-
-      </ng-container>
+      @if (!isFormEditable) {
+        @if (canCreate) {
+          <button
+            type="button"
+            class="primary-action"
+            data-testid="new-bdi"
+            (click)="novoBdi()"
+          >
+            Novo
+          </button>
+        }
+        @if (selectedBdi && canUpdate) {
+          <button
+            type="button"
+            class="secondary-action"
+            (click)="
+              router.navigate(['/bdi', selectedBdi.id], {
+                queryParamsHandling: 'preserve',
+              })
+            "
+          >
+            Editar
+          </button>
+        }
+      }
 
       <!-- CRIAÇÃO E EDIÇÃO -->
 
-      <ng-container *ngIf="isFormEditable">
-
+      @if (isFormEditable) {
         <button
           type="button"
           class="secondary-action"
@@ -65,7 +50,6 @@
         >
           Cancelar
         </button>
-
         <button
           type="button"
           class="secondary-action"
@@ -74,121 +58,95 @@
         >
           Adicionar parcela
         </button>
-
-        <button
-          type="button"
-          class="primary-action"
-          (click)="saveNewBdi()"
-          [disabled]="isSaving"
-          *ngIf="isCreating"
-        >
-          {{ isSaving ? 'Salvando...' : 'Criar BDI' }}
-        </button>
-
-        <button
-          type="button"
-          class="primary-action"
-          (click)="updateBdi()"
-          [disabled]="isSaving || isDeleting"
-          *ngIf="isEditing"
-        >
-          {{ isSaving ? 'Salvando...' : 'Salvar alterações' }}
-        </button>
-
-        <button
-          type="button"
-          class="danger-action"
-          (click)="deleteBdi()"
-          [disabled]="isSaving || isDeleting"
-          *ngIf="isEditing"
-        >
-          {{ isDeleting ? 'Excluindo...' : 'Excluir' }}
-        </button>
-
-      </ng-container>
-
+        @if (isCreating) {
+          <button
+            type="button"
+            class="primary-action"
+            (click)="saveNewBdi()"
+            [disabled]="isSaving"
+          >
+            {{ isSaving ? "Salvando..." : "Criar BDI" }}
+          </button>
+        }
+        @if (isEditing) {
+          <button
+            type="button"
+            class="primary-action"
+            (click)="updateBdi()"
+            [disabled]="isSaving || isDeleting"
+          >
+            {{ isSaving ? "Salvando..." : "Salvar alterações" }}
+          </button>
+        }
+        @if (isEditing) {
+          <button
+            type="button"
+            class="danger-action"
+            (click)="deleteBdi()"
+            [disabled]="isSaving || isDeleting"
+          >
+            {{ isDeleting ? "Excluindo..." : "Excluir" }}
+          </button>
+        }
+      }
     </div>
-
   </header>
-
 
   <!-- ORIGEM: ORÇAMENTO -->
 
-  <div
-    *ngIf="returnBudgetId"
-    class="alert alert--info return-notice"
-    role="status"
-  >
-    {{
-      isCreating
-        ? 'Ao criar o BDI, ele será vinculado ao orçamento e você retornará automaticamente para ele.'
-        : 'Ao salvar ou cancelar, você retornará automaticamente para o orçamento.'
-    }}
-  </div>
-
+  @if (returnBudgetId) {
+    <div class="alert alert--info return-notice" role="status">
+      {{
+        isCreating
+          ? "Ao criar o BDI, ele será vinculado ao orçamento e você retornará automaticamente para ele."
+          : "Ao salvar ou cancelar, você retornará automaticamente para o orçamento."
+      }}
+    </div>
+  }
 
   <!-- IDENTIFICAÇÃO -->
 
   <section class="table-card">
-
     <div class="section-header">
-
       <div>
         <h2>Identificação</h2>
 
-        <p>
-          Dados de referência do BDI.
-        </p>
+        <p>Dados de referência do BDI.</p>
       </div>
-
     </div>
-
 
     <div
       class="identification-grid"
       [class.identification-grid--editing]="isFormEditable"
     >
-
       <!-- SELEÇÃO (CONSULTA) -->
 
-      <div
-        class="field"
-        *ngIf="!isFormEditable"
-      >
-
-        <label for="bdi-select">
-          BDI
-        </label>
-
-        <select
-          id="bdi-select"
-          [ngModel]="selectedBdi"
-          (ngModelChange)="onBdiChange($event)"
-          [compareWith]="compareBdis"
-          [disabled]="bdiLoading || bdis.length === 0"
-        >
-          <option [ngValue]="null">
-            {{ bdiLoading ? 'Carregando...' : 'Selecione o BDI' }}
-          </option>
-
-          <option
-            *ngFor="let bdi of bdis"
-            [ngValue]="bdi"
+      @if (!isFormEditable) {
+        <div class="field">
+          <label for="bdi-select"> BDI </label>
+          <select
+            id="bdi-select"
+            [ngModel]="selectedBdi"
+            (ngModelChange)="onBdiChange($event)"
+            [compareWith]="compareBdis"
+            [disabled]="bdiLoading || bdis.length === 0"
           >
-            {{ bdi.name }}
-          </option>
-        </select>
-
-      </div>
-
+            <option [ngValue]="null">
+              {{ bdiLoading ? "Carregando..." : "Selecione o BDI" }}
+            </option>
+            @for (bdi of bdis; track bdi.id) {
+              <option [ngValue]="bdi">
+                {{ bdi.name }}
+              </option>
+            }
+          </select>
+        </div>
+      }
 
       <!-- IDENTIFICADOR -->
 
       <div class="field">
-
-        <label for="bdi-slug">
-          Identificador
-        </label>
+        <label for="bdi-slug"> Identificador </label>
 
         <input
           id="bdi-slug"
@@ -202,76 +160,54 @@
           "
         />
 
-        <small
-          *ngIf="isFormEditable"
-          class="field-hint"
-        >
-          Gerado automaticamente: bdi + BDI sobre CD + método.
-        </small>
-
+        @if (isFormEditable) {
+          <small class="field-hint">
+            Gerado automaticamente: bdi + BDI sobre CD + método.
+          </small>
+        }
       </div>
-
 
       <!-- MÉTODO -->
 
       <div class="field">
+        <label for="bdi-method"> Método </label>
 
-        <label for="bdi-method">
-          Método
-        </label>
-
-        <ng-container *ngIf="isFormEditable; else methodView">
-
+        @if (isFormEditable) {
           <!-- SELEÇÃO DO MÉTODO -->
-
-          <div
-            class="inline-control"
-            *ngIf="!isAddingMethod; else newMethodForm"
-          >
-
-            <select
-              id="bdi-method"
-              [ngModel]="selectedBdi?.method"
-              (ngModelChange)="onMethodChange($event)"
-              [compareWith]="compareMethods"
-              [disabled]="isSaving"
-            >
-
-              <option [ngValue]="null">
-                {{
-                  bdiMethods.length === 0
-                    ? 'Nenhum método cadastrado'
-                    : 'Selecione o método'
-                }}
-              </option>
-
-              <option
-                *ngFor="let method of bdiMethods"
-                [ngValue]="method"
-              >
-                {{ method.method }}
-              </option>
-
-            </select>
-
-            <button
-              type="button"
-              class="secondary-action"
-              (click)="startNewMethod()"
-              [disabled]="isSaving"
-              title="Cadastrar um novo método de BDI"
-            >
-              + Novo método
-            </button>
-
-          </div>
-
-          <!-- CADASTRO DO MÉTODO -->
-
-          <ng-template #newMethodForm>
-
+          @if (!isAddingMethod) {
             <div class="inline-control">
-
+              <select
+                id="bdi-method"
+                [ngModel]="selectedBdi?.method"
+                (ngModelChange)="onMethodChange($event)"
+                [compareWith]="compareMethods"
+                [disabled]="isSaving"
+              >
+                <option [ngValue]="null">
+                  {{
+                    bdiMethods.length === 0
+                      ? "Nenhum método cadastrado"
+                      : "Selecione o método"
+                  }}
+                </option>
+                @for (method of bdiMethods; track method.id) {
+                  <option [ngValue]="method">
+                    {{ method.method }}
+                  </option>
+                }
+              </select>
+              <button
+                type="button"
+                class="secondary-action"
+                (click)="startNewMethod()"
+                [disabled]="isSaving"
+                title="Cadastrar um novo método de BDI"
+              >
+                + Novo método
+              </button>
+            </div>
+          } @else {
+            <div class="inline-control">
               <input
                 id="bdi-method"
                 type="text"
@@ -282,16 +218,14 @@
                 (keydown.escape)="cancelNewMethod()"
                 autofocus
               />
-
               <button
                 type="button"
                 class="primary-action"
                 (click)="saveNewMethod()"
                 [disabled]="isSavingMethod || !newMethodName.trim()"
               >
-                {{ isSavingMethod ? 'Salvando...' : 'Salvar' }}
+                {{ isSavingMethod ? "Salvando..." : "Salvar" }}
               </button>
-
               <button
                 type="button"
                 class="secondary-action"
@@ -300,460 +234,94 @@
               >
                 Cancelar
               </button>
-
             </div>
-
-          </ng-template>
-
-          <small
-            *ngIf="methodError"
-            class="field-error"
-            role="alert"
-          >
-            {{ methodError }}
-          </small>
-
-        </ng-container>
-
-        <ng-template #methodView>
-
+          }
+          <!-- CADASTRO DO MÉTODO -->
+          @if (methodError) {
+            <small class="field-error" role="alert">
+              {{ methodError }}
+            </small>
+          }
+        } @else {
           <input
             id="bdi-method"
             type="text"
             [value]="selectedBdi?.method?.method ?? ''"
             readonly
           />
-
-        </ng-template>
-
+        }
       </div>
-
     </div>
-
 
     <!-- CARREGAMENTO -->
 
-    <div
-      *ngIf="bdiLoading"
-      class="state-message"
-    >
-      Carregando dados do BDI...
-    </div>
-
+    @if (bdiLoading) {
+      <div class="state-message" role="status">Carregando dados do BDI...</div>
+    }
 
     <!-- ERROS -->
 
-    <div
-      *ngIf="bdiError"
-      class="state-message state-message--error"
-      role="alert"
-    >
-      {{ bdiError }}
-    </div>
-
+    @if (bdiError) {
+      <div class="state-message state-message--error" role="alert">
+        {{ bdiError }}
+      </div>
+    }
 
     <!-- ESTADO VAZIO -->
 
-    <div
-      *ngIf="!selectedBdi && !bdiLoading && !bdiError"
-      class="empty-state"
-    >
-
-      Nenhum BDI selecionado.
-
-      <span *ngIf="bdis.length === 0">
-        Cadastre um novo BDI para começar.
-      </span>
-
-    </div>
-
+    @if (!selectedBdi && !bdiLoading && !bdiError) {
+      <div class="empty-state">
+        Nenhum BDI selecionado.
+        @if (bdis.length === 0) {
+          <span> Cadastre um novo BDI para começar. </span>
+        }
+      </div>
+    }
   </section>
-
 
   <!-- PARÂMETROS E COMPOSIÇÃO -->
 
-  <section
-    *ngIf="selectedBdi as bdi"
-    class="table-card"
-  >
-
-    <div class="section-header">
-
-      <div>
-
-        <h2>
-          Parâmetros e composição do BDI
-        </h2>
-
-        <p>
-          Parâmetros carregados do budget-engine e
-          resultados calculados localmente para simulação.
-        </p>
-
-      </div>
-
-    </div>
-
-
-    <div class="table-wrapper">
-
-      <table class="bdi-table">
-
-        <thead>
-
-          <tr>
-
-            <th>Grupo</th>
-
-            <th>Parcela</th>
-
-            <th>Variável</th>
-
-            <th>Base</th>
-
-            <th class="parameter-column">
-              Parâmetro
-            </th>
-
-            <th class="number">
-              % sobre PV
-            </th>
-
-            <th class="number">
-              % sobre CD
-            </th>
-
-            <th
-              *ngIf="isFormEditable"
-              class="action-column"
-            >
-              Ações
-            </th>
-
-          </tr>
-
-        </thead>
-
-
-        <tbody>
-
-          <!-- QUOTAS -->
-
-          <tr *ngFor="let row of rows; let i = index">
-
-            <!-- GRUPO -->
-
-            <td>
-
-              <input
-                *ngIf="isFormEditable; else groupView"
-                type="text"
-                [(ngModel)]="row.group"
-                [disabled]="isSaving"
-                aria-label="Grupo"
-              />
-
-              <ng-template #groupView>
-                {{ row.group }}
-              </ng-template>
-
-            </td>
-
-
-            <!-- DESCRIÇÃO -->
-
-            <td>
-
-              <input
-                *ngIf="isFormEditable; else descriptionView"
-                type="text"
-                [(ngModel)]="row.description"
-                (ngModelChange)="calculate()"
-                [disabled]="isSaving"
-                aria-label="Parcela"
-              />
-
-              <ng-template #descriptionView>
-                {{ row.description }}
-              </ng-template>
-
-            </td>
-
-
-            <!-- VARIÁVEL -->
-
-            <td>
-
-              <input
-                *ngIf="isFormEditable; else variableView"
-                type="text"
-                [(ngModel)]="row.variable"
-                [disabled]="isSaving"
-                aria-label="Variável"
-              />
-
-              <ng-template #variableView>
-                {{ row.variable }}
-              </ng-template>
-
-            </td>
-
-
-            <!-- BASE -->
-
-            <td>
-
-              <select
-                *ngIf="isFormEditable; else baseView"
-                [(ngModel)]="row.base"
-                [disabled]="isSaving"
-                aria-label="Base de cálculo"
-              >
-
-                <option value="CD">CD</option>
-
-                <option value="PV">PV</option>
-
-              </select>
-
-              <ng-template #baseView>
-                {{ row.base }}
-              </ng-template>
-
-            </td>
-
-
-            <!-- PARÂMETRO -->
-
-            <td class="parameter-cell">
-
-              <input
-                *ngIf="isFormEditable; else parameterView"
-                type="number"
-                step="0.000001"
-                min="0"
-                [(ngModel)]="row.parameter"
-                (ngModelChange)="calculate()"
-                [disabled]="isSaving"
-                aria-label="Parâmetro"
-              />
-
-              <ng-template #parameterView>
-                {{ formatNumber(row.parameter, 6) }}%
-              </ng-template>
-
-            </td>
-
-
-            <!-- RESULTADOS -->
-
-            <td class="number">
-              {{ formatNumber(row.pvPercent) }}%
-            </td>
-
-            <td class="number">
-              {{ formatNumber(row.cdPercent) }}%
-            </td>
-
-
-            <!-- AÇÕES -->
-
-            <td
-              *ngIf="isFormEditable"
-              class="quota-actions"
-            >
-
-              <button
-                type="button"
-                class="danger-action button-small"
-                (click)="removeQuota(i)"
-                [disabled]="isSaving"
-                [attr.aria-label]="'Remover parcela ' + row.description"
-              >
-                Remover
-              </button>
-
-            </td>
-
-          </tr>
-
-
-          <!-- TOTAIS POR GRUPO -->
-
-          <tr
-            *ngFor="let total of groupTotals"
-            class="subtotal"
-          >
-
-            <td>
-              {{ total.group }}
-            </td>
-
-            <td>Total</td>
-
-            <td></td>
-
-            <td></td>
-
-            <td></td>
-
-            <td class="number">
-              {{ formatNumber(total.pvPercent) }}%
-            </td>
-
-            <td class="number">
-              {{ formatNumber(total.cdPercent) }}%
-            </td>
-
-            <td *ngIf="isFormEditable"></td>
-
-          </tr>
-
-
-          <!-- TOTAL GERAL -->
-
-          <tr class="grand-total">
-
-            <td>TOTAL GERAL</td>
-
-            <td></td>
-
-            <td></td>
-
-            <td></td>
-
-            <td></td>
-
-            <td class="number">
-              {{ formatNumber(totalPv) }}%
-            </td>
-
-            <td class="number">
-              {{ formatNumber(totalCd) }}%
-            </td>
-
-            <td *ngIf="isFormEditable"></td>
-
-          </tr>
-
-        </tbody>
-
-      </table>
-
-    </div>
-
-
-    <!-- TABELA VAZIA -->
-
-    <div
-      *ngIf="rows.length === 0"
-      class="empty-state"
-    >
-      Nenhuma parcela cadastrada.
-
-      <span *ngIf="isFormEditable">
-        Utilize "Adicionar parcela" para incluir os parâmetros.
-      </span>
-
-    </div>
-
-  </section>
-
+  @if (selectedBdi) {
+    <app-bdi-quota-table
+      [rows]="rows"
+      [editable]="isFormEditable"
+      [saving]="isSaving"
+      (changed)="calculate()"
+      (removed)="removeQuota($event)"
+    />
+  }
 
   <!-- RESULTADOS (calculados pelo budget-engine) -->
 
-  <p
-    *ngIf="selectedBdi && calculationError"
-    role="alert"
-    class="form-error"
-  >
-    {{ calculationError }}
-  </p>
+  @if (selectedBdi && calculationError) {
+    <p role="alert" class="form-error">
+      {{ calculationError }}
+    </p>
+  }
 
-  <section
-    *ngIf="selectedBdi"
-    class="summary result-grid"
-    [attr.aria-busy]="isCalculating"
-  >
-
-    <div class="summary-card result-card">
-
-      <div class="label">
-        BDI SOBRE PV
-      </div>
-
-      <div class="result-value">
-        {{ formatNumber(bdiOverPv) }}%
-      </div>
-
-      <div class="result-description">
-        Percentual das parcelas indiretas
-        sobre o preço de venda.
-      </div>
-
-    </div>
-
-
-    <div class="summary-card result-card">
-
-      <div class="label">
-        BDI SOBRE CD
-      </div>
-
-      <div class="result-value">
-        {{ formatNumber(bdiOverCd) }}%
-      </div>
-
-      <div class="result-description">
-        Acréscimo aplicado ao custo direto.
-      </div>
-
-    </div>
-
-
-    <div class="summary-card result-card">
-
-      <div class="label">
-        PV / CD
-      </div>
-
-      <div class="result-value">
-        {{ formatNumber(pvOverCd, 4) }}
-      </div>
-
-      <div class="result-description">
-        Relação entre preço de venda
-        e custo direto.
-      </div>
-
-    </div>
-
-  </section>
-
+  @if (selectedBdi) {
+    <app-bdi-result
+      [bdiOverPv]="bdiOverPv"
+      [bdiOverCd]="bdiOverCd"
+      [pvOverCd]="pvOverCd"
+      [busy]="isCalculating"
+    />
+  }
 
   <!-- OBSERVAÇÃO -->
 
-  <section
-    *ngIf="selectedBdi"
-    class="card note"
-  >
-
-    <div class="field">
-
-      <label for="bdi-observation">
-        Observação
-      </label>
-
-      <textarea
-        id="bdi-observation"
-        [(ngModel)]="selectedBdi.observation"
-        [readonly]="!isFormEditable"
-        [disabled]="isSaving"
-        rows="3"
-      ></textarea>
-
-    </div>
-
-  </section>
-
+  @if (selectedBdi) {
+    <section class="card note">
+      <div class="field">
+        <label for="bdi-observation"> Observação </label>
+        <textarea
+          id="bdi-observation"
+          [(ngModel)]="selectedBdi.observation"
+          [readonly]="!isFormEditable"
+          [disabled]="isSaving"
+          rows="3"
+        ></textarea>
+      </div>
+    </section>
+  }
 </div>

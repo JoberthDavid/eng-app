@@ -70,3 +70,17 @@
     color: var(--color-danger-text);
   }
 }
+
+/* UC-19: composição própria na busca e filtro "Só próprias". */
+.composition-suggestion .own-badge {
+  margin-left: auto;
+}
+
+.only-own {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}

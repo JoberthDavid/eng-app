@@ -39,18 +39,6 @@
   background: var(--color-surface);
 }
 
-.current-section {
-  overflow: hidden;
-  font-size: var(--font-size-md);
-  font-weight: var(--font-weight-semibold);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.header-spacer {
-  flex: 1 1 auto;
-}
-
 .page-content {
   flex: 1 0 auto;
   min-width: 0;

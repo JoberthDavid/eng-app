@@ -90,3 +90,13 @@
     font-weight: var(--font-weight-semibold);
   }
 }
+
+/* Cadastro: cursor de mira enquanto o mapa marca as coordenadas. */
+:host ::ng-deep .map-picking {
+  cursor: crosshair;
+}
+
+.picking-notice {
+  color: var(--color-warning-text, var(--color-text));
+  font-weight: var(--font-weight-semibold);
+}

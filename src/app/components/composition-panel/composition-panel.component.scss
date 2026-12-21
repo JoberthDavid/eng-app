@@ -4,9 +4,13 @@
 @use 'sass:list';
 @use 'styles/mixins' as *;
 
-/* Larguras das colunas (iguais no título da seção e na tabela) */
-$columns-standard: 10% 40% 9% 9% 19% 13%;
-$columns-equipment: 10% 40% 9% 9% 6% 7% 6% 13%;
+/* Larguras das colunas (iguais no título da seção e na tabela). Abaixo
+   de $table-min-width a seção rola na horizontal, em vez de encavalar os
+   títulos das colunas (tela da composição com a estrutura ao lado). */
+$columns-standard: 10% 36% 9% 12% 20% 13%;
+$columns-equipment: 9% 26% 8% 12% 8% 12% 13% 12%;
+$columns-transport: 9% 27% 6% 11% 10% 12% 12% 13%;
+$table-min-width: 720px;
 
 @mixin column-widths($widths) {
   @for $i from 1 through list.length($widths) {
@@ -66,6 +70,26 @@ $columns-equipment: 10% 40% 9% 9% 6% 7% 6% 13%;
   }
 }
 
+/* Sem título (a página já mostra): só o custo unitário, numa faixa baixa. */
+.panel-header--price-only {
+  align-items: center;
+  min-height: 0;
+
+  @include below($bp-md) {
+    flex-direction: row;
+  }
+}
+
+.panel-price-label {
+  @include caps-label;
+}
+
+/* Preço unitário: numa linha só, ao lado do título. */
+.panel-price {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
 .panel-summary {
   display: flex;
   flex: 0 0 auto;
@@ -120,14 +144,17 @@ $columns-equipment: 10% 40% 9% 9% 6% 7% 6% 13%;
 /* Seções de insumos */
 
 .input-section {
+  @include thin-scrollbar;
+
   margin-top: var(--space-3);
-  overflow: hidden;
+  overflow: auto hidden;
   border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-lg);
 }
 
 .input-section-header {
   display: flex;
+  min-width: $table-min-width;
   align-items: center;
   justify-content: space-between;
   min-height: 36px;
@@ -151,7 +178,8 @@ $columns-equipment: 10% 40% 9% 9% 6% 7% 6% 13%;
 }
 
 .input-section-header--standard,
-.input-section-header--equipment {
+.input-section-header--equipment,
+.input-section-header--transport {
   display: grid;
   padding: 0;
 
@@ -167,6 +195,10 @@ $columns-equipment: 10% 40% 9% 9% 6% 7% 6% 13%;
 
 .input-section-header--equipment {
   grid-template-columns: $columns-equipment;
+}
+
+.input-section-header--transport {
+  grid-template-columns: $columns-transport;
 }
 
 .section-metrics {
@@ -191,7 +223,7 @@ $columns-equipment: 10% 40% 9% 9% 6% 7% 6% 13%;
 /* Tabelas */
 
 .calculation-table-wrapper {
-  overflow: hidden;
+  min-width: $table-min-width;
 }
 
 .calculation-table {
@@ -208,9 +240,25 @@ $columns-equipment: 10% 40% 9% 9% 6% 7% 6% 13%;
     vertical-align: middle;
   }
 
-  th:nth-child(2),
-  td:nth-child(2) {
+  th:nth-child(-n + 2),
+  td:nth-child(-n + 2) {
     text-align: left;
+  }
+
+  /* Da quarta coluna em diante são valores: à direita, para comparar casas */
+  th:nth-child(n + 4),
+  td:nth-child(n + 4) {
+    text-align: right;
+  }
+
+  th:last-child,
+  td:last-child {
+    padding-right: var(--space-4);
+  }
+
+  /* Transporte: a 6ª coluna é o código da composição de transporte */
+  &.calculation-table-transport :is(th, td):nth-child(6) {
+    text-align: center;
   }
 
   th {
@@ -249,6 +297,35 @@ $columns-equipment: 10% 40% 9% 9% 6% 7% 6% 13%;
 
 .calculation-table-equipment {
   @include column-widths($columns-equipment);
+}
+
+.calculation-table-transport {
+  @include column-widths($columns-transport);
+}
+
+/* Transportes: observações abaixo da tabela */
+.transport-notes {
+  min-width: $table-min-width;
+  padding: var(--space-2) var(--space-3);
+  border-top: var(--border-width) solid var(--color-divider);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+
+  p {
+    margin: var(--space-1) 0;
+  }
+
+  strong {
+    color: var(--color-text);
+  }
+}
+
+.transport-error {
+  color: var(--color-danger-text);
+}
+
+.muted {
+  color: var(--color-text-secondary);
 }
 
 .empty-panel {

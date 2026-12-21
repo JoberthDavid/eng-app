@@ -1,25 +1,25 @@
-import { CommonModule } from '@angular/common';
-import { Component, inject } from '@angular/core';
 import {
-  FormBuilder,
-  ReactiveFormsModule,
-  Validators
-} from '@angular/forms';
+  Component,
+  inject,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+} from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 
+import { tooManyAttemptsMessage } from '../../../core/api/api-error';
 import { AuthService } from '../../../core/auth/auth.service';
+import { refreshView } from '../../../core/view/refresh-view';
 
 @Component({
   selector: 'app-two-factor-page',
-  standalone: true,
-  imports: [
-    CommonModule,
-    ReactiveFormsModule
-  ],
+  imports: [ReactiveFormsModule],
   templateUrl: './two-factor-page.component.html',
-  styleUrl: './two-factor-page.component.scss'
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './two-factor-page.component.scss',
 })
 export class TwoFactorPageComponent {
+  private readonly cdr = inject(ChangeDetectorRef);
 
   // ------------------------------------------------------------
   // Dependências
@@ -45,13 +45,7 @@ export class TwoFactorPageComponent {
   // ------------------------------------------------------------
 
   twoFactorForm = this.fb.nonNullable.group({
-    code: [
-      '',
-      [
-        Validators.required,
-        Validators.pattern(/^\d{6}$/)
-      ]
-    ]
+    code: ['', [Validators.required, Validators.pattern(/^\d{6}$/)]],
   });
 
   // ------------------------------------------------------------
@@ -59,7 +53,6 @@ export class TwoFactorPageComponent {
   // ------------------------------------------------------------
 
   constructor() {
-
     // ----------------------------------------------------------
     // Recuperamos o desafio de 2FA armazenado pelo AuthService.
     // ----------------------------------------------------------
@@ -67,7 +60,6 @@ export class TwoFactorPageComponent {
     const pending = this.authService.getPendingTwoFactor();
 
     if (!pending) {
-
       // Não existe desafio pendente.
       //
       // Portanto, não faz sentido permanecer na tela de 2FA.
@@ -84,11 +76,9 @@ export class TwoFactorPageComponent {
   // ------------------------------------------------------------
 
   submit(): void {
-
     this.errorMessage = '';
 
     if (this.twoFactorForm.invalid) {
-
       this.twoFactorForm.markAllAsTouched();
 
       return;
@@ -104,7 +94,6 @@ export class TwoFactorPageComponent {
     // ----------------------------------------------------------
 
     if (!pending) {
-
       this.errorMessage =
         'A autenticação de dois fatores expirou. Faça o login novamente.';
 
@@ -115,17 +104,15 @@ export class TwoFactorPageComponent {
 
     const request = {
       challenge_id: pending.challenge_id,
-      code: this.twoFactorForm.controls.code.value
+      code: this.twoFactorForm.controls.code.value,
     };
 
     // ----------------------------------------------------------
     // Envia o código para o Manifold.
     // ----------------------------------------------------------
 
-    this.authService.verifyTwoFactor(request).subscribe({
-
+    this.authService.verifyTwoFactor(request).pipe(refreshView(this.cdr)).subscribe({
       next: (response) => {
-
         this.loading = false;
 
         // ------------------------------------------------------
@@ -133,17 +120,15 @@ export class TwoFactorPageComponent {
         // ------------------------------------------------------
 
         if (response.status === 'AUTHENTICATED') {
-
-          this.authService.me().subscribe({
-
+          this.authService.me().pipe(refreshView(this.cdr)).subscribe({
             next: () => {
-              this.router.navigate(['/projetos']);
+              this.router.navigateByUrl(this.authService.takeReturnUrl());
             },
 
             error: () => {
               this.errorMessage =
                 'Autenticação concluída, mas não foi possível carregar os dados do usuário.';
-            }
+            },
           });
 
           return;
@@ -154,12 +139,9 @@ export class TwoFactorPageComponent {
         // ------------------------------------------------------
 
         if (response.status === 'TWO_FACTOR_INVALID_CODE') {
+          this.attemptsRemaining = response.attempts_remaining;
 
-          this.attemptsRemaining =
-            response.attempts_remaining;
-
-          this.errorMessage =
-            this.buildInvalidCodeMessage();
+          this.errorMessage = this.buildInvalidCodeMessage();
 
           return;
         }
@@ -169,9 +151,7 @@ export class TwoFactorPageComponent {
         // ------------------------------------------------------
 
         if (response.status === 'TWO_FACTOR_EXPIRED') {
-
-          this.errorMessage =
-            'O código expirou. Faça o login novamente.';
+          this.errorMessage = 'O código expirou. Faça o login novamente.';
 
           return;
         }
@@ -181,7 +161,6 @@ export class TwoFactorPageComponent {
         // ------------------------------------------------------
 
         if (response.status === 'TWO_FACTOR_EXHAUSTED') {
-
           this.errorMessage =
             'O número máximo de tentativas foi atingido. Faça o login novamente.';
 
@@ -193,23 +172,19 @@ export class TwoFactorPageComponent {
         // ------------------------------------------------------
 
         if (response.status === 'TWO_FACTOR_REVOKED') {
-
           this.errorMessage =
             'Este desafio de autenticação foi revogado. Faça o login novamente.';
 
           return;
         }
 
-        this.errorMessage =
-          'Não foi possível validar o código.';
+        this.errorMessage = 'Não foi possível validar o código.';
       },
 
       error: (error) => {
-
         this.loading = false;
 
         if (error.status === 400) {
-
           this.errorMessage =
             'Código inválido ou desafio de autenticação expirado.';
 
@@ -217,16 +192,20 @@ export class TwoFactorPageComponent {
         }
 
         if (error.status === 0) {
+          this.errorMessage = 'Não foi possível conectar ao servidor.';
 
-          this.errorMessage =
-            'Não foi possível conectar ao servidor.';
+          return;
+        }
+
+        if (error.status === 429) {
+          this.errorMessage = tooManyAttemptsMessage(error);
 
           return;
         }
 
         this.errorMessage =
           'Não foi possível validar o código. Tente novamente.';
-      }
+      },
     });
   }
 
@@ -235,7 +214,6 @@ export class TwoFactorPageComponent {
   // ------------------------------------------------------------
 
   private buildInvalidCodeMessage(): string {
-
     if (this.attemptsRemaining === null) {
       return 'Código inválido.';
     }
@@ -256,7 +234,6 @@ export class TwoFactorPageComponent {
   // ------------------------------------------------------------
 
   backToLogin(): void {
-
     this.authService.clearSession();
 
     this.router.navigate(['/login']);

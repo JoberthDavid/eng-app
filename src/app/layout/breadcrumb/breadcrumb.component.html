@@ -1,0 +1,15 @@
+@if (crumbs().length) {
+  <nav class="breadcrumb" aria-label="Você está em" data-testid="breadcrumb">
+    <ol>
+      @for (crumb of crumbs(); track $index; let last = $last; let index = $index) {
+        <li [class.far]="index < crumbs().length - 2">
+          @if (crumb.link) {
+            <a [routerLink]="crumb.link" [queryParams]="crumb.queryParams ?? null" [title]="crumb.label">{{ crumb.label }}</a>
+          } @else {
+            <span [attr.aria-current]="last ? 'page' : null" [title]="crumb.label">{{ crumb.label }}</span>
+          }
+        </li>
+      }
+    </ol>
+  </nav>
+}

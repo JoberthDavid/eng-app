@@ -1,0 +1,21 @@
+/* Painel de fornecedores. Tabela, botões e formulário vêm de src/styles. */
+:host {
+  display: block;
+}
+
+.supplier-form {
+  margin-bottom: var(--space-6);
+}
+
+td small {
+  display: block;
+}
+
+tr.inactive {
+  opacity: 0.6;
+}
+
+.actions {
+  white-space: nowrap;
+  text-align: right;
+}

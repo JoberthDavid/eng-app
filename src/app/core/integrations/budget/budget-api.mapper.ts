@@ -3,6 +3,7 @@ import {
   BudgetBdi,
   BudgetDomain,
   CompositionItem,
+  ServiceGroup,
   ServiceItem
 } from '../../../models/budget.model';
 
@@ -17,6 +18,7 @@ import {
   ApiBudgetDetail,
   ApiBudgetDomain,
   ApiBudgetService,
+  ApiBudgetServiceGroup,
   ApiProject
 } from './budget-api.models';
 
@@ -42,7 +44,10 @@ export function toProject(
     code: api.code,
     description: api.description,
     budgetCount: api.budget_count,
-    budgets
+    budgets,
+    teamId: api.team_id ?? null,
+    ownerUserId: api.owner_user_id ?? null,
+    ownerEmail: api.owner_email ?? ''
   };
 }
 
@@ -71,6 +76,17 @@ export function toBudget(
     methodology: api.methodology,
     typeSystem: api.type_system,
     status: api.status,
+    finalization:
+      'finalization' in api && api.finalization
+        ? {
+            finalizedAt: api.finalization.finalized_at,
+            totalCost: api.finalization.total_cost,
+            totalPrice: api.finalization.total_price,
+            inputValuesCopied: api.finalization.input_values_copied,
+            structuresCopied: api.finalization.structures_copied,
+          }
+        : null,
+    quantitySource: api.quantity_source ?? 'MANUAL',
     domains,
     highway: uniqueValues(domains.map(domain => domain.highway)).join(', '),
     SNV: uniqueValues(domains.map(domain => domain.snv)),
@@ -78,6 +94,10 @@ export function toBudget(
     totalPrice: NOT_CALCULATED,
     totalBdi: NOT_CALCULATED,
     services,
+    serviceGroups:
+      'service_groups' in api && api.service_groups
+        ? api.service_groups.map(toServiceGroup)
+        : [],
     bdis,
     ner:
       'ner' in api && api.ner
@@ -92,11 +112,22 @@ export function toBudget(
 }
 
 
+export function toServiceGroup(api: ApiBudgetServiceGroup): ServiceGroup {
+  return {
+    id: String(api.id),
+    code: api.code,
+    description: api.description,
+    position: api.position
+  };
+}
+
+
 export function toService(api: ApiBudgetService): ServiceItem {
   const quantity = Number(api.quantity);
 
   return {
     id: String(api.id),
+    groupId: api.group_id ? String(api.group_id) : null,
     code: api.code,
     description: api.description,
     unit: api.unit,
@@ -143,8 +174,10 @@ export function toComposition(
   return {
     id: String(api.id),
     code: api.composition_id,
+    unit: api.unit ?? '',
     budgetBdiId:
       api.budget_bdi_id === null ? null : String(api.budget_bdi_id),
+    fitApplies: api.fit_applies ?? false,
     transportParentId:
       api.transport_parent_id ? String(api.transport_parent_id) : null,
     // A descrição vem do catálogo; o orçamento guarda só o código.

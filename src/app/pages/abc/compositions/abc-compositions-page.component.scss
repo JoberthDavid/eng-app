@@ -105,8 +105,18 @@
   color: var(--color-text-secondary);
 }
 
+.abc-issues-box {
+  margin: var(--space-4) var(--space-5);
+
+  summary {
+    font-weight: var(--font-weight-semibold);
+    cursor: pointer;
+  }
+}
+
 .abc-issues {
-  margin: var(--space-4) var(--space-5) 0;
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-5);
 }
 
 /* Selo da classe */

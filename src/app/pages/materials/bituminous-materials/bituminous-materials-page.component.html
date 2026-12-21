@@ -44,16 +44,19 @@
         </p>
       </div>
       <div class="header-actions">
-        <a class="secondary-action" [routerLink]="['/orcamentos', budgetId]">← Orçamento</a>
         <button type="button" class="secondary-action" [disabled]="saving" (click)="load()">
           Atualizar
         </button>
       </div>
     </header>
 
-    @if (readOnly) {
+    @if (isFinalized) {
       <p class="alert alert--info" role="status">
         Orçamento finalizado: os materiais asfálticos estão somente para consulta.
+      </p>
+    } @else if (readOnly) {
+      <p class="alert alert--info" role="status" data-testid="read-only-profile">
+        Seu perfil só consulta os materiais asfálticos deste orçamento.
       </p>
     }
 
@@ -69,12 +72,21 @@
       <p class="alert alert--warning" role="status" data-testid="asphalt-warning">{{ text }}</p>
     }
 
+    <!-- ÍNDICE DA PÁGINA -->
+    <nav class="page-index" aria-label="Seções desta página" data-testid="asphalt-index">
+      <a href="#asfalto-parametros" (click)="scrollTo($event, 'asfalto-parametros')">1. Parâmetros</a>
+      <a href="#asfalto-origens" (click)="scrollTo($event, 'asfalto-origens')">2. Distâncias das origens</a>
+      <a href="#asfalto-precos" (click)="scrollTo($event, 'asfalto-precos')">3. Preço posto na obra</a>
+      <a href="#asfalto-substituicao" (click)="scrollTo($event, 'asfalto-substituicao')">4. Substituição no orçamento</a>
+      <a href="#asfalto-composicoes" (click)="scrollTo($event, 'asfalto-composicoes')">5. Composições próprias</a>
+    </nav>
+
     <!-- BDI E REAJUSTE -->
-    <section class="table-card config-card">
+    <section class="table-card config-card" id="asfalto-parametros">
       <header class="section-header">
         <div>
           <span class="page-eyebrow">PARÂMETROS</span>
-          <h2>BDI e reajuste</h2>
+          <h2>BDI, reajuste e local da obra</h2>
         </div>
       </header>
 
@@ -127,37 +139,134 @@
           />
         </div>
 
-        <div class="config-actions">
-          <button
-            type="button"
-            class="primary-action"
-            data-testid="save-config"
-            [disabled]="readOnly || saving || !configDirty"
-            (click)="saveConfig()"
-          >
-            Gravar parâmetros
-          </button>
+        <div class="form-field">
+          <label for="asphalt-latitude">Latitude da obra</label>
+          <input
+            id="asphalt-latitude"
+            type="text"
+            inputmode="decimal"
+            placeholder="-19,919100"
+            data-testid="destination-latitude"
+            [class.invalid]="latitude === undefined"
+            [(ngModel)]="config.latitude"
+            (ngModelChange)="latitudeChanged($event)"
+            [disabled]="readOnly || saving"
+          />
+          <small>Graus decimais. Cole "lat, lon" de um mapa aqui.</small>
         </div>
+
+        <div class="form-field">
+          <label for="asphalt-longitude">Longitude da obra</label>
+          <input
+            id="asphalt-longitude"
+            type="text"
+            inputmode="decimal"
+            placeholder="-43,938600"
+            data-testid="destination-longitude"
+            [class.invalid]="longitude === undefined"
+            [(ngModel)]="config.longitude"
+            [disabled]="readOnly || saving"
+          />
+        </div>
+
+        <div class="form-field">
+          <label for="asphalt-factor">Fator de sinuosidade</label>
+          <input
+            id="asphalt-factor"
+            type="text"
+            inputmode="decimal"
+            placeholder="1,30"
+            data-testid="route-factor"
+            [class.invalid]="routeFactor === undefined"
+            [(ngModel)]="config.route_factor"
+            [disabled]="readOnly || saving"
+          />
+          <small>km pela estrada ÷ km em linha reta (1,00 a 3,00).</small>
+        </div>
+
+        <fieldset class="form-field transport-fields" data-testid="asphalt-transports">
+          <legend>Transporte dos materiais asfálticos (composição do SICRO, R$/t·km)</legend>
+          @for (item of transportVias; track item.key) {
+            <label class="transport-field">
+              <span>{{ item.label }}</span>
+              <input
+                type="text"
+                inputmode="numeric"
+                maxlength="7"
+                placeholder="SICRO"
+                [attr.data-testid]="'transport-' + item.via"
+                [(ngModel)]="config[item.key]"
+                [disabled]="readOnly || saving"
+              />
+              @if (transportDescription(item.via); as description) {
+                <small>{{ description }}</small>
+              }
+            </label>
+          }
+          <small>
+            O SICRO em geral não transporta o asfalto nas composições: informe a composição de transporte (caminhão
+            tanque, por exemplo) de cada via com distância. Em branco, vale a do SICRO para o material, se houver.
+          </small>
+        </fieldset>
+
+        @if (configInvalid) {
+          <p class="config-error" role="alert" data-testid="config-invalid">{{ configInvalid }}</p>
+        }
+
+        @if (!readOnly) {
+          <div class="config-actions">
+            <button
+              type="button"
+              class="primary-action"
+              data-testid="save-config"
+              [disabled]="saving || !configDirty || !!configInvalid"
+              (click)="saveConfig()"
+            >
+              Gravar parâmetros
+            </button>
+          </div>
+        }
       </div>
     </section>
 
     <!-- ORIGENS -->
-    <section class="table-card">
+    <section class="table-card" id="asfalto-origens">
       <header class="section-header">
         <div>
           <span class="page-eyebrow">ORIGENS</span>
           <h2>Distância de cada origem até a obra (km)</h2>
-          <p class="muted">Refinarias e distribuidoras cadastradas no admin do pricebook-engine (Origens).</p>
+          <p class="muted">Refinarias e distribuidoras cadastradas no admin do pricebook-engine (Origens), uma a uma ou importadas de shapefile.</p>
+          @if (hasSuggestions) {
+            <p class="muted">
+              Sugestão: distância em linha reta entre as coordenadas da origem e da obra × fator de
+              sinuosidade. É uma estimativa para a via pavimentada (PV); confira e ajuste antes de gravar.
+            </p>
+          }
         </div>
-        <button
-          type="button"
-          class="primary-action"
-          data-testid="save-routes"
-          [disabled]="readOnly || saving || dirty.size === 0 || invalidDrafts"
-          (click)="saveRoutes()"
-        >
-          Gravar distâncias
-        </button>
+        @if (!readOnly) {
+          <div class="routes-actions">
+          @if (emptyWithSuggestion.length) {
+            <button
+              type="button"
+              class="secondary-action"
+              data-testid="fill-suggestions"
+              [disabled]="saving"
+              (click)="fillEmptyWithSuggestions()"
+            >
+              Usar sugestão nas vazias ({{ emptyWithSuggestion.length }})
+            </button>
+          }
+          <button
+            type="button"
+            class="primary-action"
+            data-testid="save-routes"
+            [disabled]="saving || dirty.size === 0 || invalidDrafts"
+            (click)="saveRoutes()"
+          >
+            Gravar distâncias
+          </button>
+          </div>
+        }
       </header>
 
       @if (report.origins.length === 0) {
@@ -167,13 +276,16 @@
           <table class="table--grid origins-table">
             <thead>
               <tr>
-                <th>Origem</th>
-                <th>Município/UF</th>
-                <th>Materiais</th>
-                @for (v of vias; track v.via) {
-                  <th class="numeric" [title]="v.label">{{ v.short }}</th>
+                <th scope="col">Origem</th>
+                <th scope="col">Município/UF</th>
+                <th scope="col">Materiais</th>
+                @if (hasSuggestions) {
+                  <th scope="col" class="numeric" title="Linha reta × fator de sinuosidade">Sugestão (km)</th>
                 }
-                <th class="numeric">Total</th>
+                @for (v of vias; track v.via) {
+                  <th scope="col" class="numeric" [title]="v.label">{{ v.short }}</th>
+                }
+                <th scope="col" class="numeric">Total</th>
               </tr>
             </thead>
             <tbody>
@@ -183,6 +295,26 @@
                   <td class="origin-name">{{ origin.name }}</td>
                   <td>{{ origin.municipality }}/{{ origin.uf }}</td>
                   <td class="muted">{{ materialsOf(origin) }}</td>
+                  @if (hasSuggestions) {
+                    <td class="numeric suggestion-cell" [attr.data-testid]="'suggestion-' + origin.id">
+                      @if (origin.suggested_km) {
+                        <span [title]="suggestionTitle(origin)">{{ format(origin.suggested_km, 1) }}</span>
+                        @if (!readOnly) {
+                          <button
+                            type="button"
+                            class="link-button"
+                            [attr.aria-label]="'Usar a sugestão de ' + origin.name + ' na via pavimentada'"
+                            [attr.data-testid]="'use-suggestion-' + origin.id"
+                            (click)="useSuggestion(origin)"
+                          >
+                            Usar
+                          </button>
+                        }
+                      } @else {
+                        <span class="muted" title="Origem sem coordenadas">—</span>
+                      }
+                    </td>
+                  }
                   @for (v of vias; track v.via) {
                     <td class="numeric">
                       <input
@@ -208,7 +340,7 @@
     </section>
 
     <!-- PREÇOS -->
-    <section class="toolbar">
+    <section class="toolbar" id="asfalto-precos">
       <div class="form-field search-box">
         <label for="material-search">Pesquisar</label>
         <input
@@ -236,20 +368,20 @@
         <table class="table--grid bituminous-table">
           <thead>
             <tr>
-              <th class="sticky-code">Código</th>
-              <th class="sticky-material">Material</th>
-              <th class="origin">Origem</th>
-              <th class="numeric">ICMS (%)</th>
-              <th class="numeric" title="Mês e local do preço da ANP">Mês ANP</th>
-              <th class="numeric" title="Preço da ANP sem tributos, na unidade do SICRO">Preço ANP</th>
-              <th class="numeric" title="Reajuste do mês da ANP até a data-base">Reajuste</th>
-              <th class="numeric">Preço reajustado</th>
-              <th class="numeric" title="Preço reajustado ÷ (1 − ICMS) × (1 + BDI)">Preço c/ ICMS e BDI</th>
-              <th class="numeric">km</th>
-              <th class="numeric" title="Σ km × custo da composição de transporte do SICRO">Frete</th>
-              <th class="numeric" title="Frete ÷ (1 − ICMS) × (1 + BDI)">Frete c/ ICMS e BDI</th>
-              <th class="numeric">Posto na obra</th>
-              <th class="adopted-header">Adotado</th>
+              <th scope="col" class="sticky-code">Código</th>
+              <th scope="col" class="sticky-material">Material</th>
+              <th scope="col" class="origin">Origem</th>
+              <th scope="col" class="numeric">ICMS (%)</th>
+              <th scope="col" class="numeric" title="Mês e local do preço da ANP">Mês ANP</th>
+              <th scope="col" class="numeric" title="Preço da ANP sem tributos, na unidade do SICRO">Preço ANP</th>
+              <th scope="col" class="numeric" title="Reajuste do mês da ANP até a data-base">Reajuste</th>
+              <th scope="col" class="numeric">Preço reajustado</th>
+              <th scope="col" class="numeric" title="Preço reajustado ÷ (1 − ICMS) × (1 + BDI)">Preço c/ ICMS e BDI</th>
+              <th scope="col" class="numeric">km</th>
+              <th scope="col" class="numeric" title="Σ km × custo da composição de transporte do SICRO">Frete</th>
+              <th scope="col" class="numeric" title="Frete ÷ (1 − ICMS) × (1 + BDI)">Frete c/ ICMS e BDI</th>
+              <th scope="col" class="numeric">Posto na obra</th>
+              <th scope="col" class="adopted-header">Adotado</th>
             </tr>
           </thead>
 
@@ -269,7 +401,7 @@
                 <td class="origin-cell">
                   {{ row.origin.name }} <span class="muted">· {{ row.origin.municipality }}/{{ row.origin.uf }}</span>
                   @if (row.price.error) {
-                    <small class="row-error">{{ row.price.error }}</small>
+                    <small class="field-warning">{{ row.price.error }}</small>
                   }
                 </td>
                 <td class="numeric">{{ format(row.price.icms) }}</td>
@@ -331,9 +463,265 @@
     </section>
 
     <p class="muted footnote">
-      Valores em R$ por unidade do SICRO. O preço adotado ainda não substitui o
-      custo do material nas composições do orçamento.
+      Valores em R$ por unidade do SICRO. O preço posto na obra é informativo; nas composições entra o preço da
+      substituição (seção seguinte).
     </p>
+
+    <!-- SUBSTITUIÇÃO NAS COMPOSIÇÕES -->
+    <section class="table-card" id="asfalto-substituicao" data-testid="asphalt-substitutions">
+      <div class="section-header">
+        <div>
+          <span class="page-eyebrow">COMPOSIÇÕES DO ORÇAMENTO</span>
+          <h2>Substituir o material do SICRO pelo preço calculado</h2>
+          <p class="muted">
+            O material substituído vale, em todas as composições do orçamento, o preço da ANP reajustado até a
+            data-base com ICMS "por dentro", sem BDI e sem frete (a composição aplica o BDI dela e tem o transporte
+            do material). O preço é recalculado a cada cálculo do orçamento. Origem: a adotada; sem distância
+            cadastrada, a de menor preço com ICMS.
+          </p>
+        </div>
+      </div>
+      <div class="table-scroll">
+        <table class="table--grid">
+          <thead>
+            <tr>
+              <th scope="col">Código</th>
+              <th scope="col">Material</th>
+              <th scope="col">Origem</th>
+              <th scope="col" class="numeric">Preço nas composições</th>
+              <th scope="col">Situação</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (material of report.materials; track material.code) {
+              <tr [attr.data-testid]="'substitution-' + material.code">
+                <td>{{ material.code }}</td>
+                <td>{{ material.description }} <span class="muted">({{ material.unit }})</span></td>
+                <td>
+                  {{ material.composition_origin || '—' }}
+                  @if (material.composition_error) {
+                    <small class="field-warning">{{ material.composition_error }}</small>
+                  }
+                </td>
+                <td class="numeric"><strong>{{ format(material.composition_price) }}</strong></td>
+                <td class="substitution-cell">
+                  @if (material.substitution; as substitution) {
+                    @if (substitution.source === 'ASPHALT') {
+                      <span class="badge badge--success">Substituído por {{ substitution.code }}</span>
+                    } @else {
+                      <span class="badge" title="Substituído em Cotações">Cotação {{ substitution.code }}</span>
+                    }
+                    @if (canSubstitute) {
+                      <button type="button" class="table-action danger" [disabled]="saving"
+                              (click)="backToSicro(material)" [attr.data-testid]="'back-' + material.code">
+                        Voltar ao SICRO
+                      </button>
+                    }
+                  } @else if (canSubstitute && material.composition_price) {
+                    <button type="button" class="table-action" [disabled]="saving"
+                            (click)="substitute(material)" [attr.data-testid]="'substitute-' + material.code">
+                      Substituir no orçamento
+                    </button>
+                  } @else {
+                    <span class="muted">SICRO</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- COMPOSIÇÕES DE FORNECIMENTO E TRANSPORTE -->
+    <section class="table-card" id="asfalto-composicoes" data-testid="asphalt-compositions">
+      <div class="section-header">
+        <div>
+          <span class="page-eyebrow">COMPOSIÇÕES PRÓPRIAS</span>
+          <h2>Composições de aquisição e de transporte</h2>
+          <p class="muted">
+            Escolha o material e o tipo. <strong>Aquisição de &lt;material&gt;</strong> (unidade do material) leva o
+            material do SICRO; para valer o preço calculado (ANP + ICMS), use também "Substituir no orçamento".
+            <strong>Transporte de &lt;material&gt;</strong> (t) leva o transporte calculado da origem adotada
+            (composição de transporte do SICRO de cada via × km, sem ICMS e sem BDI). Cada uma entra no seu serviço
+            do {{ fromPlans ? 'plano de trabalho' : 'orçamento' }} com o fator e o BDI que você escolher. Criar de
+            novo atualiza a composição (no transporte, com a origem e os km do momento).
+          </p>
+          <p class="muted">
+            Sem transporte calculado: o material precisa do preço da ANP, do ICMS, do BDI dos materiais asfálticos
+            e dos km de uma rota.
+          </p>
+        </div>
+        @if (canCompose && !composeOpen) {
+          <button type="button" class="primary-action" [disabled]="saving" (click)="openCompose()"
+                  data-testid="compose-open">
+            Criar composição
+          </button>
+        }
+      </div>
+
+      @if (composeOpen) {
+        <form class="compose-form" (ngSubmit)="submitCompose()" data-testid="compose-form">
+          <div class="form-field wide">
+            <label for="cp-material">Material <span class="required-mark" aria-hidden="true">*</span></label>
+            <select id="cp-material" name="material" aria-required="true" [(ngModel)]="composeForm.material_code"
+                    (ngModelChange)="composeChanged()" data-testid="compose-material">
+              <option value="">Escolha…</option>
+              @for (material of report.materials; track material.code) {
+                <option [value]="material.code">{{ material.code }} · {{ material.description }} ({{ material.unit }})</option>
+              }
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="cp-kind">Composição <span class="required-mark" aria-hidden="true">*</span></label>
+            <select id="cp-kind" name="kind" aria-required="true" [(ngModel)]="composeForm.kind"
+                    (ngModelChange)="composeChanged()" data-testid="compose-kind">
+              @for (option of compositionKinds; track option.kind) {
+                <option [value]="option.kind">{{ option.label }}</option>
+              }
+            </select>
+          </div>
+          @if (composeMaterial; as material) {
+            <p class="compose-note" data-testid="compose-name">
+              Nome: <strong>{{ compositionName(composeForm.kind, material) }}</strong>
+              @if (composeForm.kind === 'TRANSPORT' && !transportOrigin(material)) {
+                <small class="field-warning">Sem transporte calculado para este material.</small>
+              }
+            </p>
+          }
+          <div class="form-field">
+            <label for="cp-service">Serviço <span class="required-mark" aria-hidden="true">*</span></label>
+            <select id="cp-service" name="service" aria-required="true" [(ngModel)]="composeForm.service"
+                    data-testid="compose-service">
+              <option value="">Escolha…</option>
+              @for (service of services ?? []; track service.id) {
+                <option [value]="service.id">{{ service.label }} - {{ service.code }} - {{ service.description }}</option>
+              }
+              <option value="new">+ Novo serviço</option>
+            </select>
+          </div>
+          @if (composeForm.service === 'new') {
+            <div class="form-field wide">
+              <label for="cp-description">Descrição do serviço <span class="required-mark" aria-hidden="true">*</span></label>
+              <input id="cp-description" name="description" type="text" maxlength="255" aria-required="true"
+                     [(ngModel)]="composeForm.description" data-testid="compose-description" />
+            </div>
+            <div class="form-field narrow">
+              <label for="cp-unit">Unidade <span class="required-mark" aria-hidden="true">*</span></label>
+              <input id="cp-unit" name="unit" type="text" maxlength="20" aria-required="true"
+                     [(ngModel)]="composeForm.unit" data-testid="compose-unit" />
+            </div>
+            @if (!fromPlans) {
+              <div class="form-field narrow">
+                <label for="cp-quantity">Quantidade</label>
+                <input id="cp-quantity" name="quantity" type="text" inputmode="decimal"
+                       [(ngModel)]="composeForm.quantity" data-testid="compose-quantity" />
+              </div>
+            }
+          }
+          <div class="form-field narrow">
+            <label for="cp-factor">Fator <span class="required-mark" aria-hidden="true">*</span></label>
+            <input id="cp-factor" name="factor" type="text" inputmode="decimal" aria-required="true"
+                   [(ngModel)]="composeForm.factor" data-testid="compose-factor" />
+          </div>
+          <div class="form-field">
+            <label for="cp-bdi">BDI da composição <span class="required-mark" aria-hidden="true">*</span></label>
+            <select id="cp-bdi" name="bdi" aria-required="true" [(ngModel)]="composeForm.budget_bdi_id"
+                    data-testid="compose-bdi">
+              <option value="">Escolha…</option>
+              @for (bdi of report.budget_bdis; track bdi.id) {
+                <option [value]="bdi.id">{{ bdi.name }}</option>
+              }
+            </select>
+          </div>
+          <div class="compose-actions">
+            <button type="submit" class="primary-action" [disabled]="saving" data-testid="compose-submit">
+              Gravar composição
+            </button>
+            <button type="button" class="secondary-action" (click)="cancelCompose()">Cancelar</button>
+          </div>
+          @if (fromPlans && composeForm.service === 'new') {
+            <p class="muted compose-note">A quantidade do serviço novo vem da soma dos planos de trabalho.</p>
+          }
+          @if (composeError) {
+            <p class="field-error compose-note" role="alert" data-testid="compose-error">{{ composeError }}</p>
+          }
+        </form>
+      }
+
+      <div class="table-scroll">
+        <table class="table--grid">
+          <thead>
+            <tr>
+              <th scope="col">Código</th>
+              <th scope="col">Material</th>
+              <th scope="col">Origem do transporte</th>
+              <th scope="col" class="numeric">Transporte (R$/t)</th>
+              <th scope="col">Composições</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (material of report.materials; track material.code) {
+              @let origin = transportOrigin(material);
+              @let own = material.own_composition;
+              <tr [attr.data-testid]="'composition-' + material.code">
+                <td>{{ material.code }}</td>
+                <td class="material-name">{{ material.description }} <span class="muted">({{ material.unit }})</span></td>
+                <td>
+                  @if (origin) {
+                    {{ originName(origin.origin_id) }}
+                    <small class="muted">
+                      @for (line of origin.freight_lines; track line.via) {
+                        {{ format(line.km, 0, 3) }} km {{ line.via }} ({{ line.transport_code }}){{ $last ? '' : ' + ' }}
+                      }
+                    </small>
+                  } @else {
+                    <span class="muted" title="Precisa do preço da ANP, do ICMS, do BDI dos materiais asfálticos e dos km de uma rota">Sem transporte calculado</span>
+                  }
+                </td>
+                <td class="numeric">{{ origin ? format(origin.freight) : '—' }}</td>
+                <td class="compositions-cell">
+                  @for (entry of ownEntries(material); track entry.key) {
+                    <span class="own-item">
+                      <a [routerLink]="['/itens-proprios', entry.item.id, 'estrutura']"
+                         [attr.data-testid]="'own-' + entry.key + '-' + material.code">{{ entry.item.code }}</a>
+                      ({{ entry.label }})
+                      @if (entry.item.service_ids.length) {
+                        <small class="muted">
+                          em: @for (id of entry.item.service_ids; track id) {{{ serviceLabel(id) }}{{ $last ? '' : '; ' }}}
+                        </small>
+                      }
+                    </span>
+                  }
+                  @if (own) {
+                    <small class="muted"><a [routerLink]="structureLink">ver no {{ fromPlans ? 'plano de trabalho' : 'orçamento' }}</a></small>
+                  } @else {
+                    <span class="muted">—</span>
+                  }
+                  @if (canCompose) {
+                    <span class="own-actions">
+                      <button type="button" class="table-action" [disabled]="saving"
+                              (click)="openCompose(material, 'ACQUISITION')"
+                              [attr.data-testid]="'compose-acquisition-' + material.code">
+                        {{ own?.acquisition ? 'Atualizar aquisição' : 'Aquisição' }}
+                      </button>
+                      @if (origin) {
+                        <button type="button" class="table-action" [disabled]="saving"
+                                (click)="openCompose(material, 'TRANSPORT')"
+                                [attr.data-testid]="'compose-transport-' + material.code">
+                          {{ own?.transport ? 'Atualizar transporte' : 'Transporte' }}
+                        </button>
+                      }
+                    </span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
 
   </div>
 }

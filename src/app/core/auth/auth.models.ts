@@ -118,6 +118,13 @@ export interface AuthenticationResponse {
  * Representa o usuário que o Manifold identificou
  * através do session token.
  */
+export interface UserTeam {
+  id: number;
+  name: string;
+  is_admin: boolean;
+}
+
+
 export interface AuthenticatedUser {
 
   id: string;
@@ -125,6 +132,27 @@ export interface AuthenticatedUser {
   email: string;
 
   is_active: boolean;
+
+  first_name?: string;
+
+  last_name?: string;
+
+  is_superuser?: boolean;
+
+  /** Orçamentista, Revisor, Cotador. */
+  groups?: string[];
+
+  teams?: UserTeam[];
+
+  /** Operações liberadas pelo manifold: 'budget-engine/criar-projeto'. */
+  permissions?: string[];
+}
+
+
+export interface InviteInfo {
+  email: string;
+  first_name: string;
+  last_name: string;
 }
 
 

@@ -1,0 +1,44 @@
+/* Painel de novo fornecedor e local na cotação (UC17). */
+:host {
+  display: block;
+}
+
+.new-location {
+  margin: var(--space-4) 0;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-secondary);
+}
+
+.new-location-header {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  align-items: flex-start;
+  margin-bottom: var(--space-4);
+
+  h3 {
+    margin: var(--space-1) 0;
+  }
+
+  p {
+    margin: 0;
+  }
+}
+
+.supplier-form {
+  margin-bottom: var(--space-4);
+
+  h4 {
+    margin: 0 0 var(--space-3);
+  }
+}
+
+.supplier-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-4);
+}

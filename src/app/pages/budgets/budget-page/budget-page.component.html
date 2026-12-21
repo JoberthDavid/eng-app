@@ -1,6 +1,6 @@
 @if (isLoading) {
 
-  <div class="empty-state">
+  <div class="empty-state" role="status">
     <p>Carregando orçamento…</p>
   </div>
 
@@ -18,69 +18,72 @@
 
         <h1>
           {{ budget.description || 'Orçamento ' + budget.id }}
+          <span class="badge budget-status" [class.badge--success]="isFinalized" data-testid="budget-status">
+            {{ statusLabels[budget.status] }}
+          </span>
         </h1>
 
         <p>
-          {{ budget.highway || '—' }}
-          ·
+          @if (budget.highway) {
+            {{ budget.highway }} ·
+          }
           {{ budget.sourceFileUf }}
-          ·
-          {{ budget.monetaryBaseDate }}
+          · data-base {{ formatMonthYear(budget.monetaryBaseDate) }}
         </p>
 
       </div>
 
-      <div class="header-side">
+      <div class="header-actions">
 
-        <a
-          class="back-link"
-          [routerLink]="['/projetos', budget.projectId]"
-        >
-          ← {{ project?.code ?? 'Projeto' }}
-        </a>
+        @if (canEdit) {
+          <button
+            type="button"
+            class="secondary-action"
+            [disabled]="isSavingBudget"
+            (click)="openEditBudget()"
+          >
+            Editar dados
+          </button>
+        }
 
-        <div class="section-actions">
+        @for (status of nextStatuses; track status) {
+          <button
+            type="button"
+            [class]="status === 'DRAFT' || isFinalized ? 'secondary-action' : 'primary-action'"
+            [attr.data-status]="status"
+            [disabled]="isSavingBudget"
+            (click)="changeStatus(status)"
+          >
+            {{ statusActionLabel(status) }}
+          </button>
+        }
 
-          @if (!isFinalized) {
-            <button
-              type="button"
-              class="secondary-action"
-              [disabled]="isSavingBudget"
-              (click)="openEditBudget()"
-            >
-              Editar dados
-            </button>
-          }
-
-          @for (status of nextStatuses; track status) {
-            <button
-              type="button"
-              [class]="status === 'DRAFT' ? 'secondary-action' : 'primary-action'"
-              [attr.data-status]="status"
-              [disabled]="isSavingBudget"
-              (click)="changeStatus(status)"
-            >
-              {{ statusActionLabel(status) }}
-            </button>
-          }
-
-          @if (budget.status === 'DRAFT') {
-            <button
-              type="button"
-              class="danger-action"
-              [disabled]="isSavingBudget"
-              (click)="deleteBudget()"
-            >
-              Excluir orçamento
-            </button>
-          }
-
-        </div>
+        @if (budget.status === 'DRAFT' && canEdit) {
+          <span class="action-divider" aria-hidden="true"></span>
+          <button
+            type="button"
+            class="danger-action"
+            [disabled]="isSavingBudget"
+            (click)="deleteBudget()"
+          >
+            Excluir orçamento
+          </button>
+        }
 
       </div>
 
     </header>
 
+
+    @if (budget.finalization; as finalization) {
+      <p role="status" class="alert alert--info finalization-notice" data-testid="budget-finalization">
+        <strong>Finalizado em {{ finalizedOn }}.</strong>
+        Os valores são os da finalização: {{ finalization.inputValuesCopied }} valor(es) de insumo e
+        {{ finalization.structuresCopied }} estrutura(s) de composição do SICRO foram copiados para o orçamento,
+        e o resultado foi guardado (custo {{ formatMoney(finalization.totalCost ?? '') }}, com BDI
+        {{ formatMoney(finalization.totalPrice ?? '') }}). Mudanças no SICRO não afetam o orçamento finalizado.
+      </p>
+    }
 
     @if (budgetError) {
       <p role="alert" class="form-error">{{ budgetError }}</p>
@@ -88,216 +91,93 @@
 
 
     @if (showEditBudgetForm) {
-      <section class="form-card">
-
-        <div class="form-card-header">
-          <span class="page-eyebrow">ORÇAMENTO</span>
-          <h2>Editar dados do orçamento</h2>
-        </div>
-
-        <form
-          [formGroup]="budgetEditForm"
-          (ngSubmit)="updateBudget()"
-        >
-
-          <div class="form-grid">
-
-            <div class="form-field form-field-wide">
-              <label for="budget-edit-description">Descrição</label>
-              <input
-                id="budget-edit-description"
-                type="text"
-                formControlName="description"
-              />
-            </div>
-
-            <div class="form-field">
-              <label for="budget-edit-uf">UF</label>
-              <input
-                id="budget-edit-uf"
-                type="text"
-                maxlength="2"
-                formControlName="sourceFileUf"
-              />
-            </div>
-
-            <div class="form-field">
-              <label for="budget-edit-date">Data-base monetária</label>
-              <input
-                id="budget-edit-date"
-                type="date"
-                formControlName="monetaryBaseDate"
-              />
-            </div>
-
-            <div class="form-field">
-              <label for="budget-edit-methodology">Metodologia</label>
-              <select id="budget-edit-methodology" formControlName="methodology">
-                <option value="SC">SC</option>
-                <option value="SN">SN</option>
-              </select>
-            </div>
-
-            <div class="form-field">
-              <label for="budget-edit-type-system">Sistema</label>
-              <select id="budget-edit-type-system" formControlName="typeSystem">
-                <option value="ON">ON (onerado)</option>
-                <option value="DS">DS (desonerado)</option>
-                <option value="NA">NA</option>
-              </select>
-            </div>
-
-          </div>
-
-          @if (budget.status !== 'DRAFT') {
-            <p class="form-hint">
-              Com o orçamento ativo, a UF, a data-base, a metodologia e o
-              sistema não mudam. Volte-o para rascunho para alterá-los.
-            </p>
-          }
-
-          <div class="form-actions">
-            <button
-              type="button"
-              class="secondary-action"
-              (click)="cancelEditBudget()"
-            >
-              Cancelar
-            </button>
-
-            <button
-              type="submit"
-              class="primary-action"
-              [disabled]="isSavingBudget"
-            >
-              Salvar
-            </button>
-          </div>
-
-        </form>
-
-      </section>
+      <app-budget-edit-form
+        [budget]="budget"
+        [saving]="isSavingBudget"
+        (save)="updateBudget($event)"
+        (cancelled)="cancelEditBudget()"
+      />
     }
 
 
-    <section class="summary">
+    <!-- Valores do orçamento: o total primeiro -->
+    <section class="summary summary--financial" aria-label="Valores do orçamento" [attr.aria-busy]="isCalculatingCosts">
 
-      <div class="summary-card">
-
-        <span class="label">
-          Rodovia
-        </span>
-
-        <strong>
-          {{ budget.highway || '—' }}
-        </strong>
-
-      </div>
-
-
-      <div class="summary-card">
-
-        <span class="label">
-          UF
-        </span>
-
-        <strong>
-          {{ budget.sourceFileUf }}
-        </strong>
-
-      </div>
-
-
-      <div class="summary-card">
-
-        <span class="label">
-          Data-base
-        </span>
-
-        <strong>
-          {{ budget.monetaryBaseDate }}
-        </strong>
-
-      </div>
-
-
-      <div class="summary-card">
-
-        <span class="label">
-          Metodologia
-        </span>
-
-        <strong>
-          {{ budget.methodology }}
-        </strong>
-
-      </div>
-
-
-      <div class="summary-card">
-
-        <span class="label">
-          Sistema
-        </span>
-
-        <strong>
-          {{ budget.typeSystem }}
-        </strong>
-
-      </div>
-
-
-      <div class="summary-card">
-
-        <span class="label">
-          Status
-        </span>
-
-        <strong>
-          {{ statusLabels[budget.status] }}
-        </strong>
-
-      </div>
-
-
-      <div class="summary-card">
-
-        <span class="label">
-          Custo direto
-        </span>
-
-        <strong>
-          {{ isCalculatingCosts ? 'Calculando...' : formatMoney(budget.totalCost) }}
-        </strong>
-
-      </div>
-
-
-      <div class="summary-card">
-
-        <span class="label">
-          BDI
-        </span>
-
-        <strong>
-          {{ isCalculatingCosts ? 'Calculando...' : formatMoney(budget.totalBdi ?? '—') }}
-        </strong>
-
-      </div>
-
-
-      <div class="summary-card">
-
-        <span class="label">
-          Total com BDI
-        </span>
-
+      <div class="summary-card summary-card--total">
+        <span class="label">Total com BDI</span>
         <strong data-testid="total-price">
           {{ isCalculatingCosts ? 'Calculando...' : formatMoney(budget.totalPrice ?? '—') }}
         </strong>
-
       </div>
 
+      <div class="summary-card">
+        <span class="label">Custo direto</span>
+        <strong>
+          {{ isCalculatingCosts ? 'Calculando...' : formatMoney(budget.totalCost) }}
+        </strong>
+      </div>
+
+      <div class="summary-card">
+        <span class="label">BDI</span>
+        <strong>
+          {{ isCalculatingCosts ? 'Calculando...' : formatMoney(budget.totalBdi ?? '—') }}
+        </strong>
+      </div>
+
+    </section>
+
+
+    <!-- Dados do orçamento -->
+    <section class="card budget-facts" aria-label="Dados do orçamento">
+      <dl>
+        <div>
+          <dt>Rodovia</dt>
+          <dd>{{ budget.highway || '—' }}</dd>
+        </div>
+        <div>
+          <dt>UF</dt>
+          <dd>{{ budget.sourceFileUf }}</dd>
+        </div>
+        <div>
+          <dt>Data-base</dt>
+          <dd>{{ formatMonthYear(budget.monetaryBaseDate) }}</dd>
+        </div>
+        <div>
+          <dt>Metodologia</dt>
+          <dd>{{ budget.methodology }}</dd>
+        </div>
+        <div>
+          <dt>Sistema</dt>
+          <dd>{{ budget.typeSystem }}</dd>
+        </div>
+        <div>
+          <dt>Status</dt>
+          <dd>{{ statusLabels[budget.status] }}</dd>
+        </div>
+      </dl>
+
+      <div class="quantity-source" data-testid="quantity-source">
+        <label for="quantity-source">Quantidades</label>
+
+        @if (canEdit) {
+          <select
+            id="quantity-source"
+            data-testid="quantity-source-select"
+            [value]="quantitySource"
+            [disabled]="isSavingQuantitySource"
+            (change)="changeQuantitySource($event)"
+          >
+            <option value="MANUAL">Digitadas no orçamento</option>
+            <option value="WORK_PLANS">Soma dos planos de trabalho</option>
+          </select>
+        } @else {
+          <strong>{{ quantitySourceLabels[quantitySource] }}</strong>
+        }
+
+        <a [routerLink]="['/orcamentos', budget.id, 'planos-trabalho']">
+          Planos de trabalho
+        </a>
+      </div>
     </section>
 
 
@@ -347,10 +227,10 @@
             
             <div class="form-field">
               <label for="service-code">
-                Código
+                Código<span class="required-mark" aria-hidden="true">*</span>
               </label>
 
-              <input
+              <input aria-required="true"
                 id="service-code"
                 type="text"
                 formControlName="code"
@@ -360,10 +240,10 @@
 
             <div class="form-field form-field-wide">
               <label for="service-description">
-                Descrição
+                Descrição<span class="required-mark" aria-hidden="true">*</span>
               </label>
 
-              <input
+              <input aria-required="true"
                 id="service-description"
                 type="text"
                 formControlName="description"
@@ -373,10 +253,10 @@
 
             <div class="form-field">
               <label for="service-unit">
-                Unidade
+                Unidade<span class="required-mark" aria-hidden="true">*</span>
               </label>
 
-              <input
+              <input aria-required="true"
                 id="service-unit"
                 type="text"
                 formControlName="unit"
@@ -386,16 +266,32 @@
 
             <div class="form-field">
               <label for="service-quantity">
-                Quantidade
+                Quantidade<span class="required-mark" aria-hidden="true">*</span>
               </label>
 
-              <input
+              <input aria-required="true"
                 id="service-quantity"
                 type="number"
                 min="0"
                 step="any"
                 formControlName="quantity"
               />
+              @if (quantityFromPlans) {
+                <small class="field-hint">Soma dos planos de trabalho: altere nos planos.</small>
+              }
+            </div>
+
+            <div class="form-field">
+              <label for="service-group">
+                Grupo
+              </label>
+
+              <select id="service-group" formControlName="groupId" data-testid="service-group">
+                <option value="">Sem grupo</option>
+                @for (group of serviceGroups; track group.id) {
+                  <option [value]="group.id">{{ group.code }} — {{ group.description }}</option>
+                }
+              </select>
             </div>
 
           </div>
@@ -446,7 +342,16 @@
 
         <div class="section-actions">
 
-          @if (!isFinalized) {
+          @if (canEdit) {
+            <button
+              type="button"
+              class="secondary-action"
+              data-testid="new-group"
+              (click)="openGroupForm()"
+            >
+              + Grupo
+            </button>
+
             <button
               type="button"
               class="primary-action"
@@ -460,22 +365,55 @@
 
       </div>
 
+      @if (canEdit && quantityFromPlans) {
+        <p class="muted structure-hint" data-testid="structure-in-plans">
+          As quantidades são a soma dos planos de trabalho: inclua, edite e exclua composições e serviços no
+          <a [routerLink]="['/orcamentos', budget.id, 'planos-trabalho']">Plano de trabalho</a>.
+        </p>
+      }
+
       @if (contentError) {
         <p role="alert" class="form-error">{{ contentError }}</p>
       }
 
+      @if (showGroupForm) {
+        <form class="group-form" [formGroup]="groupForm" (ngSubmit)="createGroup()" data-testid="group-form">
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="group-code">Código do grupo<span class="required-mark" aria-hidden="true">*</span></label>
+              <input aria-required="true" id="group-code" type="text" formControlName="code" placeholder="Ex.: 01" />
+            </div>
+            <div class="form-field form-field-wide">
+              <label for="group-description">Descrição do grupo<span class="required-mark" aria-hidden="true">*</span></label>
+              <input aria-required="true" id="group-description" type="text" formControlName="description" placeholder="Ex.: Conservação de faixa de domínio" />
+            </div>
+          </div>
+          @if (groupSaveError) {
+            <p class="form-error">{{ groupSaveError }}</p>
+          }
+          <div class="form-actions">
+            <button type="button" class="secondary-action" (click)="showGroupForm = false">Cancelar</button>
+            <button type="submit" class="primary-action" [disabled]="isSavingGroup">Criar grupo</button>
+          </div>
+        </form>
+      }
+
       @if (budget.services.length > 0) {
 
+        <div class="table-scroll">
         <table>
 
           <thead>
             <tr>
-              <th>Código</th>
-              <th>Descrição</th>
-              <th>Unidade</th>
-              <th>Quantidade</th>
-              <th>Composições</th>
-              <th>Ação</th>
+              <th scope="col">Código</th>
+              <th scope="col">Grupo</th>
+              <th scope="col">Descrição</th>
+              <th scope="col">Unidade</th>
+              <th scope="col" class="numeric">Quantidade</th>
+              <th scope="col" class="numeric">Composições</th>
+              @if (editsStructure) {
+                <th scope="col" class="col-actions">Ações</th>
+              }
             </tr>
           </thead>
 
@@ -496,8 +434,8 @@
                     [attr.aria-expanded]="expandedServiceCode === service.code"
                     [attr.aria-label]="
                       expandedServiceCode === service.code
-                        ? 'Recolher serviço'
-                        : 'Expandir serviço'
+                        ? 'Recolher serviço ' + service.code
+                        : 'Expandir serviço ' + service.code
                     "
                   >
                     <span>
@@ -508,6 +446,10 @@
                   </button>
                 </td>
 
+                <td [attr.title]="groupTitle(service)" [attr.data-testid]="'service-group-' + service.code">
+                  {{ groupLabel(service) }}
+                </td>
+
                 <td>
                   {{ service.description }}
                 </td>
@@ -516,17 +458,17 @@
                   {{ service.unit }}
                 </td>
 
-                <td>
-                  {{ service.quantity }}
+                <td class="numeric">
+                  {{ formatQuantity(service.quantity) }}
                 </td>
 
-              <td>
+              <td class="numeric">
                 <strong>
                   {{ service.compositions.length }}
                 </strong>
               </td>
-              <td>
-                @if (!isFinalized) {
+              @if (editsStructure) {
+              <td class="col-actions">
                   <button
                     type="button"
                     class="table-action"
@@ -553,13 +495,13 @@
                   >
                     Excluir
                   </button>
-                }
               </td>
+              }
 
               </tr>
               @if (expandedServiceCode === service.code) {
   <tr class="composition-detail-row">
-    <td colspan="6">
+    <td [attr.colspan]="editsStructure ? 7 : 6">
 
       <div class="composition-detail">
 
@@ -573,16 +515,21 @@
           <table class="composition-table">
             <thead>
               <tr>
-                <th>CÓDIGO</th>
-                <th>DESCRIÇÃO</th>
-                <th>DATA-BASE</th>
-                <th>FATOR</th>
-                <th>BDI</th>
-                <th>QUANTIDADE</th>
-                <th>CUSTO UNITÁRIO</th>
-                <th>CUSTO TOTAL</th>
-                <th>PREÇO C/ BDI</th>
-                <th>AÇÃO</th>
+                <th scope="col">CÓDIGO</th>
+                <th scope="col">DESCRIÇÃO</th>
+                <th scope="col">UNIDADE</th>
+                <th scope="col">REFERÊNCIA</th>
+                <th scope="col" class="numeric">PROPORÇÃO</th>
+                <th scope="col">BDI</th>
+                @if (!quantityFromPlans) {
+                  <th scope="col">
+                    <abbr title="Fator de interferência do tráfego: marque as composições executadas com a rodovia em operação">FIT</abbr>
+                  </th>
+                }
+                <th scope="col" class="numeric">QUANTIDADE</th>
+                <th scope="col" class="numeric">CUSTO UNITÁRIO</th>
+                <th scope="col" class="numeric">CUSTO TOTAL</th>
+                <th scope="col" class="numeric">PREÇO C/ BDI</th>
               </tr>
             </thead>
             <tbody>
@@ -592,7 +539,17 @@
               ) {
                 <tr [class.transport-composition]="composition.transportParentId">
                   <td>
-                    <strong>{{ composition.code }}</strong>
+                    <a
+                      [routerLink]="[
+                        '/orcamentos',
+                        budget.id,
+                        'composicoes',
+                        composition.code
+                      ]"
+                      [queryParams]="{ servico: service.id }"
+                    >
+                      <strong>{{ composition.code }}</strong>
+                    </a>
                     @if (composition.transportParentCode) {
                       <small
                         class="transport-tag"
@@ -609,119 +566,53 @@
                   </td>
 
                   <td>
-                    {{ composition.referenceDate }}
+                    {{ composition.unit || '—' }}
                   </td>
 
-                  @if (editingComposition === composition) {
+                  <td>
+                    {{ formatMonthYear(composition.referenceDate) }}
+                  </td>
 
-                    <td [formGroup]="compositionEditForm">
+                  <td class="numeric">
+                    {{ formatFactor(composition.factor) }}
+                  </td>
+
+                  <td>
+                    {{ bdiName(composition.budgetBdiId) }}
+                    @if (composition.bdiPercent) {
+                      <small>({{ formatPercent(composition.bdiPercent) }})</small>
+                    }
+                  </td>
+
+                  @if (!quantityFromPlans) {
+                    <td class="fit-cell">
                       <input
-                        class="inline-input"
-                        type="number"
-                        min="0"
-                        step="any"
-                        aria-label="Fator da composição"
-                        formControlName="factor"
+                        type="checkbox"
+                        [checked]="composition.fitApplies === true"
+                        [disabled]="!canEdit || isSavingContent"
+                        [attr.aria-label]="'FIT na composição ' + composition.code + ' do serviço ' + service.code"
+                        [attr.data-testid]="'fit-applies-' + composition.id"
+                        (change)="toggleFit(service, composition, $any($event.target).checked)"
                       />
                     </td>
-
-                    <td [formGroup]="compositionEditForm">
-                      <select
-                        class="inline-input"
-                        aria-label="BDI da composição"
-                        formControlName="budgetBdiId"
-                      >
-                        <option value="">Sem BDI</option>
-                        @for (link of budget.bdis; track link.id) {
-                          <option [value]="link.id">{{ link.name }}</option>
-                        }
-                      </select>
-                    </td>
-
-                  } @else {
-
-                    <td>
-                      {{ composition.factor }}
-                    </td>
-
-                    <td>
-                      {{ bdiName(composition.budgetBdiId) }}
-                      @if (composition.bdiPercent) {
-                        <small>({{ formatPercent(composition.bdiPercent) }})</small>
-                      }
-                    </td>
-
                   }
 
-                  <td>
-                    {{ composition.quantity }}
+                  <td class="numeric">
+                    {{ formatQuantity(composition.quantity) }}
                   </td>
 
-                  <td>
+                  <td class="numeric">
                     {{ formatMoney(composition.unitCost) }}
                   </td>
 
-                  <td>
+                  <td class="numeric">
                     {{ formatMoney(composition.totalCost) }}
                   </td>
 
-                  <td>
+                  <td class="numeric">
                     {{ formatMoney(composition.totalPrice ?? '—') }}
                   </td>
 
-                  <td>
-                    <a
-                      class="table-action"
-                      [routerLink]="[
-                        '/orcamentos',
-                        budget.id,
-                        'composicoes',
-                        composition.code
-                      ]"
-                    >
-                      Abrir composição
-                    </a>
-
-                    @if (!isFinalized) {
-                      @if (editingComposition === composition) {
-                        <button
-                          type="button"
-                          class="table-action"
-                          [disabled]="isSavingContent"
-                          (click)="saveComposition(service)"
-                        >
-                          Salvar
-                        </button>
-
-                        <button
-                          type="button"
-                          class="table-action"
-                          (click)="cancelEditComposition()"
-                        >
-                          Cancelar
-                        </button>
-                      } @else {
-                        <button
-                          type="button"
-                          class="table-action"
-                          [attr.aria-label]="'Editar composição ' + composition.code"
-                          (click)="openEditComposition(composition)"
-                        >
-                          Editar
-                        </button>
-
-                        <button
-                          type="button"
-                          class="table-action danger"
-                          [attr.aria-label]="'Remover composição ' + composition.code"
-                          [disabled]="isSavingContent"
-                          (click)="removeComposition(service, composition)"
-                        >
-                          Remover
-                        </button>
-                      }
-                    }
-                  </td>
                 </tr>
               }
             </tbody>
@@ -747,6 +638,7 @@
           </tbody>
 
         </table>
+        </div>
 
       } @else {
 
@@ -767,264 +659,14 @@
     </section>
 
 
-@if (showAddCompositionForm) {
-
-  <section class="card service-form-card">
-
-    <div class="section-header">
-
-      <div>
-        <span class="page-eyebrow">
-          NOVA COMPOSIÇÃO
-        </span>
-
-        <h2>
-          Adicionar composição
-        </h2>
-
-        @if (selectedService) {
-          <p>
-            Serviço:
-            <strong>
-              {{ selectedService.code }}
-              ·
-              {{ selectedService.description }}
-            </strong>
-          </p>
-        }
-
-      </div>
-
-    </div>
-
-
-    <form
-      [formGroup]="compositionForm"
-      (ngSubmit)="addComposition()"
-    >
-
-      <div class="form-grid">
-
-        <div class="form-field form-field-wide">
-
-          <label for="composition-code">
-            Composição
-          </label>
-
-          <div class="composition-search">
-
-            <input
-              id="composition-code"
-              type="search"
-              autocomplete="off"
-              role="combobox"
-              aria-autocomplete="list"
-              aria-controls="composition-suggestions"
-              [attr.aria-expanded]="showCompositionSuggestions"
-              [attr.aria-activedescendant]="
-                activeSuggestionIndex >= 0
-                  ? 'composition-suggestion-' + activeSuggestionIndex
-                  : null
-              "
-              [class.invalid]="
-                compositionForm.controls.code.touched &&
-                compositionForm.controls.code.invalid
-              "
-              placeholder="Digite o código ou a descrição (ex.: 4011 ou tapa buraco)"
-              [formControl]="compositionSearch"
-              (keydown)="onCompositionSearchKeydown($event)"
-              (focus)="onCompositionSearchFocus()"
-              (blur)="onCompositionSearchBlur()"
-            />
-
-            @if (showCompositionSuggestions) {
-
-              <ul
-                id="composition-suggestions"
-                class="composition-suggestions"
-                role="listbox"
-              >
-
-                @if (isSearchingCompositions) {
-
-                  <li class="composition-suggestion-status">
-                    Buscando...
-                  </li>
-
-                } @else {
-
-                  @for (
-                    suggestion of compositionSuggestions;
-                    track suggestion.code;
-                    let index = $index
-                  ) {
-
-                    <li
-                      [id]="'composition-suggestion-' + index"
-                      role="option"
-                      class="composition-suggestion"
-                      [class.active]="index === activeSuggestionIndex"
-                      [attr.aria-selected]="index === activeSuggestionIndex"
-                      (mousedown)="$event.preventDefault()"
-                      (click)="selectComposition(suggestion)"
-                      (mouseenter)="activeSuggestionIndex = index"
-                    >
-                      <strong>{{ suggestion.code }}</strong>
-                      <span>{{ suggestion.description }}</span>
-                      @if (suggestion.latestReferenceDate) {
-                        <small
-                          class="composition-suggestion-date"
-                          title="Data-base mais recente no catálogo"
-                        >
-                          {{ suggestion.latestReferenceDate | date: 'MM/yyyy' : 'UTC' }}
-                        </small>
-                      }
-                    </li>
-
-                  } @empty {
-
-                    <li class="composition-suggestion-status">
-                      Nenhuma composição encontrada.
-                    </li>
-
-                  }
-
-                }
-
-              </ul>
-
-            }
-
-          </div>
-
-          @if (compositionSearchError) {
-            <small class="composition-search-hint" role="status">
-              {{ compositionSearchError }}
-            </small>
-          } @else if (
-            compositionForm.controls.code.touched &&
-            compositionForm.controls.code.invalid
-          ) {
-            <small class="composition-search-hint invalid" role="alert">
-              Busque e escolha uma composição da lista.
-            </small>
-          }
-
-        </div>
-
-
-        <div class="form-field">
-
-          <label for="composition-reference-date">
-            Data-base de referência
-          </label>
-
-          <input
-            id="composition-reference-date"
-            type="date"
-            formControlName="referenceDate"
-            [disabled]="isCalculatingComposition"
-          />
-
-          @if (lockedReferenceDate) {
-            <small class="composition-search-hint" role="status">
-              Esta composição já está no orçamento com esta data-base.
-              A mesma composição usa uma só data-base em todos os serviços.
-            </small>
-          }
-
-        </div>
-
-
-        <div class="form-field">
-
-          <label for="composition-factor">
-            Fator
-          </label>
-
-          <input
-            id="composition-factor"
-            type="number"
-            min="0.000001"
-            step="any"
-            formControlName="factor"
-          />
-
-        </div>
-
-
-        <div class="form-field">
-
-          <label for="composition-bdi">
-            BDI
-          </label>
-
-          <select
-            id="composition-bdi"
-            formControlName="budgetBdiId"
-          >
-            <option value="">
-              Definir depois
-            </option>
-
-            @for (link of budget.bdis; track link.id) {
-              <option [value]="link.id">
-                {{ link.name }}
-              </option>
-            }
-          </select>
-
-          @if (budget.bdis.length === 0) {
-            <small>
-              Nenhum BDI no orçamento:
-              <a [routerLink]="['/orcamentos', budget.id, 'bdi']">vincule um BDI</a>.
-            </small>
-          }
-
-        </div>
-
-      </div>
-
-      @if (compositionCalculationError) {
-
-        <p
-          role="alert"
-          class="form-error"
-        >
-          {{ compositionCalculationError }}
-        </p>
-
-      }
-
-      <div class="form-actions">
-
-        <button
-          type="button"
-          class="secondary-action"
-          [disabled]="isCalculatingComposition"
-          (click)="cancelAddComposition()"
-        >
-          Cancelar
-        </button>
-
-        <button
-          type="submit"
-          class="primary-action"
-          [disabled]="isCalculatingComposition"
-        >
-          {{
-            isCalculatingComposition
-              ? 'Calculando...'
-              : 'Calcular e adicionar'
-          }}
-        </button>
-
-      </div>
-
-    </form>
-
-  </section>
-
+@if (showAddCompositionForm && selectedService) {
+  <app-budget-composition-form
+    [budget]="budget"
+    [service]="selectedService"
+    [compositions]="compositions"
+    (saved)="onCompositionAdded()"
+    (cancelled)="cancelAddComposition()"
+  />
 }
 
   </div>

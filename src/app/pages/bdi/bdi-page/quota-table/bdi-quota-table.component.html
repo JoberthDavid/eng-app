@@ -1,0 +1,165 @@
+<section class="table-card">
+  <div class="section-header">
+    <div>
+      <h2>Parâmetros e composição do BDI</h2>
+      <p>
+        Parâmetros carregados do budget-engine e resultados calculados
+        localmente para simulação.
+      </p>
+    </div>
+  </div>
+  <div class="table-scroll">
+    <table class="bdi-table">
+      <thead>
+        <tr>
+          <th scope="col">Grupo</th>
+          <th scope="col">Parcela</th>
+          <th scope="col">Variável</th>
+          <th scope="col">Base</th>
+          <th scope="col" class="parameter-column">Parâmetro</th>
+          <th scope="col" class="number">% sobre PV</th>
+          <th scope="col" class="number">% sobre CD</th>
+          @if (editable()) {
+            <th scope="col" class="action-column">Ações</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        <!-- QUOTAS -->
+        @for (row of rows(); track $index; let i = $index) {
+          <tr>
+            <!-- GRUPO -->
+            <td>
+              @if (editable()) {
+                <input
+                  type="text"
+                  [(ngModel)]="row.group"
+                  [disabled]="saving()"
+                  aria-label="Grupo"
+                />
+              } @else {
+                {{ row.group }}
+              }
+            </td>
+            <!-- DESCRIÇÃO -->
+            <td>
+              @if (editable()) {
+                <input
+                  type="text"
+                  [(ngModel)]="row.description"
+                  (ngModelChange)="changed.emit()"
+                  [disabled]="saving()"
+                  aria-label="Parcela"
+                />
+              } @else {
+                {{ row.description }}
+              }
+            </td>
+            <!-- VARIÁVEL -->
+            <td>
+              @if (editable()) {
+                <input
+                  type="text"
+                  [(ngModel)]="row.variable"
+                  [disabled]="saving()"
+                  aria-label="Variável"
+                />
+              } @else {
+                {{ row.variable }}
+              }
+            </td>
+            <!-- BASE -->
+            <td>
+              @if (editable()) {
+                <select
+                  [(ngModel)]="row.base"
+                  [disabled]="saving()"
+                  aria-label="Base de cálculo"
+                >
+                  <option value="CD">CD</option>
+                  <option value="PV">PV</option>
+                </select>
+              } @else {
+                {{ row.base }}
+              }
+            </td>
+            <!-- PARÂMETRO -->
+            <td class="parameter-cell">
+              @if (editable()) {
+                <input
+                  type="number"
+                  step="0.000001"
+                  min="0"
+                  [(ngModel)]="row.parameter"
+                  (ngModelChange)="changed.emit()"
+                  [disabled]="saving()"
+                  aria-label="Parâmetro"
+                />
+              } @else {
+                {{ formatNumber(row.parameter, 6) }}%
+              }
+            </td>
+            <!-- RESULTADOS -->
+            <td class="number">{{ formatNumber(row.pvPercent) }}%</td>
+            <td class="number">{{ formatNumber(row.cdPercent) }}%</td>
+            <!-- AÇÕES -->
+            @if (editable()) {
+              <td class="quota-actions">
+                <button
+                  type="button"
+                  class="danger-action button-small"
+                  (click)="removed.emit(i)"
+                  [disabled]="saving()"
+                  [attr.aria-label]="'Remover parcela ' + row.description"
+                >
+                  Remover
+                </button>
+              </td>
+            }
+          </tr>
+        }
+        <!-- TOTAIS POR GRUPO -->
+        @for (total of groupTotals(); track total.group) {
+          <tr class="subtotal">
+            <td>
+              {{ total.group }}
+            </td>
+            <td>Total</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="number">{{ formatNumber(total.pvPercent) }}%</td>
+            <td class="number">{{ formatNumber(total.cdPercent) }}%</td>
+            @if (editable()) {
+              <td></td>
+            }
+          </tr>
+        }
+        <!-- TOTAL GERAL -->
+        <tr class="grand-total">
+          <td>TOTAL GERAL</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="number">{{ formatNumber(totalPv()) }}%</td>
+          <td class="number">{{ formatNumber(totalCd()) }}%</td>
+          @if (editable()) {
+            <td></td>
+          }
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <!-- TABELA VAZIA -->
+  @if (rows().length === 0) {
+    <div class="empty-state">
+      Nenhuma parcela cadastrada.
+      @if (editable()) {
+        <span>
+          Utilize "Adicionar parcela" para incluir os parâmetros.
+        </span>
+      }
+    </div>
+  }
+</section>

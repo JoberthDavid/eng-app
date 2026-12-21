@@ -4,7 +4,7 @@
   <header class="page-header">
     <div>
       <span class="page-eyebrow">MATERIAIS</span>
-      <h1>Cotação de materiais</h1>
+      <h1>Pesquisa de preços de materiais</h1>
       <p>
         Preços de fornecedores convertidos para a unidade do SICRO,
         reajustados até a data-base por índice (IGP-DI por padrão) e
@@ -13,11 +13,8 @@
     </div>
 
     <div class="header-actions">
-      @if (budgetId) {
-        <a class="back-link" [routerLink]="['/orcamentos', budgetId]">← Orçamento {{ budgetId }}</a>
-      }
-      @if (!formOpen) {
-        <button type="button" class="primary-action" (click)="openForm()">Nova cotação</button>
+      @if (!formOpen && canCreate) {
+        <button type="button" class="primary-action" (click)="openForm()" data-testid="new-quotation">Nova cotação</button>
       }
     </div>
   </header>
@@ -78,6 +75,14 @@
 
   @if (budgetError) {
     <div class="alert alert--danger" role="alert">{{ budgetError }}</div>
+  }
+  @if (adoptNotice) {
+    <div class="alert alert--success" role="status" data-testid="adopt-notice">
+      {{ adoptNotice }}
+      @if (budgetId) {
+        <a [routerLink]="['/orcamentos', budgetId, 'valores-insumo']">Ver valores de insumo</a>
+      }
+    </div>
   }
   @if (actionError) {
     <div class="alert alert--danger" role="alert">{{ actionError }}</div>
@@ -155,8 +160,8 @@
         </div>
 
         <div class="form-field form-field-wide">
-          <label for="quotation-location">Fornecedor e local</label>
-          <select id="quotation-location" formControlName="locationId">
+          <label for="quotation-location">Fornecedor e local<span class="required-mark" aria-hidden="true">*</span></label>
+          <select aria-required="true" id="quotation-location" formControlName="locationId">
             <option [ngValue]="null">Selecione…</option>
             @for (location of locations; track location.id) {
               <option [ngValue]="location.id">{{ location.label }}</option>
@@ -165,14 +170,24 @@
           @if (form.controls.locationId.touched && form.controls.locationId.invalid) {
             <span class="field-error">Escolha o local de fornecimento.</span>
           }
+          @if (canCreateLocation && !newLocationOpen) {
+            <button type="button" class="secondary-action button-small new-location-button"
+                    data-testid="quotation-new-location-button" (click)="openNewLocation()">
+              Novo fornecedor / local
+            </button>
+          }
           @if (!locations.length && !optionsError) {
-            <small class="field-hint">Os fornecedores e locais são cadastrados no admin do budget-engine.</small>
+            <small class="field-hint">
+              Nenhum local cadastrado. Cadastre aqui ou em
+              <a routerLink="/ocorrencias">Ocorrências e fornecedores</a>.
+            </small>
           }
         </div>
 
+
         <div class="form-field">
-          <label for="quotation-quoted-at">Data da cotação</label>
-          <input id="quotation-quoted-at" type="date" formControlName="quotedAt" />
+          <label for="quotation-quoted-at">Data da cotação<span class="required-mark" aria-hidden="true">*</span></label>
+          <input aria-required="true" id="quotation-quoted-at" type="date" formControlName="quotedAt" />
         </div>
 
         <div class="form-field">
@@ -181,8 +196,8 @@
         </div>
 
         <div class="form-field">
-          <label for="quotation-price">Preço unitário (R$)</label>
-          <input id="quotation-price" type="text" inputmode="decimal" placeholder="0,00" formControlName="unitPrice" />
+          <label for="quotation-price">Preço unitário (R$)<span class="required-mark" aria-hidden="true">*</span></label>
+          <input aria-required="true" id="quotation-price" type="text" inputmode="decimal" placeholder="0,00" formControlName="unitPrice" />
           @if (form.controls.unitPrice.touched && form.controls.unitPrice.invalid) {
             <span class="field-error">Informe um preço válido.</span>
           }
@@ -210,7 +225,7 @@
             @if (suggestedFactor !== null) {
               <small class="field-hint" data-testid="mass-suggestion">
                 {{ factorIsSuggested ? 'Sugerido' : 'Sugestão' }} pelo {{ mass.source }}:
-                {{ mass.tonsPerUnit.toLocaleString('pt-BR', { maximumFractionDigits: 6 }) }} t por {{ mass.unit }}
+                {{ formatNumber(mass.tonsPerUnit, 0, 6) }} t por {{ mass.unit }}
                 ({{ mass.compositions }} {{ mass.compositions === 1 ? 'composição' : 'composições' }}).
                 @if (mass.substituted) { O material não está no analítico da data-base da comparação. }
                 Confira com o fornecedor.
@@ -263,6 +278,15 @@
         </button>
       </div>
     </form>
+
+    @if (newLocationOpen) {
+      <app-quotation-new-location
+        id="quotation-new-location"
+        [material]="material"
+        (created)="onLocationCreated($event)"
+        (cancelled)="newLocationOpen = false">
+      </app-quotation-new-location>
+    }
   }
 
 
@@ -294,20 +318,20 @@
         <table data-testid="budget-quotations">
           <thead>
             <tr>
-              <th>Material</th>
-              <th>Fornecedor</th>
-              <th>Cotação</th>
-              <th class="numeric">Preço cotado</th>
-              <th title="Unidade base: a do SICRO">Conversão de unidades<br />(base SICRO)</th>
-              <th>Reajuste</th>
-              <th class="numeric" title="Preço × conversão × reajuste, na unidade do SICRO">Preço final</th>
-              <th class="numeric">SICRO</th>
-              <th class="numeric">Diferença</th>
-              <th title="Fornecedor até a obra: km por tipo de via × composições de transporte do SICRO × massa">
+              <th scope="col">Material</th>
+              <th scope="col">Fornecedor</th>
+              <th scope="col">Cotação</th>
+              <th scope="col" class="numeric">Preço cotado</th>
+              <th scope="col" title="Unidade base: a do SICRO">Conversão de unidades<br />(base SICRO)</th>
+              <th scope="col">Reajuste</th>
+              <th scope="col" class="numeric" title="Preço × conversão × reajuste, na unidade do SICRO">Preço final</th>
+              <th scope="col" class="numeric">SICRO</th>
+              <th scope="col" class="numeric">Diferença</th>
+              <th scope="col" title="Fornecedor até a obra: km por tipo de via × composições de transporte do SICRO × massa">
                 Frete até a obra
               </th>
-              <th class="numeric" title="Preço final + frete, na unidade do SICRO">Posto na obra</th>
-              <th></th>
+              <th scope="col" class="numeric" title="Preço final + frete, na unidade do SICRO">Posto na obra</th>
+              <th scope="col"></th>
             </tr>
           </thead>
           <tbody>
@@ -316,6 +340,10 @@
                 <td>
                   <strong>{{ link.materialCode }}</strong>
                   <div class="cell-detail">{{ link.materialDescription }}</div>
+                  @if (adopted.has(link.id)) {
+                    <span class="badge badge--success" [attr.data-testid]="'adopted-' + link.id"
+                          title="Valor deste material no orçamento">Adotada no orçamento</span>
+                  }
                 </td>
                 <td>
                   <span class="supplier">{{ link.supplier }}</span>
@@ -358,7 +386,14 @@
                   {{ link.freight.delivered || '—' }}
                 </td>
                 <td class="row-actions">
-                  @if (!current.finalized) {
+                  @if (!current.finalized && canAdopt && link.sicro?.comparable && !adopted.has(link.id)) {
+                    <button type="button" class="secondary-action button-small" (click)="adopt(link)"
+                            [attr.data-testid]="'adopt-' + link.id"
+                            title="Usar o preço final desta cotação no lugar do SICRO em todo o orçamento">
+                      Adotar
+                    </button>
+                  }
+                  @if (!current.finalized && canEditBudgetLinks) {
                     <button type="button" class="secondary-action button-small" (click)="openFreight(link)">
                       Frete
                     </button>
@@ -419,12 +454,12 @@
       </div>
     </section>
   } @else if (budgetLoading) {
-    <p class="state-message">Carregando a pesquisa do orçamento…</p>
+    <p class="state-message" role="status">Carregando a pesquisa do orçamento…</p>
   }
 
 
   <!-- COTAÇÕES -->
-  <section class="table-card">
+  <section class="table-card" [attr.aria-busy]="listLoading">
     <header class="section-header">
       <div>
         <span class="page-eyebrow">COTAÇÕES</span>
@@ -453,18 +488,18 @@
       <table data-testid="quotations">
         <thead>
           <tr>
-            <th>Material</th>
-            <th>Fornecedor</th>
-            <th>Cotação</th>
-            <th>Validade</th>
-            <th class="numeric">Preço cotado</th>
-            <th title="Unidade base: a do SICRO">Conversão de unidades<br />(base SICRO)</th>
-            <th>Reajuste</th>
-            <th class="numeric" title="Preço × conversão × reajuste, na unidade do SICRO">Preço final</th>
-            <th class="numeric">SICRO</th>
-            <th class="numeric">Diferença</th>
-            <th>Situação</th>
-            <th></th>
+            <th scope="col">Material</th>
+            <th scope="col">Fornecedor</th>
+            <th scope="col">Cotação</th>
+            <th scope="col">Validade</th>
+            <th scope="col" class="numeric">Preço cotado</th>
+            <th scope="col" title="Unidade base: a do SICRO">Conversão de unidades<br />(base SICRO)</th>
+            <th scope="col">Reajuste</th>
+            <th scope="col" class="numeric" title="Preço × conversão × reajuste, na unidade do SICRO">Preço final</th>
+            <th scope="col" class="numeric">SICRO</th>
+            <th scope="col" class="numeric">Diferença</th>
+            <th scope="col">Situação</th>
+            <th scope="col"></th>
           </tr>
         </thead>
         <tbody>
@@ -522,12 +557,12 @@
                 } @else if (budget && isInBudget(row)) {
                   <span class="badge badge--info">No orçamento</span>
                 }
-                @if (row.status !== 'CANCELLED') {
+                @if (row.status !== 'CANCELLED' && canUpdate) {
                   <button type="button" class="secondary-action button-small" (click)="invalidate(row)">
                     Cancelar
                   </button>
                 }
-                @if (!row.inUse) {
+                @if (!row.inUse && canDelete) {
                   <button type="button" class="danger-action button-small" (click)="remove(row)">
                     Excluir
                   </button>

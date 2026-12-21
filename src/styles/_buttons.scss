@@ -43,8 +43,11 @@
     @include focus-ring;
   }
 
+  /* Desabilitado: cinza legível em vez de transparência (o motivo vai no title) */
   &:disabled {
-    opacity: 0.5;
+    border-color: var(--color-border);
+    background: var(--color-surface-secondary);
+    color: var(--color-text-muted);
     cursor: not-allowed;
   }
 }

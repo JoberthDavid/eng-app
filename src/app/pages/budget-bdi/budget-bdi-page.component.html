@@ -22,14 +22,15 @@
         </p>
       </div>
 
-      <div class="header-actions">
-        <a class="secondary-action" [routerLink]="['/orcamentos', budget.id]">← Orçamento</a>
-      </div>
     </header>
 
     @if (isFinalized) {
       <p class="alert alert--info" role="status">
         Orçamento finalizado: os BDIs estão somente para consulta.
+      </p>
+    } @else if (!canEdit) {
+      <p class="alert alert--info" role="status" data-testid="bdi-read-only">
+        Seu perfil só consulta os BDIs deste orçamento.
       </p>
     }
 
@@ -47,7 +48,7 @@
           </h2>
         </div>
 
-        @if (!isFinalized) {
+        @if (canEdit) {
 
           <div class="section-actions">
 
@@ -110,10 +111,10 @@
         <table>
           <thead>
             <tr>
-              <th>BDI</th>
-              <th>Identificador</th>
-              <th>Composições</th>
-              <th>Ação</th>
+              <th scope="col">BDI</th>
+              <th scope="col">Identificador</th>
+              <th scope="col" class="numeric">Composições</th>
+              <th scope="col" class="col-actions">Ação</th>
             </tr>
           </thead>
 
@@ -129,9 +130,9 @@
                   </a>
                 </td>
                 <td>{{ link.slug }}</td>
-                <td>{{ link.compositionCount }}</td>
-                <td>
-                  @if (!isFinalized) {
+                <td class="numeric">{{ link.compositionCount }}</td>
+                <td class="col-actions">
+                  @if (canEdit) {
                     <a
                       class="table-action"
                       [routerLink]="['/bdi', link.bdiId]"

@@ -1,0 +1,613 @@
+@if (loading) {
+
+  <p class="state-message" role="status">Carregando planos de trabalho…</p>
+
+} @else if (loadError) {
+
+  <div class="state-message state-message--error plans-error" role="alert">
+    <p>{{ loadError }}</p>
+    <button type="button" class="secondary-action" (click)="load()">Tentar novamente</button>
+  </div>
+
+} @else if (data && budgetId) {
+
+  <div class="page plans-page">
+
+    <header class="page-header">
+      <div>
+        <span class="page-eyebrow">PLANOS DE TRABALHO</span>
+        <h1>Planos de trabalho do orçamento</h1>
+        <p>
+          Orçamento {{ budgetId }} ·
+          NER do orçamento: <strong data-testid="plans-ner">{{ ner ? number(ner, 0, 6) : 'não vinculado' }}</strong>
+        </p>
+      </div>
+
+    </header>
+
+    @if (summing) {
+      <p class="alert alert--info" role="status" data-testid="quantity-source-plans">
+        As quantidades dos serviços do orçamento são a soma das quantidades destes planos
+        (planos que repetem outro contam de novo). Serviço sem quantidade planejada fica fora do cálculo do orçamento.
+      </p>
+    } @else {
+      <p class="alert alert--info" role="status" data-testid="quantity-source-manual">
+        As quantidades do orçamento estão digitadas na tela do orçamento; os planos não as alteram.
+        Para usar a soma dos planos, mude a fonte das quantidades na
+        <a [routerLink]="['/orcamentos', budgetId]">tela do orçamento</a>.
+      </p>
+    }
+    @if (isFinalized) {
+      <p class="alert alert--info" role="status">Orçamento finalizado: os planos estão somente para consulta.</p>
+    } @else if (readOnly) {
+      <p class="alert alert--info" role="status" data-testid="read-only-profile">
+        Seu perfil só consulta os planos de trabalho deste orçamento.
+      </p>
+    }
+    @if (actionError) {
+      <p class="alert alert--danger" role="alert">{{ actionError }}</p>
+    }
+    @if (message) {
+      <p class="alert alert--success" role="status" data-testid="plans-message">{{ message }}</p>
+    }
+    @for (issue of warnings; track $index) {
+      <p class="alert alert--warning" role="status">{{ issue.message }}</p>
+    }
+
+    <!-- PLANOS -->
+    <section class="table-card">
+      <div class="section-header">
+        <div>
+          <span class="page-eyebrow">PLANOS</span>
+          <h2>Planos do orçamento</h2>
+          <p class="muted">
+            Grupos, serviços e composições são os do orçamento: o que for incluído aqui aparece na tela do
+            orçamento, e vice-versa.
+          </p>
+        </div>
+        @if (!readOnly) {
+          <div class="section-actions">
+            <button type="button" class="primary-action" data-testid="new-plan" (click)="openPlanForm()">+ Plano de trabalho</button>
+          </div>
+        }
+      </div>
+
+      @if (showPlanForm) {
+        <form class="inline-form" data-testid="plan-form" (ngSubmit)="createPlan()">
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="plan-name">Nome</label>
+              <input id="plan-name" name="name" type="text" [(ngModel)]="planForm.name"
+                [class.invalid]="!planForm.name.trim()" />
+            </div>
+            <div class="form-field">
+              <label for="plan-new-start">Início</label>
+              <input id="plan-new-start" name="start" type="date" [(ngModel)]="planForm.start" />
+            </div>
+            <div class="form-field">
+              <label for="plan-new-end">Fim</label>
+              <input id="plan-new-end" name="end" type="date" [(ngModel)]="planForm.end"
+                [class.invalid]="!!planForm.start && !!planForm.end && planForm.end < planForm.start" />
+            </div>
+            <div class="form-field">
+              <label for="plan-mode">Medições</label>
+              <select id="plan-mode" name="mode" [(ngModel)]="planForm.mode">
+                <option value="INDEPENDENT">Próprias (independente)</option>
+                <option value="REPEAT" [disabled]="!plans.length">Repetir outro plano</option>
+              </select>
+            </div>
+            @if (planForm.mode === 'REPEAT') {
+              <div class="form-field">
+                <label for="plan-source">Plano repetido</label>
+                <select id="plan-source" name="source" [(ngModel)]="planForm.source">
+                  @for (item of plans; track item.id) {
+                    <option [value]="item.id">{{ item.name }}</option>
+                  }
+                </select>
+              </div>
+            }
+          </div>
+          <div class="form-actions">
+            <button type="button" class="secondary-action" (click)="showPlanForm = false">Cancelar</button>
+            <button type="submit" class="primary-action" [disabled]="saving || planInvalid(planForm)">Criar plano</button>
+          </div>
+        </form>
+      }
+
+      @if (plans.length) {
+        <div class="plan-tabs" role="tablist" aria-label="Planos de trabalho">
+          @for (item of plans; track item.id) {
+            <button type="button" role="tab" class="plan-tab" [class.active]="item.id === selectedPlanId"
+              [attr.aria-selected]="item.id === selectedPlanId" [attr.data-testid]="'plan-tab-' + item.name"
+              (click)="selectPlan(item.id)">
+              {{ item.name }}
+              <small>{{ date(item.start_date) }} a {{ date(item.end_date) }}</small>
+              @if (item.mode === 'REPEAT') {
+                <small>repete {{ item.source_plan_name }}</small>
+              }
+            </button>
+          }
+        </div>
+      } @else {
+        <p class="state-message" data-testid="no-plans">Nenhum plano de trabalho. Crie o primeiro para medir os serviços.</p>
+      }
+
+      @if (plan) {
+        <div class="plan-settings" data-testid="plan-settings">
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="plan-settings-name">Nome</label>
+              <input id="plan-settings-name" name="settings-name" type="text" [(ngModel)]="planSettings.name"
+                [disabled]="readOnly" data-testid="plan-name" />
+            </div>
+            <div class="form-field">
+              <label for="plan-start">Início</label>
+              <input id="plan-start" name="start" type="date" [(ngModel)]="planSettings.start" [disabled]="readOnly" />
+            </div>
+            <div class="form-field">
+              <label for="plan-end">Fim</label>
+              <input id="plan-end" name="end" type="date" [(ngModel)]="planSettings.end" [disabled]="readOnly" />
+            </div>
+            <div class="form-field">
+              <label for="plan-settings-mode">Medições</label>
+              <select id="plan-settings-mode" name="settings-mode" [(ngModel)]="planSettings.mode" [disabled]="readOnly"
+                data-testid="plan-mode">
+                <option value="INDEPENDENT">Próprias (independente)</option>
+                <option value="REPEAT">Repetir outro plano</option>
+              </select>
+            </div>
+            @if (planSettings.mode === 'REPEAT') {
+              <div class="form-field">
+                <label for="plan-settings-source">Plano repetido</label>
+                <select id="plan-settings-source" name="settings-source" [(ngModel)]="planSettings.source" [disabled]="readOnly"
+                  data-testid="plan-source">
+                  <option value="">—</option>
+                  @for (item of plans; track item.id) {
+                    @if (item.id !== plan.id) {
+                      <option [value]="item.id">{{ item.name }}</option>
+                    }
+                  }
+                </select>
+              </div>
+            }
+          </div>
+          @if (!readOnly) {
+            <div class="form-actions">
+              <button type="button" class="danger-action delete-plan" [disabled]="saving" (click)="deletePlan()">Excluir plano</button>
+              <button type="button" class="primary-action" data-testid="save-plan-settings"
+                [disabled]="saving || planInvalid(planSettings)" (click)="savePlanSettings()">Salvar plano</button>
+            </div>
+          }
+          <p class="muted">
+            <a [routerLink]="['/orcamentos', budgetId, 'planos-trabalho', plan.id, 'cronograma']" data-testid="plan-schedule-link">
+              Cronograma do plano
+            </a>
+            ({{ plan.has_schedule ? 'definido' : 'ainda não definido' }})
+          </p>
+        </div>
+      }
+    </section>
+
+    <!-- MEDIÇÕES -->
+    @if (plan && detail) {
+      <section class="table-card">
+        <div class="section-header">
+          <div>
+            <span class="page-eyebrow">PLANO {{ plan.name }}</span>
+            <h2>Medições dos serviços</h2>
+            <p class="muted">
+              Quantidade = inventário × nível de esforço (digitado ou o NER do orçamento), ou a quantidade direta.
+              Composição = quantidade do serviço × fator. Preço unitário com BDI (sem BDI, o custo) do cálculo do
+              orçamento; preço total = quantidade da linha × preço unitário.
+            </p>
+            @if (!readOnly && !summing) {
+              <p class="muted" data-testid="structure-in-budget">
+                As quantidades são digitadas no orçamento: inclua, edite e exclua composições e serviços na
+                <a [routerLink]="['/orcamentos', budgetId]">tela do orçamento</a>.
+              </p>
+            }
+          </div>
+          @if (!readOnly) {
+            <div class="section-actions">
+              <button type="button" class="secondary-action" data-testid="new-group" (click)="openGroupForm()">+ Grupo</button>
+              <button type="button" class="secondary-action" data-testid="new-service" (click)="openServiceForm()">+ Serviço</button>
+            </div>
+          }
+        </div>
+
+        @if (repeating) {
+          <p class="alert alert--info" role="status" data-testid="repeating">
+            Este plano repete as medições do plano {{ plan.source_plan_name }}. Para editar, mude para medições próprias.
+          </p>
+        }
+
+        @if (showGroupForm) {
+          <form class="inline-form" data-testid="group-form" (ngSubmit)="createGroup()">
+            <div class="form-grid">
+              <div class="form-field">
+                <label for="plan-group-code">Código do grupo</label>
+                <input id="plan-group-code" name="code" type="text" [(ngModel)]="groupForm.code" />
+              </div>
+              <div class="form-field form-field-wide">
+                <label for="plan-group-description">Descrição</label>
+                <input id="plan-group-description" name="description" type="text" [(ngModel)]="groupForm.description" />
+              </div>
+              <div class="form-field">
+                <label for="plan-group-position">Ordem</label>
+                <input id="plan-group-position" name="position" type="number" min="0" [(ngModel)]="groupForm.position" />
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="button" class="secondary-action" (click)="showGroupForm = false">Cancelar</button>
+              <button type="submit" class="primary-action" [disabled]="saving">Criar grupo</button>
+            </div>
+          </form>
+        }
+
+        @if (showServiceForm) {
+          <form class="inline-form" data-testid="service-form" (ngSubmit)="createService()">
+            <div class="form-grid">
+              <div class="form-field">
+                <label for="plan-service-code">Código</label>
+                <input id="plan-service-code" name="code" type="text" [(ngModel)]="serviceForm.code" />
+              </div>
+              <div class="form-field form-field-wide">
+                <label for="plan-service-description">Descrição</label>
+                <input id="plan-service-description" name="description" type="text" [(ngModel)]="serviceForm.description" />
+              </div>
+              <div class="form-field">
+                <label for="plan-service-unit">Unidade</label>
+                <input id="plan-service-unit" name="unit" type="text" [(ngModel)]="serviceForm.unit" />
+              </div>
+              <div class="form-field">
+                <label for="plan-service-group">Grupo</label>
+                <select id="plan-service-group" name="group" [(ngModel)]="serviceForm.groupId">
+                  <option value="">Sem grupo</option>
+                  @for (group of groups; track group.id) {
+                    <option [value]="group.id">{{ group.code }} — {{ group.description }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+            <p class="muted">O serviço entra no orçamento com quantidade 0; com as quantidades pela soma dos planos, ela passa a ser a soma das medições.</p>
+            <div class="form-actions">
+              <button type="button" class="secondary-action" (click)="showServiceForm = false">Cancelar</button>
+              <button type="submit" class="primary-action" [disabled]="saving">Incluir serviço</button>
+            </div>
+          </form>
+        }
+
+        @if (compositionService && budget) {
+          <app-budget-composition-form
+            [budget]="budget"
+            [service]="compositionService"
+            (saved)="onCompositionAdded()"
+            (cancelled)="compositionService = null"
+          />
+        }
+
+        @if (!services.length) {
+          <p class="state-message">O orçamento ainda não tem serviços.</p>
+        }
+
+        @for (section of sections; track section.group?.id ?? 0) {
+          <div class="group-block" [attr.data-testid]="'group-' + (section.group?.code ?? 'none')">
+            <div class="group-header">
+              @if (section.group && editingGroupId === section.group.id) {
+                <input class="cell-input code-input" name="edit-code" aria-label="Código do grupo" [(ngModel)]="groupEdit.code" />
+                <input class="cell-input" name="edit-description" aria-label="Descrição do grupo" [(ngModel)]="groupEdit.description" />
+                <input class="cell-input number-input" name="edit-position" type="number" aria-label="Ordem do grupo" [(ngModel)]="groupEdit.position" />
+                <button type="button" class="table-action" [disabled]="saving" (click)="saveGroup()">Salvar</button>
+                <button type="button" class="table-action" (click)="editingGroupId = null">Cancelar</button>
+              } @else {
+                <h3>
+                  @if (section.group) {
+                    {{ section.group.code }} — {{ section.group.description }}
+                  } @else {
+                    Sem grupo
+                  }
+                </h3>
+                <span class="muted">{{ sectionPlanned(section) }} de {{ section.services.length }} serviço(s) medidos</span>
+                @if (section.group && !readOnly) {
+                  <button type="button" class="table-action" (click)="openServiceForm(section.group.id)"
+                    [attr.aria-label]="'Incluir serviço no grupo ' + section.group.code">+ Serviço</button>
+                  <button type="button" class="table-action" (click)="editGroup(section.group)"
+                    [attr.aria-label]="'Editar grupo ' + section.group.code">Editar</button>
+                  <button type="button" class="table-action danger" (click)="deleteGroup(section.group)"
+                    [attr.aria-label]="'Excluir grupo ' + section.group.code">Excluir</button>
+                }
+              }
+            </div>
+
+            <div class="table-scroll">
+              <table class="plan-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Especificar</th>
+                    <th scope="col">Serviço</th>
+                    <th scope="col">Método</th>
+                    <th scope="col" class="numeric">Inventário / un.</th>
+                    <th scope="col">Esforço</th>
+                    <th scope="col" class="numeric">Nível esforço</th>
+                    <th scope="col" class="numeric">Quantidade</th>
+                    <th scope="col" class="numeric">Preço unitário</th>
+                    <th scope="col" class="numeric">Preço total</th>
+                    @if (summing) {
+                      <th scope="col">FIT</th>
+                    }
+                    <th scope="col">Justificativa</th>
+                    @if (!readOnly) {
+                      <th scope="col">Estrutura</th>
+                    }
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (service of section.services; track service.id) {
+                    @let row = draft(service.id);
+                    <tr [attr.data-testid]="'plan-service-' + service.code" [class.unmeasured]="!row.measured">
+                      <td>
+                        <input type="checkbox" [name]="'measured-' + service.id" [(ngModel)]="row.measured"
+                          [disabled]="!editable" (ngModelChange)="touch()"
+                          [attr.aria-label]="'Medir o serviço ' + service.code" [attr.data-testid]="'measured-' + service.code" />
+                      </td>
+                      <td class="service-cell">
+                        @if (editingServiceId === service.id) {
+                          <div class="structure-cell">
+                            <input class="cell-input code-input" name="edit-service-code" aria-label="Código do serviço"
+                              maxlength="50" [(ngModel)]="serviceEdit.code" [attr.data-testid]="'edit-service-code-' + service.code" />
+                            <input class="cell-input" name="edit-service-description" aria-label="Descrição do serviço"
+                              [(ngModel)]="serviceEdit.description" />
+                            <input class="cell-input unit-input" name="edit-service-unit" aria-label="Unidade do serviço"
+                              [(ngModel)]="serviceEdit.unit" />
+                          </div>
+                        } @else {
+                          <strong>{{ service.code }}</strong> {{ service.description }}
+                        }
+                        <small class="muted">({{ service.unit }}; no orçamento: {{ number(service.quantity, 0, 4) }})</small>
+                        @if (measurement(service.id)?.inherited) {
+                          <small class="muted">herdada</small>
+                        }
+                      </td>
+                      @if (row.measured) {
+                        <td>
+                          <select class="cell-input" [name]="'mode-' + service.id" [(ngModel)]="row.quantity_mode"
+                            [disabled]="!editable" (ngModelChange)="touch()" [attr.data-testid]="'mode-' + service.code">
+                            <option value="INVENTORY_X_EFFORT">Inventário × esforço</option>
+                            <option value="DIRECT">Quantidade direta</option>
+                          </select>
+                        </td>
+                        @if (row.quantity_mode === 'INVENTORY_X_EFFORT') {
+                          <td class="numeric">
+                            <div class="stacked-cell">
+                              <input class="cell-input" [name]="'inv-' + service.id" [(ngModel)]="row.inventory_quantity"
+                                [class.invalid]="invalidQuantity(row.inventory_quantity)" [disabled]="!editable"
+                                (ngModelChange)="touch()" [attr.data-testid]="'inventory-' + service.code"
+                                [attr.aria-label]="'Inventário do serviço ' + service.code" />
+                              <input class="cell-input unit-input" [name]="'inv-unit-' + service.id" [(ngModel)]="row.inventory_unit"
+                                [disabled]="!editable" (ngModelChange)="touch()" placeholder="km"
+                                [attr.aria-label]="'Unidade do inventário do serviço ' + service.code" />
+                            </div>
+                          </td>
+                          <td>
+                            <select class="cell-input" [name]="'source-' + service.id" [(ngModel)]="row.effort_source"
+                              [disabled]="!editable" (ngModelChange)="touch()" [attr.data-testid]="'source-' + service.code">
+                              <option value="MANUAL">Digitado</option>
+                              <option value="NER">NER do orçamento</option>
+                            </select>
+                          </td>
+                          <td class="numeric">
+                            <div class="stacked-cell">
+                              @if (row.effort_source === 'NER') {
+                                <span [attr.data-testid]="'ner-' + service.code">{{ ner ? number(ner, 0, 6) : '0' }}</span>
+                              } @else {
+                                <input class="cell-input" [name]="'effort-' + service.id" [(ngModel)]="row.effort_level"
+                                  [class.invalid]="invalidEffort(row)" [disabled]="!editable" (ngModelChange)="touch()"
+                                  [attr.data-testid]="'effort-' + service.code"
+                                  [attr.aria-label]="'Nível de esforço do serviço ' + service.code" />
+                              }
+                              <input class="cell-input unit-input" [name]="'effort-unit-' + service.id" [(ngModel)]="row.effort_unit"
+                                [disabled]="!editable" (ngModelChange)="touch()" placeholder="unidade"
+                                [attr.aria-label]="'Unidade do esforço do serviço ' + service.code" />
+                            </div>
+                          </td>
+                        } @else {
+                          <td class="numeric" colspan="3">
+                            <input class="cell-input" [name]="'direct-' + service.id" [(ngModel)]="row.direct_quantity"
+                              [class.invalid]="invalidQuantity(row.direct_quantity)" [disabled]="!editable"
+                              (ngModelChange)="touch()" [attr.data-testid]="'direct-' + service.code"
+                              [attr.aria-label]="'Quantidade direta do serviço ' + service.code" />
+                          </td>
+                        }
+                        <td class="numeric" [attr.data-testid]="'quantity-' + service.code">
+                          <strong>{{ number(quantity(service.id), 0, 4) }}</strong> {{ service.unit }}
+                        </td>
+                        <td class="numeric" [attr.data-testid]="'unit-price-' + service.code">{{ money(serviceUnitPrice(service)) }}</td>
+                        <td class="numeric" [attr.data-testid]="'total-price-' + service.code">
+                          <strong>{{ money(serviceTotal(service)) }}</strong>
+                        </td>
+                        @if (summing) {
+                          <td></td>
+                        }
+                        <td>
+                          <input class="cell-input" [name]="'just-' + service.id" [(ngModel)]="row.justification"
+                            [disabled]="!editable" (ngModelChange)="touch()" />
+                        </td>
+                      } @else {
+                        <td [attr.colspan]="summing ? 9 : 8" class="muted">Não medido neste plano.</td>
+                      }
+                      @if (!readOnly) {
+                        <td>
+                          <div class="structure-cell">
+                          <select class="cell-input" [name]="'group-' + service.id" [ngModel]="service.group_id ? '' + service.group_id : ''"
+                            (ngModelChange)="moveService(service, $event)" [disabled]="saving"
+                            [attr.aria-label]="'Grupo do serviço ' + service.code" [attr.data-testid]="'move-' + service.code">
+                            <option value="">Sem grupo</option>
+                            @for (group of groups; track group.id) {
+                              <option [value]="'' + group.id">{{ group.code }}</option>
+                            }
+                          </select>
+                          @if (editsStructure) {
+                            @if (editingServiceId === service.id) {
+                              <button type="button" class="table-action" [disabled]="saving" (click)="saveService(service)"
+                                [attr.data-testid]="'save-service-' + service.code">Salvar</button>
+                              <button type="button" class="table-action" (click)="editingServiceId = null">Cancelar</button>
+                            } @else {
+                              <button type="button" class="table-action" (click)="openAddComposition(service)"
+                                [attr.data-testid]="'add-composition-' + service.code">+ Composição</button>
+                              <button type="button" class="table-action" (click)="editService(service)"
+                                [attr.aria-label]="'Editar serviço ' + service.code"
+                                [attr.data-testid]="'edit-service-' + service.code">Editar</button>
+                              <button type="button" class="table-action danger" [disabled]="saving" (click)="deleteService(service)"
+                                [attr.aria-label]="'Excluir serviço ' + service.code"
+                                [attr.data-testid]="'delete-service-' + service.code">Excluir</button>
+                            }
+                          }
+                          </div>
+                        </td>
+                      }
+                    </tr>
+                    @for (composition of service.compositions; track composition.id; let index = $index) {
+                        <tr class="composition-row" [attr.data-testid]="'plan-composition-' + composition.id">
+                          <td></td>
+                          <td colspan="5" class="composition-label">
+                            ↳ <span [attr.data-testid]="'composition-label-' + composition.id">{{ compositionLabel(composition.composition_id) }}</span>
+                            · fator {{ number(composition.factor, 0, 6) }}
+                          </td>
+                          <td class="numeric">{{ row.measured ? number(compositionQuantity(service.id, composition.factor), 0, 4) : '—' }}</td>
+                          <td class="numeric" [attr.data-testid]="'composition-unit-price-' + composition.id">
+                            {{ row.measured ? money(compositionUnitPrice(service.id, index, composition.composition_id)) : '—' }}
+                          </td>
+                          <td class="numeric" [attr.data-testid]="'composition-total-' + composition.id">
+                            {{ row.measured ? money(compositionTotal(service.id, index, composition)) : '—' }}
+                          </td>
+                          @if (summing) {
+                            <td class="fit-cell">
+                              <input
+                                type="checkbox"
+                                [checked]="fitApplies(composition)"
+                                [disabled]="readOnly || saving"
+                                (change)="setFitApplies(service, composition, $any($event.target).checked)"
+                                [attr.aria-label]="'FIT na composição ' + composition.composition_id + ' do serviço ' + service.code"
+                                [attr.data-testid]="'plan-fit-applies-' + composition.id"
+                              />
+                            </td>
+                          }
+                          <td></td>
+                          @if (!readOnly) {
+                            <td>
+                              @if (editsStructure) {
+                                <div class="structure-cell">
+                                  @if (editingCompositionId === composition.id) {
+                                    <input class="cell-input number-input" name="edit-composition-factor"
+                                      aria-label="Fator da composição" [(ngModel)]="compositionEdit.factor"
+                                      [attr.data-testid]="'edit-factor-' + composition.id" />
+                                    <select class="cell-input" name="edit-composition-bdi" aria-label="BDI da composição"
+                                      [(ngModel)]="compositionEdit.budgetBdiId">
+                                      <option value="">Sem BDI</option>
+                                      @for (link of bdis; track link.id) {
+                                        <option [value]="link.id">{{ link.name }}</option>
+                                      }
+                                    </select>
+                                    <button type="button" class="table-action" [disabled]="saving" (click)="saveComposition(service)"
+                                      [attr.data-testid]="'save-composition-' + composition.id">Salvar</button>
+                                    <button type="button" class="table-action" (click)="editingCompositionId = null">Cancelar</button>
+                                  } @else {
+                                    <button type="button" class="table-action" (click)="editComposition(service, composition.id)"
+                                      [attr.aria-label]="'Editar composição ' + composition.composition_id"
+                                      [attr.data-testid]="'edit-composition-' + composition.id">Editar</button>
+                                    <button type="button" class="table-action danger" [disabled]="saving"
+                                      (click)="removeComposition(service, composition.id)"
+                                      [attr.aria-label]="'Remover composição ' + composition.composition_id"
+                                      [attr.data-testid]="'remove-composition-' + composition.id">Remover</button>
+                                  }
+                                </div>
+                              }
+                            </td>
+                          }
+                        </tr>
+                      }
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        }
+
+        <div class="save-bar">
+          @if (dirty) {
+            <span class="muted">Há alterações não gravadas nas medições.</span>
+          }
+          @if (editable) {
+            <button type="button" class="secondary-action" [disabled]="!dirty || saving" (click)="discard()">Descartar</button>
+            <button type="button" class="primary-action" data-testid="save-measurements"
+              [disabled]="!dirty || invalid || saving" (click)="saveMeasurements()">Calcular e gravar</button>
+          }
+          <button type="button" class="secondary-action" data-testid="calculate-plan" [disabled]="dirty || saving"
+            (click)="calculate()">Custos do plano</button>
+        </div>
+      </section>
+    }
+
+    <!-- CUSTOS -->
+    @if (calculation && plan) {
+      <section class="table-card" data-testid="plan-costs">
+        <div class="section-header">
+          <div>
+            <span class="page-eyebrow">CUSTOS</span>
+            <h2>Custo e preço do plano {{ plan.name }}</h2>
+            <p class="muted">
+              Cálculo do orçamento com as quantidades deste plano. FIT, BDI e transportes são
+              configurações compartilhadas do orçamento. Serviços não medidos ficam fora.
+            </p>
+          </div>
+        </div>
+        @for (issue of calculationErrors; track $index) {
+          <p class="alert alert--danger" role="alert">{{ issue.message }}</p>
+        }
+        @if (calculation.budget) {
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Serviço / composição</th>
+                  <th scope="col" class="numeric">Quantidade</th>
+                  <th scope="col" class="numeric">Custo unitário</th>
+                  <th scope="col" class="numeric">Custo total</th>
+                  <th scope="col" class="numeric">Preço c/ BDI</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of calculatedRows; track row.service.id) {
+                  <tr [attr.data-testid]="'cost-service-' + row.service.code">
+                    <td><strong>{{ row.service.code }}</strong> {{ row.service.description }}</td>
+                    <td class="numeric">{{ number(quantity(row.service.id), 0, 4) }} {{ row.service.unit }}</td>
+                    <td class="numeric">{{ money(row.calculated.unit_cost) }}</td>
+                    <td class="numeric">{{ money(row.calculated.total_cost) }}</td>
+                    <td class="numeric">{{ money(row.calculated.total_price ?? '—') }}</td>
+                  </tr>
+                  @for (composition of row.calculated.compositions; track $index) {
+                    <tr class="composition-row">
+                      <td>↳ {{ compositionLabel(composition.composition_id) }}</td>
+                      <td class="numeric">{{ number(compositionQuantity(row.service.id, composition.factor), 0, 4) }}</td>
+                      <td class="numeric">{{ money(composition.unit_cost) }}</td>
+                      <td class="numeric">{{ money(composition.total_cost) }}</td>
+                      <td class="numeric">{{ money(composition.total_price ?? '—') }}</td>
+                    </tr>
+                  }
+                }
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td colspan="3"><strong>Total do plano {{ plan.name }}</strong></td>
+                  <td class="numeric" data-testid="plan-total-cost"><strong>{{ money(calculation.budget.total_cost) }}</strong></td>
+                  <td class="numeric" data-testid="plan-total-price"><strong>{{ money(calculation.budget.total_price ?? '—') }}</strong></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        }
+      </section>
+    }
+
+  </div>
+}

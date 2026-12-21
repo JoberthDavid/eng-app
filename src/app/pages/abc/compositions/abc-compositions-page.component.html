@@ -10,7 +10,6 @@
         <p>Análise de {{ groupNoun }} do orçamento {{ budgetId }}.</p>
       </div>
 
-      <a class="back-link" [routerLink]="['/orcamentos', budgetId]">← Orçamento</a>
     </header>
 
     <!-- ABAS -->
@@ -29,22 +28,22 @@
 
     <!-- RESUMO -->
     @if (currentSummary; as summary) {
-      <section class="summary">
-        <div class="summary-card">
-          <span class="label">Orçamento</span>
-          <strong>{{ budgetId }}</strong>
-        </div>
-        <div class="summary-card">
-          <span class="label">Data-base</span>
-          <strong>{{ referenceDate }}</strong>
-        </div>
-        <div class="summary-card">
+      <section class="summary summary--financial" aria-label="Resumo da curva">
+        <div class="summary-card summary-card--total">
           <span class="label">Valor total</span>
           <strong data-testid="abc-total">{{ summary.totalCost }}</strong>
         </div>
         <div class="summary-card">
           <span class="label">Itens</span>
           <strong>{{ summary.itemCount }}</strong>
+        </div>
+        <div class="summary-card">
+          <span class="label">Data-base</span>
+          <strong>{{ formatMonthYear(referenceDate) }}</strong>
+        </div>
+        <div class="summary-card">
+          <span class="label">Orçamento</span>
+          <strong>{{ budgetId }}</strong>
         </div>
       </section>
 
@@ -71,7 +70,7 @@
     @if (!isInputTab) {
 
       <!-- COMPOSIÇÕES -->
-      <section class="table-card">
+      <section class="table-card" [attr.aria-busy]="compositionsLoading">
         <header class="section-header">
           <div>
             <span class="page-eyebrow">COMPOSIÇÕES</span>
@@ -83,7 +82,7 @@
         </header>
 
         @if (compositionsLoading) {
-          <p class="state-message abc-status">Calculando a curva ABC...</p>
+          <p class="state-message abc-status" role="status">Calculando a curva ABC...</p>
         } @else if (compositionsError) {
           <div class="state-message state-message--error abc-error">
             <p>{{ compositionsError }}</p>
@@ -93,11 +92,16 @@
           </div>
         } @else {
           @if (compositionIssues.length) {
-            <ul class="alert alert--warning abc-issues">
-              @for (issue of compositionIssues; track $index) {
-                <li>{{ issue }}</li>
-              }
-            </ul>
+            <details class="alert alert--warning abc-issues-box">
+              <summary>
+                {{ compositionIssues.length }} aviso(s) do cálculo do orçamento (os mesmos da tela do orçamento)
+              </summary>
+              <ul class="abc-issues">
+                @for (issue of compositionIssues; track $index) {
+                  <li>{{ issue }}</li>
+                }
+              </ul>
+            </details>
           }
 
           @if (!compositions) {
@@ -115,18 +119,18 @@
               <table>
                 <thead>
                   <tr>
-                    <th>ORDEM</th>
-                    <th>CÓDIGO</th>
-                    <th>COMPOSIÇÃO</th>
-                    <th>UN.</th>
-                    <th>SERVIÇOS</th>
-                    <th>QUANTIDADE</th>
-                    <th>CUSTO UNITÁRIO</th>
-                    <th>CUSTO TOTAL</th>
-                    <th>PREÇO C/ BDI</th>
-                    <th>PARTICIPAÇÃO</th>
-                    <th>ACUMULADO</th>
-                    <th>CLASSE</th>
+                    <th scope="col">ORDEM</th>
+                    <th scope="col">CÓDIGO</th>
+                    <th scope="col">COMPOSIÇÃO</th>
+                    <th scope="col">UN.</th>
+                    <th scope="col">SERVIÇOS</th>
+                    <th scope="col" class="number">QUANTIDADE</th>
+                    <th scope="col" class="number">CUSTO UNITÁRIO</th>
+                    <th scope="col" class="number">CUSTO TOTAL</th>
+                    <th scope="col" class="number">PREÇO C/ BDI</th>
+                    <th scope="col" class="number">PARTICIPAÇÃO</th>
+                    <th scope="col" class="number">ACUMULADO</th>
+                    <th scope="col">CLASSE</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -135,7 +139,7 @@
                       <td>{{ item.order }}</td>
                       <td>
                         <strong>{{ item.code }}</strong>
-                        <small class="abc-date">{{ item.referenceDate }}</small>
+                        <small class="abc-date">{{ formatMonthYear(item.referenceDate) }}</small>
                       </td>
                       <td>{{ item.description }}</td>
                       <td>{{ item.unit }}</td>
@@ -161,7 +165,7 @@
     } @else {
 
       <!-- INSUMOS: materiais, equipamentos e mão de obra -->
-      <section class="table-card">
+      <section class="table-card" [attr.aria-busy]="inputsLoading">
         <header class="section-header">
           <div>
             <span class="page-eyebrow">{{ tabLabel | uppercase }}</span>
@@ -187,7 +191,7 @@
         </header>
 
         @if (inputsLoading) {
-          <p class="state-message abc-status">Explodindo as composições e calculando os insumos...</p>
+          <p class="state-message abc-status" role="status">Explodindo as composições e calculando os insumos...</p>
         } @else if (inputsError) {
           <div class="state-message state-message--error abc-error">
             <p>{{ inputsError }}</p>
@@ -197,11 +201,16 @@
           </div>
         } @else {
           @if (inputIssues.length) {
-            <ul class="alert alert--warning abc-issues">
-              @for (issue of inputIssues; track $index) {
-                <li>{{ issue }}</li>
-              }
-            </ul>
+            <details class="alert alert--warning abc-issues-box">
+              <summary>
+                {{ inputIssues.length }} aviso(s) do cálculo do orçamento (os mesmos da tela do orçamento)
+              </summary>
+              <ul class="abc-issues">
+                @for (issue of inputIssues; track $index) {
+                  <li>{{ issue }}</li>
+                }
+              </ul>
+            </details>
           }
 
           @if (!inputs || !inputGroup) {
@@ -220,23 +229,23 @@
               <table>
                 <thead>
                   <tr>
-                    <th>ORDEM</th>
-                    <th>CÓDIGO</th>
-                    <th>DESCRIÇÃO</th>
-                    <th>UN.</th>
+                    <th scope="col">ORDEM</th>
+                    <th scope="col">CÓDIGO</th>
+                    <th scope="col">DESCRIÇÃO</th>
+                    <th scope="col">UN.</th>
                     @if (isEquipment) {
-                      <th>H. PRODUTIVAS</th>
-                      <th>H. IMPRODUTIVAS</th>
-                      <th>CHP</th>
-                      <th>CHI</th>
+                      <th scope="col" class="number">H. PRODUTIVAS</th>
+                      <th scope="col" class="number">H. IMPRODUTIVAS</th>
+                      <th scope="col" class="number">CHP</th>
+                      <th scope="col" class="number">CHI</th>
                     } @else {
-                      <th>QUANTIDADE</th>
-                      <th>PREÇO UNITÁRIO</th>
+                      <th scope="col" class="number">QUANTIDADE</th>
+                      <th scope="col" class="number">PREÇO UNITÁRIO</th>
                     }
-                    <th>CUSTO TOTAL</th>
-                    <th>PARTICIPAÇÃO</th>
-                    <th>ACUMULADO</th>
-                    <th>CLASSE</th>
+                    <th scope="col" class="number">CUSTO TOTAL</th>
+                    <th scope="col" class="number">PARTICIPAÇÃO</th>
+                    <th scope="col" class="number">ACUMULADO</th>
+                    <th scope="col">CLASSE</th>
                   </tr>
                 </thead>
                 <tbody>

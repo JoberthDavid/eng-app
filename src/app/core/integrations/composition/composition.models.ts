@@ -49,10 +49,24 @@ export interface CompositionCalculationLinesResponse {
 }
 
 
+/** Subtotais da marcha de cálculo da composição (composition-engine). */
+export interface CompositionCostSummaryResponse {
+  production: string;
+  execution_unit_cost: string;
+  fic_percentage: string;
+  fic_cost: string;
+  /** FIT (fração) e seu custo; 0 sem interferência do tráfego. */
+  fit_percentage: string;
+  fit_cost: string;
+  operational_unit_cost: string;
+}
+
+
 export interface CompositionCalculationDetailResponse {
   composition_id: string;
   reference_base_date: string;
   unit_cost: string;
+  costs?: CompositionCostSummaryResponse;
   detail: CompositionCalculationLinesResponse;
 }
 
@@ -71,6 +85,8 @@ export interface CompositionCalculationRequest {
   methodology: 'SC' | 'SN';
   monetary_base_date: string;
   reference_base_date: string;
+  /** FIT do orçamento (fração, UC9) quando o serviço é sujeito. */
+  fit_percentage?: string;
 }
 
 

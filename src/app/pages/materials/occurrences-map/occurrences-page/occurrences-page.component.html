@@ -13,7 +13,21 @@
         jazidas e unidades produtoras.
       </p>
     </div>
+
+    @if (canCreateLocation && !locationForm) {
+      <button type="button" class="primary-action" data-testid="new-location"
+              (click)="openLocationForm()">
+        Novo local
+      </button>
+    }
   </header>
+
+  @if (notice) {
+    <p class="form-success" role="status">{{ notice }}</p>
+  }
+  @if (actionError) {
+    <p class="form-error" role="alert">{{ actionError }}</p>
+  }
 
   <!-- Indicadores gerais -->
 
@@ -64,10 +78,26 @@
       [selectedLocationId]="selectedLocationId"
       [loading]="loading"
       [errorMessage]="errorMessage"
-      (locationSelected)="onMarkerSelected($event)">
+      [picking]="!!locationForm"
+      [pickedPoint]="pickedPoint"
+      (locationSelected)="onMarkerSelected($event)"
+      (pointPicked)="onPointPicked($event)">
     </app-occurrences-map>
 
   </section>
+
+  @if (locationForm) {
+    <app-occurrence-location-form
+      class="location-form"
+      [location]="locationForm.location"
+      [suppliers]="suppliers"
+      [natures]="natureOptions"
+      [point]="pickedPoint"
+      (pointChange)="onFormPoint($event)"
+      (saved)="onLocationSaved($event)"
+      (cancelled)="closeLocationForm()">
+    </app-occurrence-location-form>
+  }
 
   <!-- Listagem e filtros -->
 
@@ -93,11 +123,24 @@
       [selectedMaterial]="selectedMaterial"
       [selectedNature]="selectedNature"
       [selectedStatus]="selectedStatus"
+      [canEdit]="canEditLocation"
+      [canDeactivate]="canDeactivateLocation"
 
       (filtersChange)="onFiltersChange($event)"
-      (locationSelected)="onLocationSelected($event)">
+      (locationSelected)="onLocationSelected($event)"
+      (editLocation)="openLocationForm($event)"
+      (deactivateLocation)="deactivateLocation($event)">
     </app-occurrence-locations-list>
 
   </section>
+
+  <app-occurrence-suppliers-panel
+    class="suppliers-panel"
+    [suppliers]="suppliers"
+    [canCreate]="canCreateSupplier"
+    [canEdit]="canEditSupplier"
+    [canDeactivate]="canDeactivateSupplier"
+    (changed)="onSuppliersChanged()">
+  </app-occurrence-suppliers-panel>
 
 </div>

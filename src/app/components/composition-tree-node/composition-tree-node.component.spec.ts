@@ -34,7 +34,7 @@ describe('CompositionTreeNodeComponent', () => {
     fixture = TestBed.createComponent(CompositionTreeNodeComponent);
     component = fixture.componentInstance;
 
-    component.node = mockNode;
+    fixture.componentRef.setInput('node', mockNode);
 
     fixture.detectChanges();
   });
@@ -50,15 +50,18 @@ describe('CompositionTreeNodeComponent', () => {
       .toContain('COMP-001');
   });
 
-  it('deve emitir o nó quando selecionado', () => {
-    const emittedNodes: CompositionTreeNode[] = [];
+  it('deve exibir a descrição e emitir o caminho quando selecionado', () => {
+    const element: HTMLElement = fixture.nativeElement;
+    const emitted: string[] = [];
+    fixture.componentRef.setInput('path', '300.400');
+    fixture.componentRef.setInput('selectedPath', '300.400');
+    fixture.detectChanges();
 
-    component.nodeSelected.subscribe(node => {
-      emittedNodes.push(node);
-    });
+    component.pathSelected.subscribe(path => emitted.push(path));
+    (element.querySelector('button') as HTMLButtonElement).click();
 
-    component.selectNode();
-
-    expect(emittedNodes).toEqual([mockNode]);
+    expect(element.textContent).toContain('Composição de teste');
+    expect(element.querySelector('button')?.getAttribute('aria-current')).toBe('true');
+    expect(emitted).toEqual(['300.400']);
   });
 });

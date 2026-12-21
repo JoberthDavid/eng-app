@@ -1,0 +1,236 @@
+@if (visible) {
+  <section class="structure-editor" data-testid="structure-editor-block">
+    <header class="structure-bar">
+      <div class="structure-bar-text">
+        <span class="page-eyebrow">ESTRUTURA NO ORÇAMENTO · {{ formatMonthYear(referenceBaseDate()) }}</span>
+        <strong data-testid="structure-target">{{ code() }}</strong>
+        @if (!loaded()) {
+          <span class="muted">Verificando…</span>
+        } @else if (summary(); as summary) {
+          @if (summary.changed) {
+            <span class="badge badge--warning" data-testid="structure-status">Estrutura própria · alterada</span>
+            @if (summary.changed_items) {
+              <span class="muted">{{ summary.changed_items }} item(ns)</span>
+            }
+          } @else {
+            <span class="badge" data-testid="structure-status">Estrutura própria · igual ao SICRO</span>
+          }
+          @if (summary.justification) {
+            <span class="muted">{{ summary.justification }}</span>
+          }
+        } @else {
+          <span class="badge" data-testid="structure-status">Estrutura do SICRO</span>
+        }
+      </div>
+      <div class="structure-bar-actions">
+        @if (loaded() && !current && (canEdit || summary())) {
+          <button type="button" class="primary-action" [disabled]="saving" (click)="edit()" data-testid="structure-edit">
+            {{ canEdit ? 'Editar estrutura' : 'Ver estrutura' }}
+          </button>
+        }
+        @if (current) {
+          <button type="button" class="secondary-action" [disabled]="saving" (click)="close()" data-testid="structure-close">
+            {{ canEdit ? 'Cancelar' : 'Fechar' }}
+          </button>
+        }
+        @if (summary() && canEdit) {
+          <button type="button" class="table-action danger" [disabled]="saving" (click)="backToSicro()"
+                  data-testid="structure-back">
+            Voltar ao SICRO
+          </button>
+        }
+      </div>
+    </header>
+
+    @if (error) {
+      <p class="alert alert--danger" role="alert" data-testid="structure-error">{{ error }}</p>
+    }
+    @if (message) {
+      <p class="alert alert--success" role="status" data-testid="structure-message">{{ message }}</p>
+    }
+    @if (finalized()) {
+      <p class="hint">Orçamento finalizado: a estrutura não muda.</p>
+    }
+
+    @if (current; as structure) {
+      <div data-testid="structure-editor">
+        <p class="hint">
+          A estrutura vale para todo o orçamento, na data-base de referência dela: uma auxiliar alterada muda todas
+          as composições que a usam.
+          @if (structure.used_by_services.length) {
+            Serviços: {{ structure.used_by_services.join(', ') }}.
+          }
+        </p>
+        <form class="copy-form" (ngSubmit)="save()">
+          <div class="form-field">
+            <label for="st-production">Produção ({{ structure.unit }}/h)</label>
+            <input id="st-production" name="production" type="text" inputmode="decimal" class="numeric"
+                   [(ngModel)]="production" [disabled]="!canEdit" data-testid="structure-production" />
+            <span class="muted">SICRO {{ formatQuantity(structure.sicro_production) }}</span>
+          </div>
+          <div class="form-field">
+            <label for="st-fic">FIC</label>
+            <input id="st-fic" name="fic" type="text" inputmode="decimal" class="numeric" [(ngModel)]="fic"
+                   [disabled]="!canEdit" data-testid="structure-fic" />
+            <span class="muted">SICRO {{ formatQuantity(structure.sicro_fic) }}</span>
+          </div>
+          <div class="form-field wide">
+            <label for="st-justification">Justificativa</label>
+            <input id="st-justification" name="justification" type="text" [(ngModel)]="justification"
+                   [disabled]="!canEdit" data-testid="structure-justification" />
+          </div>
+        </form>
+
+      @if (ownItems().length) {
+        <datalist id="own-item-codes">
+          @for (own of ownItems(); track own.id) {
+            <option [value]="own.code">{{ own.description }} ({{ own.unit }})</option>
+          }
+        </datalist>
+        <p class="hint" data-testid="own-items-hint">
+          Itens próprios do projeto aparecem nas sugestões do código ao incluir um item. O valor deles vem de
+          Projeto › Preços dos itens próprios.
+        </p>
+      }
+      <div class="table-scroll">
+        <table class="data-table" data-testid="structure-items">
+          <thead>
+            <tr>
+              <th scope="col">Grupo</th>
+              <th scope="col">Código</th>
+              <th scope="col">Item</th>
+              <th scope="col">Un.</th>
+              <th scope="col" class="numeric">SICRO</th>
+              <th scope="col" class="numeric">Quantidade</th>
+              <th scope="col" class="numeric">Utilização / transportado</th>
+              <th scope="col">Situação</th>
+              @if (canEdit) {
+                <th scope="col"><span class="visually-hidden">Ações</span></th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of items; track item.key) {
+              <tr [attr.data-testid]="'item-' + (item.code || 'novo-' + item.key)">
+                <td>
+                  @if (item.isNew && canEdit) {
+                    <select class="edit-input" [name]="'group-' + item.key" [(ngModel)]="item.input_group"
+                            aria-label="Grupo">
+                      @for (group of groups; track group) {
+                        <option [value]="group">{{ groupLabels[group] }}</option>
+                      }
+                    </select>
+                  } @else {
+                    {{ groupLabels[item.input_group] }}
+                  }
+                </td>
+                <td>
+                  @if (item.isNew && canEdit) {
+                    <input type="text" class="edit-input" maxlength="20" [name]="'code-' + item.key"
+                           [ngModel]="item.code" (ngModelChange)="codeChanged(item, $event)" list="own-item-codes"
+                           aria-label="Código" data-testid="new-item-code" />
+                  } @else {
+                    {{ item.code }}
+                  }
+                  @if (isOwn(item.code)) {
+                    <span class="badge own-badge" data-testid="own-badge">Próprio</span>
+                  }
+                </td>
+                <td>
+                  @if (item.isNew && canEdit) {
+                    <input type="text" class="edit-input wide-input" maxlength="250" [name]="'description-' + item.key"
+                           [(ngModel)]="item.description" aria-label="Descrição" />
+                  } @else {
+                    {{ item.description || '—' }}
+                  }
+                </td>
+                <td>
+                  @if (item.isNew && canEdit) {
+                    <input type="text" class="edit-input narrow-input" maxlength="30" [name]="'unit-' + item.key"
+                           [(ngModel)]="item.unit" aria-label="Unidade" />
+                  } @else {
+                    {{ item.unit || '—' }}
+                  }
+                </td>
+                <td class="numeric">{{ formatQuantity(item.sicroQuantity) }}</td>
+                <td class="numeric">
+                  @if (canEdit) {
+                    <input type="text" inputmode="decimal" class="numeric edit-input" [name]="'quantity-' + item.key"
+                           [(ngModel)]="item.quantity" [attr.aria-label]="'Quantidade de ' + item.code"
+                           [attr.data-testid]="'quantity-' + item.code" />
+                  } @else {
+                    {{ formatQuantity(plain(item.quantity)) }}
+                  }
+                </td>
+                <td class="numeric">
+                  @if (item.input_group === 'EQ') {
+                    @if (canEdit) {
+                      <input type="text" inputmode="decimal" class="numeric edit-input" [name]="'use-' + item.key"
+                             [(ngModel)]="item.input_use" [attr.aria-label]="'Utilização de ' + item.code" />
+                    } @else {
+                      {{ formatQuantity(plain(item.input_use)) }}
+                    }
+                  } @else if (isTransport(item.input_group)) {
+                    @if (canEdit) {
+                      <input type="text" class="edit-input narrow-input" maxlength="50" [name]="'transported-' + item.key"
+                             [(ngModel)]="item.proprietary_item" [attr.aria-label]="'Item transportado por ' + item.code"
+                             placeholder="Material" [attr.data-testid]="'transported-' + item.code" />
+                    } @else {
+                      {{ item.proprietary_item || '—' }}
+                    }
+                  } @else {
+                    —
+                  }
+                </td>
+                <td>
+                  <span class="badge" [class.badge--warning]="status(item) === 'CHANGED'"
+                        [class.badge--success]="status(item) === 'ADDED'">
+                    {{ statusLabel(item) }}
+                  </span>
+                </td>
+                @if (canEdit) {
+                  <td class="actions">
+                    <button type="button" class="table-action danger" (click)="removeItem(item)"
+                            [attr.aria-label]="'Remover ' + item.code">
+                      Remover
+                    </button>
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (removed.length) {
+        <div class="removed" data-testid="structure-removed">
+          <strong>Removidos do SICRO:</strong>
+          @for (item of removed; track $index) {
+            <span class="removed-item">
+              {{ item.code }} ({{ groupLabels[item.input_group] }}, {{ formatQuantity(item.sicro_quantity) }})
+              @if (canEdit) {
+                <button type="button" class="table-action" (click)="restore(item)">Restaurar</button>
+              }
+            </span>
+          }
+        </div>
+      }
+
+        @if (canEdit) {
+          <footer class="editor-actions">
+            <button type="button" class="secondary-action" (click)="addItem()" data-testid="structure-add-item">
+              Incluir item
+            </button>
+            @if (invalidReason) {
+              <span class="muted" data-testid="structure-invalid">{{ invalidReason }}</span>
+            }
+            <button type="button" class="primary-action" [disabled]="saving || !!invalidReason" (click)="save()"
+                    data-testid="structure-save">
+              Gravar estrutura
+            </button>
+          </footer>
+        }
+      </div>
+    }
+  </section>
+}

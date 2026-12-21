@@ -63,6 +63,37 @@ export interface TimelineData {
   schedule: TimelineSchedule | null;
   /** Mensagens das issues do cálculo, críticas primeiro. */
   issues: TimelineIssue[];
+  /** Cronograma de um plano de trabalho (UC12); null no do orçamento. */
+  plan: TimelinePlan | null;
+  /**
+   * UC12: com as quantidades pela soma dos planos, o cronograma do
+   * orçamento é a soma dos cronogramas dos planos (somente leitura).
+   */
+  aggregated: boolean;
+  /** Planos que compõem a soma. */
+  plans: TimelinePlanSummary[];
+}
+
+export interface TimelinePlan {
+  id: number;
+  name: string;
+  /** "DD/MM/AAAA a DD/MM/AAAA" */
+  period: string;
+}
+
+export interface TimelinePlanSummary {
+  id: number;
+  name: string;
+  /** "MM/AAAA"; null sem cronograma. */
+  startLabel: string | null;
+  durationMonths: number | null;
+  totalValue: string | null;
+}
+
+/** Cronograma do orçamento, ou o de um plano de trabalho (UC12). */
+export interface TimelineTarget {
+  budgetId: number;
+  planId?: number | null;
 }
 
 export interface TimelineIssue {

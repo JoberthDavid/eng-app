@@ -1,29 +1,4 @@
 /**
- * Tipos utilizados na apresentação do mapa.
- */
-export type OccurrenceType =
-  | 'PEDREIRA'
-  | 'AREAL'
-  | 'JAZIDA'
-  | 'USINA'
-  | 'CANTEIRO';
-
-export interface MaterialOccurrence {
-  id: string;
-  name: string;
-  type: OccurrenceType;
-  material: string;
-  supplier: string;
-  latitude: number;
-  longitude: number;
-  kilometer?: string;
-  distanceToProject?: string;
-  transportCode?: string;
-  source: 'MANUAL' | 'DNIT' | 'SIGMINE' | 'API';
-  active: boolean;
-}
-
-/**
  * Contratos de leitura da API Budget Engine.
  *
  * Os tipos numéricos das coordenadas aceitam string ou number
@@ -57,6 +32,7 @@ export interface OccurrenceNature {
   id: number;
   code: string;
   name: string;
+  group_code?: string;
 }
 
 export interface SupplierLocation {
@@ -93,4 +69,37 @@ export interface OccurrenceLocationFilters {
   material_id?: number;
   nature_id?: number;
   material_status?: 'all' | 'active' | 'inactive';
+}
+
+/** Corpo de criar-fornecedor e atualizar-fornecedor (UC15). */
+export interface OccurrenceSupplierInput {
+  legal_name: string;
+  trade_name?: string;
+  cnpj?: string | null;
+  phone?: string;
+  email?: string;
+  legal_representative?: string;
+  representative_email?: string;
+  representative_phone?: string;
+}
+
+/**
+ * Corpo de criar-local e atualizar-local (UC15). Os materiais vão pelo
+ * código SICRO: o budget-engine busca a descrição e a unidade no
+ * pricebook-engine.
+ */
+export interface SupplierLocationInput {
+  supplier: number;
+  name: string;
+  street?: string;
+  number?: string;
+  complement?: string;
+  neighborhood?: string;
+  municipality: string;
+  state: string;
+  postal_code?: string;
+  latitude: string | null;
+  longitude: string | null;
+  nature_ids: number[];
+  material_codes: string[];
 }

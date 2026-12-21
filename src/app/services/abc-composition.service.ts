@@ -41,47 +41,35 @@ import {
   CompositionCatalogData,
   CompositionCatalogService
 } from './composition-catalog.service';
+import { formatMoney, formatMonthYear, formatNumber, formatPercent } from '../core/format/format';
 
 
-const PT_BR = 'pt-BR';
 
 const ISSUE_ORDER: Record<string, number> = { CRITICAL: 0, WARNING: 1 };
 
 
 export function formatAbcMoney(value: string): string {
-  return new Intl.NumberFormat(PT_BR, {
-    style: 'currency',
-    currency: 'BRL',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
-  }).format(Number(value));
+  return formatMoney(value);
 }
 
 
 export function formatAbcPercent(value: string): string {
-  return `${Number(value).toLocaleString(PT_BR, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
-  })}%`;
+  return formatPercent(value);
 }
 
 
 function formatQuantity(value: string): string {
-  return Number(value).toLocaleString(PT_BR, {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 4
-  });
+  return formatNumber(value, 0, 4);
 }
 
 
 function formatDate(value: string): string {
-  const [year, month] = value.split('-');
-  return year && month ? `${month}/${year}` : value;
+  return formatMonthYear(value);
 }
 
 
 function formatLimit(value: string): string {
-  return Number(value).toLocaleString(PT_BR, { maximumFractionDigits: 2 });
+  return formatNumber(value, 0, 2);
 }
 
 
