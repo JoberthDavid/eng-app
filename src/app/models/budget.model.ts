@@ -101,6 +101,8 @@ export interface CompositionCatalogItem {
   description: string;
   referenceDate: string;
   referenceBaseDate: string,
+  /** Unidade da composição persistida no orçamento ou obtida do catálogo. */
+  unit?: string;
   factor: number;
 
   unitCost: string;
