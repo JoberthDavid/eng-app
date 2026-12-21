@@ -256,9 +256,9 @@ export class ProjectService {
   }
 
   /**
-   * Grava a composição no serviço. Os dados de exibição
-   * (descrição, custo unitário já calculado) completam o item
-   * devolvido, já que o orçamento guarda só código, data e fator.
+   * Grava a composição no serviço. Código, unidade, data-base de referência
+   * e fator ficam persistidos no orçamento; descrição e custo unitário
+   * completam os dados de exibição devolvidos à tela.
    */
   addCompositionToService(
     budgetId: string,
