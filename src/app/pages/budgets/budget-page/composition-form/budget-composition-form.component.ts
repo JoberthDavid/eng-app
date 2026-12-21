@@ -65,6 +65,8 @@ export interface CompositionSuggestion {
   latestReferenceDate?: string | null;
   /** UC-19: composição própria do domínio do projeto. */
   own?: boolean;
+  /** Unidade do cadastro próprio; SICRO é consultado na data-base escolhida. */
+  unit?: string;
 }
 
 /** Maior data ISO (AAAA-MM-DD) da lista, ou null se vazia. */
@@ -225,7 +227,7 @@ export class BudgetCompositionFormComponent implements OnInit {
           item.code.toLowerCase().startsWith(needle) ||
           item.description.toLowerCase().includes(needle),
       )
-      .map((item) => ({ code: item.code, description: item.description, own: true }));
+      .map((item) => ({ code: item.code, description: item.description, own: true, unit: item.unit }));
   }
 
   cancel(): void {
@@ -579,38 +581,53 @@ export class BudgetCompositionFormComponent implements OnInit {
     this.compositionService.calculate(request).pipe(refreshView(this.cdr)).subscribe({
       next: (response) => {
         /*
-         * O custo unitário vem do backend; o orçamento guarda
-         * só código, data de referência e fator. A quantidade
-         * (serviço × fator) é montada no mapeamento.
+         * O custo unitário vem do backend; o orçamento guarda código,
+         * unidade, data de referência e fator. A quantidade (serviço × fator)
+         * é montada no mapeamento.
          */
-        this.projectService
-          .addCompositionToService(
-            budget.id,
-            selectedService,
-            {
-              code: response.composition_id,
-              referenceDate: response.reference_base_date,
-              factor,
-              budgetBdiId:
-                this.compositionForm.controls.budgetBdiId.value || null,
-            },
-            {
-              description: catalogComposition.description,
-              unitCost: String(response.unit_cost),
-            },
-          )
+        this.sicroCatalog
+          .compositionUnit(response.composition_id, response.reference_base_date)
           .pipe(refreshView(this.cdr))
           .subscribe({
-            next: () => {
-              this.isCalculatingComposition = false;
+            next: (unit) => {
+              if (!unit.trim()) {
+                this.compositionCalculationError =
+                  'A unidade da composição não foi encontrada no cadastro SICRO para a data-base selecionada.';
+                this.isCalculatingComposition = false;
+                return;
+              }
 
-              // O pai recalcula o custo da composição e o total do orçamento.
-              this.saved.emit();
+              this.projectService
+                .addCompositionToService(
+                  budget.id,
+                  selectedService,
+                  {
+                    code: response.composition_id,
+                    unit,
+                    referenceDate: response.reference_base_date,
+                    factor,
+                    budgetBdiId:
+                      this.compositionForm.controls.budgetBdiId.value || null,
+                  },
+                  {
+                    description: catalogComposition.description,
+                    unitCost: String(response.unit_cost),
+                  },
+                )
+                .pipe(refreshView(this.cdr))
+                .subscribe({
+                  next: () => {
+                    this.isCalculatingComposition = false;
+                    this.saved.emit();
+                  },
+                  error: (error: unknown) => {
+                    this.compositionCalculationError = apiErrorMessage(error);
+                    this.isCalculatingComposition = false;
+                  },
+                });
             },
-
             error: (error: unknown) => {
               this.compositionCalculationError = apiErrorMessage(error);
-
               this.isCalculatingComposition = false;
             },
           });
@@ -643,12 +660,20 @@ export class BudgetCompositionFormComponent implements OnInit {
     this.compositionCalculationError = null;
     this.isCalculatingComposition = true;
 
+    const unit = composition.unit?.trim();
+    if (!unit) {
+      this.compositionCalculationError =
+        'A unidade da composição própria não foi encontrada no cadastro.';
+      return;
+    }
+
     this.projectService
       .addCompositionToService(
         this.budget().id,
         this.service(),
         {
           code: composition.code,
+          unit,
           referenceDate,
           factor,
           budgetBdiId: this.compositionForm.controls.budgetBdiId.value || null,

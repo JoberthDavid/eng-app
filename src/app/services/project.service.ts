@@ -122,6 +122,7 @@ export interface BudgetCalculationResult {
 
 export interface NewBudgetComposition {
   code: string;
+  unit: string;
   /** AAAA-MM-DD */
   referenceDate: string;
   factor: number;
@@ -255,9 +256,9 @@ export class ProjectService {
   }
 
   /**
-   * Grava a composição no serviço. Os dados de exibição
-   * (descrição, custo unitário já calculado) completam o item
-   * devolvido, já que o orçamento guarda só código, data e fator.
+   * Grava a composição no serviço. Código, unidade, data-base de referência
+   * e fator ficam persistidos no orçamento; descrição e custo unitário
+   * completam os dados de exibição devolvidos à tela.
    */
   addCompositionToService(
     budgetId: string,
@@ -267,6 +268,7 @@ export class ProjectService {
   ): Observable<CompositionItem> {
     return this.api.addComposition(Number(service.id), {
       composition_id: input.code,
+      unit: input.unit,
       reference_base_date: input.referenceDate,
       factor: String(input.factor),
       ...(input.budgetBdiId

@@ -4,7 +4,7 @@ import { toService } from './budget-api.mapper';
 
 describe('toService: composições de transporte importadas (UC10)', () => {
   const composition = (id: number, code: string, factor: string, parent: number | null = null) => ({
-    id, label: id, composition_id: code, reference_base_date: '2023-07-01', factor,
+    id, label: id, composition_id: code, unit: 't·km', reference_base_date: '2023-07-01', factor,
     budget_bdi_id: null, transport_parent_id: parent
   });
 
@@ -28,5 +28,6 @@ describe('toService: composições de transporte importadas (UC10)', () => {
     // Quantidade = quantidade do serviço × fator = momento (t·km).
     expect(items[2].quantity).toBe(4500);
     expect(items[0].transportParentId).toBeNull();
+    expect(items[0].unit).toBe('t·km');
   });
 });
