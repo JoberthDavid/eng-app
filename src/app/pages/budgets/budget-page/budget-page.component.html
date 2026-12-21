@@ -539,7 +539,17 @@
               ) {
                 <tr [class.transport-composition]="composition.transportParentId">
                   <td>
-                    <strong>{{ composition.code }}</strong>
+                    <a
+                      [routerLink]="[
+                        '/orcamentos',
+                        budget.id,
+                        'composicoes',
+                        composition.code
+                      ]"
+                      [queryParams]="{ servico: service.id }"
+                    >
+                      <strong>{{ composition.code }}</strong>
+                    </a>
                     @if (composition.transportParentCode) {
                       <small
                         class="transport-tag"
@@ -630,19 +640,6 @@
                   </td>
 
                   <td class="col-actions">
-                    <a
-                      class="table-action"
-                      [routerLink]="[
-                        '/orcamentos',
-                        budget.id,
-                        'composicoes',
-                        composition.code
-                      ]"
-                      [queryParams]="{ servico: service.id }"
-                    >
-                      Abrir composição
-                    </a>
-
                     @if (editsStructure) {
                       @if (editingComposition === composition) {
                         <button
