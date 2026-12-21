@@ -1,5 +1,58 @@
+<div class="page composition-page">
+  <header class="page-header composition-heading">
+    <div class="composition-heading-text">
+      <span class="page-eyebrow">
+        @if (budget) {
+          Orçamento {{ budget.description }}
+        }
+        @if (service; as service) {
+          · Serviço {{ service.code }} — {{ service.description }}
+        }
+      </span>
+      <h1 data-testid="composition-page-title">
+        Composição {{ compositionCode }}
+        @if (description; as description) {
+          <small>{{ description }}</small>
+        }
+      </h1>
+    </div>
+  </header>
+
+  @if (finalizedOn) {
+    <p role="status" class="alert alert--info" data-testid="composition-finalized">
+      Orçamento finalizado em {{ finalizedOn }}: valores de insumo e estruturas são as cópias (do SICRO e
+      dos itens próprios) feitas na finalização.
+    </p>
+  }
+
+  @if (structureTarget; as target) {
+    <app-composition-structure-editor
+      [budgetId]="target.budgetId"
+      [code]="target.code"
+      [referenceBaseDate]="target.referenceBaseDate"
+      [projectId]="budget?.projectId ?? null"
+      (changed)="structureChanged()"
+    />
+  }
+
 @if (composition) {
-  <div class="page composition-workspace" [class.has-selected-composition]="childNode">
+  <div class="composition-body" [class.with-structure]="hasStructure">
+    @if (hasStructure) {
+      <nav class="structure-panel" aria-label="Estrutura da composição" data-testid="composition-structure">
+        <header class="panel-title">
+          <span>Estrutura</span>
+        </header>
+        <div class="structure-body">
+          <app-composition-tree
+            [root]="compositionTree"
+            [selectedPath]="selectedPathKey"
+            (pathSelected)="selectPath($event)"
+          />
+        </div>
+      </nav>
+    }
+
+  <div class="composition-workspace" [class.has-selected-composition]="hasSelectedPanel">
     <section class="composition-panel">
       <header class="panel-title">
         <span>Composição principal</span>
@@ -10,49 +63,63 @@
           <app-composition-panel
             [composition]="composition"
             [compositionCatalog]="compositionCatalog"
+            [ownCodes]="ownCodes"
             [calculation]="calculation"
             [sectionTotals]="sectionTotals"
             [scrollable]="true"
+            [showTitle]="false"
+            [monetaryBaseDate]="budget?.monetaryBaseDate ?? null"
+            [transport]="transport"
+            [transportError]="transportError"
+            [unitCostWithTransport]="unitCostWithTransport"
+            [budgetId]="budgetId"
           />
         } @else if (isCalculating) {
-          <div class="panel-status">Carregando composição principal...</div>
+          <div class="panel-status" role="status">Carregando composição principal...</div>
         } @else if (calculationError) {
           <div class="panel-status panel-status--error">
             {{ calculationError }}
           </div>
         }
+
       </div>
     </section>
 
-    @if (childNode; as selectedComposition) {
-      <section class="composition-panel">
+    @if (hasSelectedPanel) {
+      <section class="composition-panel" data-testid="selected-composition">
         <header class="panel-title">
           <span>Composição selecionada</span>
-          <strong>{{ selectedComposition.composition.code }}</strong>
+          <strong>{{ selectedCode }}</strong>
         </header>
 
         <div class="panel-body">
           @if (isSelectedCompositionLoading) {
-            <div class="no-child">Carregando composição selecionada...</div>
+            <div class="no-child" role="status">Carregando composição selecionada...</div>
           } @else if (selectedCompositionError) {
             <div class="no-child panel-status--error">
               {{ selectedCompositionError }}
             </div>
-          } @else if (selectedCalculation) {
+          } @else if (selectedCalculation && childNode) {
             <app-composition-panel
-              [composition]="selectedComposition.composition"
+              [composition]="childNode.composition"
               [compositionCatalog]="selectedCompositionCatalog"
+              [ownCodes]="ownCodes"
               [calculation]="selectedCalculation"
               [sectionTotals]="selectedSectionTotals"
               [scrollable]="true"
+              [monetaryBaseDate]="budget?.monetaryBaseDate ?? null"
             />
           }
         </div>
       </section>
     }
   </div>
+  </div>
+} @else if (isCalculating) {
+  <div class="no-child" role="status">Carregando composição...</div>
 } @else {
   <div class="no-child">
-    Não foi possível carregar a composição principal deste orçamento.
+    {{ calculationError || 'Não foi possível carregar a composição principal deste orçamento.' }}
   </div>
 }
+</div>

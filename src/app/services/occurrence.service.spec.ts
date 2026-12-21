@@ -1,33 +1,27 @@
 import { TestBed } from '@angular/core/testing';
 
-import {
-  provideHttpClient
-} from '@angular/common/http';
+import { provideHttpClient, withXhr } from '@angular/common/http';
 
 import {
   HttpTestingController,
-  provideHttpClientTesting
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 
 import {
   OccurrenceLocationFilters,
   OccurrenceSupplier,
-  SupplierLocation
+  SupplierLocation,
 } from '../models/occurrence.models';
 
 import { OccurrenceService } from './occurrence.service';
 
-
 import { MANIFOLD_API_URL } from '../core/api/api-url';
 
 describe('OccurrenceService', () => {
-
   let service: OccurrenceService;
   let httpMock: HttpTestingController;
 
-  const apiUrl =
-    `${MANIFOLD_API_URL}/api/integrations/budget-engine`;
-
+  const apiUrl = `${MANIFOLD_API_URL}/api/integrations/budget-engine`;
 
   const mockLocation: SupplierLocation = {
     id: 1,
@@ -51,20 +45,19 @@ describe('OccurrenceService', () => {
         code: 'BRITA-01',
         description: 'Brita 1',
         unit: 'm³',
-        active: true
-      }
+        active: true,
+      },
     ],
     natures: [
       {
         id: 1,
         code: 'PED',
-        name: 'Pedreira'
-      }
+        name: 'Pedreira',
+      },
     ],
     created_at: '2026-11-13T10:00:00Z',
-    updated_at: '2026-11-13T10:00:00Z'
+    updated_at: '2026-11-13T10:00:00Z',
   };
-
 
   const mockSupplier: OccurrenceSupplier = {
     id: 1,
@@ -78,72 +71,60 @@ describe('OccurrenceService', () => {
     representative_phone: null,
     active: true,
     created_at: '2026-11-13T10:00:00Z',
-    updated_at: '2026-11-13T10:00:00Z'
+    updated_at: '2026-11-13T10:00:00Z',
   };
 
-
   beforeEach(() => {
-
     TestBed.configureTestingModule({
       providers: [
         OccurrenceService,
-        provideHttpClient(),
-        provideHttpClientTesting()
-      ]
+        provideHttpClient(withXhr()),
+        provideHttpClientTesting(),
+      ],
     });
 
     service = TestBed.inject(OccurrenceService);
     httpMock = TestBed.inject(HttpTestingController);
-
   });
-
 
   afterEach(() => {
     httpMock.verify();
   });
 
-
   it('deve ser criado', () => {
     expect(service).toBeTruthy();
   });
 
-
   it('deve consultar locais sem filtros', () => {
-
-    service.getLocations().subscribe(response => {
+    service.getLocations().subscribe((response) => {
       expect(response.length).toBe(1);
       expect(response[0].name).toBe('Pedreira Teste');
     });
 
-    const req = httpMock.expectOne(
-      `${apiUrl}/listar-locais/`
-    );
+    const req = httpMock.expectOne(`${apiUrl}/listar-locais/`);
 
     expect(req.request.method).toBe('GET');
 
     req.flush([mockLocation]);
-
   });
 
-
   it('deve consultar locais com todos os filtros', () => {
-
     const filters: OccurrenceLocationFilters = {
       supplier_id: 1,
       state: 'GO',
       municipality: 'Goiânia',
       material_id: 1,
       nature_id: 1,
-      material_status: 'active'
+      material_status: 'active',
     };
 
-    service.getLocations(filters).subscribe(response => {
+    service.getLocations(filters).subscribe((response) => {
       expect(response.length).toBe(1);
       expect(response[0].id).toBe(1);
     });
 
     const req = httpMock.expectOne(
-      request => request.url === `${apiUrl}/listar-locais/`
+      (request) => request.url === `${apiUrl}/listar-locais/`,
     );
 
     expect(req.request.method).toBe('GET');
@@ -155,53 +136,92 @@ describe('OccurrenceService', () => {
     expect(req.request.params.get('material_status')).toBe('active');
 
     req.flush([mockLocation]);
-
   });
 
-
   it('deve consultar um local pelo identificador', () => {
-
-    service.getLocation(1).subscribe(response => {
+    service.getLocation(1).subscribe((response) => {
       expect(response.id).toBe(1);
       expect(response.name).toBe('Pedreira Teste');
     });
 
-    const req = httpMock.expectOne(
-      `${apiUrl}/consultar-local/?location_id=1`
-    );
+    const req = httpMock.expectOne(`${apiUrl}/consultar-local/?location_id=1`);
 
     expect(req.request.method).toBe('GET');
 
     req.flush(mockLocation);
-
   });
 
-
   it('deve consultar a lista de fornecedores', () => {
-
-    service.getSuppliers().subscribe(response => {
+    service.getSuppliers().subscribe((response) => {
       expect(response.length).toBe(1);
       expect(response[0].legal_name).toBe('Fornecedor Teste LTDA');
     });
 
-    const req = httpMock.expectOne(
-      `${apiUrl}/listar-fornecedores/`
-    );
+    const req = httpMock.expectOne(`${apiUrl}/listar-fornecedores/`);
 
     expect(req.request.method).toBe('GET');
 
     req.flush([mockSupplier]);
-
   });
 
+  it('lista as naturezas dos locais', () => {
+    service.getNatures().subscribe((natures) => {
+      expect(natures.map((nature) => nature.code)).toEqual(['pedreira']);
+    });
 
-  it('deve manter o mock temporário disponível para o componente', () => {
-
-    const occurrences = service.getAll();
-
-    expect(occurrences.length).toBe(3);
-    expect(occurrences[0].name).toBe('Pedreira Ciplan');
-
+    const req = httpMock.expectOne(`${apiUrl}/listar-naturezas/`);
+    expect(req.request.method).toBe('GET');
+    req.flush([{ id: 1, code: 'pedreira', name: 'Pedreira' }]);
   });
 
+  it('cria, atualiza e desativa fornecedor', () => {
+    service.createSupplier({ legal_name: 'Areal Lemos Ltda' }).subscribe();
+    let req = httpMock.expectOne(`${apiUrl}/criar-fornecedor/`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ legal_name: 'Areal Lemos Ltda' });
+    req.flush(mockSupplier);
+
+    service.updateSupplier(4, { phone: '61 3333-0000' }).subscribe();
+    req = httpMock.expectOne(`${apiUrl}/atualizar-fornecedor/`);
+    expect(req.request.method).toBe('PATCH');
+    expect(req.request.body).toEqual({ supplier_id: 4, phone: '61 3333-0000' });
+    req.flush(mockSupplier);
+
+    service.deactivateSupplier(4).subscribe();
+    req = httpMock.expectOne((r) => r.url === `${apiUrl}/desativar-fornecedor/`);
+    expect(req.request.method).toBe('DELETE');
+    expect(req.request.params.get('supplier_id')).toBe('4');
+    req.flush(null);
+  });
+
+  it('cria, atualiza e desativa local, com materiais pelo código SICRO', () => {
+    const input = {
+      supplier: 1,
+      name: 'Areal Norte',
+      municipality: 'Goiânia',
+      state: 'GO',
+      latitude: '-16.600000',
+      longitude: '-49.200000',
+      nature_ids: [2],
+      material_codes: ['M0028'],
+    };
+
+    service.createLocation(input).subscribe();
+    let req = httpMock.expectOne(`${apiUrl}/criar-local/`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual(input);
+    req.flush(mockLocation);
+
+    service.updateLocation(7, { material_codes: [] }).subscribe();
+    req = httpMock.expectOne(`${apiUrl}/atualizar-local/`);
+    expect(req.request.method).toBe('PATCH');
+    expect(req.request.body).toEqual({ location_id: 7, material_codes: [] });
+    req.flush(mockLocation);
+
+    service.deactivateLocation(7).subscribe();
+    req = httpMock.expectOne((r) => r.url === `${apiUrl}/desativar-local/`);
+    expect(req.request.method).toBe('DELETE');
+    expect(req.request.params.get('location_id')).toBe('7');
+    req.flush(null);
+  });
 });

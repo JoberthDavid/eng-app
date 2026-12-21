@@ -2,13 +2,12 @@ import {
   Component,
   computed,
   input,
-  signal
+  signal,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 
-import {
-  TimelineMonth
-} from '../../../models/timeline.models';
-
+import { TimelineMonth } from '../../../models/timeline.models';
+import { formatPercent } from '../../../core/format/format';
 
 const WIDTH = 960;
 const HEIGHT = 280;
@@ -27,7 +26,6 @@ const MAX_MARKERS = 36;
 /** Rótulos do eixo x: no máximo este número; os demais meses ficam sem. */
 const MAX_LABELS = 12;
 
-
 interface CurveMonth {
   index: number;
   month: TimelineMonth;
@@ -39,18 +37,15 @@ interface CurveMonth {
   showLabel: boolean;
 }
 
-
 /** Coordenadas com 2 casas: o SVG fica limpo e sem resíduo de ponto flutuante. */
 function round(value: number): number {
   return Math.round(value * 100) / 100;
 }
 
-
 function y(value: number): number {
   const clamped = Math.max(0, Math.min(100, value));
   return round(MARGIN.top + PLOT_HEIGHT * (1 - clamped / 100));
 }
-
 
 /** Barra com o topo arredondado (4px) e a base reta, presa ao eixo. */
 function barPath(x: number, top: number, width: number): string {
@@ -68,16 +63,9 @@ function barPath(x: number, top: number, width: number): string {
     `L${x + width - r},${top}`,
     `Q${x + width},${top} ${x + width},${top + r}`,
     `L${x + width},${BASELINE}`,
-    'Z'
+    'Z',
   ].join(' ');
 }
-
-
-const PERCENT = new Intl.NumberFormat('pt-BR', {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2
-});
-
 
 /**
  * Curva S do cronograma: o percentual executado em cada mês em barras e o
@@ -88,10 +76,10 @@ const PERCENT = new Intl.NumberFormat('pt-BR', {
   selector: 'app-timeline-curve',
   standalone: true,
   templateUrl: './timeline-curve.component.html',
-  styleUrl: './timeline-curve.component.scss'
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './timeline-curve.component.scss',
 })
 export class TimelineCurveComponent {
-
   readonly months = input.required<TimelineMonth[]>();
 
   readonly monthlyPercentages = input.required<number[]>();
@@ -101,7 +89,6 @@ export class TimelineCurveComponent {
   readonly monthlyValues = input.required<string[]>();
 
   readonly accumulatedValues = input.required<string[]>();
-
 
   readonly width = WIDTH;
 
@@ -115,12 +102,11 @@ export class TimelineCurveComponent {
 
   readonly hovered = signal<number | null>(null);
 
-  readonly grid = [0, 25, 50, 75, 100].map(value => ({
+  readonly grid = [0, 25, 50, 75, 100].map((value) => ({
     value,
     y: y(value),
-    label: `${value}%`
+    label: `${value}%`,
   }));
-
 
   readonly points = computed<CurveMonth[]>(() => {
     const months = this.months();
@@ -137,16 +123,19 @@ export class TimelineCurveComponent {
       return {
         index,
         month,
-        path: barPath(round(center - barWidth / 2), y(monthly[index] ?? 0), round(barWidth)),
+        path: barPath(
+          round(center - barWidth / 2),
+          y(monthly[index] ?? 0),
+          round(barWidth),
+        ),
         center,
         bandX,
         bandWidth: round(band),
         lineY: y(accumulated[index] ?? 0),
-        showLabel: index % step === 0
+        showLabel: index % step === 0,
       };
     });
   });
-
 
   /** A linha parte de 0 % no início do primeiro mês. */
   readonly linePoints = computed(() => {
@@ -156,7 +145,7 @@ export class TimelineCurveComponent {
     }
     return [
       `${MARGIN.left},${BASELINE}`,
-      ...points.map(point => `${point.center},${point.lineY}`)
+      ...points.map((point) => `${point.center},${point.lineY}`),
     ].join(' ');
   });
 
@@ -164,7 +153,7 @@ export class TimelineCurveComponent {
 
   readonly hoveredPoint = computed(() => {
     const index = this.hovered();
-    return index === null ? null : this.points()[index] ?? null;
+    return index === null ? null : (this.points()[index] ?? null);
   });
 
   /** Posição da dica em % da largura, para acompanhar o SVG responsivo. */
@@ -178,18 +167,19 @@ export class TimelineCurveComponent {
   readonly summary = computed(() => {
     const months = this.months();
     const accumulated = this.accumulatedPercentages();
-    const half = accumulated.findIndex(value => value >= 50);
+    const half = accumulated.findIndex((value) => value >= 50);
 
     return (
       `Curva S de ${months.length} meses` +
-      (half >= 0 ? `: metade do valor executada até ${months[half].label}` : '') +
+      (half >= 0
+        ? `: metade do valor executada até ${months[half].label}`
+        : '') +
       '. Os valores estão na tabela acima.'
     );
   });
 
-
   percent(value: number | undefined): string {
-    return `${PERCENT.format(value ?? 0)}%`;
+    return formatPercent(value ?? 0);
   }
 
   show(index: number): void {

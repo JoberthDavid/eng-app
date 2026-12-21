@@ -1,0 +1,199 @@
+/* PATO do orçamento (UC12). Cartões, tabelas, botões e avisos vêm de
+   src/styles; aqui ficam as abas dos planos, os blocos por grupo e os
+   campos dentro da tabela de medições. */
+@use 'styles/mixins' as *;
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.table-card,
+.alert,
+.state-message {
+  margin-bottom: var(--space-4);
+}
+
+.plans-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.muted {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.inline-form,
+.plan-settings {
+  padding: var(--space-4) var(--space-5);
+  border-bottom: var(--border-width) solid var(--color-border);
+}
+
+.plan-settings .muted {
+  margin: var(--space-2) 0 0;
+}
+
+.plan-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-5);
+}
+
+.plan-tab {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 88px;
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-weight: 600;
+  cursor: pointer;
+
+  small {
+    font-weight: 400;
+    color: var(--color-text-muted);
+  }
+
+  &.active {
+    border-color: var(--color-link);
+    color: var(--color-link);
+  }
+}
+
+.group-block {
+  padding: var(--space-3) var(--space-5);
+  border-top: var(--border-width) solid var(--color-border);
+}
+
+.group-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+
+  h3 {
+    margin: 0;
+    font-size: var(--font-size-md);
+  }
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.plan-table td {
+  vertical-align: middle;
+}
+
+.unmeasured td {
+  color: var(--color-text-muted);
+}
+
+.composition-row td {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.report-group td {
+  background: var(--color-surface-secondary);
+}
+
+.cell-input {
+  width: 100%;
+  min-width: 72px;
+  min-height: var(--control-height-sm);
+  padding: 0 var(--space-2);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+
+  &.invalid {
+    border-color: var(--color-danger);
+  }
+}
+
+td.numeric .cell-input {
+  text-align: right;
+}
+
+.unit-input,
+.code-input {
+  max-width: 88px;
+}
+
+.number-input {
+  max-width: 72px;
+}
+
+.group-header .cell-input {
+  width: auto;
+}
+
+.structure-cell {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  white-space: nowrap;
+
+  .cell-input {
+    min-width: 96px;
+  }
+}
+
+.service-cell {
+  min-width: 220px;
+
+  small {
+    display: block;
+  }
+}
+
+select.cell-input {
+  min-width: 152px;
+}
+
+.save-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-top: var(--border-width) solid var(--color-border);
+}
+
+/* Valor e unidade na mesma coluna, um sobre o outro. */
+.stacked-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-1);
+
+  .unit-input {
+    text-align: left;
+  }
+}
+
+/* Descrição longa da composição quebra a linha em vez de alargar a tabela. */
+.composition-label {
+  max-width: 0;
+  white-space: normal;
+}
+
+/* Excluir fica à esquerda, longe de "Salvar plano" */
+.delete-plan {
+  margin-right: auto;
+
+  @include below($bp-sm) {
+    margin-right: 0;
+  }
+}

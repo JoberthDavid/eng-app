@@ -1,0 +1,265 @@
+<section class="card service-form-card">
+
+  <div class="section-header">
+
+    <div>
+      <span class="page-eyebrow">
+        NOVA COMPOSIÇÃO
+      </span>
+
+      <h2>
+        Adicionar composição
+      </h2>
+
+      @if (service(); as selectedService) {
+        <p>
+          Serviço:
+          <strong>
+            {{ selectedService.code }}
+            ·
+            {{ selectedService.description }}
+          </strong>
+        </p>
+      }
+
+    </div>
+
+  </div>
+
+
+  <form
+    [formGroup]="compositionForm"
+    (ngSubmit)="addComposition()"
+  >
+
+    <div class="form-grid">
+
+      <div class="form-field form-field-wide">
+
+        <label for="composition-code">
+          Composição
+        </label>
+
+        <div class="composition-search">
+
+          <input
+            id="composition-code"
+            type="search"
+            autocomplete="off"
+            role="combobox"
+            aria-autocomplete="list"
+            aria-controls="composition-suggestions"
+            [attr.aria-expanded]="showCompositionSuggestions"
+            [attr.aria-activedescendant]="
+              activeSuggestionIndex >= 0
+                ? 'composition-suggestion-' + activeSuggestionIndex
+                : null
+            "
+            [class.invalid]="
+              compositionForm.controls.code.touched &&
+              compositionForm.controls.code.invalid
+            "
+            placeholder="Digite o código ou a descrição (ex.: 4011 ou tapa buraco)"
+            [formControl]="compositionSearch"
+            (keydown)="onCompositionSearchKeydown($event)"
+            (focus)="onCompositionSearchFocus()"
+            (blur)="onCompositionSearchBlur()"
+          />
+
+          @if (showCompositionSuggestions) {
+
+            <ul
+              id="composition-suggestions"
+              class="composition-suggestions"
+              role="listbox"
+            >
+
+              @if (isSearchingCompositions) {
+
+                <li class="composition-suggestion-status">
+                  Buscando...
+                </li>
+
+              } @else {
+
+                @for (
+                  suggestion of compositionSuggestions;
+                  track suggestion.code;
+                  let index = $index
+                ) {
+
+                  <li
+                    [id]="'composition-suggestion-' + index"
+                    role="option"
+                    class="composition-suggestion"
+                    [class.active]="index === activeSuggestionIndex"
+                    [attr.aria-selected]="index === activeSuggestionIndex"
+                    (mousedown)="$event.preventDefault()"
+                    (click)="selectComposition(suggestion)"
+                    (mouseenter)="activeSuggestionIndex = index"
+                  >
+                    <strong>{{ suggestion.code }}</strong>
+                    <span>{{ suggestion.description }}</span>
+                    @if (suggestion.own) {
+                      <small class="badge own-badge" data-testid="own-composition-badge">Própria</small>
+                    }
+                    @if (suggestion.latestReferenceDate) {
+                      <small
+                        class="composition-suggestion-date"
+                        title="Data-base mais recente no catálogo"
+                      >
+                        {{ suggestion.latestReferenceDate | date: 'MM/yyyy' : 'UTC' }}
+                      </small>
+                    }
+                  </li>
+
+                } @empty {
+
+                  <li class="composition-suggestion-status">
+                    Nenhuma composição encontrada.
+                  </li>
+
+                }
+
+              }
+
+            </ul>
+
+          }
+
+        </div>
+
+        @if (ownCompositions.length) {
+          <label class="only-own">
+            <input type="checkbox" [checked]="onlyOwn" (change)="toggleOnlyOwn($any($event.target).checked)"
+                   data-testid="only-own-compositions" />
+            Só próprias ({{ ownCompositions.length }})
+          </label>
+        }
+
+        @if (compositionSearchError) {
+          <small class="composition-search-hint" role="status">
+            {{ compositionSearchError }}
+          </small>
+        } @else if (
+          compositionForm.controls.code.touched &&
+          compositionForm.controls.code.invalid
+        ) {
+          <small class="composition-search-hint invalid" role="alert">
+            Busque e escolha uma composição da lista.
+          </small>
+        }
+
+      </div>
+
+
+      <div class="form-field">
+
+        <label for="composition-reference-date">
+          Data-base de referência<span class="required-mark" aria-hidden="true">*</span>
+        </label>
+
+        <input aria-required="true"
+          id="composition-reference-date"
+          type="date"
+          formControlName="referenceDate"
+        />
+
+        @if (lockedReferenceDate) {
+          <small class="composition-search-hint" role="status">
+            Esta composição já está no orçamento com esta data-base.
+            A mesma composição usa uma só data-base em todos os serviços.
+          </small>
+        }
+
+      </div>
+
+
+      <div class="form-field">
+
+        <label for="composition-factor">
+          Fator<span class="required-mark" aria-hidden="true">*</span>
+        </label>
+
+        <input aria-required="true"
+          id="composition-factor"
+          type="number"
+          min="0.000001"
+          step="any"
+          formControlName="factor"
+        />
+
+      </div>
+
+
+      <div class="form-field">
+
+        <label for="composition-bdi">
+          BDI
+        </label>
+
+        <select
+          id="composition-bdi"
+          formControlName="budgetBdiId"
+        >
+          <option value="">
+            Definir depois
+          </option>
+
+          @for (link of budget().bdis; track link.id) {
+            <option [value]="link.id">
+              {{ link.name }}
+            </option>
+          }
+        </select>
+
+        @if (budget().bdis.length === 0) {
+          <small>
+            Nenhum BDI no orçamento:
+            <a [routerLink]="['/orcamentos', budget().id, 'bdi']">vincule um BDI</a>.
+          </small>
+        }
+
+      </div>
+
+    </div>
+
+    @if (compositionCalculationError) {
+
+      <p
+        role="alert"
+        class="form-error"
+      >
+        {{ compositionCalculationError }}
+      </p>
+
+    }
+
+    <div class="form-actions">
+
+      <button
+        type="button"
+        class="secondary-action"
+        [disabled]="isCalculatingComposition"
+        (click)="cancel()"
+      >
+        Cancelar
+      </button>
+
+      <button
+        type="submit"
+        class="primary-action"
+        [disabled]="isCalculatingComposition"
+      >
+        {{
+          isCalculatingComposition
+            ? 'Calculando...'
+            : 'Calcular e adicionar'
+        }}
+      </button>
+
+    </div>
+
+  </form>
+
+</section>

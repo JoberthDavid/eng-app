@@ -10,4 +10,8 @@ export interface Project {
   description: string;
   budgetCount: number;
   budgets: Budget[];
+  /** Equipe dona; null = só o dono vê. */
+  teamId?: number | null;
+  ownerUserId?: number | null;
+  ownerEmail?: string;
 }

@@ -1,5 +1,5 @@
 @if (isLoading()) {
-  <div class="empty-state">Carregando projeto…</div>
+  <div class="empty-state" role="status">Carregando projeto…</div>
 } @else {
 @if (project(); as project) {
 
@@ -19,6 +19,13 @@
         <p>
           {{ project.description }}
         </p>
+
+        <p class="project-owner" data-testid="project-owner">
+          Equipe: <a [routerLink]="['/projetos', project.id, 'equipe']">{{ teamName(project.teamId) }}</a>
+          @if (project.ownerEmail) {
+            · dono: {{ project.ownerEmail }}
+          }
+        </p>
       </div>
 
       <div class="section-actions">
@@ -30,6 +37,8 @@
         >
           Editar projeto
         </button>
+
+        <span class="action-divider" aria-hidden="true"></span>
 
         <button
           type="button"
@@ -66,18 +75,30 @@
 
           <div class="form-grid">
             <div class="form-field">
-              <label for="project-edit-code">Código</label>
-              <input id="project-edit-code" type="text" formControlName="code" />
+              <label for="project-edit-code">Código<span class="required-mark" aria-hidden="true">*</span></label>
+              <input aria-required="true" id="project-edit-code" type="text" formControlName="code" />
             </div>
 
             <div class="form-field form-field-wide">
-              <label for="project-edit-description">Descrição</label>
-              <input
+              <label for="project-edit-description">Descrição<span class="required-mark" aria-hidden="true">*</span></label>
+              <input aria-required="true"
                 id="project-edit-description"
                 type="text"
                 formControlName="description"
               />
             </div>
+
+            @if (canChangeTeam()) {
+              <div class="form-field">
+                <label for="project-edit-team">Equipe</label>
+                <select id="project-edit-team" [formControl]="teamControl">
+                  <option [ngValue]="null">Só eu</option>
+                  @for (team of teams(); track team.id) {
+                    <option [ngValue]="team.id">{{ team.name }}</option>
+                  }
+                </select>
+              </div>
+            }
           </div>
 
           <div class="form-actions">
@@ -103,20 +124,6 @@
       </section>
     }
 
-
-    <section class="summary">
-
-      <div class="summary-card">
-        <span class="label">
-          Orçamentos
-        </span>
-
-        <strong>
-          {{ project.budgets.length }}
-        </strong>
-      </div>
-
-    </section>
 
 
     @if (showCreateBudgetForm()) {
@@ -148,9 +155,9 @@
 
             <div class="form-field">
               <label for="budget-uf">
-                UF
+                UF<span class="required-mark" aria-hidden="true">*</span>
               </label>
-              <input
+              <input aria-required="true"
                 id="budget-uf"
                 type="text"
                 maxlength="2"
@@ -161,9 +168,9 @@
 
             <div class="form-field">
               <label for="budget-monetary-base-date">
-                Data-base monetária
+                Data-base monetária<span class="required-mark" aria-hidden="true">*</span>
               </label>
-              <input
+              <input aria-required="true"
                 id="budget-monetary-base-date"
                 type="date"
                 formControlName="monetaryBaseDate"
@@ -172,10 +179,10 @@
 
             <div class="form-field">
               <label for="budget-methodology">
-                Metodologia
+                Metodologia<span class="required-mark" aria-hidden="true">*</span>
               </label>
 
-              <select
+              <select aria-required="true"
                 id="budget-methodology"
                 formControlName="methodology"
               >
@@ -186,10 +193,10 @@
 
             <div class="form-field">
               <label for="budget-type-system">
-                Sistema
+                Sistema<span class="required-mark" aria-hidden="true">*</span>
               </label>
 
-              <select
+              <select aria-required="true"
                 id="budget-type-system"
                 formControlName="typeSystem"
               >
@@ -201,10 +208,10 @@
 
             <div class="form-field">
               <label for="budget-highway">
-                Rodovia
+                Rodovia<span class="required-mark" aria-hidden="true">*</span>
               </label>
 
-              <input
+              <input aria-required="true"
                 id="budget-highway"
                 type="text"
                 formControlName="highway"
@@ -266,6 +273,7 @@
 
           <h2>
             Orçamentos do projeto
+            <span class="count" data-testid="project-budget-count" [attr.aria-label]="project.budgets.length + ' orçamento(s)'">{{ project.budgets.length }}</span>
           </h2>
         </div>
 
@@ -288,16 +296,16 @@
 
           <thead>
             <tr>
-              <th>Código</th>
-              <th>Descrição</th>
-              <th>Rodovia</th>
-              <th>UF</th>
-              <th>Data-base</th>
-              <th>Metodologia</th>
-              <th>Sistema</th>
-              <th>Status</th>
-              <th>Total</th>
-              <th>Ação</th>
+              <th scope="col">Código</th>
+              <th scope="col">Descrição</th>
+              <th scope="col">Rodovia</th>
+              <th scope="col">UF</th>
+              <th scope="col">Data-base</th>
+              <th scope="col">Metodologia</th>
+              <th scope="col">Sistema</th>
+              <th scope="col">Status</th>
+              <th scope="col" class="numeric">Total</th>
+              <th scope="col" class="col-actions">Ação</th>
             </tr>
           </thead>
 
@@ -330,7 +338,7 @@
                 </td>
 
                 <td>
-                  {{ budget.monetaryBaseDate }}
+                  {{ formatMonthYear(budget.monetaryBaseDate) }}
                 </td>
 
                 <td>
@@ -345,12 +353,13 @@
                   {{ statusLabels[budget.status] }}
                 </td>
 
-                <td>
+                <td class="numeric">
                   {{ budget.totalCost }}
                 </td>
-                <td>
+                <td class="col-actions">
                   <a
                     [routerLink]="['/orcamentos', budget.id]"
+                    [attr.aria-label]="'Abrir orçamento ' + budget.id"
                   >
                     Abrir
                   </a>

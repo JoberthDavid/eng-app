@@ -1,6 +1,8 @@
 import {
   Injectable,
-  inject
+  computed,
+  inject,
+  signal
 } from '@angular/core';
 
 import {
@@ -10,12 +12,17 @@ import {
 import {
   BehaviorSubject,
   Observable,
+  catchError,
+  finalize,
+  of,
+  shareReplay,
   tap
 } from 'rxjs';
 
 import {
   AuthenticatedUser,
   AuthenticationResponse,
+  InviteInfo,
   LoginRequest,
   TwoFactorVerifyRequest,
   PendingTwoFactor
@@ -87,6 +94,117 @@ export class AuthService {
    */
   readonly currentUser$ =
     this.currentUserSubject.asObservable();
+
+
+  /** Usuário (com grupos, equipes e permissões) para templates e computeds. */
+  readonly user = signal<AuthenticatedUser | null>(null);
+
+  private readonly permissionSet = computed(() =>
+    new Set(this.user()?.permissions ?? [])
+  );
+
+
+  /**
+   * O manifold libera esta operação para o usuário?
+   * ('budget-engine/criar-projeto'). Superusuário pode tudo. O gateway
+   * confere de novo: isto só esconde menus e botões.
+   */
+  can(operation: string): boolean {
+    const user = this.user();
+    if (!user) {
+      return false;
+    }
+    return !!user.is_superuser || this.permissionSet().has(operation);
+  }
+
+  /**
+   * Para esconder botões de gravação: antes de o /me chegar, não esconde
+   * (o gateway confere de novo); depois, vale a permissão do grupo. Assim
+   * o Revisor não vê botões que o backend recusaria.
+   */
+  allows(operation: string): boolean {
+    return !this.user() || this.can(operation);
+  }
+
+  canAny(...operations: string[]): boolean {
+    return operations.some(operation => this.can(operation));
+  }
+
+  /**
+   * Usuário para o guard: o já carregado ou um /me (um só por vez). Falha
+   * vira null: a tela abre e o interceptor cuida do 401.
+   */
+  ensureUser(): Observable<AuthenticatedUser | null> {
+    const user = this.user();
+    if (user) {
+      return of(user);
+    }
+
+    this.pendingMe ??= this.me().pipe(
+      catchError(() => of(null)),
+      finalize(() => {
+        this.pendingMe = null;
+      }),
+      shareReplay(1)
+    );
+
+    return this.pendingMe;
+  }
+
+  private pendingMe: Observable<AuthenticatedUser | null> | null = null;
+
+
+  // ==========================================================
+  // VOLTA À PÁGINA DEPOIS DO LOGIN
+  // ==========================================================
+
+  private readonly RETURN_URL_KEY = 'eng_app_return_url';
+
+  /** Guarda a página pedida sem sessão (ou com a sessão vencida). */
+  rememberReturnUrl(url: string): void {
+    if (isSafeReturnUrl(url)) {
+      sessionStorage.setItem(this.RETURN_URL_KEY, url);
+    }
+  }
+
+  /** Para onde ir depois do login: a página guardada ou a tela inicial. */
+  takeReturnUrl(): string {
+    const url = sessionStorage.getItem(this.RETURN_URL_KEY);
+    sessionStorage.removeItem(this.RETURN_URL_KEY);
+    return url && isSafeReturnUrl(url) ? url : this.homePath();
+  }
+
+  /** Primeira tela que o usuário pode usar (Cotador cai nas cotações). */
+  homePath(): string {
+    if (this.can('budget-engine/listar-projetos')) {
+      return '/projetos';
+    }
+    if (this.can('budget-engine/listar-cotacoes')) {
+      return '/cotacao-materiais';
+    }
+    return '/projetos';
+  }
+
+
+  // ==========================================================
+  // CONVITE E SENHA (links por e-mail)
+  // ==========================================================
+
+  getInvite(token: string): Observable<InviteInfo> {
+    return this.http.get<InviteInfo>(manifoldUrl('/api/auth/invite/'), { params: { token } });
+  }
+
+  acceptInvite(body: { token: string; password: string; first_name?: string; last_name?: string }): Observable<unknown> {
+    return this.http.post(manifoldUrl('/api/auth/invite/'), body);
+  }
+
+  requestPasswordReset(email: string): Observable<{ detail: string }> {
+    return this.http.post<{ detail: string }>(manifoldUrl('/api/auth/password/reset/'), { email });
+  }
+
+  confirmPasswordReset(token: string, password: string): Observable<unknown> {
+    return this.http.post(manifoldUrl('/api/auth/password/reset/confirm/'), { token, password });
+  }
 
 
   /*
@@ -287,6 +405,11 @@ export class AuthService {
            */
           this.currentUserSubject.next(user);
 
+          /*
+           * Grupos, equipes e permissões: menus, botões e a tela inicial.
+           */
+          this.user.set(user);
+
         })
       );
   }
@@ -371,6 +494,8 @@ export class AuthService {
 
     this.currentUserSubject.next(null);
 
+    this.user.set(null);
+
     this.pendingTwoFactorSubject.next(null);
   }
 
@@ -386,4 +511,15 @@ export class AuthService {
     );
   }
 
+}
+
+
+/**
+ * Só caminhos internos (nada de "//outro-site" nem "https://") e nunca as
+ * telas de login, que levariam de volta ao login.
+ */
+export function isSafeReturnUrl(url: string): boolean {
+  return url.startsWith('/')
+    && !url.startsWith('//')
+    && !/^\/(login|2fa|convite|esqueci-senha|redefinir-senha)(\/|\?|$)/.test(url);
 }

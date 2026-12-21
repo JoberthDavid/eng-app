@@ -1,0 +1,142 @@
+<div class="page reports-page">
+
+  <header class="page-header">
+    <div>
+      <span class="page-eyebrow">RELATÓRIOS</span>
+      <h1>Relatórios do orçamento</h1>
+      <p>
+        Orçamento {{ budgetId }} · planilha XLSX com os números das telas de cálculo e a marcha de
+        cálculo de todas as composições usadas, inclusive as auxiliares.
+      </p>
+    </div>
+  </header>
+
+  @if (error()) {
+    <p class="alert alert--danger" role="alert">{{ error() }}</p>
+  }
+
+  @if (loading() && sections().length === 0) {
+    <p class="state-message" role="status">Carregando relatórios…</p>
+  } @else {
+
+    <section class="table-card">
+      <header class="section-header">
+        <div>
+          <span class="page-eyebrow">NOVO</span>
+          <h2>Gerar planilha</h2>
+        </div>
+      </header>
+      <div class="report-form">
+        <p class="muted">
+          Sempre saem: {{ fixedLabels() }}. Escolha as demais abas:
+        </p>
+        <div class="section-options" role="group" aria-label="Abas do relatório">
+          @for (section of optionalSections(); track section.code) {
+            <label class="section-option">
+              <input
+                type="checkbox"
+                [checked]="isSelected(section.code)"
+                (change)="toggle(section.code)"
+                [attr.data-testid]="'section-' + section.code"
+              />
+              {{ section.label }}
+            </label>
+          }
+        </div>
+        <div class="form-actions">
+          <button type="button" class="secondary-action" (click)="selectAll(true)">Marcar todas</button>
+          <button type="button" class="secondary-action" (click)="selectAll(false)">Desmarcar</button>
+          <button
+            type="button"
+            class="primary-action"
+            data-testid="create-report"
+            [disabled]="creating() || running()"
+            (click)="create()"
+          >
+            {{ running() ? 'Gerando…' : 'Gerar planilha' }}
+          </button>
+        </div>
+        <p class="muted small">
+          A geração calcula o orçamento e abre cada composição no composition-engine: com muitas
+          composições pode levar alguns minutos. Pode sair da tela; o relatório fica na lista.
+        </p>
+      </div>
+    </section>
+
+    <section class="table-card">
+      <header class="section-header">
+        <div>
+          <span class="page-eyebrow">GERADOS</span>
+          <h2>Últimos relatórios</h2>
+        </div>
+      </header>
+
+      @if (reports().length === 0) {
+        <p class="state-message">Nenhum relatório gerado ainda.</p>
+      } @else {
+        <div class="table-scroll">
+          <table class="data-table" data-testid="reports-table">
+            <thead>
+              <tr>
+                <th>Pedido em</th>
+                <th>Situação</th>
+                <th>Abas escolhidas</th>
+                <th class="numeric">Composições</th>
+                <th class="numeric">Tamanho</th>
+                <th aria-label="Ações"></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (report of reports(); track report.id) {
+                <tr [attr.data-testid]="'report-' + report.id">
+                  <td>{{ report.created_at | date:'dd/MM/yyyy HH:mm' }}</td>
+                  <td>
+                    <span
+                      class="badge"
+                      [class.badge--success]="report.status === 'DONE'"
+                      [class.badge--danger]="report.status === 'FAILED'"
+                    >{{ report.status_label }}</span>
+                    @if (report.progress) {
+                      <div class="muted small" role="status">{{ report.progress }}</div>
+                    }
+                    @for (message of report.messages; track $index) {
+                      <div class="muted small">{{ message }}</div>
+                    }
+                  </td>
+                  <td>{{ sectionList(report) || '—' }}</td>
+                  <td class="numeric">{{ report.status === 'DONE' ? report.composition_count : '' }}</td>
+                  <td class="numeric">{{ formatSize(report.size) }}</td>
+                  <td>
+                    <div class="row-actions">
+                    @if (report.status === 'DONE') {
+                      <button
+                        type="button"
+                        class="secondary-action"
+                        [disabled]="downloading() === report.id"
+                        [attr.data-testid]="'download-' + report.id"
+                        (click)="download(report)"
+                      >
+                        {{ downloading() === report.id ? 'Baixando…' : 'Baixar XLSX' }}
+                      </button>
+                    }
+                    @if (report.status === 'DONE' || report.status === 'FAILED') {
+                      <button
+                        type="button"
+                        class="danger-action"
+                        [attr.data-testid]="'delete-' + report.id"
+                        (click)="remove(report)"
+                      >
+                        Excluir
+                      </button>
+                    }
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+</div>

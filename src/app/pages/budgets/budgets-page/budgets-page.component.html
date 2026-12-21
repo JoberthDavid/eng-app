@@ -2,7 +2,6 @@
 
   <header class="page-header">
     <div>
-      <p class="eyebrow">ENG-APP</p>
       <h1>{{ pageTitle }}</h1>
       <p class="subtitle">
         Orçamentos de todos os projetos. Para criar um orçamento,
@@ -38,7 +37,7 @@
     </div>
 
     @if (isLoading()) {
-      <div class="state-message">Carregando orçamentos…</div>
+      <div class="state-message" role="status">Carregando orçamentos…</div>
     } @else if (loadError()) {
       <div class="state-message state-message--error">
         {{ loadError() }}
@@ -47,31 +46,34 @@
     } @else if (rows().length === 0) {
       <div class="state-message">Nenhum orçamento cadastrado.</div>
     } @else {
-      <div class="table-wrapper">
+      <div class="table-scroll">
         <table>
           <thead>
             <tr>
-              <th>Projeto</th>
-              <th>Orçamento</th>
-              <th>UF</th>
-              <th>Data-base</th>
-              <th>Status</th>
-              <th>Total</th>
-              <th>Ação</th>
+              <th scope="col">Projeto</th>
+              <th scope="col">Orçamento</th>
+              <th scope="col">UF</th>
+              <th scope="col">Data-base</th>
+              <th scope="col">Status</th>
+              <th scope="col" class="numeric">Total</th>
+              <th scope="col" class="col-actions">Ação</th>
             </tr>
           </thead>
 
           <tbody>
             @for (row of rows(); track row.budget.id) {
               <tr>
-                <td>{{ row.project.code }}</td>
-                <td>{{ row.budget.description || row.budget.id }}</td>
-                <td>{{ row.budget.sourceFileUf }}</td>
-                <td>{{ row.budget.monetaryBaseDate }}</td>
-                <td>{{ statusLabels[row.budget.status] }}</td>
-                <td>{{ row.budget.totalCost }}</td>
+                <td><a [routerLink]="['/projetos', row.project.id]">{{ row.project.code }}</a></td>
                 <td>
-                  <a [routerLink]="['/orcamentos', row.budget.id]">Abrir</a>
+                  <!-- Link também no nome: no celular, a coluna Ação fica fora da tela. -->
+                  <a [routerLink]="['/orcamentos', row.budget.id]"><strong>{{ row.budget.description || row.budget.id }}</strong></a>
+                </td>
+                <td>{{ row.budget.sourceFileUf }}</td>
+                <td>{{ formatMonthYear(row.budget.monetaryBaseDate) }}</td>
+                <td>{{ statusLabels[row.budget.status] }}</td>
+                <td class="numeric">{{ row.budget.totalCost }}</td>
+                <td class="col-actions">
+                  <a [routerLink]="['/orcamentos', row.budget.id]" [attr.aria-label]="'Abrir o orçamento ' + (row.budget.description || row.budget.id)">Abrir</a>
                 </td>
               </tr>
             }

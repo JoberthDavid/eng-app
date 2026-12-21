@@ -2,11 +2,12 @@ import { TestBed } from '@angular/core/testing';
 import {
   HttpClient,
   provideHttpClient,
-  withInterceptors
+  withInterceptors,
+  withXhr,
 } from '@angular/common/http';
 import {
   HttpTestingController,
-  provideHttpClientTesting
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import { Router } from '@angular/router';
 
@@ -14,29 +15,31 @@ import { authInterceptor } from './auth.interceptor';
 import { AuthService } from './auth.service';
 import { integrationUrl } from '../api/api-url';
 
-
 describe('authInterceptor', () => {
-
   let http: HttpClient;
   let httpMock: HttpTestingController;
 
   beforeEach(() => {
     TestBed.configureTestingModule({
       providers: [
-        provideHttpClient(withInterceptors([authInterceptor])),
+        provideHttpClient(withXhr(), withInterceptors([authInterceptor])),
         provideHttpClientTesting(),
         {
           provide: AuthService,
           useValue: {
             getToken: () => 'token-do-usuario',
-            clearSession: jasmine.createSpy('clearSession')
-          }
+            clearSession: jasmine.createSpy('clearSession'),
+            rememberReturnUrl: jasmine.createSpy('rememberReturnUrl'),
+          },
         },
         {
           provide: Router,
-          useValue: { navigate: jasmine.createSpy('navigate') }
-        }
-      ]
+          useValue: {
+            navigate: jasmine.createSpy('navigate'),
+            url: '/orcamentos/1',
+          },
+        },
+      ],
     });
 
     http = TestBed.inject(HttpClient);
@@ -54,8 +57,9 @@ describe('authInterceptor', () => {
 
     const request = httpMock.expectOne(url);
 
-    expect(request.request.headers.get('Authorization'))
-      .toBe('Bearer token-do-usuario');
+    expect(request.request.headers.get('Authorization')).toBe(
+      'Bearer token-do-usuario',
+    );
 
     request.flush([]);
   });

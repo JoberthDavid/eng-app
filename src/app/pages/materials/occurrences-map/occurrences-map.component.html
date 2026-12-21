@@ -1,7 +1,5 @@
 <section class="map-section">
-
   <div class="map-status">
-
     <div class="status-item">
       <span class="status-label">Locais cadastrados</span>
       <strong>{{ locationCount }}</strong>
@@ -12,38 +10,34 @@
       <strong>{{ mappedLocationCount }}</strong>
     </div>
 
-    <span class="classification-notice">
-      A classificação por natureza será exibida conforme a taxonomia
-      cadastrada no sistema.
-    </span>
-
+    @if (picking) {
+      <span class="classification-notice picking-notice" role="status">
+        Clique no mapa para marcar as coordenadas do local.
+      </span>
+    }
   </div>
 
   <div class="map-card">
-
     <div id="map" class="map-container"></div>
 
-    <div *ngIf="loading" class="map-overlay">
-      Carregando ocorrências...
-    </div>
+    @if (loading) {
+      <div class="map-overlay" role="status">Carregando ocorrências...</div>
+    }
 
-    <div *ngIf="errorMessage" class="map-overlay error-message">
-      {{ errorMessage }}
-    </div>
+    @if (errorMessage) {
+      <div class="map-overlay error-message">
+        {{ errorMessage }}
+      </div>
+    }
 
-    <div
-      *ngIf="!loading && !errorMessage && mappedLocationCount === 0"
-      class="map-overlay map-empty">
-
-      <strong>Nenhum local georreferenciado</strong>
-
-      <p>
-        Quando houver locais cadastrados com coordenadas válidas,
-        eles serão exibidos no mapa.
-      </p>
-
-    </div>
-
+    @if (!loading && !errorMessage && !picking && mappedLocationCount === 0) {
+      <div class="map-overlay map-empty">
+        <strong>Nenhum local georreferenciado</strong>
+        <p>
+          Quando houver locais cadastrados com coordenadas válidas, eles serão
+          exibidos no mapa.
+        </p>
+      </div>
+    }
   </div>
-
 </section>

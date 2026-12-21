@@ -2,16 +2,17 @@
 
   <header class="page-header">
     <div>
-      <p class="eyebrow">ENG-APP</p>
       <h1>{{ pageTitle }}</h1>
       <p class="subtitle">
         Projetos de engenharia e infraestrutura rodoviária
       </p>
     </div>
 
-    <button type="button" class="primary-action" (click)="openCreateProject()">
-      + Novo projeto
-    </button>
+    @if (canCreate()) {
+      <button type="button" class="primary-action" (click)="openCreateProject()">
+        + Novo projeto
+      </button>
+    }
   </header>
 
   @if (showCreateForm()) {
@@ -19,8 +20,8 @@
       <form [formGroup]="projectForm" (ngSubmit)="createProject()">
         <div class="form-grid">
           <div class="form-field">
-            <label for="project-code">Código</label>
-            <input
+            <label for="project-code">Código<span class="required-mark" aria-hidden="true">*</span></label>
+            <input aria-required="true"
               id="project-code"
               type="text"
               formControlName="code"
@@ -29,13 +30,23 @@
           </div>
 
           <div class="form-field">
-            <label for="project-description">Descrição</label>
-            <input
+            <label for="project-description">Descrição<span class="required-mark" aria-hidden="true">*</span></label>
+            <input aria-required="true"
               id="project-description"
               type="text"
               formControlName="description"
               placeholder="Conservação BR-060/GO"
             />
+          </div>
+
+          <div class="form-field">
+            <label for="project-team">Equipe (opcional)</label>
+            <select id="project-team" [formControl]="teamControl" data-testid="project-team">
+              <option [ngValue]="null">Só eu</option>
+              @for (team of teams(); track team.id) {
+                <option [ngValue]="team.id">{{ team.name }}</option>
+              }
+            </select>
           </div>
         </div>
 
@@ -81,7 +92,7 @@
     </div>
 
     @if (isLoading()) {
-      <p class="state-message">Carregando projetos…</p>
+      <p class="state-message" role="status">Carregando projetos…</p>
     } @else if (loadError()) {
       <p class="state-message state-message--error">
         {{ loadError() }}
@@ -94,10 +105,11 @@
       <table>
         <thead>
           <tr>
-            <th>Código</th>
-            <th>Descrição</th>
-            <th>Orçamentos</th>
-            <th>Ação</th>
+            <th scope="col">Código</th>
+            <th scope="col">Descrição</th>
+            <th scope="col">Equipe</th>
+            <th scope="col" class="numeric">Orçamentos</th>
+            <th scope="col" class="col-actions">Ação</th>
           </tr>
         </thead>
 
@@ -112,11 +124,12 @@
               </td>
 
               <td>{{ project.description }}</td>
+              <td>{{ teamName(project.teamId) || '—' }}</td>
 
-              <td>{{ project.budgetCount }}</td>
+              <td class="numeric">{{ project.budgetCount }}</td>
 
-              <td>
-                <a [routerLink]="['/projetos', project.id]">
+              <td class="col-actions">
+                <a [routerLink]="['/projetos', project.id]" [attr.aria-label]="'Abrir o projeto ' + project.code">
                   Abrir
                 </a>
               </td>

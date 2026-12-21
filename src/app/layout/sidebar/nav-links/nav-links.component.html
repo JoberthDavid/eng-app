@@ -1,0 +1,13 @@
+@for (item of items(); track item.testId) {
+  <a
+    [routerLink]="item.link"
+    [queryParams]="item.queryParams ?? null"
+    routerLinkActive="active"
+    ariaCurrentWhenActive="page"
+    [routerLinkActiveOptions]="item.match ?? defaultMatch"
+    [attr.data-testid]="item.testId"
+    (click)="navigate.emit()"
+  >
+    <span class="label">{{ item.label }}</span>
+  </a>
+}

@@ -1,0 +1,173 @@
+<div class="page">
+  <header class="page-header">
+    <div>
+      <span class="page-eyebrow">PREÇOS</span>
+      <h1>Valores de insumo do orçamento</h1>
+      <p>
+        Orçamento {{ budgetId }} · {{ items().length }} insumo(s) com valor próprio, {{ quotationCount() }} de cotação.
+        O valor vale para todas as composições do orçamento, no lugar do SICRO, na unidade do SICRO e na
+        data-base do orçamento.
+      </p>
+    </div>
+    <div class="header-actions">
+      <a class="secondary-action" [routerLink]="['/orcamentos', budgetId, 'cotacoes']">Cotações</a>
+    </div>
+  </header>
+
+  @if (error) {
+    <p class="alert alert--danger" role="alert" data-testid="input-values-error">{{ error }}</p>
+  }
+  @if (message) {
+    <p class="alert alert--success" role="status" data-testid="input-values-message">{{ message }}</p>
+  }
+  @if (finalized()) {
+    <p class="alert alert--warning" role="status" data-testid="finalized-notice">
+      Orçamento finalizado: os valores não mudam.
+      @if (finalizationCopies) {
+        A finalização copiou mais {{ finalizationCopies }} valores do SICRO, usados no cálculo e apagados ao reabrir.
+      }
+    </p>
+  }
+
+  @if (canEdit) {
+    <section class="table-card">
+      <header class="section-header">
+        <div>
+          <span class="page-eyebrow">NOVO</span>
+          <h2>Informar valor</h2>
+        </div>
+      </header>
+      <form class="value-form" (ngSubmit)="add()">
+        <div class="form-field">
+          <label for="iv-group">Grupo</label>
+          <select id="iv-group" name="group" [ngModel]="group" (ngModelChange)="changeGroup($event)" data-testid="iv-group">
+            <option value="MA">Material</option>
+            <option value="MO">Mão de obra</option>
+            <option value="EQ">Equipamento</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="iv-code">Código SICRO</label>
+          <input id="iv-code" name="code" type="text" maxlength="20" [(ngModel)]="code" data-testid="iv-code" />
+        </div>
+        @if (group === 'EQ') {
+          <div class="form-field">
+            <label for="iv-classification">Hora</label>
+            <select id="iv-classification" name="classification" [(ngModel)]="classification" data-testid="iv-classification">
+              <option value="PR">Produtiva</option>
+              <option value="IM">Improdutiva</option>
+            </select>
+          </div>
+        }
+        <div class="form-field">
+          <label for="iv-value">Valor (R$)</label>
+          <input id="iv-value" name="value" type="text" inputmode="decimal" class="numeric" [(ngModel)]="value"
+                 data-testid="iv-value" />
+        </div>
+        @if (group !== 'MA') {
+          <div class="form-field">
+            <label for="iv-description">Descrição</label>
+            <input id="iv-description" name="description" type="text" maxlength="250" [(ngModel)]="description" />
+          </div>
+          <div class="form-field narrow">
+            <label for="iv-unit">Unidade</label>
+            <input id="iv-unit" name="unit" type="text" maxlength="30" [(ngModel)]="unit" />
+          </div>
+        }
+        <div class="form-field wide">
+          <label for="iv-justification">Justificativa</label>
+          <input id="iv-justification" name="justification" type="text" [(ngModel)]="justification" />
+        </div>
+        <button type="submit" class="primary-action" [disabled]="!canSubmit" data-testid="iv-add">Gravar</button>
+      </form>
+      <p class="hint">
+        Material: descrição, unidade e valor de referência vêm do SICRO da UF e data-base do orçamento. Para usar uma
+        cotação de fornecedor, adote-a na pesquisa de preços; para trocar o insumo do SICRO por outro, use Cotações.
+      </p>
+    </section>
+  }
+
+  @if (loading) {
+    <p class="state-message" role="status">Carregando valores…</p>
+  } @else if (items().length === 0) {
+    <p class="state-message" data-testid="input-values-empty">
+      Nenhum insumo com valor próprio: o orçamento usa os valores do SICRO.
+    </p>
+  } @else {
+    <section class="table-card">
+      <div class="table-scroll">
+        <table class="data-table" data-testid="input-values-table">
+          <thead>
+            <tr>
+              <th scope="col">Código</th>
+              <th scope="col">Insumo</th>
+              <th scope="col">Grupo</th>
+              <th scope="col">Un.</th>
+              <th scope="col" class="numeric">SICRO</th>
+              <th scope="col" class="numeric">Orçamento</th>
+              <th scope="col" class="numeric">Diferença</th>
+              <th scope="col">Origem</th>
+              <th scope="col">Justificativa</th>
+              @if (canEdit) {
+                <th scope="col"><span class="visually-hidden">Ações</span></th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of items(); track item.id) {
+              <tr [attr.data-testid]="'input-value-' + item.code + (item.classification ? '-' + item.classification : '')">
+                <td>{{ item.code }}</td>
+                <td>{{ item.description || '—' }}</td>
+                <td>
+                  {{ groupLabels[item.group] }}
+                  @if (item.classification) {
+                    · {{ classificationLabels[item.classification] }}
+                  }
+                </td>
+                <td>{{ item.unit || '—' }}</td>
+                <td class="numeric">{{ item.sicro_value === null ? '—' : formatUnitPrice(item.sicro_value) }}</td>
+                <td class="numeric">
+                  @if (editingId === item.id) {
+                    <input type="text" inputmode="decimal" class="numeric edit-input" [name]="'edit-value-' + item.id"
+                           [(ngModel)]="editValue" aria-label="Valor no orçamento" />
+                  } @else {
+                    <strong>{{ formatUnitPrice(item.value) }}</strong>
+                  }
+                </td>
+                <td class="numeric">{{ difference(item) }}</td>
+                <td>
+                  <span class="badge" [class.badge--success]="item.source === 'QUOTATION'">
+                    {{ item.source === 'QUOTATION' ? 'Cotação' : 'Informado' }}
+                  </span>
+                  <span class="muted">{{ formatDate(item.updated_at.slice(0, 10)) }}</span>
+                </td>
+                <td>
+                  @if (editingId === item.id) {
+                    <input type="text" class="edit-input" [name]="'edit-justification-' + item.id"
+                           [(ngModel)]="editJustification" aria-label="Justificativa" />
+                  } @else {
+                    {{ item.justification || '—' }}
+                  }
+                </td>
+                @if (canEdit) {
+                  <td class="actions">
+                    @if (editingId === item.id) {
+                      <button type="button" class="table-action" [disabled]="saving" (click)="save(item)">Salvar</button>
+                      <button type="button" class="table-action" (click)="cancelEdit()">Cancelar</button>
+                    } @else {
+                      <button type="button" class="table-action" [disabled]="saving" (click)="edit(item)">Alterar</button>
+                      <button type="button" class="table-action danger" [disabled]="saving" (click)="remove(item)"
+                              [attr.data-testid]="'remove-' + item.id">
+                        Voltar ao SICRO
+                      </button>
+                    }
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+</div>

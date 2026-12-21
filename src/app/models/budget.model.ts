@@ -15,6 +15,15 @@ export interface BudgetDomain {
   snv: string;
 }
 
+/** 13, passo 3: finalização (cópias do SICRO usadas e resultado guardado). */
+export interface BudgetFinalization {
+  finalizedAt: string;
+  totalCost: string | null;
+  totalPrice: string | null;
+  inputValuesCopied: number;
+  structuresCopied: number;
+}
+
 export interface Budget {
   id: string;
   projectId: string;
@@ -25,6 +34,13 @@ export interface Budget {
   methodology: 'SC' | 'SN';
   typeSystem: 'ON' | 'DS' | 'NA';
   status: BudgetStatus;
+  /** Só no orçamento finalizado. */
+  finalization?: BudgetFinalization | null;
+  /**
+   * UC12: MANUAL (quantidade digitada) ou WORK_PLANS (soma das quantidades
+   * dos planos de trabalho; o serviço não aceita quantidade digitada).
+   */
+  quantitySource?: QuantitySource;
   domains: BudgetDomain[];
   /** Rodovias dos trechos, para exibição. */
   highway: string;
@@ -35,11 +51,15 @@ export interface Budget {
   totalPrice?: string;
   totalBdi?: string;
   services: ServiceItem[];
+  /** Grupos de serviços (UC12), na ordem de exibição. */
+  serviceGroups?: ServiceGroup[];
   /** BDIs cadastrados vinculados ao orçamento. */
   bdis: BudgetBdi[];
   /** NER (roçadas por ano) vinculado; referência para os serviços de roçada. */
   ner?: BudgetNer | null;
 }
+
+export type QuantitySource = 'MANUAL' | 'WORK_PLANS';
 
 export interface BudgetNer {
   calculationId: number;
@@ -61,8 +81,18 @@ export interface BudgetBdi {
   compositionCount: number;
 }
 
+/** Grupo de serviços do orçamento (UC12): o mesmo no orçamento e no PATO. */
+export interface ServiceGroup {
+  id: string;
+  code: string;
+  description: string;
+  position: number;
+}
+
 export interface ServiceItem {
   id?: string;
+  /** Grupo do serviço (UC12); null quando sem grupo. */
+  groupId?: string | null;
   code: string;
   description: string;
   unit: string;
@@ -75,6 +105,8 @@ export interface CompositionCatalogItem {
   description: string;
   referenceDate: string;
   referenceBaseDate: string,
+  /** Unidade da composição persistida no orçamento ou obtida do catálogo. */
+  unit?: string;
   factor: number;
 
   unitCost: string;
@@ -91,6 +123,8 @@ export interface CompositionItem extends CompositionCatalogItem {
   id?: string;
   /** Id do vínculo de BDI do orçamento; null quando não definido. */
   budgetBdiId?: string | null;
+  /** UC9: o FIT do orçamento entra no cálculo (marcado pelo usuário). */
+  fitApplies?: boolean;
   /** Composição de transporte importada (UC10): id e código da principal. */
   transportParentId?: string | null;
   transportParentCode?: string;
@@ -181,6 +215,11 @@ export interface CompositionCalculationRequest {
   methodology: 'SC' | 'SN';
   monetary_base_date: string;
   reference_base_date: string;
+  /** FIT do orçamento (UC9). */
+  fit_percentage?: string;
+  /** 13: valores de insumo e estruturas do orçamento, por cima do SICRO. */
+  input_values?: { code: string; value: string; classification: string | null }[];
+  compositions?: Record<string, unknown>[];
 }
 
 

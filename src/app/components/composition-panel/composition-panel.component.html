@@ -3,14 +3,18 @@
     class="panel-content"
     [class.scrollable]="scrollable">
 
-    <header class="panel-header">
-      <div>
-        <h2>
-          {{ composition.code }} -  {{ composition.description }}
-        </h2>
-      </div>
+    <header class="panel-header" [class.panel-header--price-only]="!showTitle">
+      @if (showTitle) {
+        <div>
+          <h2 data-testid="composition-title">
+            {{ title }}
+          </h2>
+        </div>
+      } @else {
+        <span class="panel-price-label">Custo unitário</span>
+      }
 
-      <div>
+      <div class="panel-price" data-testid="composition-unit-cost">
         @if (calculation) {
           <strong>
             R$ {{ calculation.unit_cost | number:'1.2-2':'pt-BR' }} / {{ compositionCatalog?.unit }}
@@ -46,7 +50,7 @@
             </span>
 
             <span>
-              Produtividade:
+              Produção da equipe:
               <strong>
                 {{ compositionCatalog?.production }}
               </strong>
@@ -59,13 +63,22 @@
               </strong>
             </span>
 
+            @if (fitCost !== null) {
+              <span data-testid="fit-cost">
+                Custo do FIT ({{ fitPercent }}):
+                <strong>
+                  R$ {{ fitCost | number:'1.4-4':'pt-BR' }}
+                </strong>
+              </span>
+            }
+
           </div>
 
           <div class="calculation-summary-column calculation-summary-column--right">
             <span>
               Data-base monetária do orçamento:
-              <strong>
-                {{ formatMonthYear(composition.referenceDate) }}
+              <strong data-testid="monetary-base-date">
+                {{ formatMonthYear(monetaryBaseDate) }}
               </strong>
             </span>
 
@@ -115,14 +128,14 @@
           <thead>
 
             <tr>
-              <th>Código</th>
-              <th>Descrição</th>
-              <th>Unidade</th>
-              <th>Quantidade</th>
-              <th>Uso</th>
-              <th>Produtivo</th>
-              <th>Improdutivo</th>
-              <th>Custo</th>
+              <th scope="col">Código</th>
+              <th scope="col">Descrição</th>
+              <th scope="col">Unidade</th>
+              <th scope="col">Quantidade</th>
+              <th scope="col">Uso</th>
+              <th scope="col">Produtivo</th>
+              <th scope="col">Improdutivo</th>
+              <th scope="col">Custo</th>
             </tr>
 
           </thead>
@@ -132,7 +145,7 @@
 
             @for (
               equipment of getCalculatedEquipments();
-              track equipment.code
+              track $index
             ) {
 
               <tr>
@@ -143,6 +156,9 @@
 
                 <td>
                   {{ equipment.description }}
+                  @if (ownCodes.has(equipment.code)) {
+                    <span class="badge" data-testid="panel-own-badge">Próprio</span>
+                  }
                 </td>
 
                 <td>
@@ -224,12 +240,12 @@
           <thead>
 
             <tr>
-              <th>Código</th>
-              <th>Descrição</th>
-              <th>Unidade</th>
-              <th>Quantidade</th>
-              <th>Valor monetário</th>
-              <th>Custo</th>
+              <th scope="col">Código</th>
+              <th scope="col">Descrição</th>
+              <th scope="col">Unidade</th>
+              <th scope="col">Quantidade</th>
+              <th scope="col">Valor monetário</th>
+              <th scope="col">Custo</th>
             </tr>
 
           </thead>
@@ -239,7 +255,7 @@
 
             @for (
               labor of getCalculatedLabor();
-              track labor.code
+              track $index
             ) {
 
               <tr>
@@ -250,6 +266,9 @@
 
                 <td>
                   {{ labor.description }}
+                  @if (ownCodes.has(labor.code)) {
+                    <span class="badge" data-testid="panel-own-badge">Próprio</span>
+                  }
                 </td>
 
                 <td>
@@ -323,12 +342,12 @@
           <thead>
 
             <tr>
-              <th>Código</th>
-              <th>Descrição</th>
-              <th>Unidade</th>
-              <th>Quantidade</th>
-              <th>Valor monetário</th>
-              <th>Custo</th>
+              <th scope="col">Código</th>
+              <th scope="col">Descrição</th>
+              <th scope="col">Unidade</th>
+              <th scope="col">Quantidade</th>
+              <th scope="col">Valor monetário</th>
+              <th scope="col">Custo</th>
             </tr>
 
           </thead>
@@ -338,7 +357,7 @@
 
             @for (
               material of getCalculatedMaterials();
-              track material.code
+              track $index
             ) {
 
               <tr>
@@ -349,6 +368,9 @@
 
                 <td>
                   {{ material.description }}
+                  @if (ownCodes.has(material.code)) {
+                    <span class="badge" data-testid="panel-own-badge">Próprio</span>
+                  }
                 </td>
 
                 <td>
@@ -421,12 +443,12 @@
           <thead>
 
             <tr>
-              <th>Código</th>
-              <th>Descrição</th>
-              <th>Unidade</th>
-              <th>Quantidade</th>
-              <th>Custo unitário</th>
-              <th>Custo</th>
+              <th scope="col">Código</th>
+              <th scope="col">Descrição</th>
+              <th scope="col">Unidade</th>
+              <th scope="col">Quantidade</th>
+              <th scope="col">Custo unitário</th>
+              <th scope="col">Custo</th>
             </tr>
 
           </thead>
@@ -436,7 +458,7 @@
 
             @for (
               auxiliary of getCalculatedAuxiliaryCompositions();
-              track auxiliary.code
+              track $index
             ) {
 
               <tr>
@@ -447,6 +469,9 @@
 
                 <td>
                   {{ auxiliary.description }}
+                  @if (ownCodes.has(auxiliary.code)) {
+                    <span class="badge" data-testid="panel-own-badge">Próprio</span>
+                  }
                 </td>
 
                 <td>
@@ -519,12 +544,12 @@
           <thead>
 
             <tr>
-              <th>Código</th>
-              <th>Descrição</th>
-              <th>Unidade</th>
-              <th>Quantidade</th>
-              <th>Custo unitário</th>
-              <th>Custo</th>
+              <th scope="col">Código</th>
+              <th scope="col">Descrição</th>
+              <th scope="col">Unidade</th>
+              <th scope="col">Quantidade</th>
+              <th scope="col">Custo unitário</th>
+              <th scope="col">Custo</th>
             </tr>
 
           </thead>
@@ -534,7 +559,7 @@
 
             @for (
               fixedTime of getCalculatedFixedTimeCompositions();
-              track fixedTime.code
+              track $index
             ) {
 
               <tr>
@@ -545,6 +570,9 @@
 
                 <td>
                   {{ fixedTime.description }}
+                  @if (ownCodes.has(fixedTime.code)) {
+                    <span class="badge" data-testid="panel-own-badge">Próprio</span>
+                  }
                 </td>
 
                 <td>
@@ -583,6 +611,93 @@
         </table>
       </div>
       </section>
+
+      <!-- ================================================= -->
+      <!-- TRANSPORTES (F — momento de transporte, UC10)     -->
+      <!-- ================================================= -->
+
+      @if (transport; as transport) {
+        <section class="input-section" data-testid="composition-transport">
+
+          <div class="input-section-header input-section-header--transport">
+            <h3>Transportes</h3>
+            <div class="section-metrics">
+              <span class="section-total">
+                R$ {{ transport.transport_unit_cost | number:'1.4-4':'pt-BR' }}
+              </span>
+            </div>
+          </div>
+
+          <div class="calculation-table-wrapper">
+            <table class="calculation-table calculation-table-transport">
+              <thead>
+                <tr>
+                  <th scope="col">Código</th>
+                  <th scope="col">Item transportado</th>
+                  <th scope="col">Via</th>
+                  <th scope="col">Fator (t/un)</th>
+                  <th scope="col">DMT (km)</th>
+                  <th scope="col">Transporte</th>
+                  <th scope="col">R$/t·km</th>
+                  <th scope="col">Custo</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (line of transport.lines; track $index) {
+                  <tr>
+                    <td>{{ line.item_code }}</td>
+                    <td [title]="line.item_description">{{ line.item_description }}</td>
+                    <td>{{ line.via }}</td>
+                    <td>{{ line.factor | number:'1.5-5':'pt-BR' }}</td>
+                    <td>
+                      @if (line.has_route) {
+                        {{ line.km | number:'1.1-3':'pt-BR' }}
+                      } @else {
+                        <span class="muted">sem rota</span>
+                      }
+                    </td>
+                    <td [title]="line.transport_code + ' — ' + line.transport_description">{{ line.transport_code }}</td>
+                    <td>
+                      {{ line.transport_unit_cost !== null ? (line.transport_unit_cost | number:'1.4-4':'pt-BR') : '—' }}
+                    </td>
+                    <td>
+                      {{ line.cost !== null ? (line.cost | number:'1.4-4':'pt-BR') : '—' }}
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          <div class="transport-notes">
+            <p>
+              @if (transport.mode === 'EMBEDDED') {
+                Distâncias do serviço {{ transport.service.code }}. Este custo entra no custo unitário da
+                composição no orçamento@if (unitCostWithTransport !== null) {: <strong>R$ {{ unitCostWithTransport | number:'1.4-4':'pt-BR' }}</strong> com transporte}.
+              } @else {
+                O orçamento usa composições de transporte nos serviços: este custo fica só como referência e
+                não entra no custo unitário desta composição.
+              }
+            </p>
+            @if (hasLinesWithoutRoute) {
+              <p>
+                Itens sem rota ficam com custo zero.
+                @if (budgetId) {
+                  <a [routerLink]="['/orcamentos', budgetId, 'transportes']">Informar as distâncias</a>
+                }
+              </p>
+            }
+            @for (issue of transport.issues; track $index) {
+              <p class="transport-error">{{ issue.message }}</p>
+            }
+          </div>
+        </section>
+      } @else if (transportError) {
+        <section class="input-section" data-testid="composition-transport">
+          <div class="input-section-header"><h3>Transportes</h3></div>
+          <div class="transport-notes"><p class="transport-error">{{ transportError }}</p></div>
+        </section>
+      }
 
     }
 

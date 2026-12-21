@@ -1,0 +1,135 @@
+/* Peças visuais do menu lateral, usadas pelo menu e pelos componentes
+   de dentro dele (cada um tem o próprio encapsulamento de estilos). */
+@use 'styles/mixins' as *;
+
+@mixin ellipsis {
+  display: block;
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Link do menu. */
+@mixin nav-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 40px;
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-md);
+  color: var(--color-sidebar-muted);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
+
+  &:hover {
+    background: var(--color-sidebar-hover);
+    color: var(--color-sidebar-text);
+  }
+
+  &.active {
+    background: var(--color-sidebar-active);
+    color: var(--color-sidebar-text);
+  }
+
+  &.active::before {
+    position: absolute;
+    top: 8px;
+    bottom: 8px;
+    left: 0;
+    width: 3px;
+    border-radius: var(--radius-full);
+    background: var(--color-sidebar-indicator);
+    content: '';
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-sidebar-indicator);
+    outline-offset: 2px;
+  }
+
+  &:focus-visible .label {
+    overflow: visible;
+    white-space: normal;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+/* Itens menores: projeto e orçamento. */
+@mixin nav-link-compact {
+  min-height: 34px;
+  font-size: var(--font-size-sm);
+}
+
+/* Título de seção (PROJETO, ORÇAMENTO). */
+@mixin nav-title {
+  display: block;
+  margin: 0;
+  padding-inline: var(--space-3);
+
+  @include caps-label(var(--color-sidebar-text));
+  font-weight: var(--font-weight-bold);
+}
+
+/* Nome do projeto ou orçamento aberto, numa linha. */
+@mixin context-name {
+  @include ellipsis;
+
+  margin: var(--space-1) 0 var(--space-2);
+  padding-inline: var(--space-3);
+  color: var(--color-sidebar-text);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* Subtítulo de grupo (Preços, Logística...). */
+@mixin nav-subtitle {
+  display: block;
+  margin: var(--space-3) 0 var(--space-1);
+  padding-inline: var(--space-3);
+  color: var(--color-sidebar-text);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* <summary> de um <details> do menu, com ▸ / ▾. */
+@mixin nav-summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  border-radius: var(--radius-md);
+  color: var(--color-sidebar-muted);
+  cursor: pointer;
+  list-style: none;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+
+  &::before {
+    flex: 0 0 auto;
+    content: '▸';
+  }
+
+  details[open] > &::before {
+    content: '▾';
+  }
+
+  &:hover {
+    background: var(--color-sidebar-hover);
+    color: var(--color-sidebar-text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-sidebar-indicator);
+    outline-offset: 2px;
+  }
+}

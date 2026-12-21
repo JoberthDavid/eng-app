@@ -13,6 +13,9 @@ module.exports = tseslint.config(
     ],
     processor: angular.processInlineTemplates,
     rules: {
+      // Todas as telas usam OnPush. Respostas assíncronas marcam a tela
+      // com refreshView (src/app/core/view/refresh-view.ts).
+      "@angular-eslint/prefer-on-push-component-change-detection": "error",
       "@angular-eslint/directive-selector": [
         "error",
         {

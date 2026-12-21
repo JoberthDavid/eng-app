@@ -1,0 +1,89 @@
+<section class="form-card">
+
+  <div class="form-card-header">
+    <span class="page-eyebrow">ORÇAMENTO</span>
+    <h2>Editar dados do orçamento</h2>
+  </div>
+
+  <form
+    [formGroup]="form"
+    (ngSubmit)="submit()"
+  >
+
+    <div class="form-grid">
+
+      <div class="form-field form-field-wide">
+        <label for="budget-edit-description">Descrição</label>
+        <input
+          id="budget-edit-description"
+          type="text"
+          formControlName="description"
+        />
+      </div>
+
+      <div class="form-field">
+        <label for="budget-edit-uf">UF<span class="required-mark" aria-hidden="true">*</span></label>
+        <input aria-required="true"
+          id="budget-edit-uf"
+          type="text"
+          maxlength="2"
+          formControlName="sourceFileUf"
+        />
+      </div>
+
+      <div class="form-field">
+        <label for="budget-edit-date">Data-base monetária<span class="required-mark" aria-hidden="true">*</span></label>
+        <input aria-required="true"
+          id="budget-edit-date"
+          type="date"
+          formControlName="monetaryBaseDate"
+        />
+      </div>
+
+      <div class="form-field">
+        <label for="budget-edit-methodology">Metodologia</label>
+        <select id="budget-edit-methodology" formControlName="methodology">
+          <option value="SC">SC</option>
+          <option value="SN">SN</option>
+        </select>
+      </div>
+
+      <div class="form-field">
+        <label for="budget-edit-type-system">Sistema</label>
+        <select id="budget-edit-type-system" formControlName="typeSystem">
+          <option value="ON">ON (onerado)</option>
+          <option value="DS">DS (desonerado)</option>
+          <option value="NA">NA</option>
+        </select>
+      </div>
+
+    </div>
+
+    @if (budget().status !== 'DRAFT') {
+      <p class="form-hint">
+        Com o orçamento ativo, a UF, a data-base, a metodologia e o
+        sistema não mudam. Volte-o para rascunho para alterá-los.
+      </p>
+    }
+
+    <div class="form-actions">
+      <button
+        type="button"
+        class="secondary-action"
+        (click)="cancelled.emit()"
+      >
+        Cancelar
+      </button>
+
+      <button
+        type="submit"
+        class="primary-action"
+        [disabled]="saving()"
+      >
+        Salvar
+      </button>
+    </div>
+
+  </form>
+
+</section>

@@ -1,148 +1,88 @@
-
-<aside
-  class="sidebar"
-  [class.sidebar-open]="mobileOpen"
->
+<aside class="sidebar" [class.sidebar-open]="mobileOpen()">
   <div class="brand">
     <div class="brand-mark" aria-hidden="true">E</div>
 
     <div class="brand-copy">
-      <strong>{{ appName }}</strong>
-      <span>{{ appSubtitle }}</span>
+      <strong>{{ appName() }}</strong>
+      <span>{{ appSubtitle() }}</span>
     </div>
   </div>
 
   <nav class="navigation" aria-label="Navegação principal">
-    <a
-      routerLink="/projetos"
-      routerLinkActive="active"
-      [routerLinkActiveOptions]="{ exact: true }"
-      (click)="closeNavigation()"
-    >
-      <span>Projetos</span>
-    </a>
-
-    <a
-      routerLink="/orcamentos"
-      routerLinkActive="active"
-      [routerLinkActiveOptions]="{ exact: true }"
-      (click)="closeNavigation()"
-    >
-      <span>Orçamentos</span>
-    </a>
+    <app-nav-links [items]="globalItems()" (navigate)="closeNavigation()" />
   </nav>
 
-  @if (budgetId(); as id) {
-    <nav class="navigation budget-navigation" aria-label="Orçamento aberto">
-      <span class="navigation-title">Orçamento {{ id }}</span>
+  @if (project(); as project) {
+    <details
+      class="context-navigation project-context"
+      [open]="projectNavOpen()"
+      (toggle)="onProjectNavToggle($event)"
+      data-testid="project-nav"
+    >
+      <summary [attr.aria-label]="'Projeto: ' + project.code + ' — ' + project.description">
+        <span class="project-context-copy">
+          <span class="navigation-title">Projeto</span>
+          <span class="context-name" [title]="project.code + ' — ' + project.description">
+            {{ project.code }} — {{ project.description }}
+          </span>
+        </span>
+      </summary>
 
-      <a
-        [routerLink]="['/orcamentos', id]"
-        routerLinkActive="active"
-        [routerLinkActiveOptions]="samePage"
-        (click)="closeNavigation()"
-        data-testid="budget-nav-overview"
-      >
-        <span>Serviços</span>
-      </a>
+      <nav class="project-context-content" aria-label="Projeto aberto">
+        <app-nav-links compact [items]="projectNavItems()" (navigate)="closeNavigation()" />
 
-      <a
-        [routerLink]="['/orcamentos', id, 'bdi']"
-        routerLinkActive="active"
-        (click)="closeNavigation()"
-        data-testid="budget-nav-bdi"
-      >
-        <span>BDI</span>
-      </a>
+        @if (project.budgets.length > 0) {
+          <span class="navigation-subtitle">Orçamentos do projeto</span>
+          @for (item of project.budgets; track item.id) {
+            <a
+              class="budget-link"
+              [routerLink]="['/orcamentos', item.id]"
+              [class.current]="item.id === budgetId()"
+              [attr.aria-current]="item.id === budgetId() ? 'true' : null"
+              [title]="item.description"
+              [attr.data-testid]="'project-nav-budget-' + item.id"
+              (click)="closeNavigation()"
+            >
+              <span class="ellipsis">{{ item.description || 'Orçamento ' + item.id }}</span>
+            </a>
+          }
+        }
+      </nav>
+    </details>
+  }
 
-      <a
-        routerLink="/ner"
-        [queryParams]="{ orcamento: id }"
-        routerLinkActive="active"
-        [routerLinkActiveOptions]="samePage"
-        (click)="closeNavigation()"
-        data-testid="budget-nav-ner"
-      >
-        <span>NER</span>
-      </a>
+  @if (budgetNav(); as nav) {
+    <app-budget-nav
+      class="context-navigation"
+      [budgetId]="nav.id"
+      [budget]="budget()"
+      [overview]="nav.overview"
+      [groups]="nav.groups"
+      [activeServiceId]="activeServiceId()"
+      (navigate)="closeNavigation()"
+    />
+  }
 
-      <a
-        [routerLink]="['/orcamentos', id, 'curva-abc']"
-        routerLinkActive="active"
-        (click)="closeNavigation()"
-        data-testid="budget-nav-abc"
+  @if (referenceItems().length > 0) {
+    <nav class="navigation context-navigation" aria-label="Cadastros e referências">
+      <details
+        class="reference-navigation"
+        [open]="referencesOpen()"
+        (toggle)="onReferencesToggle($event)"
+        data-testid="nav-references"
       >
-        <span>Curva ABC</span>
-      </a>
-
-      <a
-        [routerLink]="['/orcamentos', id, 'cronograma']"
-        routerLinkActive="active"
-        (click)="closeNavigation()"
-        data-testid="budget-nav-schedule"
-      >
-        <span>Cronograma</span>
-      </a>
-
-      <a
-        [routerLink]="['/orcamentos', id, 'transportes']"
-        routerLinkActive="active"
-        (click)="closeNavigation()"
-        data-testid="budget-nav-transports"
-      >
-        <span>Transportes</span>
-      </a>
-
-      <a
-        routerLink="/cotacao-materiais"
-        [queryParams]="{ orcamento: id }"
-        routerLinkActive="active"
-        [routerLinkActiveOptions]="samePage"
-        (click)="closeNavigation()"
-        data-testid="budget-nav-quotations"
-      >
-        <span>Cotações</span>
-      </a>
-
-      <a
-        [routerLink]="['/orcamentos', id, 'materiais-asfalticos']"
-        routerLinkActive="active"
-        (click)="closeNavigation()"
-        data-testid="budget-nav-asphalt"
-      >
-        <span>Materiais asfálticos</span>
-      </a>
+        <summary>Cadastros e referências</summary>
+        <app-nav-links compact [items]="referenceItems()" (navigate)="closeNavigation()" />
+      </details>
     </nav>
   }
 
-  @if (compositionTree()) {
-    <section class="composition-navigation">
-      <span class="composition-navigation-title">
-        Composição
-      </span>
-
-      <app-composition-tree
-        [root]="compositionTree()"
-        [selectedCode]="selectedCompositionCode"
-        (compositionSelected)="onCompositionSelected($event)"
-      />
-    </section>
-  }
-
   <footer class="sidebar-footer">
-    @if (currentUser$ | async; as user) {
+    @if (user(); as user) {
       <div class="user-info">
-        <span class="user-email" [title]="user.email">
-          {{ user.email }}
-        </span>
+        <span class="user-email" [title]="user.email">{{ user.email }}</span>
 
-        <button
-          type="button"
-          class="logout-button"
-          (click)="logout()"
-        >
-          Sair
-        </button>
+        <button type="button" class="logout-button" (click)="logout()">Sair</button>
       </div>
     }
 

@@ -1,26 +1,22 @@
 import {
   Component,
   OnInit,
-  inject
+  inject,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
 } from '@angular/core';
 
-import {
-  ActivatedRoute,
-  Router,
-  RouterLink
-} from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
-import {
-  FormControl,
-  ReactiveFormsModule
-} from '@angular/forms';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
 
 import { apiErrorMessage } from '../../core/api/api-error';
 import { Bdi, BdiResult } from '../../models/bdi.model';
 import { Budget, BudgetBdi } from '../../models/budget.model';
 import { BdiService } from '../../services/bdi.service';
 import { ProjectService } from '../../services/project.service';
-
+import { AuthService } from '../../core/auth/auth.service';
+import { refreshView } from '../../core/view/refresh-view';
 
 /**
  * BDIs do orçamento (orcamentos/:budgetId/bdi, item BDI do menu lateral):
@@ -29,15 +25,13 @@ import { ProjectService } from '../../services/project.service';
  */
 @Component({
   selector: 'app-budget-bdi-page',
-  standalone: true,
-  imports: [
-    RouterLink,
-    ReactiveFormsModule
-  ],
+  imports: [RouterLink, ReactiveFormsModule],
   templateUrl: './budget-bdi-page.component.html',
-  styleUrl: './budget-bdi-page.component.scss'
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './budget-bdi-page.component.scss',
 })
 export class BudgetBdiPageComponent implements OnInit {
+  private readonly cdr = inject(ChangeDetectorRef);
 
   private readonly route = inject(ActivatedRoute);
 
@@ -47,6 +41,7 @@ export class BudgetBdiPageComponent implements OnInit {
 
   private readonly bdiService = inject(BdiService);
 
+  private readonly auth = inject(AuthService);
 
   readonly budgetId: string | null =
     this.route.snapshot.paramMap.get('budgetId');
@@ -69,7 +64,6 @@ export class BudgetBdiPageComponent implements OnInit {
 
   readonly bdiToLink = new FormControl<number | null>(null);
 
-
   ngOnInit(): void {
     if (!this.budgetId) {
       this.loading = false;
@@ -77,8 +71,8 @@ export class BudgetBdiPageComponent implements OnInit {
       return;
     }
 
-    this.projectService.loadBudget(this.budgetId).subscribe({
-      next: budget => {
+    this.projectService.loadBudget(this.budgetId).pipe(refreshView(this.cdr)).subscribe({
+      next: (budget) => {
         this.budget = budget;
         this.loading = false;
         this.loadBdiCatalog();
@@ -87,10 +81,9 @@ export class BudgetBdiPageComponent implements OnInit {
       error: (error: unknown) => {
         this.loading = false;
         this.loadError = apiErrorMessage(error);
-      }
+      },
     });
   }
-
 
   get isFinalized(): boolean {
     return this.budget?.status === 'FINALIZED';
@@ -119,25 +112,32 @@ export class BudgetBdiPageComponent implements OnInit {
     return base === 'CD' ? 'Custo direto' : 'Preço de venda';
   }
 
-  /** BDIs cadastrados que ainda não estão no orçamento. */
-  get unlinkedBdis(): Bdi[] {
-    const linked = new Set(this.budget?.bdis.map(link => link.bdiId) ?? []);
-    return this.bdiCatalog.filter(bdi => !linked.has(bdi.id));
+  /** Vincular e desvincular: orçamento não finalizado e grupo com permissão (o Revisor só lê). */
+  get canEdit(): boolean {
+    return (
+      !this.isFinalized &&
+      this.auth.allows('budget-engine/vincular-bdi-orcamento')
+    );
   }
 
+  /** BDIs cadastrados que ainda não estão no orçamento. */
+  get unlinkedBdis(): Bdi[] {
+    const linked = new Set(this.budget?.bdis.map((link) => link.bdiId) ?? []);
+    return this.bdiCatalog.filter((bdi) => !linked.has(bdi.id));
+  }
 
   private loadBdiCatalog(): void {
-    this.bdiService.getBdis().subscribe({
-      next: bdis => {
+    this.bdiService.getBdis().pipe(refreshView(this.cdr)).subscribe({
+      next: (bdis) => {
         this.bdiCatalog = bdis;
       },
       error: (error: unknown) => {
         this.bdiError =
-          'Não foi possível carregar os BDIs cadastrados: ' + apiErrorMessage(error);
-      }
+          'Não foi possível carregar os BDIs cadastrados: ' +
+          apiErrorMessage(error);
+      },
     });
   }
-
 
   /**
    * Volta da tela de BDI (`?bdi=<id>`) após criar um BDI a partir deste
@@ -152,28 +152,33 @@ export class BudgetBdiPageComponent implements OnInit {
     }
 
     // Remove o ?bdi= da URL para não revincular ao recarregar a página.
-    this.router.navigate(['/orcamentos', budget.id, 'bdi'], { replaceUrl: true });
+    this.router.navigate(['/orcamentos', budget.id, 'bdi'], {
+      replaceUrl: true,
+    });
 
-    if (this.isFinalized || budget.bdis.some(link => link.bdiId === createdBdiId)) {
+    if (
+      !this.canEdit ||
+      budget.bdis.some((link) => link.bdiId === createdBdiId)
+    ) {
       return;
     }
 
     this.isSavingBdi = true;
     this.bdiError = null;
 
-    this.projectService.linkBdiToBudget(budget.id, createdBdiId).subscribe({
-      next: link => {
+    this.projectService.linkBdiToBudget(budget.id, createdBdiId).pipe(refreshView(this.cdr)).subscribe({
+      next: (link) => {
         this.bdiNotice = `BDI "${link.name}" criado e vinculado ao orçamento.`;
         this.isSavingBdi = false;
       },
       error: (error: unknown) => {
         this.bdiError =
-          'BDI criado, mas não foi possível vinculá-lo ao orçamento: ' + apiErrorMessage(error);
+          'BDI criado, mas não foi possível vinculá-lo ao orçamento: ' +
+          apiErrorMessage(error);
         this.isSavingBdi = false;
-      }
+      },
     });
   }
-
 
   linkBdi(): void {
     const budget = this.budget;
@@ -187,7 +192,7 @@ export class BudgetBdiPageComponent implements OnInit {
     this.bdiError = null;
     this.bdiNotice = null;
 
-    this.projectService.linkBdiToBudget(budget.id, Number(bdiId)).subscribe({
+    this.projectService.linkBdiToBudget(budget.id, Number(bdiId)).pipe(refreshView(this.cdr)).subscribe({
       next: () => {
         this.bdiToLink.setValue(null);
         this.isSavingBdi = false;
@@ -195,10 +200,9 @@ export class BudgetBdiPageComponent implements OnInit {
       error: (error: unknown) => {
         this.bdiError = apiErrorMessage(error);
         this.isSavingBdi = false;
-      }
+      },
     });
   }
-
 
   unlinkBdi(link: BudgetBdi): void {
     const budget = this.budget;
@@ -211,14 +215,14 @@ export class BudgetBdiPageComponent implements OnInit {
     this.bdiError = null;
     this.bdiNotice = null;
 
-    this.projectService.unlinkBdiFromBudget(budget.id, link.id).subscribe({
+    this.projectService.unlinkBdiFromBudget(budget.id, link.id).pipe(refreshView(this.cdr)).subscribe({
       next: () => {
         this.isSavingBdi = false;
       },
       error: (error: unknown) => {
         this.bdiError = apiErrorMessage(error);
         this.isSavingBdi = false;
-      }
+      },
     });
   }
 }

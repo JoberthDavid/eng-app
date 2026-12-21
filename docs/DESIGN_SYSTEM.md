@@ -225,6 +225,16 @@ leitura, comparação e precisão.
 -   Não altere a semântica HTML da tabela apenas para facilitar a
     estilização.
 
+### 8.1 Padrões adicionados na reestruturação de UX (Fase 2)
+
+- **Breadcrumb** (`app-breadcrumb`, no cabeçalho do app): mostra Projetos › projeto › orçamento › tela. Os nomes vêm do `NavigationContextService`, que o menu lateral preenche. Não use botões "← Projeto"/"← Orçamento" nas telas; o breadcrumb já faz esse papel.
+- **Tabelas**: use `.table-scroll` (os nomes `.table-wrapper` e `.table-container` continuam só por compatibilidade). Todo `th` do `thead` leva `scope="col"`. Colunas de valores levam `.numeric` no `th` e no `td`. A coluna de ações da linha leva `.col-actions` no `th` e no `td`. No celular, a tabela rola na horizontal (largura mínima de 36rem); use `.table--fluid` para uma tabela que deve caber sem rolagem. As bordas mostram uma sombra enquanto houver colunas fora da vista.
+- **Ações do cabeçalho**: a principal fica primeiro, as neutras depois, e as destrutivas por último, depois de `<span class="action-divider" aria-hidden="true"></span>`. A ação destrutiva é sempre `.danger-action` (botão), nunca link. Um botão desabilitado fica cinza e explica o motivo no `title`.
+- **Abas**: só `.tabs` (segmentada). Com `role="tablist"`, cada botão leva `role="tab"` e `aria-selected`; a aba ativa é marcada por `.active` ou `aria-selected="true"`. Alternâncias que não trocam de conteúdo usam `role="group"` e `aria-pressed`.
+- **Indicadores financeiros**: `.summary.summary--financial`, com o total primeiro em `.summary-card.summary-card--total`. No celular, a grade tem duas colunas.
+- **Estados**: uma região que recarrega leva `[attr.aria-busy]="loading"`; o conteúdo fica visível, levemente apagado. Campo obrigatório: `<span class="required-mark" aria-hidden="true">*</span>` no rótulo, com `required` no controle.
+- **Formulários no celular**: `.form-grid` vira uma coluna, e `.form-field-wide` ocupa a linha inteira.
+
 ## 9. Organização do SCSS de componentes
 
 O SCSS de cada componente deve conter somente o que é específico dele.

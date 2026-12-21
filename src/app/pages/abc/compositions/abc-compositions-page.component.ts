@@ -1,21 +1,16 @@
 import {
   Component,
   DestroyRef,
-  inject
+  inject,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
 } from '@angular/core';
 
-import {
-  UpperCasePipe
-} from '@angular/common';
+import { UpperCasePipe } from '@angular/common';
 
-import {
-  takeUntilDestroyed
-} from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
-import {
-  ActivatedRoute,
-  RouterLink
-} from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 
 import {
   AbcCompositionResult,
@@ -24,51 +19,47 @@ import {
   AbcInputsCache,
   AbcInputsResult,
   AbcSummary,
-  AbcTab
+  AbcTab,
 } from '../../../models/abc.models';
 
-import {
-  AbcService
-} from '../../../services/abc-composition.service';
+import { AbcService } from '../../../services/abc-composition.service';
 
-import {
-  AbcParetoChartComponent
-} from './abc-pareto-chart/abc-pareto-chart.component';
-
+import { AbcParetoChartComponent } from './abc-pareto-chart/abc-pareto-chart.component';
+import { formatMonthYear } from '../../../core/format/format';
+import { refreshView } from '../../../core/view/refresh-view';
 
 const INPUT_GROUP: Partial<Record<AbcTab, AbcInputGroup>> = {
   MATERIALS: 'MA',
   EQUIPMENT: 'EQ',
-  LABOR: 'MO'
+  LABOR: 'MO',
 };
 
 const TAB_LABEL: Record<AbcTab, string> = {
   COMPOSITIONS: 'Composições',
   MATERIALS: 'Materiais',
   EQUIPMENT: 'Equipamentos',
-  LABOR: 'Mão de obra'
+  LABOR: 'Mão de obra',
 };
 
 /** Nome dos itens de cada grupo, para títulos e descrições. */
 const GROUP_NOUN: Record<AbcInputGroup, string> = {
   MA: 'materiais',
   EQ: 'equipamentos',
-  MO: 'mão de obra'
+  MO: 'mão de obra',
 };
-
 
 @Component({
   selector: 'app-abc-compositions-page',
-  standalone: true,
-  imports: [
-    AbcParetoChartComponent,
-    RouterLink,
-    UpperCasePipe
-  ],
+  imports: [AbcParetoChartComponent, RouterLink, UpperCasePipe],
   templateUrl: './abc-compositions-page.component.html',
-  styleUrl: './abc-compositions-page.component.scss'
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './abc-compositions-page.component.scss',
 })
 export class AbcCompositionsPageComponent {
+  private readonly cdr = inject(ChangeDetectorRef);
+
+  /** Data-base em MM/AAAA (core/format). */
+  readonly formatMonthYear = formatMonthYear;
 
   private readonly route = inject(ActivatedRoute);
 
@@ -76,14 +67,12 @@ export class AbcCompositionsPageComponent {
 
   private readonly destroyRef = inject(DestroyRef);
 
-
   readonly budgetId: string | null =
     this.route.snapshot.paramMap.get('budgetId');
 
   readonly tabs: AbcTab[] = ['COMPOSITIONS', 'MATERIALS', 'EQUIPMENT', 'LABOR'];
 
   selectedTab: AbcTab = 'COMPOSITIONS';
-
 
   // ==========================================================
   // COMPOSIÇÕES (UC3)
@@ -100,7 +89,6 @@ export class AbcCompositionsPageComponent {
 
   /** Mensagens do cálculo (sem custo não há curva). */
   compositionIssues: string[] = [];
-
 
   // ==========================================================
   // INSUMOS (UC7): carregados na primeira vez que uma aba de
@@ -120,11 +108,9 @@ export class AbcCompositionsPageComponent {
   /** De onde veio a valorização das composições (cache ou cálculo). */
   inputCache: AbcInputsCache | null = null;
 
-
   constructor() {
     this.loadCompositions();
   }
-
 
   loadCompositions(): void {
     if (!this.budgetId) {
@@ -138,8 +124,9 @@ export class AbcCompositionsPageComponent {
     this.abcService
       .getCompositions(this.budgetId)
       .pipe(takeUntilDestroyed(this.destroyRef))
+      .pipe(refreshView(this.cdr))
       .subscribe({
-        next: load => {
+        next: (load) => {
           this.compositionsLoading = false;
           this.compositionsNotFound = load === null;
           this.compositions = load?.result ?? null;
@@ -150,10 +137,9 @@ export class AbcCompositionsPageComponent {
           this.compositions = null;
           this.compositionsError =
             'Não foi possível calcular a curva ABC. Tente novamente.';
-        }
+        },
       });
   }
-
 
   /** refresh: recalcula todas as composições, sem o cache do budget-engine. */
   loadInputs(refresh = false): void {
@@ -167,8 +153,9 @@ export class AbcCompositionsPageComponent {
     this.abcService
       .getInputs(this.budgetId, refresh)
       .pipe(takeUntilDestroyed(this.destroyRef))
+      .pipe(refreshView(this.cdr))
       .subscribe({
-        next: load => {
+        next: (load) => {
           this.inputsLoading = false;
           this.inputsLoaded = true;
           this.inputs = load?.result ?? null;
@@ -180,10 +167,9 @@ export class AbcCompositionsPageComponent {
           this.inputs = null;
           this.inputsError =
             'Não foi possível calcular a curva ABC dos insumos. Tente novamente.';
-        }
+        },
       });
   }
-
 
   /** Texto sobre a origem da valorização, sob a conciliação. */
   get inputCacheText(): string {
@@ -206,7 +192,6 @@ export class AbcCompositionsPageComponent {
     }
     return `Valorização: ${parts.join(', ')}.`;
   }
-
 
   // ==========================================================
   // ABAS
@@ -250,13 +235,16 @@ export class AbcCompositionsPageComponent {
     return group ? GROUP_NOUN[group] : 'composições';
   }
 
-
   // ==========================================================
   // RESUMO
   // ==========================================================
 
   get referenceDate(): string {
-    return (this.isInputTab ? this.inputs?.referenceDate : this.compositions?.referenceDate) ?? '—';
+    return (
+      (this.isInputTab
+        ? this.inputs?.referenceDate
+        : this.compositions?.referenceDate) ?? '—'
+    );
   }
 
   get currentSummary(): Required<AbcSummary> | null {
@@ -276,11 +264,10 @@ export class AbcCompositionsPageComponent {
       classCCount: this.compositions.classCCount,
       classAParticipation: this.compositions.classAParticipation,
       classBParticipation: this.compositions.classBParticipation,
-      classCParticipation: this.compositions.classCParticipation
+      classCParticipation: this.compositions.classCParticipation,
     };
   }
 }
-
 
 function plural(count: number, one: string, many: string): string {
   return `${count} ${count === 1 ? one : many}`;

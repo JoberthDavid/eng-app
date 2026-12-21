@@ -1,0 +1,70 @@
+.table-card {
+  margin-bottom: var(--space-4);
+}
+
+.comment-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+
+  .form-field {
+    flex: 1 1 220px;
+  }
+
+  .comment-text {
+    flex: 3 1 360px;
+  }
+
+  textarea {
+    width: 100%;
+    resize: vertical;
+  }
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+
+  .active {
+    border-color: var(--color-link);
+    color: var(--color-link);
+  }
+}
+
+.comment {
+  padding: var(--space-4) var(--space-5);
+}
+
+.comment-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.comment-text-body {
+  margin: var(--space-3) 0;
+  white-space: pre-wrap;
+}
+
+.comment-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.response-input {
+  flex: 1 1 240px;
+  min-height: 34px;
+  padding: 0 var(--space-2);
+}
+
+.muted {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}

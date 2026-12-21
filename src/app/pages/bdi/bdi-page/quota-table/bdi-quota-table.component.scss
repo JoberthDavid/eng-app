@@ -1,0 +1,59 @@
+/* Tabela editável das parcelas do BDI. */
+@use 'styles/mixins' as *;
+
+:host {
+  display: contents;
+}
+
+.table-card {
+  margin-bottom: var(--space-4);
+}
+
+.table-card > .empty-state {
+  min-height: 0;
+  margin: var(--space-4);
+  border: var(--border-width) dashed var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-secondary);
+}
+
+/* Tabela de parcelas (editável) */
+.bdi-table {
+  input,
+  select {
+    @include control;
+
+    min-width: 75px;
+    min-height: var(--control-height-sm);
+    padding: 0 var(--space-2);
+  }
+
+  tbody td:first-child,
+  .description {
+    color: var(--color-text);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .action-column,
+  .quota-actions {
+    width: 90px;
+    text-align: center;
+    white-space: nowrap;
+  }
+}
+
+.parameter-column,
+.parameter-cell {
+  width: 150px;
+  text-align: right;
+
+  @include below(800px) {
+    width: 120px;
+  }
+}
+
+.parameter-cell input {
+  min-width: 110px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}

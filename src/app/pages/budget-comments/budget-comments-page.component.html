@@ -1,0 +1,122 @@
+<div class="page">
+
+  <header class="page-header">
+    <div>
+      <span class="page-eyebrow">REVISÃO</span>
+      <h1>Comentários do orçamento</h1>
+      <p>
+        Orçamento {{ budgetId }} · {{ openCount() }} aberto(s).
+        O revisor comenta; o orçamentista aceita ou recusa.
+      </p>
+    </div>
+  </header>
+
+  @if (error) {
+    <p class="alert alert--danger" role="alert">{{ error }}</p>
+  }
+
+  @if (canComment) {
+    <section class="table-card">
+      <header class="section-header">
+        <div>
+          <span class="page-eyebrow">NOVO</span>
+          <h2>Comentar</h2>
+        </div>
+      </header>
+      <form class="comment-form" (ngSubmit)="add()">
+        <div class="form-field">
+          <label for="comment-service">Serviço (opcional)</label>
+          <select id="comment-service" name="service" [(ngModel)]="serviceId">
+            <option value="">Orçamento inteiro</option>
+            @for (service of budget?.services ?? []; track service.id) {
+              <option [value]="service.id">{{ service.code }} — {{ service.description }}</option>
+            }
+          </select>
+        </div>
+        <div class="form-field comment-text">
+          <label for="comment-text">Comentário</label>
+          <textarea id="comment-text" name="text" rows="3" maxlength="5000" [(ngModel)]="text"></textarea>
+        </div>
+        <button type="submit" class="primary-action" [disabled]="saving || !text.trim()" data-testid="add-comment">
+          Comentar
+        </button>
+      </form>
+    </section>
+  }
+
+  <div class="filters" role="group" aria-label="Situação">
+    @for (option of filterOptions; track option.value) {
+      <button
+        type="button"
+        class="secondary-action"
+        [class.active]="filter() === option.value"
+        (click)="filter.set(option.value)"
+      >
+        {{ option.label }}
+      </button>
+    }
+  </div>
+
+  @if (loading) {
+    <p class="state-message" role="status">Carregando comentários…</p>
+  } @else if (visible().length === 0) {
+    <p class="state-message">Nenhum comentário aqui.</p>
+  }
+
+  @for (comment of visible(); track comment.id) {
+    <article class="table-card comment" [attr.data-testid]="'comment-' + comment.id">
+      <header class="comment-header">
+        <span class="badge" [class.badge--success]="comment.status === 'ACCEPTED'">
+          {{ statusLabels[comment.status] }}
+        </span>
+        <span class="muted">
+          {{ comment.author_email || 'Revisor' }} · {{ comment.created_at | date:'dd/MM/yyyy HH:mm' }}
+          @if (comment.service_code) {
+            · serviço {{ comment.service_code }}
+          }
+          @if (comment.composition_id) {
+            · composição {{ comment.composition_id }}
+          }
+        </span>
+      </header>
+
+      <p class="comment-text-body">{{ comment.text }}</p>
+
+      @if (comment.status !== 'OPEN') {
+        <p class="muted">
+          {{ statusLabels[comment.status] }} por {{ comment.resolved_by_email || '—' }}
+          @if (comment.resolved_at) {
+            em {{ comment.resolved_at | date:'dd/MM/yyyy HH:mm' }}
+          }
+          @if (comment.response) {
+            : “{{ comment.response }}”
+          }
+        </p>
+      }
+
+      @if (canResolve) {
+        <div class="comment-actions">
+          @if (comment.status === 'OPEN') {
+            <input
+              type="text"
+              class="response-input"
+              placeholder="Resposta (opcional)"
+              [name]="'response-' + comment.id"
+              [(ngModel)]="responses[comment.id]"
+            />
+            <button type="button" class="primary-action" [disabled]="saving" (click)="resolve(comment, 'ACCEPTED')">
+              Aceitar
+            </button>
+            <button type="button" class="secondary-action" [disabled]="saving" (click)="resolve(comment, 'REJECTED')">
+              Recusar
+            </button>
+          } @else {
+            <button type="button" class="table-action" [disabled]="saving" (click)="resolve(comment, 'OPEN')">
+              Reabrir
+            </button>
+          }
+        </div>
+      }
+    </article>
+  }
+</div>

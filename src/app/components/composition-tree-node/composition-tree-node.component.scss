@@ -1,5 +1,4 @@
-/* Nó da árvore de composições (dentro da navegação lateral escura):
-   usa os tokens da navegação. */
+/* Nó da estrutura da composição (dentro da tela da composição). */
 :host {
   display: block;
   min-width: 0;
@@ -8,23 +7,24 @@
 .tree-node-container {
   position: relative;
   min-width: 0;
+  list-style: none;
 }
 
 .tree-node {
-  display: flex;
-  align-items: center;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--space-2);
+  align-items: baseline;
   width: 100%;
   min-width: 0;
-  height: 28px;
-  padding: 0 var(--space-2);
+  padding: var(--space-1) var(--space-2);
   border: 0;
   border-left: 2px solid transparent;
   border-radius: var(--radius-sm);
   background: transparent;
-  color: var(--color-sidebar-muted);
+  color: var(--color-text-secondary);
   font: inherit;
   font-size: var(--font-size-sm);
-  line-height: 1;
   text-align: left;
   cursor: pointer;
   transition:
@@ -32,70 +32,77 @@
     color var(--transition-fast);
 
   &:hover {
-    background: var(--color-sidebar-hover);
-    color: var(--color-sidebar-text);
+    background: var(--color-surface-secondary);
+    color: var(--color-text);
   }
 
   &:focus-visible {
-    outline: 2px solid var(--color-sidebar-indicator);
+    outline: 2px solid var(--color-focus);
     outline-offset: 1px;
   }
 
   &.root-node {
-    height: 30px;
-    color: var(--color-sidebar-text);
+    color: var(--color-text);
     font-weight: var(--font-weight-semibold);
   }
 
   &.selected-node {
-    border-left-color: var(--color-sidebar-indicator);
-    background: var(--color-sidebar-active);
-    color: var(--color-sidebar-text);
+    border-left-color: var(--brand-primary);
+    background: var(--color-surface-secondary);
+    color: var(--color-text);
     font-weight: var(--font-weight-semibold);
   }
 }
 
 .node-code {
-  display: block;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.node-description {
   min-width: 0;
   overflow: hidden;
+  font-weight: var(--font-weight-normal);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.node-kind {
+  grid-column: 2;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-normal);
 }
 
 /* Linhas que ligam pai e filhos */
 .tree-children {
   position: relative;
-  margin-left: 14px;
-  padding-left: 12px;
+  margin: 0 0 0 14px;
+  padding: 0 0 0 12px;
 
   &::before {
     position: absolute;
-    top: 14px;
+    top: 6px;
     bottom: 14px;
     left: 0;
     width: 1px;
-    background: var(--color-sidebar-border);
+    background: var(--color-divider);
     content: '';
-  }
-
-  .tree-node {
-    height: 27px;
   }
 }
 
 .child-container::before {
   position: absolute;
-  top: 50%;
+  top: 16px;
   left: -12px;
   width: 12px;
   height: 1px;
-  background: var(--color-sidebar-border);
+  background: var(--color-divider);
   content: '';
 }
 
 .selected-container::before {
-  background: var(--color-sidebar-indicator);
+  background: var(--brand-primary);
 }
 
 @media (prefers-reduced-motion: reduce) {

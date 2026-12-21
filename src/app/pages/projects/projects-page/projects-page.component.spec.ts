@@ -1,9 +1,9 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withXhr } from '@angular/common/http';
 import {
   HttpTestingController,
-  provideHttpClientTesting
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 
 import { ProjectsPageComponent } from './projects-page.component';
@@ -20,9 +20,9 @@ describe('ProjectsPageComponent', () => {
       imports: [ProjectsPageComponent],
       providers: [
         provideRouter([]),
-        provideHttpClient(),
-        provideHttpClientTesting()
-      ]
+        provideHttpClient(withXhr()),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
 
     http = TestBed.inject(HttpTestingController);
@@ -54,18 +54,18 @@ describe('ProjectsPageComponent', () => {
     component.projectForm.setValue({ code: 'PRJ-001', description: 'Teste' });
     component.createProject();
 
-    http
-      .expectOne(integrationUrl('budget-engine', 'criar-projeto'))
-      .flush(
-        {
-          code: 'INVALID_REQUEST',
-          message: 'Dados inválidos.',
-          details: { code: ['Já existe um projeto com este código.'] }
-        },
-        { status: 400, statusText: 'Bad Request' }
-      );
+    http.expectOne(integrationUrl('budget-engine', 'criar-projeto')).flush(
+      {
+        code: 'INVALID_REQUEST',
+        message: 'Dados inválidos.',
+        details: { code: ['Já existe um projeto com este código.'] },
+      },
+      { status: 400, statusText: 'Bad Request' },
+    );
 
-    expect(component.saveError()).toContain('Já existe um projeto com este código.');
+    expect(component.saveError()).toContain(
+      'Já existe um projeto com este código.',
+    );
     expect(component.isSaving()).toBeFalse();
   });
 });

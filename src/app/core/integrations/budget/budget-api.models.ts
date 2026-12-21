@@ -25,6 +25,10 @@ export interface ApiProject {
   code: string;
   description: string;
   budget_count: number;
+  /** Equipe dona (manifold-api); null = só o dono vê. */
+  team_id?: number | null;
+  owner_user_id?: number | null;
+  owner_email?: string;
   created_at: string;
   updated_at: string;
 }
@@ -32,6 +36,7 @@ export interface ApiProject {
 export interface ApiProjectInput {
   code: string;
   description: string;
+  team_id?: number | null;
 }
 
 
@@ -47,9 +52,12 @@ export interface ApiBudgetComposition {
   id: number;
   label: number;
   composition_id: string;
+  unit?: string;
   reference_base_date: string;
   factor: string;
   budget_bdi_id: number | null;
+  /** UC9: o FIT do orçamento entra no cálculo desta composição. */
+  fit_applies?: boolean;
   /**
    * Composição principal do mesmo serviço quando esta é uma composição de
    * transporte importada pelos transportes do orçamento (UC10).
@@ -57,8 +65,19 @@ export interface ApiBudgetComposition {
   transport_parent_id?: number | null;
 }
 
+/** Grupo de serviços do orçamento (UC12). */
+export interface ApiBudgetServiceGroup {
+  id: number;
+  code: string;
+  description: string;
+  position: number;
+}
+
+export type ApiBudgetServiceGroupInput = Partial<Omit<ApiBudgetServiceGroup, 'id'>>;
+
 export interface ApiBudgetService {
   id: number;
+  group_id?: number | null;
   label: number;
   code: string;
   description: string;
@@ -79,6 +98,8 @@ export interface ApiBudget {
   monetary_base_date: string;
   status: ApiBudgetStatus;
   domains: ApiBudgetDomain[];
+  /** UC12: MANUAL (digitada) ou WORK_PLANS (soma dos planos de trabalho). */
+  quantity_source?: ApiQuantitySource;
   created_at: string;
   updated_at: string;
 }
@@ -103,8 +124,51 @@ export interface ApiBudgetNerSummary {
 
 export interface ApiBudgetDetail extends ApiBudget {
   services: ApiBudgetService[];
+  service_groups?: ApiBudgetServiceGroup[];
   bdis: ApiBudgetBdi[];
   ner?: ApiBudgetNerSummary | null;
+  /** 13, passo 3: resumo da finalização; null se não finalizado. */
+  finalization?: ApiBudgetFinalizationSummary | null;
+}
+
+/** 13, passo 3: o que a finalização copiou e o resultado guardado. */
+export interface ApiBudgetFinalizationSummary {
+  finalized_at: string;
+  finalized_by_user_id: number | null;
+  /** Total calculado com o SICRO do dia, antes das cópias. */
+  total_cost_before: string | null;
+  total_cost: string | null;
+  total_price: string | null;
+  input_values_copied: number;
+  structures_copied: number;
+  /** Itens de transporte/auxiliares que o SICRO não tem como composição. */
+  missing_structures: string[];
+  /** Planos de trabalho com o resultado guardado. */
+  plans: number[];
+}
+
+/** consultar-finalizacao / finalizar-orcamento / reabrir-orcamento. */
+export interface ApiBudgetFinalization {
+  budget_id: number;
+  budget_status: ApiBudgetStatus;
+  finalization: ApiBudgetFinalizationSummary | null;
+}
+
+/** consultar-dados-calculo-orcamento: o que vai no corpo do composition-engine. */
+export interface ApiBudgetCalculationData extends ApiBudgetFinalization {
+  /** own/group/unit: item próprio (UC-19), fora do SICRO. */
+  input_values: {
+    code: string;
+    value: string;
+    classification: string | null;
+    own?: boolean;
+    group?: string;
+    unit?: string;
+  }[];
+  /** UC-19: itens próprios sem preço no projeto ou sem reajuste. */
+  warnings?: string[];
+  /** Estruturas no formato do composition-engine, por data-base de referência. */
+  compositions_by_base_date: Record<string, Record<string, unknown>[]>;
 }
 
 /** consultar/vincular-ner-orcamento: o cálculo completo, ou null. */
@@ -122,6 +186,7 @@ export interface ApiBudgetInput {
   monetary_base_date?: string;
   status?: ApiBudgetStatus;
   domains?: Omit<ApiBudgetDomain, 'id'>[];
+  quantity_source?: ApiQuantitySource;
 }
 
 export interface ApiBudgetServiceInput {
@@ -129,20 +194,24 @@ export interface ApiBudgetServiceInput {
   description: string;
   unit: string;
   quantity: string;
+  /** null tira o serviço do grupo. */
+  group_id?: number | null;
 }
 
 export interface ApiBudgetCompositionInput {
   composition_id: string;
+  unit: string;
   reference_base_date: string;
   factor: string;
   budget_bdi_id?: number;
 }
 
-/** Alteração de uma composição do orçamento: fator e BDI. */
+/** Alteração de uma composição do orçamento: fator, BDI e FIT. */
 export interface ApiBudgetCompositionUpdate {
   factor?: string;
   /** null retira o BDI da composição. */
   budget_bdi_id?: number | null;
+  fit_applies?: boolean;
 }
 
 
@@ -295,6 +364,20 @@ export interface ApiBudgetSchedule {
     } | null;
   } | null;
   issues: ApiBudgetCalculationIssue[];
+  /** UC12: soma dos cronogramas dos planos de trabalho (somente leitura). */
+  aggregated?: boolean;
+  plans?: {
+    plan_id: number;
+    name: string;
+    start_month: string | null;
+    duration_months: number | null;
+    total_value: string | null;
+  }[];
+  /** Cronograma de um plano de trabalho. */
+  plan_id?: number;
+  plan_name?: string;
+  plan_start_date?: string;
+  plan_end_date?: string;
 }
 
 export interface ApiBudgetScheduleInput {
@@ -371,6 +454,8 @@ export type ApiTransportVia = 'LN' | 'RP' | 'PV' | 'FO';
 
 export interface ApiTransportRoute {
   origin: string;
+  /** Local de fornecimento cadastrado (UC15) de onde o material sai. */
+  supplier_location_id?: number | null;
   destination: string;
   km_ln: string;
   km_rp: string;
@@ -475,12 +560,227 @@ export interface ApiTransportRouteInput extends ApiTransportRoute {
 
 
 // ==========================================================
+// MOBILIZAÇÃO DE EQUIPAMENTOS (UC16)
+// ==========================================================
+
+/** Em conjunto transportador, por meios próprios ou fora da mobilização. */
+export type ApiMobilizationMode = 'TRANSPORTED' | 'SELF_PROPELLED' | 'EXCLUDED';
+
+export interface ApiMobilizationTransporter {
+  code: string;
+  description: string;
+  /** CHP (R$/h) na UF, data-base e desoneração do orçamento. */
+  productive_price: string | null;
+}
+
+export interface ApiMobilizationRoute {
+  origin: string;
+  supplier_location_id: number | null;
+  destination: string;
+  km_ln: string;
+  km_rp: string;
+  km_pv: string;
+  total_km: string;
+  /** km/h. */
+  speed_ln: string;
+  speed_rp: string;
+  speed_pv: string;
+  /** Carga e descarga por viagem (h). */
+  loading_hours: string;
+  one_way_hours: string;
+}
+
+export interface ApiMobilizationEquipment {
+  code: string;
+  description: string;
+  productive_price: string | null;
+  unproductive_price: string | null;
+  composition_codes: string[];
+  quantity: number;
+  mode: ApiMobilizationMode;
+  /** Ainda nos padrões (nada gravado para ele). */
+  default: boolean;
+  transporter: ApiMobilizationTransporter | null;
+  transporter_hours: string;
+  equipment_hours: string;
+  trip_cost: string | null;
+  mobilization_cost: string | null;
+  demobilization_cost: string | null;
+  total_cost: string | null;
+}
+
+/** Composição própria da mobilização (veículos autopropelidos e
+ * transportadores), criada ou atualizada ao gravar a mobilização. */
+export interface ApiMobilizationComposition {
+  main_id?: number;
+  main_code: string | null;
+  description?: string;
+  service_id: number | null;
+  service_code: string | null;
+  in_budget?: boolean;
+  created: boolean;
+  updated_at?: string;
+  messages: string[];
+}
+
+export interface ApiBudgetMobilization {
+  budget_id: number;
+  budget_status: string;
+  monetary_base_date: string;
+  complete: boolean;
+  route: ApiMobilizationRoute;
+  default_transporter_code: string;
+  transporters: ApiMobilizationTransporter[];
+  equipments: ApiMobilizationEquipment[];
+  mobilization_cost: string | null;
+  demobilization_cost: string | null;
+  total_cost: string | null;
+  issues: ApiBudgetCalculationIssue[];
+  /** Ausente em respostas antigas. */
+  composition?: ApiMobilizationComposition | null;
+}
+
+export interface ApiMobilizationEquipmentInput {
+  code: string;
+  /** true volta o equipamento aos padrões. */
+  default?: boolean;
+  quantity?: number;
+  mode?: ApiMobilizationMode;
+  /** Vazio = transportador padrão do orçamento. */
+  transporter_code?: string;
+}
+
+export interface ApiMobilizationInput {
+  origin?: string;
+  supplier_location_id?: number | null;
+  destination?: string;
+  km_ln?: string;
+  km_rp?: string;
+  km_pv?: string;
+  speed_ln?: string;
+  speed_rp?: string;
+  speed_pv?: string;
+  loading_hours?: string;
+  default_transporter_code?: string;
+  equipments?: ApiMobilizationEquipmentInput[];
+}
+
+// ==========================================================
+// FIT — FATOR DE INTERFERÊNCIA DO TRÁFEGO (UC9)
+// ==========================================================
+
+export interface ApiFitMethod {
+  code: string;
+  label: string;
+}
+
+/** Composição do orçamento e a sua marca de FIT (só leitura aqui). */
+export interface ApiFitComposition {
+  id: number;
+  service_id: number;
+  service_code: string;
+  service_description: string;
+  composition_id: string;
+  fit_applies: boolean;
+}
+
+export interface ApiFitStretch {
+  snv: string;
+  start: string;
+  end: string;
+  length_km: string;
+  base_vmd: number;
+  projected_vmd: number;
+  /** Frações: 0.0193 = 1,93%. */
+  proportion: string;
+  fit: string;
+  weighted_fit: string;
+}
+
+export interface ApiFitUrbanCenter {
+  city: string;
+  perimeter_km: string;
+  factor: string;
+  proportion: string;
+  interference: string;
+}
+
+export interface ApiFitIssue {
+  code: string;
+  severity: string;
+  entity_id: string | null;
+  message: string;
+}
+
+export interface ApiBudgetFit {
+  budget_id: number;
+  budget_status: string;
+  /** false = nada gravado: o FIT não entra no cálculo. */
+  configured: boolean;
+  method: string;
+  methods: ApiFitMethod[];
+  base_year: number;
+  target_year: number;
+  growth_rate: string;
+  compositions: ApiFitComposition[];
+  curve: {
+    origin_vmd: number;
+    vmd_per_percent: number;
+    checked_min_vmd: number;
+    checked_max_vmd: number;
+  };
+  stretches: ApiFitStretch[];
+  urban_centers: ApiFitUrbanCenter[];
+  result: {
+    total_km: string;
+    weighted_vmd: number;
+    weighted_fit: string;
+    urban_interference: string;
+    fit: string;
+  };
+  issues: ApiFitIssue[];
+}
+
+export interface ApiFitStretchInput {
+  snv: string;
+  start: string;
+  end: string;
+  length_km: string;
+  base_vmd: number;
+}
+
+export interface ApiFitUrbanCenterInput {
+  city: string;
+  perimeter_km: string;
+  factor: string;
+}
+
+/** As listas trocam a lista gravada inteira. */
+export interface ApiFitInput {
+  method?: string;
+  base_year?: number;
+  target_year?: number;
+  growth_rate?: string;
+  stretches?: ApiFitStretchInput[];
+  urban_centers?: ApiFitUrbanCenterInput[];
+}
+
+
+// ==========================================================
 // MATERIAIS ASFÁLTICOS (UC11)
 // ==========================================================
 
 export interface ApiAsphaltOrigin {
   id: number;
   name: string;
+  /** refinaria, distribuidora ou outra. */
+  kind: string;
+  latitude: string | null;
+  longitude: string | null;
+  /** km em linha reta até a obra; nulo sem coordenadas da obra ou da origem. */
+  straight_km: string | null;
+  /** Linha reta × fator de sinuosidade: sugestão para a via pavimentada. */
+  suggested_km: string | null;
   municipality: string;
   uf: string;
   /** Materiais SICRO fornecidos; vazio = todos. */
@@ -525,7 +825,47 @@ export interface ApiAsphaltMaterial {
   unit: string;
   adopted_origin_id: number | null;
   adopted_price: string | null;
+  /** Preço nas composições: ANP reajustada + ICMS, sem BDI e sem frete. */
+  composition_price?: string | null;
+  composition_origin?: string | null;
+  composition_error?: string | null;
+  /** Substituição do material do SICRO no orçamento (Cotações ou esta tela). */
+  substitution?: { id: number; code: string; description: string; source: ApiSubstitutionSource } | null;
+  /** Composições próprias criadas nesta tela (aquisição e transporte). */
+  own_composition?: ApiAsphaltOwnComposition | null;
   origins: ApiAsphaltOriginPrice[];
+}
+
+export type ApiAsphaltCompositionKind = 'ACQUISITION' | 'TRANSPORT';
+
+/** Uma composição própria da tela e os serviços em que está. */
+export interface ApiAsphaltOwnItem {
+  id: number;
+  code: string;
+  description: string;
+  service_ids: number[];
+}
+
+export interface ApiAsphaltOwnComposition {
+  id: number;
+  /** "Aquisição de <material>". */
+  acquisition: ApiAsphaltOwnItem | null;
+  /** "Transporte de <material>". */
+  transport: ApiAsphaltOwnItem | null;
+  /** Antiga principal "Fornecimento e transporte" (não é mais criada). */
+  combined: ApiAsphaltOwnItem | null;
+  origin_id: number | null;
+  origin_name: string;
+}
+
+/** Criar "Aquisição de" ou "Transporte de" o material no serviço (existente ou novo). */
+export interface ApiAsphaltCompositionInput {
+  material_code: string;
+  kind: ApiAsphaltCompositionKind;
+  factor: string;
+  budget_bdi_id: number;
+  service_id?: number | null;
+  new_service?: { code?: string; description: string; unit: string; quantity?: string } | null;
 }
 
 export interface ApiBudgetAsphaltMaterials {
@@ -538,19 +878,49 @@ export interface ApiBudgetAsphaltMaterials {
     budget_bdi_id: number | null;
     adjustment_index_id: number | null;
     destination: string;
+    destination_latitude: string | null;
+    destination_longitude: string | null;
+    route_factor: string;
+    /** Composição de transporte dos asfálticos por via ('' = a do SICRO). */
+    transport_ln?: string;
+    transport_rp?: string;
+    transport_pv?: string;
+    transport_fo?: string;
   };
+  /** Transporte escolhido no orçamento, com a descrição do SICRO. */
+  transports?: { via: string; code: string; description: string }[];
+  transport_reference_date?: string | null;
   bdi: { budget_bdi_id: number; name: string; factor: string; percent: string } | null;
   budget_bdis: { id: number; name: string }[];
   adjustment_index: { id: number; name: string; label: string } | null;
   origins: ApiAsphaltOrigin[];
   materials: ApiAsphaltMaterial[];
   messages: string[];
+  /** Só na resposta de criar as composições. */
+  created?: {
+    material_code: string;
+    kind: ApiAsphaltCompositionKind;
+    id: number;
+    code: string;
+    description: string;
+    service_id: number | null;
+    budget_composition_id: number | null;
+    warnings: string[];
+  };
 }
 
 export interface ApiAsphaltConfigInput {
   budget_bdi_id?: number | null;
   adjustment_index_id?: number | null;
   destination?: string;
+  /** Latitude e longitude vão juntas (ou ambas nulas). */
+  destination_latitude?: string | null;
+  destination_longitude?: string | null;
+  route_factor?: string;
+  transport_ln?: string;
+  transport_rp?: string;
+  transport_pv?: string;
+  transport_fo?: string;
 }
 
 export interface ApiAsphaltRouteInput {
@@ -559,4 +929,483 @@ export interface ApiAsphaltRouteInput {
   km_rp: string;
   km_pv: string;
   km_fo: string;
+}
+
+
+// ==========================================================
+// TRANSPORTE DE UMA COMPOSIÇÃO (detalhe da composição, UC10)
+// ==========================================================
+
+export interface ApiCompositionTransportLine {
+  item_code: string;
+  item_description: string;
+  item_unit: string;
+  via: ApiTransportVia;
+  /** t por unidade da composição. */
+  factor: string;
+  km: string;
+  transport_code: string;
+  transport_description: string;
+  transport_unit: string;
+  /** R$/t·km; null sem rota ou sem preço. */
+  transport_unit_cost: string | null;
+  /** R$ por unidade da composição; null sem rota ou sem preço. */
+  cost: string | null;
+  has_route: boolean;
+}
+
+export interface ApiCompositionTransport {
+  mode: ApiTransportMode;
+  service: { id: number; code: string; description: string };
+  composition_id: string;
+  reference_base_date: string;
+  lines: ApiCompositionTransportLine[];
+  /** Soma das linhas: o que o modo EMBEDDED soma ao custo unitário. */
+  transport_unit_cost: string;
+  issues: ApiBudgetCalculationIssue[];
+}
+
+
+// ==========================================================
+// COMENTÁRIOS DE REVISÃO DO ORÇAMENTO
+// ==========================================================
+
+export type ApiCommentStatus = 'OPEN' | 'ACCEPTED' | 'REJECTED';
+
+export interface ApiBudgetComment {
+  id: number;
+  budget_id: number;
+  service_id: number | null;
+  service_code: string | null;
+  budget_composition_id: number | null;
+  composition_id: string | null;
+  text: string;
+  author_email: string;
+  status: ApiCommentStatus;
+  response: string;
+  resolved_by_email: string;
+  resolved_at: string | null;
+  created_at: string;
+}
+
+export interface ApiBudgetCommentInput {
+  text: string;
+  service_id?: number | null;
+  budget_composition_id?: number | null;
+}
+
+
+
+/*
+ * Planos de trabalho (UC12). A estrutura é a do orçamento (grupos, serviços
+ * e composições); o plano guarda as medições de cada serviço e tem um
+ * cronograma próprio. Com quantity_source=WORK_PLANS a quantidade de cada
+ * serviço do orçamento é a soma dos planos.
+ */
+export type ApiQuantitySource = 'MANUAL' | 'WORK_PLANS';
+export type ApiWorkPlanMode = 'INDEPENDENT' | 'REPEAT';
+export type ApiQuantityMode = 'INVENTORY_X_EFFORT' | 'DIRECT';
+export type ApiEffortSource = 'MANUAL' | 'NER';
+
+export interface ApiWorkPlanStructureService {
+  id: number;
+  group_id: number | null;
+  code: string;
+  description: string;
+  unit: string;
+  quantity: string;
+  compositions: {
+    id: number;
+    composition_id: string;
+    reference_base_date: string;
+    factor: string;
+    /** FIT configurado na composição do orçamento, compartilhado por todos os planos. */
+    fit_applies?: boolean;
+  }[];
+}
+
+export interface ApiWorkPlanSummary {
+  id: number;
+  name: string;
+  start_date: string;
+  end_date: string;
+  mode: ApiWorkPlanMode;
+  source_plan_id: number | null;
+  source_plan_name: string | null;
+  measured_services: number;
+  has_schedule: boolean;
+}
+
+export interface ApiWorkPlanMeasurement {
+  service_id: number;
+  /** Medição herdada do plano repetido. */
+  inherited: boolean;
+  quantity_mode: ApiQuantityMode;
+  inventory_quantity: string;
+  inventory_unit: string;
+  effort_source: ApiEffortSource;
+  effort_level: string;
+  effort_unit: string;
+  direct_quantity: string;
+  justification: string;
+  quantity: string;
+  compositions: { id: number; quantity: string }[];
+}
+
+export interface ApiPlanIssue {
+  code: string;
+  severity: string;
+  entity_id?: string;
+  entity?: string;
+  message: string;
+}
+
+export interface ApiWorkPlanStructure {
+  budget_id: number;
+  budget_status: ApiBudgetStatus;
+  quantity_source: ApiQuantitySource;
+  ner: string | null;
+  groups: ApiBudgetServiceGroup[];
+  services: ApiWorkPlanStructureService[];
+  /** Serviços do orçamento cuja quantidade (soma dos planos) mudou. */
+  budget_quantities_changed?: number[];
+}
+
+export interface ApiBudgetWorkPlans extends ApiWorkPlanStructure {
+  plans: ApiWorkPlanSummary[];
+}
+
+export interface ApiWorkPlanDetail extends ApiWorkPlanStructure {
+  plan: ApiWorkPlanSummary & { measurements: ApiWorkPlanMeasurement[] };
+  issues: ApiPlanIssue[];
+}
+
+export interface ApiWorkPlanInput {
+  name?: string;
+  start_date?: string;
+  end_date?: string;
+  mode?: ApiWorkPlanMode;
+  source_plan_id?: number | null;
+}
+
+export interface ApiWorkPlanMeasurementInput {
+  service_id: number;
+  remove?: boolean;
+  quantity_mode?: ApiQuantityMode;
+  inventory_quantity?: string;
+  inventory_unit?: string;
+  effort_source?: ApiEffortSource;
+  effort_level?: string;
+  effort_unit?: string;
+  direct_quantity?: string;
+  justification?: string;
+}
+
+
+/* 13, passo 1: valores de insumo do orçamento. */
+
+export type ApiInputGroup = 'MA' | 'MO' | 'EQ';
+export type ApiInputClassification = '' | 'PR' | 'IM';
+
+export interface ApiBudgetInputValueInput {
+  code: string;
+  group: ApiInputGroup;
+  classification?: ApiInputClassification;
+  value: string;
+  description?: string;
+  unit?: string;
+  justification?: string;
+}
+
+export interface ApiBudgetInputValue {
+  id: number;
+  budget_id: number;
+  code: string;
+  group: ApiInputGroup;
+  classification: ApiInputClassification;
+  description: string;
+  unit: string;
+  value: string;
+  sicro_value: string | null;
+  difference_percent: string | null;
+  source: 'MANUAL' | 'QUOTATION';
+  budget_quotation_id: number | null;
+  justification: string;
+  updated_by_user_id: number | null;
+  created_at: string;
+  updated_at: string;
+}
+
+/** Cotações: grupo do item do SICRO substituído (AX: atividade auxiliar). */
+export type ApiSubstitutionGroup = 'EQ' | 'MA' | 'MO' | 'AX';
+
+/** ASPHALT: preço recalculado pela tela de materiais asfálticos a cada cálculo. */
+export type ApiSubstitutionSource = 'QUOTATION' | 'ASPHALT';
+
+/** Insumo novo que substitui um item do SICRO em todo o orçamento. */
+export interface ApiInputSubstitution {
+  id: number;
+  budget_id: number;
+  group: ApiSubstitutionGroup;
+  source?: ApiSubstitutionSource;
+  sicro_code: string;
+  sicro_description: string;
+  sicro_unit: string;
+  code: string;
+  description: string;
+  value: string | null;
+  productive_value: string | null;
+  unproductive_value: string | null;
+  supplier: string;
+  quoted_at: string | null;
+  source_document: string;
+  justification: string;
+  updated_by_user_id: number | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ApiInputSubstitutions {
+  budget_id: number;
+  budget_status: string;
+  results: ApiInputSubstitution[];
+}
+
+export interface ApiInputSubstitutionChanges {
+  /** Vazio: o budget-engine gera (CT-EQ-001...). */
+  code?: string;
+  description?: string;
+  value?: string | null;
+  productive_value?: string | null;
+  unproductive_value?: string | null;
+  supplier?: string;
+  quoted_at?: string | null;
+  source_document?: string;
+  justification?: string;
+}
+
+export interface ApiInputSubstitutionInput extends ApiInputSubstitutionChanges {
+  group: ApiSubstitutionGroup;
+  source?: ApiSubstitutionSource;
+  sicro_code: string;
+  sicro_description?: string;
+  sicro_unit?: string;
+  description: string;
+}
+
+export interface ApiBudgetInputValues {
+  budget_id: number;
+  budget_status: string;
+  results: ApiBudgetInputValue[];
+  /** 13, passo 3: cópias do SICRO feitas na finalização (fora de results). */
+  finalization_copies?: number;
+}
+
+
+/* 13, passo 2: estruturas de composição do orçamento. */
+
+export type ApiStructureGroup = 'EQ' | 'MO' | 'MA' | 'AX' | 'TF' | 'LN' | 'RP' | 'PV' | 'FO';
+export type ApiStructureItemStatus = 'UNCHANGED' | 'CHANGED' | 'ADDED';
+
+export interface ApiStructureItemInput {
+  input_group: ApiStructureGroup;
+  code: string;
+  description: string;
+  unit: string;
+  quantity: string;
+  input_use: string | null;
+  /** Transporte (LN, RP, PV, FO): item transportado (material ou produto de auxiliar). */
+  proprietary_item?: string;
+}
+
+export interface ApiStructureItem extends ApiStructureItemInput {
+  id: number;
+  sicro_quantity: string | null;
+  sicro_input_use: string | null;
+  status: ApiStructureItemStatus;
+}
+
+export interface ApiRemovedStructureItem {
+  input_group: ApiStructureGroup;
+  code: string;
+  description: string;
+  unit: string;
+  sicro_quantity: string;
+}
+
+export interface ApiCompositionStructureSummary {
+  id: number;
+  budget_id: number;
+  code: string;
+  reference_base_date: string;
+  description: string;
+  unit: string;
+  production: string;
+  fic: string;
+  sicro_production: string;
+  sicro_fic: string;
+  changed: boolean;
+  changed_items: number;
+  justification: string;
+  updated_by_user_id: number | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ApiCompositionStructure extends ApiCompositionStructureSummary {
+  budget_status: string;
+  used_by_services: string[];
+  items: ApiStructureItem[];
+  removed: ApiRemovedStructureItem[];
+}
+
+export interface ApiCompositionStructures {
+  budget_id: number;
+  budget_status: string;
+  results: ApiCompositionStructureSummary[];
+  /** 13, passo 3: cópias do SICRO feitas na finalização (fora de results). */
+  finalization_copies?: number;
+}
+
+export interface ApiCompositionStructureUpdate {
+  production?: string;
+  fic?: string;
+  justification?: string;
+  items?: ApiStructureItemInput[];
+}
+
+
+// ==========================================================
+// ITENS PRÓPRIOS (UC-19): fora do SICRO, preço por projeto
+// ==========================================================
+
+export type ApiOwnItemKind = 'MA' | 'EQ' | 'MO' | 'CO';
+
+export interface ApiOwnItem {
+  id: number;
+  kind: ApiOwnItemKind;
+  kind_label: string;
+  code: string;
+  description: string;
+  unit: string;
+  /** Material: t por unidade (transportes). */
+  unit_mass: string | null;
+  active: boolean;
+  /** Nulo: item pessoal do dono. */
+  team_id: number | null;
+  owner_user_id: number | null;
+  /** Tem preço em algum projeto ou é usado em estrutura: não muda o código nem é excluído. */
+  in_use: boolean;
+  updated_at: string;
+}
+
+export interface ApiOwnItemInput {
+  kind?: ApiOwnItemKind;
+  code?: string;
+  description?: string;
+  unit?: string;
+  unit_mass?: string | null;
+  team_id?: number | null;
+  active?: boolean;
+}
+
+export interface ApiOwnItemPrice {
+  price_date: string;
+  /** Nulo: IGP-DI. */
+  adjustment_index_id: number | null;
+  value: string | null;
+  productive_value: string | null;
+  unproductive_value: string | null;
+  source: string;
+  updated_at: string;
+}
+
+export interface ApiOwnItemWithPrice extends ApiOwnItem {
+  price: ApiOwnItemPrice | null;
+}
+
+export interface ApiProjectOwnItemPrices {
+  project_id: number;
+  team_id: number | null;
+  items: ApiOwnItemWithPrice[];
+}
+
+export interface ApiOwnItemPriceInput {
+  price_date: string;
+  adjustment_index_id: number | null;
+  value?: string | null;
+  productive_value?: string | null;
+  unproductive_value?: string | null;
+  source?: string;
+}
+
+/** Item da composição própria (UC-19, passo 2): mesmo formato do 13.2. */
+export interface ApiOwnCompositionItem {
+  input_group: string;
+  code: string;
+  description: string;
+  unit: string;
+  quantity: string;
+  input_use: string | null;
+  proprietary_item?: string;
+  /** Item próprio do domínio (descrição e unidade vêm do cadastro). */
+  own?: boolean;
+}
+
+export interface ApiOwnCompositionStructure extends ApiOwnItem {
+  production: string | null;
+  fic: string | null;
+  composition_group: string;
+  items: ApiOwnCompositionItem[];
+}
+
+export interface ApiOwnCompositionInput {
+  production: string;
+  fic: string;
+  composition_group: string;
+  items: Omit<ApiOwnCompositionItem, 'own'>[];
+}
+
+// ==========================================================
+// RELATÓRIOS (planilha XLSX)
+// ==========================================================
+
+export type ApiReportStatus = 'PENDING' | 'RUNNING' | 'DONE' | 'FAILED';
+
+export interface ApiBudgetReport {
+  id: number;
+  budget_id: number;
+  format: 'XLSX';
+  sections: string[];
+  status: ApiReportStatus;
+  status_label: string;
+  /** Etapa atual ("Composições: 12 de 40") ou o motivo da falha. */
+  progress: string;
+  /** Avisos da geração (seção que não saiu, composição que não calculou). */
+  messages: string[];
+  filename: string;
+  size: number;
+  composition_count: number;
+  created_by_user_id: number | null;
+  created_at: string;
+  started_at: string | null;
+  finished_at: string | null;
+}
+
+export interface ApiReportSection {
+  code: string;
+  label: string;
+}
+
+export interface ApiBudgetReports {
+  budget_id: number;
+  sections: ApiReportSection[];
+  reports: ApiBudgetReport[];
+}
+
+export interface ApiReportFile {
+  filename: string;
+  content_type: string;
+  size: number;
+  content_base64: string;
 }

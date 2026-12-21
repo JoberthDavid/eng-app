@@ -142,3 +142,8 @@ tr.muted-row > td {
 .freight-editor .field-hint {
   flex-basis: 100%;
 }
+
+.new-location-button {
+  align-self: flex-start;
+  margin-top: var(--space-2);
+}
