@@ -16,7 +16,7 @@ import {
 } from '@angular/forms';
 
 import { apiErrorMessage } from '../../core/api/api-error';
-import { Bdi } from '../../models/bdi.model';
+import { Bdi, BdiResult } from '../../models/bdi.model';
 import { Budget, BudgetBdi } from '../../models/budget.model';
 import { BdiService } from '../../services/bdi.service';
 import { ProjectService } from '../../services/project.service';
@@ -99,6 +99,10 @@ export class BudgetBdiPageComponent implements OnInit {
   /** BDI completo já retornado pelo catálogo, incluindo parcelas e memória calculada. */
   bdiDetails(link: BudgetBdi): Bdi | undefined {
     return this.bdiCatalog.find(bdi => bdi.id === link.bdiId);
+  }
+
+  calculatedQuota(detail: Bdi, quotaId: number): BdiResult['quotas'][number] | undefined {
+    return detail.result?.quotas.find(item => item.id === quotaId);
   }
 
   formatPercent(value: string | number | null | undefined): string {
