@@ -50,6 +50,7 @@ export interface ApiBudgetComposition {
   id: number;
   label: number;
   composition_id: string;
+  unit?: string;
   reference_base_date: string;
   factor: string;
   budget_bdi_id: number | null;
@@ -199,6 +200,7 @@ export interface ApiBudgetServiceInput {
 
 export interface ApiBudgetCompositionInput {
   composition_id: string;
+  unit: string;
   reference_base_date: string;
   factor: string;
   budget_bdi_id?: number;
