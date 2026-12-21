@@ -406,7 +406,6 @@
           <thead>
             <tr>
               <th scope="col">Código</th>
-              <th scope="col">Grupo</th>
               <th scope="col">Descrição</th>
               <th scope="col">Unidade</th>
               <th scope="col" class="numeric">Quantidade</th>
@@ -422,7 +421,7 @@
             @for (section of serviceSections; track section.group?.id ?? 'none') {
               <tr class="budget-group-row"
                 [attr.data-testid]="'budget-group-' + (section.group?.code ?? 'none')">
-                <th scope="rowgroup" [attr.colspan]="editsStructure ? 7 : 6">
+                <th scope="rowgroup" [attr.colspan]="editsStructure ? 6 : 5">
                   <span class="budget-group-title">
                     {{ section.group ? section.group.code + ' — ' + section.group.description : 'Sem grupo' }}
                   </span>
@@ -451,10 +450,6 @@
 
                     <strong>{{ service.code }}</strong>
                   </button>
-                </td>
-
-                <td [attr.title]="groupTitle(service)" [attr.data-testid]="'service-group-' + service.code">
-                  {{ groupLabel(service) }}
                 </td>
 
                 <td>
@@ -508,7 +503,7 @@
               </tr>
               @if (expandedServiceCode === service.code) {
   <tr class="composition-detail-row">
-    <td [attr.colspan]="editsStructure ? 7 : 6">
+    <td [attr.colspan]="editsStructure ? 6 : 5">
 
       <div class="composition-detail">
 
