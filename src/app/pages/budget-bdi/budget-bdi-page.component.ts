@@ -96,6 +96,25 @@ export class BudgetBdiPageComponent implements OnInit {
     return this.budget?.status === 'FINALIZED';
   }
 
+  /** BDI completo já retornado pelo catálogo, incluindo parcelas e memória calculada. */
+  bdiDetails(link: BudgetBdi): Bdi | undefined {
+    return this.bdiCatalog.find(bdi => bdi.id === link.bdiId);
+  }
+
+  formatPercent(value: string | number | null | undefined): string {
+    if (value === null || value === undefined || value === '') {
+      return '—';
+    }
+    const amount = Number(value);
+    return Number.isFinite(amount)
+      ? amount.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 4 }) + ' %'
+      : '—';
+  }
+
+  bdiBaseLabel(base: 'CD' | 'PV'): string {
+    return base === 'CD' ? 'Custo direto' : 'Preço de venda';
+  }
+
   /** BDIs cadastrados que ainda não estão no orçamento. */
   get unlinkedBdis(): Bdi[] {
     const linked = new Set(this.budget?.bdis.map(link => link.bdiId) ?? []);
