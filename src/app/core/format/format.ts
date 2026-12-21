@@ -88,8 +88,8 @@ function numberFormat(min: number, max: number, grouping: boolean): Intl.NumberF
  * Número em pt-BR com `minDigits` a `maxDigits` casas (padrão: fixas).
  * Vazio ou não numérico: "—".
  *
- * Casas usadas nas telas: quantidade 0–4 (5 na composição, como o SICRO),
- * km 0–3, índice de reajuste 3, fator de conversão e peso do NER 6.
+ * Casas usadas nas telas: quantidade 3, fator do orçamento 10, km 0–3,
+ * índice de reajuste 3, fator de conversão e peso do NER 6.
  */
 export function formatNumber(
   value: string | number | null | undefined,

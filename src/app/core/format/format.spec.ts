@@ -38,6 +38,13 @@ describe('formatNumber e formatPercent', () => {
     expect(formatNumber(0.1234567, 6)).toBe('0,123457');
   });
 
+  it('formata quantidades com 3 casas e fatores do orçamento com 10 casas', () => {
+    expect(formatNumber('6739.200000000001', 3, 3)).toBe('6.739,200');
+    expect(formatNumber('6739', 3, 3)).toBe('6.739,000');
+    expect(formatNumber('1', 10, 10)).toBe('1,0000000000');
+    expect(formatNumber('1.1234567891', 10, 10)).toBe('1,1234567891');
+  });
+
   it('sem separador de milhar para campos de formulário', () => {
     expect(formatNumber(1234.5, 0, 3, { grouping: false })).toBe('1234,5');
   });
