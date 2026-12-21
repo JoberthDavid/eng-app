@@ -126,7 +126,7 @@ export class BudgetPageComponent {
   readonly compositionEditForm = new FormGroup({
     factor: new FormControl(1, {
       nonNullable: true,
-      validators: [Validators.required, Validators.min(0.000001)],
+      validators: [Validators.required, Validators.min(0.0000000001)],
     }),
     budgetBdiId: new FormControl('', { nonNullable: true }),
   });
@@ -961,6 +961,16 @@ export class BudgetPageComponent {
 
   /** Data-base em MM/AAAA (core/format). */
   readonly formatMonthYear = formatMonthYear;
+
+  /** Quantidade do orçamento: precisão visual fixa de três casas decimais. */
+  formatQuantity(value: string | number | null | undefined): string {
+    return formatNumber(value, 3, 3);
+  }
+
+  /** Fator da composição: precisão visual fixa de dez casas decimais. */
+  formatFactor(value: string | number | null | undefined): string {
+    return formatNumber(value, 10, 10);
+  }
 
   formatMoney(value: string): string {
     const normalizedValue = value.trim();

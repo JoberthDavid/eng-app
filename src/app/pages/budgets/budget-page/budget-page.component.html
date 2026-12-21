@@ -459,7 +459,7 @@
                 </td>
 
                 <td class="numeric">
-                  {{ service.quantity }}
+                  {{ formatQuantity(service.quantity) }}
                 </td>
 
               <td class="numeric">
@@ -566,7 +566,7 @@
                         class="inline-input"
                         type="number"
                         min="0"
-                        step="any"
+                        step="0.0000000001"
                         aria-label="Fator da composição"
                         formControlName="factor"
                       />
@@ -588,7 +588,7 @@
                   } @else {
 
                     <td class="numeric">
-                      {{ composition.factor }}
+                      {{ formatFactor(composition.factor) }}
                     </td>
 
                     <td>
@@ -614,7 +614,7 @@
                   }
 
                   <td class="numeric">
-                    {{ composition.quantity }}
+                    {{ formatQuantity(composition.quantity) }}
                   </td>
 
                   <td class="numeric">
