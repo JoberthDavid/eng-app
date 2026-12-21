@@ -581,9 +581,9 @@ export class BudgetCompositionFormComponent implements OnInit {
     this.compositionService.calculate(request).pipe(refreshView(this.cdr)).subscribe({
       next: (response) => {
         /*
-         * O custo unitário vem do backend; o orçamento guarda
-         * só código, data de referência e fator. A quantidade
-         * (serviço × fator) é montada no mapeamento.
+         * O custo unitário vem do backend; o orçamento guarda código,
+         * unidade, data de referência e fator. A quantidade (serviço × fator)
+         * é montada no mapeamento.
          */
         this.sicroCatalog
           .compositionUnit(response.composition_id, response.reference_base_date)
