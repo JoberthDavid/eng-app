@@ -96,7 +96,7 @@ describe('BudgetBdiPageComponent', () => {
     await setUp(apiBudgetFixture({ bdis: [LINK] }));
     fixture.detectChanges();
 
-    const text = fixture.nativeElement.textContent.replace(/\\s+/g, ' ');
+    const text = fixture.nativeElement.textContent.replace(/\s+/g, ' ');
     expect(text).toContain('MEMÓRIA DO BDI');
     expect(text).toContain('ADMINISTRAÇÃO CENTRAL');
     expect(text).toContain('LUCRO');
