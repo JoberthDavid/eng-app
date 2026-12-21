@@ -22,6 +22,7 @@ import {
   BudgetStatus,
   QuantitySource,
   ServiceItem,
+  ServiceGroup,
   CompositionCatalogItem,
   CompositionItem,
 } from '../../../models/budget.model';
@@ -214,14 +215,19 @@ export class BudgetPageComponent {
     return this.budget?.serviceGroups ?? [];
   }
 
-  groupLabel(service: ServiceItem): string {
-    const group = this.serviceGroups.find((item) => item.id === service.groupId);
-    return group ? group.code : '—';
-  }
-
-  groupTitle(service: ServiceItem): string {
-    const group = this.serviceGroups.find((item) => item.id === service.groupId);
-    return group ? `${group.code} — ${group.description}` : 'Sem grupo';
+  /** Serviços organizados visualmente sob o grupo-pai; sem grupo fica ao final. */
+  get serviceSections(): { group: ServiceGroup | null; services: ServiceItem[] }[] {
+    const services = this.budget?.services ?? [];
+    const sections: { group: ServiceGroup | null; services: ServiceItem[] }[] =
+      this.serviceGroups.map((group) => ({
+        group,
+        services: services.filter((service) => service.groupId === group.id),
+      }));
+    const ungrouped = services.filter((service) => !service.groupId);
+    if (ungrouped.length) {
+      sections.push({ group: null, services: ungrouped });
+    }
+    return sections;
   }
 
   openGroupForm(): void {
