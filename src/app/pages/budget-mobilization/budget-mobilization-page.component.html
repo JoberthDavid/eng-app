@@ -53,25 +53,6 @@
       <p class="alert alert--warning" role="status">{{ issue.message }}</p>
     }
 
-    <section class="summary" data-testid="mobilization-summary">
-      <article class="summary-card">
-        <span>Equipamentos a mobilizar</span>
-        <strong>{{ moving }} de {{ data.equipments.length }}</strong>
-      </article>
-      <article class="summary-card">
-        <span>Mobilização</span>
-        <strong>{{ data.mobilization_cost === null ? '—' : money(data.mobilization_cost) }}</strong>
-      </article>
-      <article class="summary-card">
-        <span>Desmobilização</span>
-        <strong>{{ data.demobilization_cost === null ? '—' : money(data.demobilization_cost) }}</strong>
-      </article>
-      <article class="summary-card">
-        <span>Total</span>
-        <strong data-testid="mobilization-total">{{ data.total_cost === null ? '—' : money(data.total_cost) }}</strong>
-      </article>
-    </section>
-
     <!-- COMPOSIÇÃO NO ORÇAMENTO -->
     <section class="table-card composition-card" aria-labelledby="composition-title"
              data-testid="mobilization-composition">
@@ -225,16 +206,10 @@
             <thead>
               <tr>
                 <th scope="col">Equipamento</th>
-                <th scope="col" class="numeric">CHP / CHI</th>
                 <th scope="col" class="numeric">Qtd.</th>
                 <th scope="col">Modo</th>
                 <th scope="col">Transportador</th>
                 <th scope="col" class="numeric">Horas por viagem</th>
-                <th scope="col" class="numeric">Por viagem</th>
-                <th scope="col" class="numeric">Mob. + desmob.</th>
-                @if (!readOnly) {
-                  <th scope="col"><span class="visually-hidden">Ações</span></th>
-                }
               </tr>
             </thead>
             <tbody>
@@ -244,10 +219,6 @@
                   <td>
                     <span class="code">{{ item.code }}</span>{{ item.description }}
                     <small class="muted">Composições {{ item.composition_codes.join(', ') }}</small>
-                  </td>
-                  <td class="numeric nowrap">
-                    {{ money(item.productive_price) }}<br />
-                    <small class="muted">{{ money(item.unproductive_price) }}</small>
                   </td>
                   <td class="numeric">
                     <input type="text" inputmode="numeric" class="cell-input quantity-input"
@@ -289,20 +260,6 @@
                       —
                     }
                   </td>
-                  <td class="numeric nowrap">{{ item.trip_cost === null ? '—' : money(item.trip_cost) }}</td>
-                  <td class="numeric nowrap">
-                    <strong>{{ item.total_cost === null ? '—' : money(item.total_cost) }}</strong>
-                  </td>
-                  @if (!readOnly) {
-                    <td class="actions">
-                      @if (!item.default && !dirty.has(item.code)) {
-                        <button type="button" class="table-action" [disabled]="saving"
-                                [attr.data-testid]="'reset-' + item.code" (click)="reset(item)">
-                          Padrão
-                        </button>
-                      }
-                    </td>
-                  }
                 </tr>
               }
             </tbody>
@@ -311,9 +268,8 @@
       }
 
       <p class="form-hint formula">
-        Em conjunto transportador: (2 × ida + carga e descarga) × CHP do transportador +
-        (ida + carga e descarga) × CHI do equipamento, que fica parado. Por meios próprios:
-        ida × CHP do equipamento. Um transportador leva um equipamento por viagem; a
+        Em conjunto transportador: (2 × ida + carga e descarga) × CHP do transportador.
+        Por meios próprios: ida × CHP do equipamento. Um transportador leva um equipamento por viagem; a
         desmobilização custa o mesmo que a mobilização.
       </p>
     </section>
