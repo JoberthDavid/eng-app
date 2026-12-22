@@ -893,6 +893,7 @@ export interface ApiBudgetAsphaltMaterials {
     transport_rp?: string;
     transport_pv?: string;
     transport_fo?: string;
+    material_products?: Record<string, { product_id: number | null; product_name?: string }>;
   };
   /** Transporte escolhido no orçamento, com a descrição do SICRO. */
   transports?: { via: string; code: string; description: string }[];
