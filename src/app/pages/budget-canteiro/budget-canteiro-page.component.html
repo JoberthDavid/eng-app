@@ -20,7 +20,13 @@
       <div class="facts">
         <label>Natureza do canteiro <output>Conservação rodoviária · fixa</output></label>
         <label>Prazo da obra (P) <output>{{ canteiro.duration_months ?? 'Sem cronograma' }} meses</output></label>
-        <label>Extensão do segmento <output>{{ segmentLength === null ? 'Informe a extensão manualmente' : format(segmentLength) + ' km' }}</output></label>
+        <label>Extensão do segmento
+          @if (canteiro.segment_length_km !== null) {
+            <output>{{ format(canteiro.segment_length_km) }} km · derivada do SNV</output>
+          } @else {
+            <input aria-label="Extensão do segmento em quilômetros" type="number" min="0.001" step="0.001" [value]="manualSegmentLengthKm ?? ''" (input)="setManualSegmentLength($event)">
+          }
+        </label>
         <label>Coeficiente Cp <output>{{ cp === null ? '—' : format(cp, 4) }}</output></label>
         <label>Relação AC / AT <output>50% · fixa</output></label>
         <label>FEAT <output>3% · fixo</output></label>
