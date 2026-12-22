@@ -238,8 +238,10 @@ describe('BituminousMaterialsPageComponent', () => {
   }
 
   /** Serviços do orçamento (pedidos ao abrir a tela e depois de gravar). */
-  const flushBudget = (body: object = BUDGET) =>
+  const flushBudget = (body: object = BUDGET) => {
+    if (!http) return;
     http.match((r) => r.url === BUDGET_URL).forEach((request) => request.flush(body));
+  };
 
   const flushGet = (body: ApiBudgetAsphaltMaterials = DATA) => {
     flushBudget();
