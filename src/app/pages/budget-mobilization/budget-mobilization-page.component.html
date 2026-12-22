@@ -53,25 +53,6 @@
       <p class="alert alert--warning" role="status">{{ issue.message }}</p>
     }
 
-    <section class="summary" data-testid="mobilization-summary">
-      <article class="summary-card">
-        <span>Equipamentos a mobilizar</span>
-        <strong>{{ moving }} de {{ data.equipments.length }}</strong>
-      </article>
-      <article class="summary-card">
-        <span>Mobilização</span>
-        <strong>{{ data.mobilization_cost === null ? '—' : money(data.mobilization_cost) }}</strong>
-      </article>
-      <article class="summary-card">
-        <span>Desmobilização</span>
-        <strong>{{ data.demobilization_cost === null ? '—' : money(data.demobilization_cost) }}</strong>
-      </article>
-      <article class="summary-card">
-        <span>Total</span>
-        <strong data-testid="mobilization-total">{{ data.total_cost === null ? '—' : money(data.total_cost) }}</strong>
-      </article>
-    </section>
-
     <!-- COMPOSIÇÃO NO ORÇAMENTO -->
     <section class="table-card composition-card" aria-labelledby="composition-title"
              data-testid="mobilization-composition">
@@ -287,9 +268,8 @@
       }
 
       <p class="form-hint formula">
-        Em conjunto transportador: (2 × ida + carga e descarga) × CHP do transportador +
-        (ida + carga e descarga) × CHI do equipamento, que fica parado. Por meios próprios:
-        ida × CHP do equipamento. Um transportador leva um equipamento por viagem; a
+        Em conjunto transportador: (2 × ida + carga e descarga) × CHP do transportador.
+        Por meios próprios: ida × CHP do equipamento. Um transportador leva um equipamento por viagem; a
         desmobilização custa o mesmo que a mobilização.
       </p>
     </section>
