@@ -143,19 +143,23 @@ describe('BudgetMobilizationPageComponent', () => {
     expect(decimalValue('abc', 2)).toBeNull();
   });
 
-  it('mostra totais, rota e equipamentos com o custo de cada um', fakeAsync(() => {
+  it('mostra rota e equipamentos sem cards de resumo ou colunas de custos', fakeAsync(() => {
     setup(WRITER);
     flushGet();
     tick();
     fixture.detectChanges();
-    const summary = element('[data-testid="mobilization-summary"]').textContent ?? '';
-    expect(summary).toContain('2 de 2');
-    expect(element('[data-testid="mobilization-total"]').textContent).toContain('5.140,86');
+    expect(element('[data-testid="mobilization-summary"]')).toBeNull();
+    expect(element('[data-testid="mobilization-total"]')).toBeNull();
     expect(element<HTMLInputElement>('[data-testid="km-pv"]').value).toBe('80');
     expect(element<HTMLInputElement>('[data-testid="speed-pv"]').value).toBe('40');
     const table = element('[data-testid="equipments-table"]').textContent ?? '';
     expect(table).toContain('Motoniveladora');
-    expect(table).toContain('4.340,86');
+    expect(table).toContain('Caminhão basculante');
+    expect(table).not.toContain('CHP / CHI');
+    expect(table).not.toContain('Por viagem');
+    expect(table).not.toContain('Mob. + desmob.');
+    expect(table).not.toContain('4.340,86');
+    expect(table).not.toContain('Ações');
     // Por meios próprios não tem transportador.
     expect(element('[data-testid="transporter-E9571"]')).toBeNull();
     expect(text()).toContain('Tempo de ida: 2,00 h');
@@ -208,16 +212,14 @@ describe('BudgetMobilizationPageComponent', () => {
     expect(element('[data-testid="quantity-E9524"]').classList).toContain('invalid');
   }));
 
-  it('volta um equipamento alterado aos padrões', () => {
+  it('não exibe ações por equipamento na tabela', () => {
     setup(WRITER);
     flushGet({
       ...REPORT,
       equipments: [equipment({ default: false, quantity: 3 })],
     });
-    element<HTMLButtonElement>('[data-testid="reset-E9524"]').click();
-    const request = http.expectOne(SAVE_URL);
-    expect(request.request.body).toEqual({ budget_id: 1, equipments: [{ code: 'E9524', default: true }] });
-    request.flush(REPORT);
+    expect(element('[data-testid="reset-E9524"]')).toBeNull();
+    expect(element('[data-testid="equipments-table"] .actions')).toBeNull();
   });
 
   it('origem pelo local cadastrado nas ocorrências', () => {
@@ -256,7 +258,8 @@ describe('BudgetMobilizationPageComponent', () => {
       ] as never,
     });
     expect(text()).toContain('falta o CHP do transportador');
-    expect(element('[data-testid="mobilization-total"]').textContent?.trim()).toBe('—');
+    expect(element('[data-testid="mobilization-total"]')).toBeNull();
+    expect(element('[data-testid="mobilization-summary"]')).toBeNull();
   });
 
   it('cria a composição sem outras mudanças e mostra o código, o serviço e os avisos', fakeAsync(() => {
