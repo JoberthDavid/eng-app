@@ -40,7 +40,7 @@
               <td>{{ row.name }}</td><td>{{ row.container_code }} · {{ row.container_description }}</td>
               <td class="number">{{ format(row.unit_area_m2) }} m²</td>
               <td><input aria-label="Quantidade {{ row.name }}" type="number" min="0" step="1" [value]="row.quantity" (input)="setQuantity(row, $event)"></td>
-              <td class="number">{{ format(row.quantity * Number(row.unit_area_m2)) }} m²</td>
+              <td class="number">{{ format(rowArea(row)) }} m²</td>
             </tr>
           }
         </tbody>
