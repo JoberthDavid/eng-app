@@ -367,8 +367,8 @@ describe('NerPageComponent aberto a partir de um orçamento', () => {
     component.ngOnInit();
 
     expect(component.calculationResult?.id).toBe(mockResponse.id);
-    expect(component.latitude).toBe(-15.78);
-    expect(component.longitude).toBe(-47.93);
+    expect(component.latitude).toBe(Number(mockResponse.location.latitude));
+    expect(component.longitude).toBe(Number(mockResponse.location.longitude));
     expect(component.stationCount).toBe(2);
     expect(component.adjustment).toBe(0);
     expect(component.stations.length).toBe(2);
