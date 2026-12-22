@@ -418,7 +418,7 @@
                       class="secondary-action"
                       [attr.data-testid]="'map-anp-product-' + product.id"
                       [disabled]="readOnly || saving || !mappingMaterialCode"
-                      (click)="saveProductMapping(report.materials.find(item => item.code === mappingMaterialCode)!, product)"
+                      (click)="saveProductMapping(mappingMaterial()!, product)"
                     >
                       Vincular a {{ mappingMaterialCode || '…' }}
                     </button>
