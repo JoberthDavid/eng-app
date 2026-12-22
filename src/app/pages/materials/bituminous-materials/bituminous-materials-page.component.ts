@@ -22,6 +22,7 @@ import {
   ApiAsphaltMaterial,
   ApiAsphaltOrigin,
   ApiAsphaltOriginPrice,
+  ApiAsphaltProduct,
   ApiAsphaltRouteInput,
   ApiBudgetAsphaltMaterials,
   ApiBudgetService,
@@ -184,6 +185,17 @@ export class BituminousMaterialsPageComponent implements OnInit {
   readonly search = signal('');
 
   readonly onlyAdopted = signal(false);
+
+  /** Vínculo explícito entre um material SICRO e um produto ANP. */
+  mappingMaterialCode = '';
+
+  productSearch = '';
+
+  products: ApiAsphaltProduct[] = [];
+
+  productSearchLoading = false;
+
+  productSearchError = '';
 
   indexOptions: IndexSeriesOption[] = [];
 
@@ -753,9 +765,51 @@ export class BituminousMaterialsPageComponent implements OnInit {
   }
 
   materialsOf(origin: ApiAsphaltOrigin): string {
-    return origin.material_codes.length
-      ? origin.material_codes.join(', ')
+    return origin.product_ids.length
+      ? origin.product_ids.map((id) => this.productName(id)).join(', ')
       : 'Todos';
+  }
+
+  productName(productId: number): string {
+    const found = this.data()?.materials.find((material) => material.anp_product_id === productId);
+    return found?.anp_product_name ?? `Produto ANP ${productId}`;
+  }
+
+  searchProducts(): void {
+    if (!this.budgetId || this.productSearch.trim().length < 2) {
+      this.productSearchError = 'Digite ao menos 2 caracteres da descrição ANP.';
+      return;
+    }
+    this.productSearchLoading = true;
+    this.productSearchError = '';
+    this.api.searchAsphaltProducts(this.budgetId, this.productSearch.trim())
+      .pipe(refreshView(this.cdr))
+      .subscribe({
+        next: (products) => {
+          this.products = products;
+          this.productSearchLoading = false;
+          if (!products.length) this.productSearchError = 'Nenhum produto ANP encontrado.';
+        },
+        error: (error) => {
+          this.products = [];
+          this.productSearchLoading = false;
+          this.productSearchError = apiErrorMessage(error);
+        },
+      });
+  }
+
+  saveProductMapping(material: ApiAsphaltMaterial, product: ApiAsphaltProduct | null): void {
+    if (!this.budgetId || this.readOnly || this.saving) return;
+    const materialProducts = { ...(this.data()?.config.material_products ?? {}) };
+    materialProducts[material.code] = product
+      ? { product_id: product.id, product_name: product.name }
+      : { product_id: null };
+    this.run(
+      this.api.updateAsphaltConfig(this.budgetId, { material_products: materialProducts }),
+      product
+        ? `Produto ANP vinculado a ${material.code}.`
+        : `Vínculo ANP de ${material.code} removido.`,
+    );
   }
 
   totalKm(price: ApiAsphaltOriginPrice): string {
