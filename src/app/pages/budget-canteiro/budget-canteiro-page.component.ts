@@ -28,6 +28,7 @@ export class BudgetCanteiroPageComponent {
   saved = false;
   canteiro: ApiCanteiro | null = null;
   rows: InstallationRow[] = [];
+  manualSegmentLengthKm: number | null = null;
 
   constructor() {
     forkJoin({
@@ -36,6 +37,7 @@ export class BudgetCanteiroPageComponent {
     }).pipe(refreshView(this.cdr)).subscribe({
       next: ({ canteiro, references }) => {
         this.canteiro = canteiro;
+        this.manualSegmentLengthKm = canteiro.manual_segment_length_km === null ? null : Number(canteiro.manual_segment_length_km);
         const saved = new Map(canteiro.installations.map(row => [row.catalog_installation_id, row.quantity]));
         this.rows = references.map(reference => ({ ...reference, quantity: saved.get(reference.id) ?? 0 }));
         this.isLoading = false;
@@ -55,6 +57,19 @@ export class BudgetCanteiroPageComponent {
 
   get coveredArea(): number {
     return this.rows.reduce((sum, row) => sum + Number(row.unit_area_m2) * row.quantity, 0);
+  }
+
+  get segmentLength(): number | null {
+    if (this.canteiro?.segment_length_km !== null && this.canteiro?.segment_length_km !== undefined) return Number(this.canteiro.segment_length_km);
+    return this.manualSegmentLengthKm;
+  }
+
+  get cp(): number | null { return this.segmentLength === null ? null : this.segmentLength / 100; }
+
+  setManualSegmentLength(event: Event): void {
+    const raw = (event.target as HTMLInputElement).value;
+    this.manualSegmentLengthKm = raw === '' ? null : Number(raw);
+    this.saved = false;
   }
 
   get landArea(): number {
@@ -97,7 +112,7 @@ export class BudgetCanteiroPageComponent {
       position: row.position,
     }));
     this.canteiroService.save(this.budgetId, {
-      manual_segment_length_km: this.canteiro.manual_segment_length_km,
+      manual_segment_length_km: this.manualSegmentLengthKm === null ? null : String(this.manualSegmentLengthKm),
       installations,
     }).pipe(refreshView(this.cdr)).subscribe({
       next: canteiro => {
