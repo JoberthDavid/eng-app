@@ -783,8 +783,8 @@ export interface ApiAsphaltOrigin {
   suggested_km: string | null;
   municipality: string;
   uf: string;
-  /** Materiais SICRO fornecidos; vazio = todos. */
-  material_codes: string[];
+  /** Produtos ANP fornecidos; vazio = todos. */
+  product_ids: number[];
   km_ln: string;
   km_rp: string;
   km_pv: string;
