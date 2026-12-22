@@ -96,6 +96,13 @@ export const routes: Routes = [
   },
 
   {
+    path: 'orcamentos/:budgetId/canteiro',
+    loadComponent: () => import('./pages/budget-canteiro/budget-canteiro-page.component').then(module => module.BudgetCanteiroPageComponent),
+    canActivate: [authGuard],
+    data: { operation: ['budget-engine/consultar-canteiro', 'budget-engine/atualizar-canteiro', 'pricebook-engine/listar-instalacoes-canteiro'] }
+  },
+
+  {
     path: 'orcamentos/:id',
     loadComponent: () => import('./pages/budgets/budget-page/budget-page.component').then(module => module.BudgetPageComponent),
     canActivate: [authGuard],
