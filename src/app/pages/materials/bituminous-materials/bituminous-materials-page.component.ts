@@ -770,6 +770,10 @@ export class BituminousMaterialsPageComponent implements OnInit {
       : 'Todos';
   }
 
+  mappingMaterial(): ApiAsphaltMaterial | undefined {
+    return this.data()?.materials.find((material) => material.code === this.mappingMaterialCode);
+  }
+
   productName(productId: number): string {
     const found = this.data()?.materials.find((material) => material.anp_product_id === productId);
     return found?.anp_product_name ?? `Produto ANP ${productId}`;
