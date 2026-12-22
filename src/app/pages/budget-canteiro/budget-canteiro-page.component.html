@@ -20,8 +20,8 @@
       <div class="facts">
         <label>Natureza do canteiro <output>Conservação rodoviária · fixa</output></label>
         <label>Prazo da obra (P) <output>{{ canteiro.duration_months ?? 'Sem cronograma' }} meses</output></label>
-        <label>Extensão do segmento <output>{{ canteiro.segment_length_km === null ? 'Informar km inicial/final no SNV ou manualmente' : format(canteiro.segment_length_km) + ' km' }}</output></label>
-        <label>Coeficiente Cp <output>{{ canteiro.cp === null ? '—' : format(canteiro.cp, 4) }}</output></label>
+        <label>Extensão do segmento <output>{{ segmentLength === null ? 'Informe a extensão manualmente' : format(segmentLength) + ' km' }}</output></label>
+        <label>Coeficiente Cp <output>{{ cp === null ? '—' : format(cp, 4) }}</output></label>
         <label>Relação AC / AT <output>50% · fixa</output></label>
         <label>FEAT <output>3% · fixo</output></label>
         <label>k2 <output>1,11 · fixo</output></label>
