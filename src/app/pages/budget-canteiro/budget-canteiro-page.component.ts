@@ -3,7 +3,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { refreshView } from '../../core/view/refresh-view';
 import { apiErrorMessage } from '../../core/api/api-error';
-import { ApiCanteiroInstallation, ApiCanteiroInstallationReference, CanteiroService } from '../../services/canteiro.service';
+import { ApiCanteiro, ApiCanteiroInstallation, ApiCanteiroInstallationReference, CanteiroService } from '../../services/canteiro.service';
 
 interface InstallationRow extends ApiCanteiroInstallationReference {
   quantity: number;
@@ -26,7 +26,7 @@ export class BudgetCanteiroPageComponent {
   isSaving = false;
   error: string | null = null;
   saved = false;
-  canteiro: Awaited<ReturnType<CanteiroService['get']>> extends never ? never : import('../../services/canteiro.service').ApiCanteiro | null = null;
+  canteiro: ApiCanteiro | null = null;
   rows: InstallationRow[] = [];
 
   constructor() {
@@ -74,6 +74,8 @@ export class BudgetCanteiroPageComponent {
     }
     return [...groups.values()];
   }
+
+  rowArea(row: InstallationRow): number { return row.quantity * Number(row.unit_area_m2); }
 
   format(value: number | string | null | undefined, digits = 3): string {
     if (value === null || value === undefined || value === '') return '—';
