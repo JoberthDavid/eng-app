@@ -86,7 +86,6 @@ const CASES: Case[] = [
   { name: 'generateTransportServices', call: (a) => a.generateTransportServices(10), method: 'POST', operation: 'gerar-servicos-transporte', body: { budget_id: 10 } },
   { name: 'getAsphaltMaterials', call: (a) => a.getAsphaltMaterials(10), method: 'GET', operation: 'consultar-materiais-asfalticos', params: { budget_id: '10' } },
   { name: 'updateAsphaltConfig', call: (a) => a.updateAsphaltConfig(10, { icms_mode: 'X' } as never), method: 'PATCH', operation: 'atualizar-materiais-asfalticos', body: { budget_id: 10, icms_mode: 'X' } },
-  { name: 'searchAsphaltProducts', call: (a) => a.searchAsphaltProducts(10, 'CAP'), method: 'GET', operation: 'buscar-produtos-anp-asfalticos', params: { budget_id: '10', search: 'CAP' } },
   { name: 'saveAsphaltRoutes', call: (a) => a.saveAsphaltRoutes(10, []), method: 'PUT', operation: 'gravar-rotas-materiais-asfalticos', body: { budget_id: 10, routes: [] } },
   { name: 'createAsphaltCompositions', call: (a) => a.createAsphaltCompositions(10, { material_code: 'M0104', kind: 'ACQUISITION', factor: '1', budget_bdi_id: 4, service_id: 11 }), method: 'POST', operation: 'criar-composicoes-materiais-asfalticos', body: { budget_id: 10, material_code: 'M0104', kind: 'ACQUISITION', factor: '1', budget_bdi_id: 4, service_id: 11 } },
   { name: 'listInputValues', call: (a) => a.listInputValues(10), method: 'GET', operation: 'listar-valores-insumo', params: { budget_id: '10' } },

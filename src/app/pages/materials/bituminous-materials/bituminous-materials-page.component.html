@@ -76,10 +76,9 @@
     <nav class="page-index" aria-label="Seções desta página" data-testid="asphalt-index">
       <a href="#asfalto-parametros" (click)="scrollTo($event, 'asfalto-parametros')">1. Parâmetros</a>
       <a href="#asfalto-origens" (click)="scrollTo($event, 'asfalto-origens')">2. Distâncias das origens</a>
-      <a href="#asfalto-vinculos" (click)="scrollTo($event, 'asfalto-vinculos')">3. Vínculo SICRO ↔ ANP</a>
-      <a href="#asfalto-precos" (click)="scrollTo($event, 'asfalto-precos')">4. Preço posto na obra</a>
-      <a href="#asfalto-substituicao" (click)="scrollTo($event, 'asfalto-substituicao')">5. Substituição no orçamento</a>
-      <a href="#asfalto-composicoes" (click)="scrollTo($event, 'asfalto-composicoes')">6. Composições próprias</a>
+      <a href="#asfalto-precos" (click)="scrollTo($event, 'asfalto-precos')">3. Preço posto na obra</a>
+      <a href="#asfalto-substituicao" (click)="scrollTo($event, 'asfalto-substituicao')">4. Substituição no orçamento</a>
+      <a href="#asfalto-composicoes" (click)="scrollTo($event, 'asfalto-composicoes')">5. Composições próprias</a>
     </nav>
 
     <!-- BDI E REAJUSTE -->
@@ -336,111 +335,6 @@
               }
             </tbody>
           </table>
-        </div>
-      }
-    </section>
-
-    <!-- VÍNCULO SICRO ↔ ANP -->
-    <section class="table-card config-card" id="asfalto-vinculos" data-testid="asphalt-product-mapping">
-      <header class="section-header">
-        <div>
-          <span class="page-eyebrow">VÍNCULO SICRO ↔ ANP</span>
-          <h2>Escolha o produto ANP de cada material</h2>
-          <p class="muted">Pesquise pela descrição publicada pela ANP e vincule manualmente o produto ao código SICRO deste orçamento.</p>
-        </div>
-      </header>
-
-      <div class="config-grid">
-        <div class="form-field">
-          <label for="mapping-material">Material SICRO</label>
-          <select id="mapping-material" [(ngModel)]="mappingMaterialCode" [disabled]="readOnly || saving">
-            <option value="">Escolha um material</option>
-            @for (material of report.materials; track material.code) {
-              <option [value]="material.code">{{ material.code }} — {{ material.description }}</option>
-            }
-          </select>
-          @if (mappingMaterialCode) {
-            @let mapping = report.config.material_products?.[mappingMaterialCode];
-            <small>
-              @if (mapping?.product_id) {
-                Vinculado: {{ mapping.product_name || 'Produto ANP ' + mapping.product_id }}
-              } @else {
-                Nenhum produto ANP vinculado.
-              }
-            </small>
-          }
-        </div>
-
-        <div class="form-field">
-          <label for="anp-product-search">Descrição do produto ANP</label>
-          <input
-            id="anp-product-search"
-            type="search"
-            placeholder="Digite parte da descrição ANP…"
-            [(ngModel)]="productSearch"
-            [disabled]="readOnly || productSearchLoading"
-            (keydown.enter)="searchProducts(); $event.preventDefault()"
-            data-testid="anp-product-search"
-          />
-          <small>A busca começa com 2 caracteres.</small>
-        </div>
-
-        @if (!readOnly) {
-          <div class="config-actions">
-            <button
-              type="button"
-              class="secondary-action"
-              data-testid="search-anp-products"
-              [disabled]="productSearchLoading || productSearch.trim().length < 2"
-              (click)="searchProducts()"
-            >
-              {{ productSearchLoading ? 'Pesquisando…' : 'Pesquisar ANP' }}
-            </button>
-          </div>
-        }
-      </div>
-
-      @if (productSearchError) {
-        <p class="state-message" role="status" data-testid="anp-product-search-error">{{ productSearchError }}</p>
-      }
-
-      @if (products.length) {
-        <div class="table-scroll">
-          <table class="table--grid">
-            <thead><tr><th scope="col">Descrição do produto ANP</th><th scope="col">Ação</th></tr></thead>
-            <tbody>
-              @for (product of products; track product.id) {
-                <tr>
-                  <td>{{ product.name }}</td>
-                  <td>
-                    <button
-                      type="button"
-                      class="secondary-action"
-                      [attr.data-testid]="'map-anp-product-' + product.id"
-                      [disabled]="readOnly || saving || !mappingMaterialCode"
-                      (click)="saveProductMapping(mappingMaterial()!, product)"
-                    >
-                      Vincular a {{ mappingMaterialCode || '…' }}
-                    </button>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      }
-
-      @if (!readOnly && mappingMaterialCode && report.config.material_products?.[mappingMaterialCode]?.product_id) {
-        <div class="config-actions">
-          <button
-            type="button"
-            class="secondary-action"
-            data-testid="clear-anp-product"
-            [disabled]="saving"
-            (click)="saveProductMapping(report.materials.find(item => item.code === mappingMaterialCode)!, null)"
-          >
-            Remover vínculo
-          </button>
         </div>
       }
     </section>

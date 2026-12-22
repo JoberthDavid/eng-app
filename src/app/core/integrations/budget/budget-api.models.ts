@@ -783,8 +783,8 @@ export interface ApiAsphaltOrigin {
   suggested_km: string | null;
   municipality: string;
   uf: string;
-  /** Produtos ANP fornecidos; vazio = todos. */
-  product_ids: number[];
+  /** Materiais SICRO fornecidos; vazio = todos. */
+  material_codes: string[];
   km_ln: string;
   km_rp: string;
   km_pv: string;
@@ -819,15 +819,8 @@ export interface ApiAsphaltOriginPrice {
   error: string | null;
 }
 
-export interface ApiAsphaltProduct {
-  id: number;
-  name: string;
-}
-
 export interface ApiAsphaltMaterial {
   code: string;
-  anp_product_id?: number | null;
-  anp_product_name?: string | null;
   description: string;
   unit: string;
   adopted_origin_id: number | null;
@@ -893,7 +886,6 @@ export interface ApiBudgetAsphaltMaterials {
     transport_rp?: string;
     transport_pv?: string;
     transport_fo?: string;
-    material_products?: Record<string, { product_id: number | null; product_name?: string }>;
   };
   /** Transporte escolhido no orçamento, com a descrição do SICRO. */
   transports?: { via: string; code: string; description: string }[];
@@ -929,8 +921,6 @@ export interface ApiAsphaltConfigInput {
   transport_rp?: string;
   transport_pv?: string;
   transport_fo?: string;
-  /** Vínculo SICRO → produto ANP, salvo por orçamento e por código SICRO. */
-  material_products?: Record<string, { product_id: number | null; product_name?: string }>;
 }
 
 export interface ApiAsphaltRouteInput {

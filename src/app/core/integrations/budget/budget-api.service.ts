@@ -40,7 +40,6 @@ import {
   ApiBudgetService,
   ApiBudgetServiceInput,
   ApiAsphaltConfigInput,
-  ApiAsphaltProduct,
   ApiAsphaltRouteInput,
   ApiBudgetAsphaltMaterials,
   ApiAsphaltCompositionInput,
@@ -596,13 +595,6 @@ export class BudgetApiService {
     return this.http.get<ApiBudgetAsphaltMaterials>(
       operationUrl('consultar-materiais-asfalticos'),
       { params: new HttpParams().set('budget_id', budgetId) }
-    );
-  }
-
-  searchAsphaltProducts(budgetId: number, search: string): Observable<ApiAsphaltProduct[]> {
-    return this.http.get<ApiAsphaltProduct[]>(
-      operationUrl('buscar-produtos-anp-asfalticos'),
-      { params: new HttpParams().set('budget_id', budgetId).set('search', search) }
     );
   }
 
