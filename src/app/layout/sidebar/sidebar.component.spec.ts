@@ -175,6 +175,7 @@ describe('SidebarComponent', () => {
       'FIT',
       'Transportes',
       'Mobilização',
+      'Instalação de canteiro',
       'Cronograma',
       'Curva ABC',
       'Relatórios (XLSX)',
@@ -188,6 +189,7 @@ describe('SidebarComponent', () => {
     expect(href('budget-nav-fit')).toBe('/orcamentos/12/fit');
     expect(href('budget-nav-input-values')).toBe('/orcamentos/12/valores-insumo');
     expect(href('budget-nav-work-plans')).toBe('/orcamentos/12/planos-trabalho');
+    expect(href('budget-nav-canteiro')).toBe('/orcamentos/12/canteiro');
     expect(active(element)).toEqual(['budget-nav-overview']);
     expect(
       element.querySelector('[data-testid="budget-nav-overview"]')?.getAttribute('aria-current'),
