@@ -105,6 +105,7 @@ const DATA: ApiBudgetAsphaltMaterials = {
     destination_latitude: null,
     destination_longitude: null,
     route_factor: '1.30',
+    material_products: {},
   },
   bdi: null,
   budget_bdis: [{ id: 4, name: 'BDI materiais' }],
@@ -120,7 +121,7 @@ const DATA: ApiBudgetAsphaltMaterials = {
       suggested_km: null,
       municipality: 'Betim',
       uf: 'MG',
-      material_codes: [],
+      product_ids: [],
       km_ln: '0.000',
       km_rp: '0.000',
       km_pv: '500.000',
@@ -137,7 +138,7 @@ const DATA: ApiBudgetAsphaltMaterials = {
       suggested_km: null,
       municipality: 'Senador Canedo',
       uf: 'GO',
-      material_codes: ['M0104'],
+      product_ids: [17],
       km_ln: '0.000',
       km_rp: '0.000',
       km_pv: '0.000',
@@ -292,6 +293,37 @@ describe('BituminousMaterialsPageComponent', () => {
     component.onlyAdopted.set(false);
     component.updateSearch('canedo');
     expect(component.rows().map((row) => row.origin.id)).toEqual([2]);
+  });
+
+  it('pesquisa descrição ANP e grava o vínculo para o orçamento', () => {
+    setup({ budgetId: '1' });
+    flushGet();
+    component.mappingMaterialCode = 'M0104';
+    component.productSearch = 'CAP 50/70';
+    component.searchProducts();
+    const search = http.expectOne((r) => r.url === integrationUrl('budget-engine', 'buscar-produtos-anp-asfalticos'));
+    expect(search.request.params.get('budget_id')).toBe('1');
+    expect(search.request.params.get('search')).toBe('CAP 50/70');
+    search.flush([{ id: 91, name: 'Cimento asfáltico CAP 50/70' }]);
+    fixture.detectChanges();
+    (element('[data-testid="map-anp-product-91"]') as HTMLButtonElement).click();
+    const update = http.expectOne(CONFIG_URL);
+    expect(update.request.method).toBe('PATCH');
+    expect(update.request.body).toEqual({
+      budget_id: 1,
+      material_products: { M0104: { product_id: 91, product_name: 'Cimento asfáltico CAP 50/70' } },
+    });
+    update.flush({
+      ...DATA,
+      config: {
+        ...DATA.config,
+        material_products: { M0104: { product_id: 91, product_name: 'Cimento asfáltico CAP 50/70' } },
+      },
+      materials: [{ ...DATA.materials[0], anp_product_id: 91, anp_product_name: 'Cimento asfáltico CAP 50/70' }, DATA.materials[1]],
+    });
+    fixture.detectChanges();
+    expect(text()).toContain('Produto ANP vinculado a M0104.');
+    expect(text()).toContain('Vinculado: Cimento asfáltico CAP 50/70');
   });
 
   it('grava o BDI e a série escolhidos', () => {
