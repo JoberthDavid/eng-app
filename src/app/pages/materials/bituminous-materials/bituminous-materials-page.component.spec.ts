@@ -105,6 +105,7 @@ const DATA: ApiBudgetAsphaltMaterials = {
     destination_latitude: null,
     destination_longitude: null,
     route_factor: '1.30',
+    material_products: {},
   },
   bdi: null,
   budget_bdis: [{ id: 4, name: 'BDI materiais' }],
