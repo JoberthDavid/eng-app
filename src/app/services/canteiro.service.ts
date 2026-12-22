@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { integrationUrl } from '../core/api/api-url';
 
 export interface ApiCanteiroInstallationReference {
@@ -63,9 +63,9 @@ export class CanteiroService {
   }
 
   listInstallations(nature = 'ROAD_MAINTENANCE'): Observable<ApiCanteiroInstallationReference[]> {
-    return this.http.get<ApiCanteiroInstallationReference[]>(
+    return this.http.get<{ results: ApiCanteiroInstallationReference[] }>(
       pricebookOperation('listar-instalacoes-canteiro'),
-      { params: new HttpParams().set('nature', nature) },
-    );
+      { params: new HttpParams().set('nature', nature).set('limit', 100) },
+    ).pipe(map(response => response.results));
   }
 }
