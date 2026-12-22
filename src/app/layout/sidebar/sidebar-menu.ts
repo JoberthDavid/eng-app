@@ -220,6 +220,17 @@ export function budgetMenu(budgetId: string): BudgetMenu {
             'budget-engine/consultar-mobilizacao-orcamento',
             'budget-nav-mobilization',
           ),
+          {
+            label: 'Instalação de canteiro',
+            link: ['/orcamentos', budgetId, 'canteiro'],
+            operations: [
+              'budget-engine/consultar-canteiro',
+              'budget-engine/atualizar-canteiro',
+              'pricebook-engine/listar-instalacoes-canteiro',
+            ],
+            testId: 'budget-nav-canteiro',
+            match: MATCH_SECTION,
+          },
         ],
       },
       {
