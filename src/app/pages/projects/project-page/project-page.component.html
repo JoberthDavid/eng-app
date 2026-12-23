@@ -232,6 +232,15 @@
               />
             </div>
 
+            <div class="form-field">
+              <label for="budget-quantity-source">Quantidades</label>
+
+              <select id="budget-quantity-source" formControlName="quantitySource" data-testid="budget-quantity-source">
+                <option value="MANUAL">Digitadas no orçamento</option>
+                <option value="WORK_PLANS">Soma dos planos de trabalho</option>
+              </select>
+            </div>
+
           </div>
 
           @if (saveError()) {

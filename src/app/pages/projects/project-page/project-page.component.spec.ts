@@ -71,7 +71,10 @@ describe('ProjectPageComponent', () => {
       monetaryBaseDate: '2026-07-01',
       highway: 'BR-060',
       snv: '060BGO0010, 060BGO0030',
+      quantitySource: 'WORK_PLANS',
     });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-testid="budget-quantity-source"]')).not.toBeNull();
 
     component.createBudget();
 
@@ -98,6 +101,7 @@ describe('ProjectPageComponent', () => {
           snv: '060BGO0030',
         },
       ],
+      quantity_source: 'WORK_PLANS',
     });
 
     request.flush(apiBudgetFixture());

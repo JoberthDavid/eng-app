@@ -128,6 +128,11 @@ export class ProjectPageComponent {
     snv: new FormControl('', {
       nonNullable: true,
     }),
+    // UC12: quantidades digitadas no orçamento ou soma dos planos de trabalho.
+    quantitySource: new FormControl<'MANUAL' | 'WORK_PLANS'>('MANUAL', {
+      nonNullable: true,
+      validators: [Validators.required],
+    }),
   });
 
   constructor() {
@@ -166,6 +171,7 @@ export class ProjectPageComponent {
       typeSystem: 'ON',
       highway: '',
       snv: '',
+      quantitySource: 'MANUAL',
     });
 
     this.saveError.set(null);
@@ -197,6 +203,7 @@ export class ProjectPageComponent {
         methodology: form.methodology,
         type_system: form.typeSystem,
         domains: this.buildDomains(form.highway, form.snv),
+        quantity_source: form.quantitySource,
       })
       .pipe(refreshView(this.cdr))
       .subscribe({

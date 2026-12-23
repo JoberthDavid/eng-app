@@ -69,7 +69,7 @@ export type NewBudget = Required<
     ApiBudgetInput,
     'source_file_uf' | 'methodology' | 'type_system' | 'monetary_base_date'
   >
-> & Pick<ApiBudgetInput, 'description' | 'domains'>;
+> & Pick<ApiBudgetInput, 'description' | 'domains' | 'quantity_source'>;
 
 export interface NewService {
   code: string;
