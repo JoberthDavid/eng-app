@@ -146,14 +146,21 @@ describe('WorkPlansPageComponent', () => {
     expect(component.selectedPlanId).toBe(2); // o último plano
     render(); // [disabled] do ngModel entra no ciclo seguinte
     expect(element('[data-testid="quantity-source-plans"]')).not.toBeNull();
+    // FIT é a primeira coluna; não há mais a coluna "Especificar".
+    const headers = Array.from(fixture.nativeElement.querySelectorAll('.plan-table thead th') as NodeListOf<HTMLElement>)
+      .map((cell) => cell.textContent?.trim());
+    expect(headers[0]).toBe('FIT');
+    expect(headers).not.toContain('Especificar');
     expect(element('[data-testid="repeating"]').textContent).toContain('2026');
-    expect(element<HTMLInputElement>('[data-testid="measured-S-01"]').disabled).toBeTrue();
+    // Sem a caixa "Especificar": a linha fica sempre aberta (aqui, herdada e só leitura).
+    expect(element('[data-testid="measured-S-01"]')).toBeNull();
+    expect(element<HTMLInputElement>('[data-testid="inventory-S-01"]').disabled).toBeTrue();
     expect(element('[data-testid="plan-service-S-01"]').textContent).toContain('herdada');
 
     element<HTMLButtonElement>('[data-testid="plan-tab-2026"]').click();
     flushDetail(1);
     render();
-    expect(element('[data-testid="group-01"]').textContent).toContain('1 de 1 serviço(s) medidos');
+    expect(element('[data-testid="group-01"]').textContent).toContain('1 de 1 serviço(s) especificados');
     expect(element('[data-testid="group-none"]').textContent).toContain('Capina');
     expect(element('[data-testid="quantity-S-01"]').textContent).toContain('250');
     expect(element('[data-testid="ner-S-01"]').textContent).toContain('2,5');
@@ -176,7 +183,6 @@ describe('WorkPlansPageComponent', () => {
     flushDetail(1);
     render();
     const s2 = component.draft(101);
-    s2.measured = true;
     s2.quantity_mode = 'DIRECT';
     s2.direct_quantity = '12,5';
     component.touch();
@@ -198,7 +204,8 @@ describe('WorkPlansPageComponent', () => {
     expect(component.dirty).toBeFalse();
     expect(element('[data-testid="plans-message"]').textContent).toContain('2026');
 
-    component.draft(100).measured = false;
+    // Retirar: apagar as quantidades da linha.
+    Object.assign(component.draft(100), { inventory_quantity: '', direct_quantity: '', effort_level: '' });
     component.touch();
     component.saveMeasurements();
     const remove = http.expectOne(url('gravar-medicoes-plano-trabalho'));
@@ -437,7 +444,7 @@ describe('WorkPlansPageComponent', () => {
     expect(element('[data-testid="new-plan"]')).toBeNull();
     expect(element('[data-testid="save-measurements"]')).toBeNull();
     expect(element('[data-testid="move-S-01"]')).toBeNull();
-    expect(element<HTMLInputElement>('[data-testid="measured-S-01"]').disabled).toBeTrue();
+    expect(element<HTMLInputElement>('[data-testid="inventory-S-01"]').disabled).toBeTrue();
     expect(element('[data-testid="calculate-plan"]')).not.toBeNull();
   }));
 });

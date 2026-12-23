@@ -106,9 +106,22 @@ function yearPeriod(year: number): { start: string; end: string } {
   return { start: `${year}-01-01`, end: `${year}-12-31` };
 }
 
+/**
+ * Especificação sem nenhuma quantidade digitada: o serviço fica fora do
+ * plano (não é gravado; se estava gravado, é retirado). Toda linha fica
+ * aberta para especificar (não há mais a caixa "Especificar").
+ */
+export function blankDraft(draft: MeasurementDraft): boolean {
+  return (
+    !draft.inventory_quantity.trim() &&
+    !draft.direct_quantity.trim() &&
+    !draft.effort_level.trim()
+  );
+}
+
 function emptyDraft(): MeasurementDraft {
   return {
-    measured: false,
+    measured: true,
     quantity_mode: 'INVENTORY_X_EFFORT',
     inventory_quantity: '',
     inventory_unit: '',
@@ -346,7 +359,7 @@ export class WorkPlansPageComponent implements OnInit {
   /** Quantidade calculada: a do servidor, ou a prévia enquanto há alteração. */
   quantity(serviceId: number): number | null {
     const draft = this.draft(serviceId);
-    if (!draft.measured) {
+    if (blankDraft(draft)) {
       return null;
     }
     const saved = this.measurement(serviceId);
@@ -416,8 +429,13 @@ export class WorkPlansPageComponent implements OnInit {
     return Math.round(total * 100) / 100;
   }
 
+  /** A linha tem quantidade digitada (entra no plano). */
+  sectionRowSpecified(draft: MeasurementDraft): boolean {
+    return !blankDraft(draft);
+  }
+
   sectionPlanned(section: PlanSection): number {
-    return section.services.filter((service) => this.draft(service.id).measured).length;
+    return section.services.filter((service) => !blankDraft(this.draft(service.id))).length;
   }
 
   /** Serviço do orçamento (cache do ProjectService) para as operações da estrutura. */
@@ -458,7 +476,7 @@ export class WorkPlansPageComponent implements OnInit {
   }
 
   rowInvalid(draft: MeasurementDraft): boolean {
-    if (!draft.measured) {
+    if (blankDraft(draft)) {
       return false;
     }
     return draft.quantity_mode === 'DIRECT'
@@ -496,7 +514,7 @@ export class WorkPlansPageComponent implements OnInit {
       this.loadDetail();
     };
     if (this.dirty) {
-      this.dialog.confirmThen('Descartar as medições não gravadas deste plano?', go, {
+      this.dialog.confirmThen('Descartar as especificações não gravadas deste plano?', go, {
         view: this.cdr,
         confirmLabel: 'Descartar',
       });
@@ -562,7 +580,7 @@ export class WorkPlansPageComponent implements OnInit {
       return;
     }
     this.dialog.confirmThen(
-      `Excluir o plano ${plan.name}? Planos que o repetem passam a ter cópia das medições.`,
+      `Excluir o plano ${plan.name}? Planos que o repetem passam a ter cópia das especificações.`,
       () => {
         this.saving = true;
         this.actionError = '';
@@ -620,7 +638,7 @@ export class WorkPlansPageComponent implements OnInit {
     );
   }
 
-  /** Grava as medições próprias do plano. */
+  /** Grava as especificações próprias do plano. */
   saveMeasurements(): void {
     const detail = this.detail;
     if (!detail || !this.editable || !this.dirty || this.invalid) {
@@ -630,7 +648,7 @@ export class WorkPlansPageComponent implements OnInit {
     if (this.dirty) {
       for (const [serviceId, draft] of this.drafts) {
         const saved = detail.plan.measurements.some((item) => item.service_id === serviceId && !item.inherited);
-        if (!draft.measured) {
+        if (blankDraft(draft)) {
           if (saved) {
             services.push({ service_id: serviceId, remove: true });
           }
@@ -652,7 +670,7 @@ export class WorkPlansPageComponent implements OnInit {
     }
     this.runDetail(
       this.api.saveWorkPlanMeasurements(detail.plan.id, services),
-      `Medições do plano ${detail.plan.name} gravadas.`,
+      `Especificações do plano ${detail.plan.name} gravadas.`,
     );
   }
 
@@ -819,7 +837,7 @@ export class WorkPlansPageComponent implements OnInit {
     this.dialog.confirmThen(
       `Excluir o serviço ${service.code}` +
         (count > 0 ? ` e as suas ${count} composição(ões)?` : '?') +
-        ' As medições dele nos planos também saem.',
+        ' As especificações dele nos planos também saem.',
       () => this.runStructure(this.projects.deleteService(budgetId, item), `Serviço ${service.code} excluído.`),
       { view: this.cdr, confirmLabel: 'Excluir' },
     );

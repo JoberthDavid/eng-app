@@ -90,7 +90,7 @@
                 [class.invalid]="!!planForm.start && !!planForm.end && planForm.end < planForm.start" />
             </div>
             <div class="form-field">
-              <label for="plan-mode">Medições</label>
+              <label for="plan-mode">Especificações</label>
               <select id="plan-mode" name="mode" [(ngModel)]="planForm.mode">
                 <option value="INDEPENDENT">Próprias (independente)</option>
                 <option value="REPEAT" [disabled]="!plans.length">Repetir outro plano</option>
@@ -129,7 +129,7 @@
           }
         </div>
       } @else {
-        <p class="state-message" data-testid="no-plans">Nenhum plano de trabalho. Crie o primeiro para medir os serviços.</p>
+        <p class="state-message" data-testid="no-plans">Nenhum plano de trabalho. Crie o primeiro para especificar os serviços.</p>
       }
 
       @if (plan) {
@@ -149,7 +149,7 @@
               <input id="plan-end" name="end" type="date" [(ngModel)]="planSettings.end" [disabled]="readOnly" />
             </div>
             <div class="form-field">
-              <label for="plan-settings-mode">Medições</label>
+              <label for="plan-settings-mode">Especificações</label>
               <select id="plan-settings-mode" name="settings-mode" [(ngModel)]="planSettings.mode" [disabled]="readOnly"
                 data-testid="plan-mode">
                 <option value="INDEPENDENT">Próprias (independente)</option>
@@ -194,7 +194,7 @@
         <div class="section-header">
           <div>
             <span class="page-eyebrow">PLANO {{ plan.name }}</span>
-            <h2>Medições dos serviços</h2>
+            <h2>Especificações dos serviços</h2>
             <p class="muted">
               Quantidade = inventário × nível de esforço (digitado ou o NER do orçamento), ou a quantidade direta.
               Composição = quantidade do serviço × fator. Preço unitário com BDI (sem BDI, o custo) do cálculo do
@@ -217,7 +217,7 @@
 
         @if (repeating) {
           <p class="alert alert--info" role="status" data-testid="repeating">
-            Este plano repete as medições do plano {{ plan.source_plan_name }}. Para editar, mude para medições próprias.
+            Este plano repete as especificações do plano {{ plan.source_plan_name }}. Para editar, mude para especificações próprias.
           </p>
         }
 
@@ -269,7 +269,7 @@
                 </select>
               </div>
             </div>
-            <p class="muted">O serviço entra no orçamento com quantidade 0; com as quantidades pela soma dos planos, ela passa a ser a soma das medições.</p>
+            <p class="muted">O serviço entra no orçamento com quantidade 0; com as quantidades pela soma dos planos, ela passa a ser a soma das especificações.</p>
             <div class="form-actions">
               <button type="button" class="secondary-action" (click)="showServiceForm = false">Cancelar</button>
               <button type="submit" class="primary-action" [disabled]="saving">Incluir serviço</button>
@@ -307,7 +307,7 @@
                     Sem grupo
                   }
                 </h3>
-                <span class="muted">{{ sectionPlanned(section) }} de {{ section.services.length }} serviço(s) medidos</span>
+                <span class="muted">{{ sectionPlanned(section) }} de {{ section.services.length }} serviço(s) especificados</span>
                 @if (section.group && !readOnly) {
                   <button type="button" class="table-action" (click)="openServiceForm(section.group.id)"
                     [attr.aria-label]="'Incluir serviço no grupo ' + section.group.code">+ Serviço</button>
@@ -323,7 +323,9 @@
               <table class="plan-table">
                 <thead>
                   <tr>
-                    <th scope="col">Especificar</th>
+                    @if (summing) {
+                      <th scope="col">FIT</th>
+                    }
                     <th scope="col">Serviço</th>
                     <th scope="col">Método</th>
                     <th scope="col" class="numeric">Inventário / un.</th>
@@ -332,9 +334,6 @@
                     <th scope="col" class="numeric">Quantidade</th>
                     <th scope="col" class="numeric">Preço unitário</th>
                     <th scope="col" class="numeric">Preço total</th>
-                    @if (summing) {
-                      <th scope="col">FIT</th>
-                    }
                     <th scope="col">Justificativa</th>
                     @if (!readOnly) {
                       <th scope="col">Estrutura</th>
@@ -344,12 +343,10 @@
                 <tbody>
                   @for (service of section.services; track service.id) {
                     @let row = draft(service.id);
-                    <tr [attr.data-testid]="'plan-service-' + service.code" [class.unmeasured]="!row.measured">
-                      <td>
-                        <input type="checkbox" [name]="'measured-' + service.id" [(ngModel)]="row.measured"
-                          [disabled]="!editable" (ngModelChange)="touch()"
-                          [attr.aria-label]="'Medir o serviço ' + service.code" [attr.data-testid]="'measured-' + service.code" />
-                      </td>
+                    <tr [attr.data-testid]="'plan-service-' + service.code" [class.unmeasured]="!sectionRowSpecified(row)">
+                      @if (summing) {
+                        <td></td>
+                      }
                       <td class="service-cell">
                         @if (editingServiceId === service.id) {
                           <div class="structure-cell">
@@ -368,7 +365,6 @@
                           <small class="muted">herdada</small>
                         }
                       </td>
-                      @if (row.measured) {
                         <td>
                           <select class="cell-input" [name]="'mode-' + service.id" [(ngModel)]="row.quantity_mode"
                             [disabled]="!editable" (ngModelChange)="touch()" [attr.data-testid]="'mode-' + service.code">
@@ -425,16 +421,10 @@
                         <td class="numeric" [attr.data-testid]="'total-price-' + service.code">
                           <strong>{{ money(serviceTotal(service)) }}</strong>
                         </td>
-                        @if (summing) {
-                          <td></td>
-                        }
                         <td>
                           <input class="cell-input" [name]="'just-' + service.id" [(ngModel)]="row.justification"
                             [disabled]="!editable" (ngModelChange)="touch()" />
                         </td>
-                      } @else {
-                        <td [attr.colspan]="summing ? 9 : 8" class="muted">Não medido neste plano.</td>
-                      }
                       @if (!readOnly) {
                         <td>
                           <div class="structure-cell">
@@ -468,18 +458,6 @@
                     </tr>
                     @for (composition of service.compositions; track composition.id; let index = $index) {
                         <tr class="composition-row" [attr.data-testid]="'plan-composition-' + composition.id">
-                          <td></td>
-                          <td colspan="5" class="composition-label">
-                            ↳ <span [attr.data-testid]="'composition-label-' + composition.id">{{ compositionLabel(composition.composition_id) }}</span>
-                            · fator {{ number(composition.factor, 0, 6) }}
-                          </td>
-                          <td class="numeric">{{ row.measured ? number(compositionQuantity(service.id, composition.factor), 0, 4) : '—' }}</td>
-                          <td class="numeric" [attr.data-testid]="'composition-unit-price-' + composition.id">
-                            {{ row.measured ? money(compositionUnitPrice(service.id, index, composition.composition_id)) : '—' }}
-                          </td>
-                          <td class="numeric" [attr.data-testid]="'composition-total-' + composition.id">
-                            {{ row.measured ? money(compositionTotal(service.id, index, composition)) : '—' }}
-                          </td>
                           @if (summing) {
                             <td class="fit-cell">
                               <input
@@ -492,6 +470,17 @@
                               />
                             </td>
                           }
+                          <td colspan="5" class="composition-label">
+                            ↳ <span [attr.data-testid]="'composition-label-' + composition.id">{{ compositionLabel(composition.composition_id) }}</span>
+                            · fator {{ number(composition.factor, 0, 6) }}
+                          </td>
+                          <td class="numeric">{{ sectionRowSpecified(row) ? number(compositionQuantity(service.id, composition.factor), 0, 4) : '—' }}</td>
+                          <td class="numeric" [attr.data-testid]="'composition-unit-price-' + composition.id">
+                            {{ sectionRowSpecified(row) ? money(compositionUnitPrice(service.id, index, composition.composition_id)) : '—' }}
+                          </td>
+                          <td class="numeric" [attr.data-testid]="'composition-total-' + composition.id">
+                            {{ sectionRowSpecified(row) ? money(compositionTotal(service.id, index, composition)) : '—' }}
+                          </td>
                           <td></td>
                           @if (!readOnly) {
                             <td>
@@ -535,7 +524,7 @@
 
         <div class="save-bar">
           @if (dirty) {
-            <span class="muted">Há alterações não gravadas nas medições.</span>
+            <span class="muted">Há alterações não gravadas nas especificações.</span>
           }
           @if (editable) {
             <button type="button" class="secondary-action" [disabled]="!dirty || saving" (click)="discard()">Descartar</button>
@@ -557,7 +546,7 @@
             <h2>Custo e preço do plano {{ plan.name }}</h2>
             <p class="muted">
               Cálculo do orçamento com as quantidades deste plano. FIT, BDI e transportes são
-              configurações compartilhadas do orçamento. Serviços não medidos ficam fora.
+              configurações compartilhadas do orçamento. Serviços sem especificação ficam fora.
             </p>
           </div>
         </div>
