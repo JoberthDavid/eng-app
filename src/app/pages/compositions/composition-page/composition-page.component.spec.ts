@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, ParamMap, Router } from '@angular/router';
-import { BehaviorSubject, of } from 'rxjs';
+import { BehaviorSubject, of, throwError } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
 
 import { CompositionPageComponent, treePathFromParam } from './composition-page.component';
 import { ProjectService } from '../../../services/project.service';
@@ -321,6 +322,36 @@ describe('CompositionPageComponent com FIT (UC9)', () => {
     expect(fixture.nativeElement.querySelector('[data-testid="composition-finalized"]')?.textContent).toContain(
       'finalizado em 18/12/2026',
     );
+  });
+
+  it('no erro do cálculo, mostra o motivo do motor e os avisos do orçamento', () => {
+    create(false, true, {
+      budget_id: 1, budget_status: 'ACTIVE', finalization: null, input_values: [],
+      compositions_by_base_date: {}, warnings: ['PM-0003: frete de M1943 sem preço (sem ICMS).'],
+    });
+    calculateDetail.and.returnValue(
+      throwError(() => new HttpErrorResponse({ status: 404, error: { detail: 'No monetary values found for input: PM-0003' } })),
+    );
+    fixture.componentInstance['calculateComposition']();
+    fixture.detectChanges();
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('No monetary values found for input: PM-0003');
+    expect(text).toContain('PM-0003: frete de M1943 sem preço');
+  });
+
+  it('diz quando os dados do orçamento não carregaram', () => {
+    create(false);
+    getCalculationData.and.returnValue(
+      throwError(() => new HttpErrorResponse({ status: 500, error: { detail: 'Erro interno.' } })),
+    );
+    calculateDetail.and.returnValue(
+      throwError(() => new HttpErrorResponse({ status: 404, error: { detail: 'Composition not found: PC-0002' } })),
+    );
+    fixture.componentInstance['loadBudgetDataThenCalculate']();
+    fixture.detectChanges();
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('Composition not found: PC-0002');
+    expect(text).toContain('Os dados do orçamento não carregaram: Erro interno.');
   });
 
   it('sem dados do orçamento, não manda input_values nem compositions', () => {

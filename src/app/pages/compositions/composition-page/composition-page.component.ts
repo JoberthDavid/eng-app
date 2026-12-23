@@ -122,6 +122,9 @@ export class CompositionPageComponent {
    */
   calculationData: ApiBudgetCalculationData | null = null;
 
+  /** Por que os dados do orçamento não vieram (o cálculo segue sem eles). */
+  calculationDataError: string | null = null;
+
   /**
    * UC-19: códigos próprios do cálculo: insumos marcados como próprios e
    * composições enviadas pelo orçamento fora do padrão do SICRO (7 dígitos).
@@ -304,6 +307,7 @@ export class CompositionPageComponent {
    */
   private loadBudgetDataThenCalculate(): void {
     this.calculationData = null;
+    this.calculationDataError = null;
     this.ownCodes = EMPTY_CODES;
 
     if (!this.budgetId || !this.auth.can('budget-engine/consultar-dados-calculo-orcamento')) {
@@ -327,9 +331,29 @@ export class CompositionPageComponent {
             }
             this.loadFitThenCalculate();
           },
-          error: () => this.loadFitThenCalculate(),
+          error: (error: unknown) => {
+            this.calculationDataError = apiErrorMessage(error);
+            this.loadFitThenCalculate();
+          },
         }),
     );
+  }
+
+  /**
+   * Mensagem do erro do cálculo: o motivo dado pelo motor e, quando houver,
+   * por que os dados do orçamento não vieram e os avisos deles (insumo
+   * próprio ou frete sem preço etc.).
+   */
+  private calculationFailure(error: unknown): string {
+    const parts = [`Não foi possível calcular a composição: ${apiErrorMessage(error)}`];
+    if (this.calculationDataError) {
+      parts.push(`Os dados do orçamento não carregaram: ${this.calculationDataError}`);
+    }
+    const warnings = this.calculationData?.warnings ?? [];
+    if (warnings.length) {
+      parts.push(`Avisos do orçamento: ${warnings.slice(0, 5).join(' · ')}`);
+    }
+    return parts.join(' — ');
   }
 
   /** "Finalizado em 18/12/2026", quando o orçamento está finalizado. */
@@ -587,8 +611,10 @@ export class CompositionPageComponent {
           this.applySelection();
         },
 
-        error: () => {
-          this.calculationError = 'Não foi possível calcular a composição.';
+        error: (error: unknown) => {
+          // Sem o resultado anterior na tela: ele não vale mais.
+          this.calculation = null;
+          this.calculationError = this.calculationFailure(error);
 
           this.isCalculating = false;
         },
