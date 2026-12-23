@@ -806,7 +806,10 @@ export interface ApiAsphaltFreightLine {
 /** Um material numa origem: decimais como texto, nulos quando falta algo. */
 export interface ApiAsphaltOriginPrice {
   origin_id: number;
+  /** Alíquota da aresta do grafo do ICMS: UF da origem → UF da obra. */
   icms: string | null;
+  /** "MG → GO". */
+  icms_route?: string;
   /** ICMS + PIS + COFINS (%) da aquisição. */
   tax_rate?: string | null;
   anp_month: string | null;
@@ -930,6 +933,10 @@ export interface ApiBudgetAsphaltMaterials {
   budget_id: number;
   budget_status: string;
   uf: string;
+  /** UF da obra adotada no grafo do ICMS (a da configuração ou, vazia, a do orçamento). */
+  destination_uf?: string;
+  /** As 27 UFs, para escolher a da obra. */
+  ufs?: string[];
   monetary_base_date: string;
   target_month: string;
   config: {
@@ -942,6 +949,8 @@ export interface ApiBudgetAsphaltMaterials {
     pis_percent: string;
     cofins_percent: string;
     destination: string;
+    /** UF da obra no grafo do ICMS; vazio = a UF do orçamento. */
+    destination_uf?: string;
     destination_latitude: string | null;
     destination_longitude: string | null;
     route_factor: string;
@@ -988,6 +997,7 @@ export interface ApiAsphaltConfigInput {
   pis_percent?: string;
   cofins_percent?: string;
   destination?: string;
+  destination_uf?: string;
   /** Latitude e longitude vão juntas (ou ambas nulas). */
   destination_latitude?: string | null;
   destination_longitude?: string | null;

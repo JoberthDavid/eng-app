@@ -385,6 +385,7 @@ describe('BituminousMaterialsPageComponent', () => {
       pis_percent: '1.650',
       cofins_percent: '7.600',
       destination: '',
+      destination_uf: '',
       destination_latitude: null,
       destination_longitude: null,
       route_factor: '1.30',
@@ -635,6 +636,33 @@ describe('BituminousMaterialsPageComponent', () => {
     flushGet(DATA);
     expect(text()).toContain('Seu perfil só consulta');
     expect(element('[data-testid="save-routes"]')).toBeNull();
+  });
+
+  it('escolhe a UF da obra no grafo do ICMS e mostra a aresta por origem', () => {
+    setup({ budgetId: '1' });
+    flushGet({
+      ...DATA,
+      destination_uf: 'MG',
+      ufs: ['GO', 'MG', 'SP'],
+      products: DATA.products.map((product) => ({
+        ...product,
+        origins: product.origins.map((origin) => ({ ...origin, icms_route: 'SP → MG' })),
+      })),
+    });
+    const select = fixture.nativeElement.querySelector('[data-testid="destination-uf"]') as HTMLSelectElement;
+    expect(select.options.length).toBe(4);
+    expect(select.options[0].textContent).toContain('UF do orçamento');
+    expect(text()).toContain('SP → MG');
+
+    component.config.destination_uf = 'GO';
+    fixture.detectChanges();
+    expect(component.configDirty).toBeTrue();
+    component.saveConfig();
+    const request = http.expectOne(CONFIG_URL);
+    expect(request.request.body).toEqual(jasmine.objectContaining({ destination_uf: 'GO' }));
+    request.flush({ ...DATA, destination_uf: 'GO', config: { ...DATA.config, destination_uf: 'GO' } });
+    fixture.detectChanges();
+    expect(component.configDirty).toBeFalse();
   });
 
   it('grava as coordenadas da obra coladas de um mapa e o fator', () => {

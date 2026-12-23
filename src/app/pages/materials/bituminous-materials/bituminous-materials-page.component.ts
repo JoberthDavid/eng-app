@@ -229,6 +229,7 @@ export class BituminousMaterialsPageComponent implements OnInit {
     pis_percent: '',
     cofins_percent: '',
     destination: '',
+    destination_uf: '',
     latitude: '',
     longitude: '',
     route_factor: '',
@@ -750,6 +751,7 @@ export class BituminousMaterialsPageComponent implements OnInit {
       !same(this.pis, current.pis_percent) ||
       !same(this.cofins, current.cofins_percent) ||
       this.config.destination.trim() !== current.destination ||
+      this.config.destination_uf !== (current.destination_uf ?? '') ||
       !same(this.latitude, current.destination_latitude) ||
       !same(this.longitude, current.destination_longitude) ||
       !same(this.routeFactor ?? '1.30', current.route_factor)
@@ -934,6 +936,7 @@ export class BituminousMaterialsPageComponent implements OnInit {
       pis_percent: this.pis ?? '1.650',
       cofins_percent: this.cofins ?? '7.600',
       destination: this.config.destination.trim(),
+      destination_uf: this.config.destination_uf,
       destination_latitude: this.latitude ?? null,
       destination_longitude: this.longitude ?? null,
       route_factor: this.routeFactor ?? '1.30',
@@ -996,6 +999,7 @@ export class BituminousMaterialsPageComponent implements OnInit {
       pis_percent: decimalText(data.config.pis_percent, 3),
       cofins_percent: decimalText(data.config.cofins_percent, 3),
       destination: data.config.destination,
+      destination_uf: data.config.destination_uf ?? '',
       latitude: decimalText(data.config.destination_latitude, 6),
       longitude: decimalText(data.config.destination_longitude, 6),
       route_factor: decimalText(data.config.route_factor, 2),
