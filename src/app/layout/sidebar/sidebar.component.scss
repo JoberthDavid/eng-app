@@ -339,3 +339,19 @@
     transition: none;
   }
 }
+/* Árvore: o projeto aberto fica sob "Projetos", o orçamento aberto sob o
+   link dele, cada nível recuado com uma linha à esquerda. */
+.nav-tree {
+  display: block;
+  min-width: 0;
+  margin: var(--space-1) 0 var(--space-1) var(--space-3);
+  padding-left: var(--space-2);
+  border-left: var(--border-width) solid var(--color-sidebar-divider);
+}
+
+.empty-hint {
+  display: block;
+  padding: var(--space-1) var(--space-3);
+  color: var(--color-sidebar-muted);
+  font-size: var(--font-size-xs);
+}

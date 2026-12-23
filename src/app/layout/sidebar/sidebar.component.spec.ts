@@ -281,11 +281,20 @@ describe('SidebarComponent', () => {
     await go(fixture, router, '/orcamentos/12');
 
     expect(texts(element, '[data-testid="project-nav"] .context-name')).toEqual(['P-01 — Conserva']);
-    expect(texts(element, '[data-testid="project-nav"] app-nav-links a')).toEqual([
+    expect(texts(element, '[data-testid="project-nav"] .project-context-content > app-nav-links a')).toEqual([
       'Visão geral',
       'Equipe do projeto',
       'Preços dos itens próprios',
     ]);
+    // Árvore: o menu do orçamento aberto fica logo abaixo do link dele, sem repetir o nome.
+    const project = element.querySelector('[data-testid="project-nav"]') as HTMLDetailsElement;
+    expect(project.open).toBeTrue();
+    const nested = element.querySelectorAll('[data-testid="project-nav"] app-budget-nav');
+    expect(nested.length).toBe(1);
+    expect(nested[0].previousElementSibling?.getAttribute('data-testid')).toBe('project-nav-budget-12');
+    expect(nested[0].querySelector('[data-testid="budget-nav-title"]')).toBeNull();
+    expect(element.querySelectorAll('app-budget-nav').length).toBe(1);
+    expect(texts(element, 'nav[aria-label="Navegação principal"] > app-nav-links a')).toEqual(['Projetos']);
     const current = element.querySelector('[data-testid="project-nav-budget-12"]');
     expect(current?.classList).toContain('current');
     expect(current?.getAttribute('aria-current')).toBe('true');

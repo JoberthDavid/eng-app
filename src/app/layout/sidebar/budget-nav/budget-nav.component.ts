@@ -57,6 +57,9 @@ export class BudgetNavComponent {
   /** Serviço da composição aberta (?servico=): abre sozinho. */
   readonly activeServiceId = input<string | null>(null);
 
+  /** Dentro do projeto, logo abaixo do link do orçamento: sem repetir o nome. */
+  readonly nested = input(false);
+
   readonly navigate = output<void>();
 
   readonly compositionMatch = MATCH_PAGE_WITH_QUERY;

@@ -1,6 +1,8 @@
 <nav class="budget-navigation" aria-label="Orçamento aberto" data-testid="budget-nav">
-  <span class="navigation-title">Orçamento</span>
-  <span class="context-name" [title]="title()" data-testid="budget-nav-title">{{ title() }}</span>
+  @if (!nested()) {
+    <span class="navigation-title">Orçamento</span>
+    <span class="context-name" [title]="title()" data-testid="budget-nav-title">{{ title() }}</span>
+  }
 
   @if (overview(); as overview) {
     <app-nav-links compact [items]="[overview]" (navigate)="navigate.emit()" />

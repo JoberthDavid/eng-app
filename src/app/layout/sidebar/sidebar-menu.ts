@@ -62,19 +62,13 @@ export const MATCH_SECTION: IsActiveMatchOptions = {
   matrixParams: 'ignored',
 };
 
-/** Projetos e orçamentos (sempre no topo). */
+/** Projetos (topo); orçamentos ficam dentro do projeto aberto. */
 export const GLOBAL_ITEMS: readonly NavItem[] = [
   {
     label: 'Projetos',
     link: '/projetos',
     operations: ['budget-engine/listar-projetos'],
     testId: 'nav-projects',
-  },
-  {
-    label: 'Orçamentos',
-    link: '/orcamentos',
-    operations: ['budget-engine/listar-orcamentos'],
-    testId: 'nav-budgets',
   },
 ];
 

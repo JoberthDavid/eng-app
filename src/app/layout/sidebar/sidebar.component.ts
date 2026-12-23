@@ -114,7 +114,7 @@ export class SidebarComponent {
   /** Projeto da URL ou do orçamento aberto. */
   readonly projectId = computed(() => this.urlProjectId() ?? this.budget()?.projectId ?? null);
 
-  readonly projectNavOpen = signal(!this.budgetId());
+  readonly projectNavOpen = signal(true);
 
   private lastProjectNavContext = `${this.projectId() ?? ''}:${this.budgetId() ?? ''}`;
 
@@ -131,6 +131,12 @@ export class SidebarComponent {
   readonly projectNavItems = computed(() => {
     const project = this.project();
     return project ? allowedItems(projectItems(project.id), this.can) : [];
+  });
+
+  /** O orçamento aberto está na lista do projeto (o menu dele vai ali dentro). */
+  readonly budgetInProject = computed(() => {
+    const id = this.budgetId();
+    return Boolean(id && this.project()?.budgets.some((item) => item.id === id));
   });
 
   readonly budgetNav = computed(() => {
@@ -171,7 +177,8 @@ export class SidebarComponent {
       untracked(() => {
         if (projectContext !== this.lastProjectNavContext) {
           this.lastProjectNavContext = projectContext;
-          this.projectNavOpen.set(Boolean(projectId) && !budgetId);
+          // O orçamento aberto fica dentro do projeto: o projeto abre junto.
+          this.projectNavOpen.set(Boolean(projectId));
         }
 
         this.refreshContext(url);

@@ -10,29 +10,28 @@
 
   <nav class="navigation" aria-label="Navegação principal">
     <app-nav-links [items]="globalItems()" (navigate)="closeNavigation()" />
-  </nav>
 
-  @if (project(); as project) {
-    <details
-      class="context-navigation project-context"
-      [open]="projectNavOpen()"
-      (toggle)="onProjectNavToggle($event)"
-      data-testid="project-nav"
-    >
-      <summary [attr.aria-label]="'Projeto: ' + project.code + ' — ' + project.description">
-        <span class="project-context-copy">
-          <span class="navigation-title">Projeto</span>
-          <span class="context-name" [title]="project.code + ' — ' + project.description">
-            {{ project.code }} — {{ project.description }}
+    <!-- Árvore: Projetos › projeto aberto › orçamentos › orçamento aberto › telas. -->
+    @if (project(); as project) {
+      <details
+        class="nav-tree project-context"
+        [open]="projectNavOpen()"
+        (toggle)="onProjectNavToggle($event)"
+        data-testid="project-nav"
+      >
+        <summary [attr.aria-label]="'Projeto: ' + project.code + ' — ' + project.description">
+          <span class="project-context-copy">
+            <span class="navigation-title">Projeto</span>
+            <span class="context-name" [title]="project.code + ' — ' + project.description">
+              {{ project.code }} — {{ project.description }}
+            </span>
           </span>
-        </span>
-      </summary>
+        </summary>
 
-      <nav class="project-context-content" aria-label="Projeto aberto">
-        <app-nav-links compact [items]="projectNavItems()" (navigate)="closeNavigation()" />
+        <div class="project-context-content" role="group" aria-label="Projeto aberto">
+          <app-nav-links compact [items]="projectNavItems()" (navigate)="closeNavigation()" />
 
-        @if (project.budgets.length > 0) {
-          <span class="navigation-subtitle">Orçamentos do projeto</span>
+          <span class="navigation-subtitle">Orçamentos</span>
           @for (item of project.budgets; track item.id) {
             <a
               class="budget-link"
@@ -45,23 +44,39 @@
             >
               <span class="ellipsis">{{ item.description || 'Orçamento ' + item.id }}</span>
             </a>
+            @if (item.id === budgetId() && budgetNav(); as nav) {
+              <app-budget-nav
+                class="nav-tree"
+                [nested]="true"
+                [budgetId]="nav.id"
+                [budget]="budget()"
+                [overview]="nav.overview"
+                [groups]="nav.groups"
+                [activeServiceId]="activeServiceId()"
+                (navigate)="closeNavigation()"
+              />
+            }
+          } @empty {
+            <span class="empty-hint" data-testid="project-nav-no-budgets">Sem orçamentos</span>
           }
-        }
-      </nav>
-    </details>
-  }
+        </div>
+      </details>
+    }
 
-  @if (budgetNav(); as nav) {
-    <app-budget-nav
-      class="context-navigation"
-      [budgetId]="nav.id"
-      [budget]="budget()"
-      [overview]="nav.overview"
-      [groups]="nav.groups"
-      [activeServiceId]="activeServiceId()"
-      (navigate)="closeNavigation()"
-    />
-  }
+    @if (budgetNav(); as nav) {
+      @if (!budgetInProject()) {
+        <app-budget-nav
+          class="nav-tree"
+          [budgetId]="nav.id"
+          [budget]="budget()"
+          [overview]="nav.overview"
+          [groups]="nav.groups"
+          [activeServiceId]="activeServiceId()"
+          (navigate)="closeNavigation()"
+        />
+      }
+    }
+  </nav>
 
   @if (referenceItems().length > 0) {
     <nav class="navigation context-navigation" aria-label="Cadastros e referências">
