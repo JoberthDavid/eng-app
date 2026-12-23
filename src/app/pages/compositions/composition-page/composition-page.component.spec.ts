@@ -337,6 +337,8 @@ describe('CompositionPageComponent com FIT (UC9)', () => {
     const text = fixture.nativeElement.textContent as string;
     expect(text).toContain('No monetary values found for input: PM-0003');
     expect(text).toContain('PM-0003: frete de M1943 sem preço');
+    expect(text).toContain('O insumo PM-0003 não tem preço no SICRO');
+    expect(text).toContain('Valores de insumo');
   });
 
   it('diz quando os dados do orçamento não carregaram', () => {

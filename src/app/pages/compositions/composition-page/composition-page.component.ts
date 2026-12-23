@@ -345,7 +345,15 @@ export class CompositionPageComponent {
    * próprio ou frete sem preço etc.).
    */
   private calculationFailure(error: unknown): string {
-    const parts = [`Não foi possível calcular a composição: ${apiErrorMessage(error)}`];
+    const detail = apiErrorMessage(error);
+    const parts = [`Não foi possível calcular a composição: ${detail}`];
+    const missing = /No monetary values? (?:found|matches)[^:]*:\s*([A-Z0-9._/-]+)/i.exec(detail)?.[1];
+    if (missing) {
+      parts.push(
+        `O insumo ${missing} não tem preço no SICRO da UF e data-base do orçamento nem valor informado: ` +
+          'informe o valor em Preços › Valores de insumo (com grupo e unidade).',
+      );
+    }
     if (this.calculationDataError) {
       parts.push(`Os dados do orçamento não carregaram: ${this.calculationDataError}`);
     }
