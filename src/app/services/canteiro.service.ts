@@ -21,24 +21,29 @@ export interface ApiCanteiroInstallation {
   installation_name: string;
   container_code: string;
   container_description: string;
-  unit_area_m2: string;
+  unit_area_m2: string | number;
   quantity: number;
-  total_area_m2?: string;
+  total_area_m2?: string | number;
   position: number;
 }
 export interface ApiCanteiro {
   id: number;
   budget_id: number;
+  budget_status?: string;
+  /** BUDGET (cronograma do orçamento) ou WORK_PLANS (cronogramas dos planos). */
+  quantity_source?: string;
   nature: string;
-  segment_length_km: string | null;
-  manual_segment_length_km: string | null;
-  cp: string | null;
+  segment_length_km: string | number | null;
+  /** SNV (domínios do orçamento), MANUAL ou nulo. */
+  segment_length_source?: 'SNV' | 'MANUAL' | null;
+  manual_segment_length_km: string | number | null;
+  cp: string | number | null;
   duration_months: number | null;
-  covered_land_ratio: string;
-  feat: string;
-  k2: string;
-  covered_area_m2: string;
-  land_area_m2: string;
+  covered_land_ratio: string | number;
+  feat: string | number;
+  k2: string | number;
+  covered_area_m2: string | number;
+  land_area_m2: string | number | null;
   installations: ApiCanteiroInstallation[];
 }
 

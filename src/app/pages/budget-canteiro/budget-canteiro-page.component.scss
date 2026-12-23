@@ -1,24 +1,55 @@
 @use 'styles/mixins' as *;
 
-:host { display: block; min-width: 0; }
-.page { max-width: 1600px; margin: 0 auto; padding: var(--space-6) var(--space-8) var(--space-10); }
-.back-link { display: inline-block; margin-bottom: var(--space-4); color: var(--color-link); text-decoration: none; }
-.page-header { display: flex; justify-content: space-between; align-items: center; gap: var(--space-6); margin-bottom: var(--space-6); }
-.page-eyebrow, .facts label { @include caps-label; }
-.page-header h1 { margin: var(--space-1) 0; color: var(--color-text); }
-.page-header p, .section-heading p { margin: 0; color: var(--color-text-muted); }
-.card { @include surface; margin-bottom: var(--space-5); overflow: hidden; }
-.section-heading { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding: var(--space-5) var(--space-6); border-bottom: 1px solid var(--color-border); }
-.section-heading h2 { margin: 0 0 var(--space-1); font-size: 1.05rem; }
-.facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-5); padding: var(--space-6); }
-.facts label { display: block; }
-.facts output { display: block; margin-top: var(--space-2); color: var(--color-text); font-size: var(--font-size-md); text-transform: none; }
-.badge { border: 1px solid var(--color-border); border-radius: var(--radius-sm); padding: var(--space-1) var(--space-2); color: var(--color-text-secondary); }
-.table-wrap { overflow-x: auto; }
-table { width: 100%; border-collapse: collapse; }
-th, td { padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--color-border); text-align: left; vertical-align: middle; }
-thead th { background: var(--color-surface-secondary); color: var(--color-text-secondary); font-size: var(--font-size-xs); text-transform: uppercase; }
-tfoot th { border-top: 1px solid var(--color-border-strong); }
-.number { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-input[type=number] { width: 88px; height: var(--control-height); border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm); padding: 0 var(--space-2); color: var(--color-text); background: var(--color-surface); }
-@media (max-width: 760px) { .page { padding: var(--space-4); } .page-header { align-items: flex-start; flex-direction: column; } .facts { grid-template-columns: 1fr 1fr; padding: var(--space-4); } }
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.canteiro-page .table-card {
+  margin-bottom: var(--space-5);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4) var(--space-5);
+  margin: 0;
+  padding: var(--space-4) var(--space-5) var(--space-5);
+
+  dt {
+    @include caps-label;
+  }
+
+  dd {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-2);
+    margin: var(--space-1) 0 0;
+    color: var(--color-text);
+  }
+
+  input {
+    width: 9rem;
+  }
+}
+
+.quantity-input {
+  width: 6rem;
+  text-align: right;
+}
+
+input.invalid {
+  border-color: var(--color-danger);
+}
+
+tfoot th,
+tfoot td {
+  border-top: var(--border-width) solid var(--color-border-strong);
+}
+
+@media (max-width: 760px) {
+  .facts {
+    grid-template-columns: 1fr 1fr;
+  }
+}

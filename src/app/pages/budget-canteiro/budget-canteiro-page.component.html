@@ -1,70 +1,213 @@
-<main class="page">
-  <a class="back-link" [routerLink]="['/orcamentos', budgetId]">← Voltar ao orçamento</a>
-  <header class="page-header">
-    <div>
-      <span class="page-eyebrow">ORÇAMENTO · CANTEIRO</span>
-      <h1>Instalação de canteiro</h1>
-      <p>Quantitativos físicos para composição. Sem cálculo de custos nesta etapa.</p>
-    </div>
-    <button class="primary-action" type="button" [disabled]="isLoading || isSaving" (click)="save()">
-      {{ isSaving ? 'Salvando…' : 'Salvar quantitativos' }}
-    </button>
-  </header>
+@if (isLoading) {
 
-  @if (error) { <p class="alert alert--danger" role="alert">{{ error }}</p> }
-  @if (saved) { <p class="alert alert--success" role="status">Quantitativos salvos.</p> }
-  @if (isLoading) { <p class="empty-state" role="status">Carregando dados do canteiro…</p> }
-  @else if (canteiro) {
-    <section class="card">
-      <div class="section-heading"><div><h2>Enquadramento e dados físicos</h2><p>Parâmetros da natureza de canteiro atual.</p></div></div>
-      <div class="facts">
-        <label>Natureza do canteiro <output>Conservação rodoviária · fixa</output></label>
-        <label>Prazo da obra (P) <output>{{ canteiro.duration_months ?? 'Sem cronograma' }} meses</output></label>
-        <label>Extensão do segmento
-          @if (canteiro.segment_length_km !== null) {
-            <output>{{ format(canteiro.segment_length_km) }} km · derivada do SNV</output>
-          } @else {
-            <input aria-label="Extensão do segmento em quilômetros" type="number" min="0.001" step="0.001" [value]="manualSegmentLengthKm ?? ''" (input)="setManualSegmentLength($event)">
-          }
-        </label>
-        <label>Coeficiente Cp <output>{{ cp === null ? '—' : format(cp, 4) }}</output></label>
-        <label>Relação AC / AT <output>50% · fixa</output></label>
-        <label>FEAT <output>3% · fixo</output></label>
-        <label>k2 <output>1,11 · fixo</output></label>
-        <label>Área coberta edificada (AC) <output>{{ format(coveredArea) }} m²</output></label>
-        <label>Área total do terreno (AT = AC / 0,5) <output>{{ format(landArea) }} m²</output></label>
+  <p class="state-message" role="status">Carregando dados do canteiro…</p>
+
+} @else if (loadError) {
+
+  <div class="state-message state-message--error" role="alert">
+    <p>{{ loadError }}</p>
+    <button type="button" class="secondary-action" (click)="load()">Tentar novamente</button>
+  </div>
+
+} @else if (canteiro) {
+
+  <div class="page canteiro-page">
+    <header class="page-header">
+      <div>
+        <span class="page-eyebrow">CANTEIRO</span>
+        <h1>Instalação de canteiro</h1>
+        <p>
+          Orçamento {{ budgetId }} · quantitativos físicos para a composição do canteiro: instalações, área coberta
+          edificada (AC) e área do terreno (AT). Sem valores monetários nesta etapa.
+        </p>
+      </div>
+      @if (!readOnly) {
+        <div class="header-actions">
+          <button type="button" class="primary-action" data-testid="canteiro-save"
+                  [disabled]="isSaving || !dirty || !!invalid" (click)="save()">
+            {{ isSaving ? 'Gravando…' : 'Gravar quantitativos' }}
+          </button>
+        </div>
+      }
+    </header>
+
+    @if (isFinalized) {
+      <p class="alert alert--info" role="status">Orçamento finalizado: o canteiro está somente para consulta.</p>
+    } @else if (readOnly) {
+      <p class="alert alert--info" role="status" data-testid="canteiro-read-only">
+        Seu perfil só consulta o canteiro deste orçamento.
+      </p>
+    }
+    @if (error) {
+      <p class="alert alert--danger" role="alert">{{ error }}</p>
+    }
+    @if (message) {
+      <p class="alert alert--success" role="status" data-testid="canteiro-message">{{ message }}</p>
+    }
+    @if (invalid && !readOnly) {
+      <p class="alert alert--warning" role="alert" data-testid="canteiro-invalid">{{ invalid }}</p>
+    } @else if (dirty && !readOnly) {
+      <p class="alert alert--warning" role="status">Há alterações não gravadas.</p>
+    }
+
+    <section class="table-card" data-testid="canteiro-facts">
+      <header class="section-header">
+        <div>
+          <span class="page-eyebrow">ENQUADRAMENTO</span>
+          <h2>Natureza e dados físicos</h2>
+        </div>
+      </header>
+      <dl class="facts">
+        <div>
+          <dt>Natureza do canteiro</dt>
+          <dd>Conservação rodoviária</dd>
+        </div>
+        <div>
+          <dt>Prazo da obra (P)</dt>
+          <dd data-testid="canteiro-duration">
+            @if (canteiro.duration_months !== null) {
+              {{ canteiro.duration_months }} {{ canteiro.duration_months === 1 ? 'mês' : 'meses' }}
+            } @else {
+              <span class="muted">Sem cronograma.</span>
+              <a [routerLink]="scheduleLink">Configurar o cronograma</a>
+            }
+          </dd>
+        </div>
+        <div>
+          <dt><label for="canteiro-length">Extensão do segmento</label></dt>
+          <dd>
+            @if (fromDomains) {
+              {{ format(canteiro.segment_length_km, 3) }} km <small class="muted">· pelos domínios (SNV) do orçamento</small>
+            } @else {
+              <input id="canteiro-length" type="text" inputmode="decimal" placeholder="km"
+                     data-testid="canteiro-length" [class.invalid]="manualLength === undefined"
+                     [value]="manualLengthText" [disabled]="readOnly" (input)="setManualLength($event)" />
+              <small class="muted">km · sem km inicial e final nos domínios do orçamento, informe aqui.</small>
+            }
+          </dd>
+        </div>
+        <div>
+          <dt>Coeficiente Cp (extensão ÷ 100 km)</dt>
+          <dd data-testid="canteiro-cp">{{ cp === null ? '—' : format(cp, 4) }}</dd>
+        </div>
+        <div>
+          <dt>Relação AC / AT</dt>
+          <dd>{{ percent(canteiro.covered_land_ratio) }}</dd>
+        </div>
+        <div>
+          <dt>FEAT</dt>
+          <dd>{{ percent(canteiro.feat) }}</dd>
+        </div>
+        <div>
+          <dt>k2</dt>
+          <dd>{{ format(canteiro.k2) }}</dd>
+        </div>
+        <div>
+          <dt>Área coberta edificada (AC)</dt>
+          <dd data-testid="canteiro-covered">{{ format(coveredArea) }} m²</dd>
+        </div>
+        <div>
+          <dt>Área do terreno (AT = AC ÷ {{ format(ratio) }})</dt>
+          <dd data-testid="canteiro-land">{{ format(landArea) }} m²</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="table-card">
+      <header class="section-header">
+        <div>
+          <span class="page-eyebrow">INSTALAÇÕES</span>
+          <h2>Instalações previstas</h2>
+          <p class="muted">Finalidade e contêiner de referência do SICRO; só a quantidade é editável.</p>
+        </div>
+      </header>
+      <div class="table-scroll">
+        <table class="table--grid">
+          <thead>
+            <tr>
+              <th scope="col">Instalação</th>
+              <th scope="col">Tipo de contêiner</th>
+              <th scope="col" class="numeric">Área unitária (m²)</th>
+              <th scope="col" class="numeric">Quantidade</th>
+              <th scope="col" class="numeric">Área total (m²)</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows; track row.id) {
+              <tr [attr.data-testid]="'canteiro-row-' + row.id">
+                <td>
+                  {{ row.name }}
+                  @if (row.outOfCatalog) {
+                    <small class="field-warning">Fora do catálogo de referência: zere a quantidade ou mantenha a gravada.</small>
+                  }
+                </td>
+                <td><code>{{ row.container_code }}</code> {{ row.container_description }}</td>
+                <td class="numeric">{{ format(row.unit_area_m2) }}</td>
+                <td class="numeric">
+                  <input type="text" inputmode="numeric" class="quantity-input"
+                         [attr.aria-label]="'Quantidade de ' + row.name"
+                         [attr.data-testid]="'canteiro-quantity-' + row.id"
+                         [class.invalid]="quantityInvalid(row)"
+                         [value]="row.quantityText" [disabled]="readOnly" (input)="setQuantity(row, $event)" />
+                </td>
+                <td class="numeric">{{ format(rowArea(row)) }}</td>
+              </tr>
+            } @empty {
+              <tr>
+                <td class="empty-state" colspan="5">Nenhuma instalação de referência no pricebook-engine.</td>
+              </tr>
+            }
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row" colspan="4">Área coberta edificada (AC)</th>
+              <td class="numeric"><strong>{{ format(coveredArea) }}</strong></td>
+            </tr>
+          </tfoot>
+        </table>
       </div>
     </section>
 
-    <section class="card">
-      <div class="section-heading"><div><h2>Instalações previstas</h2><p>Referência SICRO fixa; quantidade é o único campo editável.</p></div><span class="badge">Catálogo de referência</span></div>
-      <div class="table-wrap"><table>
-        <thead><tr><th>Instalação</th><th>Tipo de contêiner</th><th>Área unitária</th><th>Quantidade</th><th>Área total</th></tr></thead>
-        <tbody>
-          @for (row of rows; track row.id) {
+    <section class="table-card">
+      <header class="section-header">
+        <div>
+          <span class="page-eyebrow">COMPOSIÇÃO</span>
+          <h2>Itens e quantitativos para a composição</h2>
+          <p class="muted">Instalações agrupadas por tipo de contêiner, e o terreno.</p>
+        </div>
+      </header>
+      <div class="table-scroll">
+        <table class="table--grid" data-testid="canteiro-output">
+          <thead>
             <tr>
-              <td>{{ row.name }}</td><td>{{ row.container_code }} · {{ row.container_description }}</td>
-              <td class="number">{{ format(row.unit_area_m2) }} m²</td>
-              <td><input aria-label="Quantidade {{ row.name }}" type="number" min="0" step="1" [value]="row.quantity" (input)="setQuantity(row, $event)"></td>
-              <td class="number">{{ format(rowArea(row)) }} m²</td>
+              <th scope="col">Código</th>
+              <th scope="col">Descrição</th>
+              <th scope="col">Unidade</th>
+              <th scope="col" class="numeric">Quantidade</th>
+              <th scope="col" class="numeric">Área associada (m²)</th>
             </tr>
-          }
-        </tbody>
-        <tfoot><tr><th colspan="4">Área coberta total</th><th class="number">{{ format(coveredArea) }} m²</th></tr></tfoot>
-      </table></div>
+          </thead>
+          <tbody>
+            @for (row of outputRows; track row.code) {
+              <tr>
+                <td><code>{{ row.code }}</code></td>
+                <td>{{ row.name }}</td>
+                <td>un</td>
+                <td class="numeric">{{ row.quantity }}</td>
+                <td class="numeric">{{ format(row.area) }}</td>
+              </tr>
+            }
+            <tr>
+              <td><code>AT</code></td>
+              <td>Parcela relativa aos custos do terreno</td>
+              <td>m²</td>
+              <td class="numeric">{{ format(landArea) }}</td>
+              <td class="numeric">—</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </section>
+  </div>
 
-    <section class="card">
-      <div class="section-heading"><div><h2>Itens e quantitativos para a composição</h2><p>Quantidades físicas agrupadas por código de referência.</p></div></div>
-      <div class="table-wrap"><table>
-        <thead><tr><th>Código</th><th>Descrição</th><th>Unidade</th><th>Quantidade</th><th>Área total associada</th></tr></thead>
-        <tbody>
-          @for (row of outputRows; track row.code) {
-            <tr><td><code>{{ row.code }}</code></td><td>{{ row.name }}</td><td>un</td><td class="number">{{ row.quantity }}</td><td class="number">{{ format(row.area) }} m²</td></tr>
-          }
-          <tr><td><code>AT</code></td><td>Parcela relativa aos custos do terreno</td><td>m²</td><td class="number">{{ format(landArea) }}</td><td>—</td></tr>
-        </tbody>
-      </table></div>
-    </section>
-  }
-</main>
+}

@@ -1,0 +1,176 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideHttpClient, withXhr } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+
+import { BudgetCanteiroPageComponent, lengthValue, quantityValue } from './budget-canteiro-page.component';
+import { integrationUrl } from '../../core/api/api-url';
+import { AuthService } from '../../core/auth/auth.service';
+import { ApiCanteiro, ApiCanteiroInstallationReference } from '../../services/canteiro.service';
+
+const GET_URL = integrationUrl('budget-engine', 'consultar-canteiro');
+const SAVE_URL = integrationUrl('budget-engine', 'atualizar-canteiro');
+const CATALOG_URL = integrationUrl('pricebook-engine', 'listar-instalacoes-canteiro');
+
+const REFERENCES: ApiCanteiroInstallationReference[] = [
+  { id: 1, nature: 'ROAD_MAINTENANCE', code: 'ESC', name: 'Escritório', container_code: 'C1',
+    container_description: 'Contêiner escritório 6 m', unit_area_m2: '14.640', position: 1, reference: 'SICRO' },
+  { id: 2, nature: 'ROAD_MAINTENANCE', code: 'ALM', name: 'Almoxarifado', container_code: 'C1',
+    container_description: 'Contêiner escritório 6 m', unit_area_m2: '14.640', position: 2, reference: 'SICRO' },
+  { id: 3, nature: 'ROAD_MAINTENANCE', code: 'REF', name: 'Refeitório', container_code: 'C2',
+    container_description: 'Contêiner 12 m', unit_area_m2: '29.280', position: 3, reference: 'SICRO' },
+];
+
+const CANTEIRO: ApiCanteiro = {
+  id: 1,
+  budget_id: 1,
+  budget_status: 'DRAFT',
+  quantity_source: 'BUDGET',
+  nature: 'ROAD_MAINTENANCE',
+  segment_length_km: null,
+  segment_length_source: null,
+  manual_segment_length_km: null,
+  cp: null,
+  duration_months: null,
+  covered_land_ratio: '0.5000',
+  feat: '0.0300',
+  k2: '1.1100',
+  covered_area_m2: '14.640',
+  land_area_m2: '29.28',
+  installations: [
+    { id: 9, catalog_installation_id: 1, installation_code: 'ESC', installation_name: 'Escritório',
+      container_code: 'C1', container_description: 'Contêiner escritório 6 m', unit_area_m2: '14.640',
+      quantity: 1, position: 1 },
+  ],
+};
+
+describe('BudgetCanteiroPageComponent', () => {
+  let fixture: ComponentFixture<BudgetCanteiroPageComponent>;
+  let component: BudgetCanteiroPageComponent;
+  let http: HttpTestingController;
+
+  function setup(permissions = ['budget-engine/consultar-canteiro', 'budget-engine/atualizar-canteiro']): void {
+    TestBed.configureTestingModule({
+      imports: [BudgetCanteiroPageComponent],
+      providers: [
+        provideHttpClient(withXhr()),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ budgetId: '1' }) } } },
+      ],
+    });
+    TestBed.inject(AuthService).user.set({
+      id: '1', email: 'orc@example.com', is_active: true, is_superuser: false, permissions,
+    } as never);
+    http = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(BudgetCanteiroPageComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  }
+
+  function flush(canteiro: ApiCanteiro = CANTEIRO, references = REFERENCES): void {
+    http.expectOne((r) => r.url === GET_URL).flush(canteiro);
+    http.expectOne((r) => r.url === CATALOG_URL).flush({ results: references });
+    fixture.detectChanges();
+  }
+
+  const element = (selector: string) => fixture.nativeElement.querySelector(selector) as HTMLElement;
+  const text = () => (fixture.nativeElement as HTMLElement).textContent ?? '';
+
+  function type(selector: string, value: string): void {
+    const input = element(selector) as HTMLInputElement;
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+  }
+
+  afterEach(() => http.verify());
+
+  it('valida quantidade e extensão digitadas', () => {
+    expect(quantityValue('')).toBe(0);
+    expect(quantityValue('12')).toBe(12);
+    expect(quantityValue('1,5')).toBeNull();
+    expect(quantityValue('40000')).toBeNull();
+    expect(lengthValue('')).toBeNull();
+    expect(lengthValue('12,5')).toBe('12.500');
+    expect(lengthValue('0')).toBeUndefined();
+    expect(lengthValue('abc')).toBeUndefined();
+  });
+
+  it('mostra as áreas, os parâmetros da API e pede o cronograma', () => {
+    setup();
+    flush();
+    expect(element('[data-testid="canteiro-covered"]').textContent).toContain('14,64');
+    // AT = AC ÷ 0,5.
+    expect(element('[data-testid="canteiro-land"]').textContent).toContain('29,28');
+    expect(text()).toContain('50%');
+    expect(text()).toContain('3%');
+    expect(text()).toContain('1,11');
+    expect(element('[data-testid="canteiro-duration"]').textContent).toContain('Configurar o cronograma');
+    expect(element('[data-testid="canteiro-output"]').textContent).toContain('C1');
+    expect((element('[data-testid="canteiro-save"]') as HTMLButtonElement).disabled).toBeTrue();
+  });
+
+  it('grava as quantidades e a extensão manual', () => {
+    setup();
+    flush();
+    type('[data-testid="canteiro-quantity-3"]', '2');
+    type('[data-testid="canteiro-length"]', '125,5');
+    expect(element('[data-testid="canteiro-cp"]').textContent).toContain('1,2550');
+    // 14,64 + 2 × 29,28.
+    expect(element('[data-testid="canteiro-covered"]').textContent).toContain('73,20');
+    (element('[data-testid="canteiro-save"]') as HTMLButtonElement).click();
+
+    const request = http.expectOne((r) => r.url === SAVE_URL);
+    expect(request.request.method).toBe('PUT');
+    expect(request.request.body.manual_segment_length_km).toBe('125.500');
+    expect(request.request.body.installations.map((row: { quantity: number }) => row.quantity)).toEqual([1, 0, 2]);
+    request.flush({ ...CANTEIRO, manual_segment_length_km: '125.500', segment_length_km: '125.500',
+                    segment_length_source: 'MANUAL' });
+    fixture.detectChanges();
+    expect(element('[data-testid="canteiro-message"]').textContent).toContain('gravados');
+    expect(component.dirty).toBeFalse();
+  });
+
+  it('não grava quantidade inválida', () => {
+    setup();
+    flush();
+    type('[data-testid="canteiro-quantity-2"]', '-1');
+    expect(element('[data-testid="canteiro-invalid"]').textContent).toContain('número inteiro');
+    expect((element('[data-testid="canteiro-save"]') as HTMLButtonElement).disabled).toBeTrue();
+    component.save();
+    http.expectNone((r) => r.url === SAVE_URL);
+  });
+
+  it('extensão pelos domínios do SNV não é editável e o prazo vem do cronograma', () => {
+    setup();
+    flush({ ...CANTEIRO, segment_length_km: '50.000', segment_length_source: 'SNV', duration_months: 18 });
+    expect(element('[data-testid="canteiro-length"]')).toBeNull();
+    expect(text()).toContain('pelos domínios (SNV)');
+    expect(element('[data-testid="canteiro-cp"]').textContent).toContain('0,5000');
+    expect(element('[data-testid="canteiro-duration"]').textContent).toContain('18 meses');
+  });
+
+  it('mantém a instalação gravada que saiu do catálogo', () => {
+    setup();
+    flush(CANTEIRO, REFERENCES.slice(1));
+    expect(element('[data-testid="canteiro-row-1"]').textContent).toContain('Fora do catálogo');
+    expect(component.coveredArea).toBeCloseTo(14.64, 3);
+  });
+
+  it('Revisor e orçamento finalizado só consultam', () => {
+    setup(['budget-engine/consultar-canteiro']);
+    flush();
+    expect(element('[data-testid="canteiro-save"]')).toBeNull();
+    expect(element('[data-testid="canteiro-read-only"]')).not.toBeNull();
+    expect((element('[data-testid="canteiro-quantity-1"]') as HTMLInputElement).disabled).toBeTrue();
+  });
+
+  it('erro ao carregar oferece tentar de novo', () => {
+    setup();
+    http.expectOne((r) => r.url === CATALOG_URL).flush({ results: [] });
+    http.expectOne((r) => r.url === GET_URL).flush({ detail: 'fora do ar' }, { status: 502, statusText: 'Bad Gateway' });
+    fixture.detectChanges();
+    expect(text()).toContain('Tentar novamente');
+  });
+});
