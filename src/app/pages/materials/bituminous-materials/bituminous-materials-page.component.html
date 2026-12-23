@@ -186,10 +186,22 @@
               <option [value]="uf">{{ uf }}</option>
             }
           </select>
-          <small>
-            Destino no grafo do ICMS do pricebook-engine: cada origem usa a alíquota UF da origem → UF da obra
-            ({{ data()?.destination_uf }}): interna na mesma UF, interestadual nas demais.
-          </small>
+          <small>Destino no grafo do ICMS do pricebook-engine ({{ data()?.destination_uf }}).</small>
+        </div>
+
+        <div class="form-field">
+          <label for="asphalt-icms-regime">Hipótese de ICMS</label>
+          <select
+            id="asphalt-icms-regime"
+            data-testid="icms-regime"
+            [(ngModel)]="config.icms_regime"
+            [disabled]="readOnly || saving"
+          >
+            @for (regime of data()?.icms_regimes ?? []; track regime.code) {
+              <option [value]="regime.code">{{ regime.label }}</option>
+            }
+          </select>
+          <small data-testid="icms-regime-description">{{ icmsRegimeDescription }} Vale na aquisição e no frete.</small>
         </div>
 
         <div class="form-field">
@@ -497,7 +509,7 @@
               <th scope="col" class="sticky-code" title="Materiais do SICRO vinculados">SICRO</th>
               <th scope="col" class="sticky-material">Produto da ANP</th>
               <th scope="col" class="origin">Origem</th>
-              <th scope="col" class="numeric" title="ICMS da UF da origem para a UF da obra (grafo do ICMS); abaixo, ICMS + PIS + COFINS">ICMS (%)</th>
+              <th scope="col" class="numeric" title="ICMS da hipótese escolhida (obra, usina ou interna da origem), com a aresta do grafo; abaixo, ICMS + PIS + COFINS">ICMS (%)</th>
               <th scope="col" class="numeric" title="Mês e local do preço da ANP">Mês ANP</th>
               <th scope="col" class="numeric" title="Preço da ANP sem tributos, em R$/t">Preço ANP</th>
               <th scope="col" class="numeric" title="Índice setorial do produto (CAP, ADP ou emulsão), do mês da ANP até a data-base">Reajuste</th>
@@ -533,7 +545,12 @@
                 <td class="numeric">
                   {{ format(row.price.icms) }}
                   @if (row.price.icms_route) {
-                    <small class="muted" data-testid="icms-route" title="UF da origem → UF da obra">{{ row.price.icms_route }}</small>
+                    <small class="muted" data-testid="icms-route" title="Aresta do grafo do ICMS usada">{{ row.price.icms_route }}</small>
+                  }
+                  @if (row.price.icms_difal) {
+                    <small class="muted" title="Interestadual + DIFAL = interna da UF da obra">
+                      {{ format(row.price.icms_interstate) }} + {{ format(row.price.icms_difal) }}
+                    </small>
                   }
                   @if (row.price.tax_rate) {
                     <small class="muted" title="ICMS + PIS + COFINS">{{ format(row.price.tax_rate) }}</small>

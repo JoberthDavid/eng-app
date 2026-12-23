@@ -386,6 +386,7 @@ describe('BituminousMaterialsPageComponent', () => {
       cofins_percent: '7.600',
       destination: '',
       destination_uf: '',
+      icms_regime: 'OBRA',
       destination_latitude: null,
       destination_longitude: null,
       route_factor: '1.30',
@@ -661,6 +662,46 @@ describe('BituminousMaterialsPageComponent', () => {
     const request = http.expectOne(CONFIG_URL);
     expect(request.request.body).toEqual(jasmine.objectContaining({ destination_uf: 'GO' }));
     request.flush({ ...DATA, destination_uf: 'GO', config: { ...DATA.config, destination_uf: 'GO' } });
+    fixture.detectChanges();
+    expect(component.configDirty).toBeFalse();
+  });
+
+  it('escolhe a hipótese de ICMS (obra, usina ou origem) e mostra o DIFAL', () => {
+    setup({ budgetId: '1' });
+    const regimes = [
+      { code: 'OBRA', label: 'Obra — consumidor final (com DIFAL)', description: 'Interna da UF da obra.' },
+      { code: 'USINA', label: 'Usina — contribuinte (insumo)', description: 'Interestadual.' },
+      { code: 'ORIGEM', label: 'Interna da UF da origem (editais do DNIT)', description: 'Interna da origem.' },
+    ];
+    flushGet({
+      ...DATA,
+      icms_regimes: regimes,
+      config: { ...DATA.config, icms_regime: 'OBRA' },
+      products: DATA.products.map((product) => ({
+        ...product,
+        origins: product.origins.map((origin) => ({
+          ...origin,
+          icms_route: 'MG → DF + DIFAL',
+          icms_interstate: '7',
+          icms_difal: '13',
+        })),
+      })),
+    });
+    const select = fixture.nativeElement.querySelector('[data-testid="icms-regime"]') as HTMLSelectElement;
+    expect(select.options.length).toBe(3);
+    expect(text()).toContain('Interna da UF da obra.');
+    expect(text()).toContain('MG → DF + DIFAL');
+    expect(text()).toContain('7,00 + 13,00');
+
+    select.value = select.options[1].value;
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(component.config.icms_regime).toBe('USINA');
+    expect(text()).toContain('Interestadual.');
+    component.saveConfig();
+    const request = http.expectOne(CONFIG_URL);
+    expect(request.request.body).toEqual(jasmine.objectContaining({ icms_regime: 'USINA' }));
+    request.flush({ ...DATA, icms_regimes: regimes, config: { ...DATA.config, icms_regime: 'USINA' } });
     fixture.detectChanges();
     expect(component.configDirty).toBeFalse();
   });

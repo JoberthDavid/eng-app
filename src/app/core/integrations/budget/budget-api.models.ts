@@ -808,8 +808,11 @@ export interface ApiAsphaltOriginPrice {
   origin_id: number;
   /** Alíquota da aresta do grafo do ICMS: UF da origem → UF da obra. */
   icms: string | null;
-  /** "MG → GO". */
+  /** Aresta usada: "MG → GO", ou "MG → GO + DIFAL" na obra. */
   icms_route?: string;
+  /** Na obra, fora da UF: a interestadual e o DIFAL que completa a interna do destino. */
+  icms_interstate?: string | null;
+  icms_difal?: string | null;
   /** ICMS + PIS + COFINS (%) da aquisição. */
   tax_rate?: string | null;
   anp_month: string | null;
@@ -937,6 +940,8 @@ export interface ApiBudgetAsphaltMaterials {
   destination_uf?: string;
   /** As 27 UFs, para escolher a da obra. */
   ufs?: string[];
+  /** Hipóteses de ICMS do comprador: OBRA (consumidor final, com DIFAL), USINA (contribuinte), ORIGEM (DNIT). */
+  icms_regimes?: { code: string; label: string; description: string }[];
   monetary_base_date: string;
   target_month: string;
   config: {
@@ -951,6 +956,7 @@ export interface ApiBudgetAsphaltMaterials {
     destination: string;
     /** UF da obra no grafo do ICMS; vazio = a UF do orçamento. */
     destination_uf?: string;
+    icms_regime?: string;
     destination_latitude: string | null;
     destination_longitude: string | null;
     route_factor: string;
@@ -998,6 +1004,7 @@ export interface ApiAsphaltConfigInput {
   cofins_percent?: string;
   destination?: string;
   destination_uf?: string;
+  icms_regime?: string;
   /** Latitude e longitude vão juntas (ou ambas nulas). */
   destination_latitude?: string | null;
   destination_longitude?: string | null;

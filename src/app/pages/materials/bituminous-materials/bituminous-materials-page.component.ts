@@ -230,6 +230,7 @@ export class BituminousMaterialsPageComponent implements OnInit {
     cofins_percent: '',
     destination: '',
     destination_uf: '',
+    icms_regime: 'OBRA',
     latitude: '',
     longitude: '',
     route_factor: '',
@@ -735,6 +736,14 @@ export class BituminousMaterialsPageComponent implements OnInit {
     });
   }
 
+  /** Explicação da hipótese de ICMS escolhida no formulário. */
+  get icmsRegimeDescription(): string {
+    return (
+      this.data()?.icms_regimes?.find((regime) => regime.code === this.config.icms_regime)
+        ?.description ?? ''
+    );
+  }
+
   get configDirty(): boolean {
     const current = this.data()?.config;
     if (!current) {
@@ -752,6 +761,7 @@ export class BituminousMaterialsPageComponent implements OnInit {
       !same(this.cofins, current.cofins_percent) ||
       this.config.destination.trim() !== current.destination ||
       this.config.destination_uf !== (current.destination_uf ?? '') ||
+      this.config.icms_regime !== (current.icms_regime ?? 'OBRA') ||
       !same(this.latitude, current.destination_latitude) ||
       !same(this.longitude, current.destination_longitude) ||
       !same(this.routeFactor ?? '1.30', current.route_factor)
@@ -937,6 +947,7 @@ export class BituminousMaterialsPageComponent implements OnInit {
       cofins_percent: this.cofins ?? '7.600',
       destination: this.config.destination.trim(),
       destination_uf: this.config.destination_uf,
+      icms_regime: this.config.icms_regime,
       destination_latitude: this.latitude ?? null,
       destination_longitude: this.longitude ?? null,
       route_factor: this.routeFactor ?? '1.30',
@@ -1000,6 +1011,7 @@ export class BituminousMaterialsPageComponent implements OnInit {
       cofins_percent: decimalText(data.config.cofins_percent, 3),
       destination: data.config.destination,
       destination_uf: data.config.destination_uf ?? '',
+      icms_regime: data.config.icms_regime ?? 'OBRA',
       latitude: decimalText(data.config.destination_latitude, 6),
       longitude: decimalText(data.config.destination_longitude, 6),
       route_factor: decimalText(data.config.route_factor, 2),
