@@ -533,7 +533,7 @@ na tela; ICMS por UF da origem.
   - [x] Origens (refinarias e distribuidoras) com os materiais que fornecem (`/origens-asfalticas/`, admin).
 - [x] **budget-engine:**
   - [x] App `asphalt`: por orçamento, BDI dos materiais, série do reajuste, destino e km por via de cada origem (id da origem no pricebook).
-  - [x] Preço ANP (R$/t, UF da origem ou a região dela, último mês até a data-base) × reajuste ÷ (1 − ICMS) × (1 + BDI); frete do 8b com o mesmo ICMS e BDI; posto na obra; adotada = menor entre as origens com km.
+  - [x] Preço ANP (R$/t, UF da origem ou a região dela, último mês até a data-base) × reajuste ÷ (1 − ICMS) × (1 + BDI); frete do 8b com o mesmo ICMS e BDI; posto na obra; adotada = menor entre as origens com km. Substituído pela Portaria DNIT 1977/2017 (item 23).
   - [x] `GET/PATCH budgets/:id/asphalt-materials`, `PUT .../routes`; testes.
 - [x] **manifold-api:** `buscar-origens-asfalticas`, `buscar-materiais-asfalticos-sicro`, `buscar-precos-asfalticos-sicro`, `buscar-aliquotas-icms` (budget-engine) e `consultar-materiais-asfalticos`, `atualizar-materiais-asfalticos`, `gravar-rotas-materiais-asfalticos`.
 - [x] **eng-app:** tela `orcamentos/:id/materiais-asfalticos` (botão no orçamento) com as colunas reais, km por origem, BDI e série, detalhe do frete e a adotada; testes.
@@ -1257,6 +1257,44 @@ budget-engine no lugar de `buscar-precos-asfalticos-sicro`),
 material do SICRO, botão para usar a sugestão do pricebook-engine, gravar);
 a tabela de preços passa a ser por produto da ANP; a substituição mostra o
 produto vinculado.
+
+### 23. Materiais asfálticos pela Portaria DNIT 1977/2017 (23/12/2026) ✅
+
+Pedido: calcular o transporte e rever a aquisição dos materiais asfálticos
+como manda a Portaria DNIT nº 1977/2017 (binômio "aquisição + transporte",
+a opção mais vantajosa).
+
+**Aquisição (art. 2º)**: preço da ANP (UF da origem; sem ela, a região) ×
+reajuste pelo índice setorial do produto até a data-base (CAP, ADP ou
+emulsão, IS DNIT 04/2012; a família sai do nome do produto da ANP: "emuls"
+→ emulsão, "diluído"/CR/CM → ADP, o resto → CAP) ÷ (1 − ICMS − PIS − COFINS)
+× fator do BDI diferenciado. PIS 1,65 % e COFINS 7,60 % por padrão,
+editáveis no orçamento (a ANP publica sem eles desde a Res. ANP 35/2016).
+Nas composições (substituição) entra a aquisição sem BDI.
+
+**Transporte (art. 3º)**: equação tarifária de 07/2014, em R$/t: 26,939 +
+0,253 × km pavimentada + 0,299 × km revestimento primário + 0,412 × km
+leito natural (parcela fixa uma vez), × reajuste pelo índice de
+Pavimentação de 07/2014 até a data-base (a série que cobre 07/2014), +
+pedágio da rota (R$/t), ÷ (1 − ICMS) × fator do BDI. Ferrovia não tem
+equação: km de ferrovia viram aviso. Sai a escolha das composições de
+transporte do SICRO por via e a série única de reajuste (IGP-DI).
+
+**Origens (arts. 4º e 5º)**: com o tipo cadastrado no pricebook, CAP e ADP
+só de refinaria ou de capital; emulsões e asfaltos modificados (polímero,
+borracha) só de distribuidora. Origem sem tipo serve para todos. Adotada:
+a de menor preço posto na obra entre as que servem; aviso quando o estudo
+tem menos de 3 origens com preço.
+
+**Composição "Transporte de"**: um insumo próprio "Frete de <produto>
+(Portaria DNIT 1977/2017)" (material, t, quantidade 1), cujo preço é o
+transporte da origem adotada com ICMS e sem BDI, recalculado a cada
+cálculo do orçamento (sem preço, vira aviso). Transportes criados antes
+(composição do SICRO × km) mudam ao criar de novo.
+
+- [x] **budget-engine:** modelo (séries `index_cap_id`, `index_adp_id`, `index_emulsion_id`, `index_transport_id`, `pis_percent`, `cofins_percent`; pedágio `toll` na rota; `freight_item` na composição), cálculo, API, preço do frete no cálculo, relatório XLSX, testes.
+- [x] **manifold-api:** campos novos em `atualizar-materiais-asfalticos`.
+- [x] **eng-app:** séries por família e do transporte, PIS/COFINS, pedágio por origem, equação e detalhe do frete, transporte nas composições; specs.
 
 ## Fases de revisão (Volta 4)
 

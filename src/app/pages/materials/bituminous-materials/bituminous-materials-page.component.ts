@@ -45,7 +45,26 @@ import { refreshView } from '../../../core/view/refresh-view';
 
 type KmField = 'km_ln' | 'km_rp' | 'km_pv' | 'km_fo';
 
-type KmDraft = Record<KmField, string>;
+type KmDraft = Record<KmField | 'toll', string>;
+
+/** Campos das séries do reajuste (Portaria DNIT 1977/2017). */
+type IndexField = 'index_cap_id' | 'index_adp_id' | 'index_emulsion_id' | 'index_transport_id';
+
+const INDEX_FIELDS: readonly { key: IndexField; family: string | null; label: string; series: string }[] = [
+  { key: 'index_cap_id', family: 'CAP', label: 'Reajuste do CAP', series: 'Cimento Asfáltico de Petróleo (CAP)' },
+  { key: 'index_adp_id', family: 'ADP', label: 'Reajuste do asfalto diluído', series: 'Asfalto Diluído de Petróleo (ADP)' },
+  { key: 'index_emulsion_id', family: 'EMULSAO', label: 'Reajuste da emulsão', series: 'Emulsão Asfáltica' },
+  { key: 'index_transport_id', family: null, label: 'Reajuste do transporte', series: 'Pavimentação' },
+];
+
+/** Pedágio em R$/t: '' → 0; inválido → null. */
+export function tollValue(text: string): string | null {
+  const value = text.trim().replace(',', '.');
+  if (!value) {
+    return '0';
+  }
+  return /^\d+(\.\d{1,4})?$/.test(value) ? value : null;
+}
 
 /** Uma linha da tabela: um produto da ANP numa origem. */
 export interface AsphaltRow {
@@ -109,24 +128,27 @@ export function monthLabel(value: string | null | undefined): string {
 }
 
 /**
- * Origem do transporte da composição auxiliar: a adotada; sem ela, a de
- * menor frete entre as que têm rota (a mesma regra do budget-engine).
+ * Origem do transporte da composição de transporte: a adotada; sem ela, a
+ * de menor transporte entre as que servem e têm rota (a mesma regra do
+ * budget-engine).
  */
 export function transportOrigin(product: ApiAsphaltProduct | undefined): ApiAsphaltOriginPrice | null {
   if (!product) {
     return null;
   }
-  const adopted = product.origins.find((item) => item.adopted && item.freight_lines.length);
+  const withFreight = product.origins.filter(
+    (item) => item.eligible !== false && item.freight_price !== null && item.freight_price !== undefined,
+  );
+  const adopted = withFreight.find((item) => item.adopted);
   if (adopted) {
     return adopted;
   }
-  const withFreight = product.origins.filter((item) => item.freight_lines.length && item.freight !== null);
   if (!withFreight.length) {
     return null;
   }
   return withFreight.reduce((best, item) =>
-    Number(item.freight) < Number(best.freight) ||
-    (Number(item.freight) === Number(best.freight) && item.origin_id < best.origin_id)
+    Number(item.freight_price) < Number(best.freight_price) ||
+    (Number(item.freight_price) === Number(best.freight_price) && item.origin_id < best.origin_id)
       ? item
       : best,
   );
@@ -137,21 +159,14 @@ export function transportOrigin(product: ApiAsphaltProduct | undefined): ApiAsph
  * produto da ANP por refinaria ou distribuidora. O usuário vincula cada
  * material asfáltico do SICRO a um produto da ANP (vínculo gravado no
  * orçamento); o material do SICRO vale o preço do produto vinculado. O budget-engine faz todas
- * as contas (preço ANP reajustado, ICMS "por dentro" da UF da origem e
- * BDI sobre preço e frete); a tela só escolhe o BDI e a série e informa os
- * km de cada origem até a obra.
+ * as contas pela Portaria DNIT 1977/2017 (aquisição: ANP reajustada pelo
+ * índice setorial ÷ (1 − ICMS − PIS − COFINS) × BDI; transporte: equação
+ * tarifária reajustada + pedágio ÷ (1 − ICMS) × BDI); a tela escolhe o
+ * BDI, as séries e PIS/COFINS e informa os km e o pedágio de cada origem.
  *
  * Abre por orcamentos/:budgetId/materiais-asfalticos ou
  * materiais-asfalticos?orcamento=<id>.
  */
-/** Campos do transporte dos asfálticos por via. */
-const TRANSPORT_VIAS = [
-  { key: 'transport_ln', via: 'LN', label: 'leito natural' },
-  { key: 'transport_rp', via: 'RP', label: 'revestimento primário' },
-  { key: 'transport_pv', via: 'PV', label: 'rodovia pavimentada' },
-  { key: 'transport_fo', via: 'FO', label: 'ferrovia' },
-] as const;
-
 @Component({
   selector: 'app-bituminous-materials',
   imports: [RouterLink, FormsModule],
@@ -204,26 +219,29 @@ export class BituminousMaterialsPageComponent implements OnInit {
 
   message = '';
 
-  /** Formulário do BDI, série, destino, coordenadas da obra e fator. */
+  /** Formulário do BDI, séries, PIS/COFINS, destino, coordenadas da obra e fator. */
   config = {
     budget_bdi_id: '',
-    adjustment_index_id: '',
+    index_cap_id: '',
+    index_adp_id: '',
+    index_emulsion_id: '',
+    index_transport_id: '',
+    pis_percent: '',
+    cofins_percent: '',
     destination: '',
     latitude: '',
     longitude: '',
     route_factor: '',
-    transport_ln: '',
-    transport_rp: '',
-    transport_pv: '',
-    transport_fo: '',
   };
 
-  /** Vias do transporte dos asfálticos (composição escolhida no orçamento). */
-  readonly transportVias = TRANSPORT_VIAS;
+  /** Séries do reajuste da aquisição (por família) e do transporte. */
+  readonly indexFields = INDEX_FIELDS;
 
-  /** Descrição do SICRO do transporte gravado na via. */
-  transportDescription(via: string): string {
-    return this.data()?.transports?.find((item) => item.via === via)?.description ?? '';
+  /** Série em uso no último cálculo, para o campo. */
+  indexInUse(field: (typeof INDEX_FIELDS)[number]): string {
+    const indexes = this.data()?.indexes;
+    const series = field.family ? indexes?.acquisition[field.family] : indexes?.transport;
+    return series?.label ?? '';
   }
 
   /** km em edição, por origem. */
@@ -728,15 +746,13 @@ export class BituminousMaterialsPageComponent implements OnInit {
           (saved === null ? null : Number(saved));
     return (
       this.config.budget_bdi_id !== String(current.budget_bdi_id ?? '') ||
-      this.config.adjustment_index_id !==
-        String(current.adjustment_index_id ?? '') ||
+      INDEX_FIELDS.some(({ key }) => this.config[key] !== String(current[key] ?? '')) ||
+      !same(this.pis, current.pis_percent) ||
+      !same(this.cofins, current.cofins_percent) ||
       this.config.destination.trim() !== current.destination ||
       !same(this.latitude, current.destination_latitude) ||
       !same(this.longitude, current.destination_longitude) ||
-      !same(this.routeFactor ?? '1.30', current.route_factor) ||
-      TRANSPORT_VIAS.some(
-        ({ key }) => this.config[key].trim() !== (current[key] ?? ''),
-      )
+      !same(this.routeFactor ?? '1.30', current.route_factor)
     );
   }
 
@@ -750,6 +766,14 @@ export class BituminousMaterialsPageComponent implements OnInit {
 
   get routeFactor(): string | null | undefined {
     return decimalInput(this.config.route_factor, 1, 3, 2);
+  }
+
+  get pis(): string | null | undefined {
+    return decimalInput(this.config.pis_percent, 0, 50, 3);
+  }
+
+  get cofins(): string | null | undefined {
+    return decimalInput(this.config.cofins_percent, 0, 50, 3);
   }
 
   /** Mensagem de erro das coordenadas/fator, ou ''. */
@@ -766,11 +790,8 @@ export class BituminousMaterialsPageComponent implements OnInit {
     if (this.routeFactor === undefined) {
       return 'Fator de sinuosidade entre 1,00 e 3,00.';
     }
-    const transport = TRANSPORT_VIAS.find(
-      ({ key }) => !/^(\d{7})?$/.test(this.config[key].trim()),
-    );
-    if (transport) {
-      return `Transporte (${transport.label}): código do SICRO com 7 dígitos.`;
+    if (this.pis === undefined || this.cofins === undefined) {
+      return 'PIS e COFINS entre 0 e 50 %.';
     }
     return '';
   }
@@ -832,6 +853,7 @@ export class BituminousMaterialsPageComponent implements OnInit {
         km_rp: kmText(origin.km_rp),
         km_pv: kmText(origin.km_pv),
         km_fo: kmText(origin.km_fo),
+        toll: Number(origin.toll ?? 0) ? decimalText(origin.toll, 4) : '',
       };
       this.drafts.set(origin.id, draft);
     }
@@ -840,6 +862,10 @@ export class BituminousMaterialsPageComponent implements OnInit {
 
   kmInvalid(origin: ApiAsphaltOrigin, via: ApiTransportVia): boolean {
     return kmValue(this.draft(origin)[this.kmField(via)]) === null;
+  }
+
+  tollInvalid(origin: ApiAsphaltOrigin): boolean {
+    return tollValue(this.draft(origin).toll) === null;
   }
 
   touch(origin: ApiAsphaltOrigin): void {
@@ -852,7 +878,8 @@ export class BituminousMaterialsPageComponent implements OnInit {
       const draft = this.drafts.get(id);
       if (
         draft &&
-        VIAS.some(({ via }) => kmValue(draft[this.kmField(via)]) === null)
+        (VIAS.some(({ via }) => kmValue(draft[this.kmField(via)]) === null) ||
+          tollValue(draft.toll) === null)
       ) {
         return true;
       }
@@ -901,16 +928,15 @@ export class BituminousMaterialsPageComponent implements OnInit {
       budget_bdi_id: this.config.budget_bdi_id
         ? Number(this.config.budget_bdi_id)
         : null,
-      adjustment_index_id: this.config.adjustment_index_id
-        ? Number(this.config.adjustment_index_id)
-        : null,
+      ...Object.fromEntries(
+        INDEX_FIELDS.map(({ key }) => [key, this.config[key] ? Number(this.config[key]) : null]),
+      ),
+      pis_percent: this.pis ?? '1.650',
+      cofins_percent: this.cofins ?? '7.600',
       destination: this.config.destination.trim(),
       destination_latitude: this.latitude ?? null,
       destination_longitude: this.longitude ?? null,
       route_factor: this.routeFactor ?? '1.30',
-      ...Object.fromEntries(
-        TRANSPORT_VIAS.map(({ key }) => [key, this.config[key].trim()]),
-      ),
     };
     this.run(
       this.api.updateAsphaltConfig(this.budgetId, changes),
@@ -930,6 +956,7 @@ export class BituminousMaterialsPageComponent implements OnInit {
         km_rp: kmValue(draft.km_rp) as string,
         km_pv: kmValue(draft.km_pv) as string,
         km_fo: kmValue(draft.km_fo) as string,
+        toll: tollValue(draft.toll) as string,
       };
     });
     this.run(
@@ -962,15 +989,16 @@ export class BituminousMaterialsPageComponent implements OnInit {
     this.data.set(data);
     this.config = {
       budget_bdi_id: String(data.config.budget_bdi_id ?? ''),
-      adjustment_index_id: String(data.config.adjustment_index_id ?? ''),
+      index_cap_id: String(data.config.index_cap_id ?? ''),
+      index_adp_id: String(data.config.index_adp_id ?? ''),
+      index_emulsion_id: String(data.config.index_emulsion_id ?? ''),
+      index_transport_id: String(data.config.index_transport_id ?? ''),
+      pis_percent: decimalText(data.config.pis_percent, 3),
+      cofins_percent: decimalText(data.config.cofins_percent, 3),
       destination: data.config.destination,
       latitude: decimalText(data.config.destination_latitude, 6),
       longitude: decimalText(data.config.destination_longitude, 6),
       route_factor: decimalText(data.config.route_factor, 2),
-      transport_ln: data.config.transport_ln ?? '',
-      transport_rp: data.config.transport_rp ?? '',
-      transport_pv: data.config.transport_pv ?? '',
-      transport_fo: data.config.transport_fo ?? '',
     };
     this.drafts.clear();
     this.dirty.clear();

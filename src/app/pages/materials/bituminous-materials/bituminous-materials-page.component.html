@@ -38,9 +38,10 @@
         <h1>Preço posto na obra</h1>
         <p>
           Orçamento {{ budgetId }} · data-base {{ monthLabel(report.target_month) }}.
-          Preço da ANP na UF da origem, reajustado até a data-base, com ICMS
-          "por dentro" e BDI sobre o preço e o frete. Adotada: a origem de menor
-          preço posto na obra.
+          Portaria DNIT nº 1977/2017: aquisição = preço da ANP na UF da origem, reajustado pelo índice setorial
+          (CAP, ADP ou emulsão), com ICMS, PIS e COFINS "por dentro" e BDI; transporte = equação tarifária de
+          07/2014 reajustada pelo índice de Pavimentação, mais pedágio, com ICMS "por dentro" e BDI. Adotada: a
+          origem de menor preço posto na obra (aquisição + transporte).
         </p>
       </div>
       <div class="header-actions">
@@ -111,21 +112,53 @@
           }
         </div>
 
-        <div class="form-field">
-          <label for="asphalt-index">Série do reajuste</label>
-          <select
-            id="asphalt-index"
-            [(ngModel)]="config.adjustment_index_id"
-            [disabled]="readOnly || saving"
-          >
-            <option value="">Padrão (IGP-DI)</option>
-            @for (option of indexOptions; track option.id) {
-              <option [value]="'' + option.id">{{ option.label }}</option>
+        @for (field of indexFields; track field.key) {
+          <div class="form-field">
+            <label [for]="'asphalt-' + field.key">{{ field.label }}</label>
+            <select
+              [id]="'asphalt-' + field.key"
+              [attr.data-testid]="field.key"
+              [(ngModel)]="config[field.key]"
+              [disabled]="readOnly || saving"
+            >
+              <option value="">Padrão ({{ field.series }})</option>
+              @for (option of indexOptions; track option.id) {
+                <option [value]="'' + option.id">{{ option.label }}</option>
+              }
+            </select>
+            @if (indexInUse(field); as label) {
+              <small>Em uso: {{ label }}</small>
             }
-          </select>
-          @if (report.adjustment_index) {
-            <small>Em uso: {{ report.adjustment_index.label }}</small>
-          }
+          </div>
+        }
+
+        <div class="form-field">
+          <label for="asphalt-pis">PIS/Pasep (%)</label>
+          <input
+            id="asphalt-pis"
+            type="text"
+            inputmode="decimal"
+            placeholder="1,65"
+            data-testid="pis-percent"
+            [class.invalid]="pis === undefined"
+            [(ngModel)]="config.pis_percent"
+            [disabled]="readOnly || saving"
+          />
+        </div>
+
+        <div class="form-field">
+          <label for="asphalt-cofins">COFINS (%)</label>
+          <input
+            id="asphalt-cofins"
+            type="text"
+            inputmode="decimal"
+            placeholder="7,60"
+            data-testid="cofins-percent"
+            [class.invalid]="cofins === undefined"
+            [(ngModel)]="config.cofins_percent"
+            [disabled]="readOnly || saving"
+          />
+          <small>Somados ao ICMS da UF da origem na aquisição (a ANP publica sem eles).</small>
         </div>
 
         <div class="form-field">
@@ -185,30 +218,13 @@
           <small>km pela estrada ÷ km em linha reta (1,00 a 3,00).</small>
         </div>
 
-        <fieldset class="form-field transport-fields" data-testid="asphalt-transports">
-          <legend>Transporte dos materiais asfálticos (composição do SICRO, R$/t·km)</legend>
-          @for (item of transportVias; track item.key) {
-            <label class="transport-field">
-              <span>{{ item.label }}</span>
-              <input
-                type="text"
-                inputmode="numeric"
-                maxlength="7"
-                placeholder="SICRO"
-                [attr.data-testid]="'transport-' + item.via"
-                [(ngModel)]="config[item.key]"
-                [disabled]="readOnly || saving"
-              />
-              @if (transportDescription(item.via); as description) {
-                <small>{{ description }}</small>
-              }
-            </label>
+        <p class="muted freight-equation" data-testid="freight-equation">
+          Frete (R$/t, 07/2014) = 26,939 + 0,253 × km pavimentada + 0,299 × km revestimento primário + 0,412 × km
+          leito natural (Portaria DNIT 1977/2017, art. 3º); a ferrovia não tem equação.
+          @if (report.indexes?.transport_factor) {
+            Reajuste até a data-base: {{ format(report.indexes?.transport_factor, 6) }}.
           }
-          <small>
-            O SICRO em geral não transporta o asfalto nas composições: informe a composição de transporte (caminhão
-            tanque, por exemplo) de cada via com distância. Em branco, vale a do SICRO para o material, se houver.
-          </small>
-        </fieldset>
+        </p>
 
         @if (configInvalid) {
           <p class="config-error" role="alert" data-testid="config-invalid">{{ configInvalid }}</p>
@@ -287,6 +303,7 @@
                   <th scope="col" class="numeric" [title]="v.label">{{ v.short }}</th>
                 }
                 <th scope="col" class="numeric">Total</th>
+                <th scope="col" class="numeric" title="Pedágio em rodovia concessionada, R$/t na data-base">Pedágio (R$/t)</th>
               </tr>
             </thead>
             <tbody>
@@ -332,6 +349,19 @@
                     </td>
                   }
                   <td class="numeric">{{ format(origin.total_km, 1) }}</td>
+                  <td class="numeric">
+                    <input
+                      type="text"
+                      inputmode="decimal"
+                      class="km-input"
+                      [class.invalid]="tollInvalid(origin)"
+                      [attr.aria-label]="'Pedágio (R$/t) de ' + origin.name"
+                      [attr.data-testid]="'toll-' + origin.id"
+                      [(ngModel)]="km.toll"
+                      (ngModelChange)="touch(origin)"
+                      [disabled]="readOnly"
+                    />
+                  </td>
                 </tr>
               }
             </tbody>
@@ -448,15 +478,15 @@
               <th scope="col" class="sticky-code" title="Materiais do SICRO vinculados">SICRO</th>
               <th scope="col" class="sticky-material">Produto da ANP</th>
               <th scope="col" class="origin">Origem</th>
-              <th scope="col" class="numeric">ICMS (%)</th>
+              <th scope="col" class="numeric" title="ICMS da UF da origem; abaixo, ICMS + PIS + COFINS">ICMS (%)</th>
               <th scope="col" class="numeric" title="Mês e local do preço da ANP">Mês ANP</th>
               <th scope="col" class="numeric" title="Preço da ANP sem tributos, em R$/t">Preço ANP</th>
-              <th scope="col" class="numeric" title="Reajuste do mês da ANP até a data-base">Reajuste</th>
+              <th scope="col" class="numeric" title="Índice setorial do produto (CAP, ADP ou emulsão), do mês da ANP até a data-base">Reajuste</th>
               <th scope="col" class="numeric">Preço reajustado</th>
-              <th scope="col" class="numeric" title="Preço reajustado ÷ (1 − ICMS) × (1 + BDI)">Preço c/ ICMS e BDI</th>
+              <th scope="col" class="numeric" title="Preço reajustado ÷ (1 − ICMS − PIS − COFINS) × fator do BDI">Aquisição c/ tributos e BDI</th>
               <th scope="col" class="numeric">km</th>
-              <th scope="col" class="numeric" title="Σ km × custo da composição de transporte do SICRO">Frete</th>
-              <th scope="col" class="numeric" title="Frete ÷ (1 − ICMS) × (1 + BDI)">Frete c/ ICMS e BDI</th>
+              <th scope="col" class="numeric" title="Equação tarifária × reajuste de Pavimentação + pedágio">Frete</th>
+              <th scope="col" class="numeric" title="Frete ÷ (1 − ICMS) × fator do BDI">Transporte c/ ICMS e BDI</th>
               <th scope="col" class="numeric">Posto na obra</th>
               <th scope="col" class="adopted-header">Adotado</th>
             </tr>
@@ -481,7 +511,12 @@
                     <small class="field-warning">{{ row.price.error }}</small>
                   }
                 </td>
-                <td class="numeric">{{ format(row.price.icms) }}</td>
+                <td class="numeric">
+                  {{ format(row.price.icms) }}
+                  @if (row.price.tax_rate) {
+                    <small class="muted" title="ICMS + PIS + COFINS">{{ format(row.price.tax_rate) }}</small>
+                  }
+                </td>
                 <td class="numeric">
                   {{ monthLabel(row.price.anp_month) }}
                   @if (row.price.anp_locality && row.price.anp_locality !== row.origin.uf) {
@@ -519,13 +554,22 @@
                   <td class="sticky-code"></td>
                   <td class="sticky-material"></td>
                   <td colspan="12">
+                    <div>Parcela fixa: 26,939 R$/t</div>
                     @for (line of row.price.freight_lines; track line.via) {
                       <div>
-                        {{ line.via }} · {{ format(line.km, 1) }} km × {{ format(line.unit_cost, 4) }} R$/t·km
+                        {{ line.via }} · {{ format(line.km, 1) }} km × {{ format(line.coefficient, 3) }} R$/t·km
                         = {{ format(line.cost) }} R$/t
-                        <span class="muted">({{ line.transport_code }} {{ line.transport_description }})</span>
                       </div>
                     }
+                    <div>
+                      Equação em 07/2014: {{ format(row.price.freight_base) }} R$/t × reajuste
+                      {{ format(row.price.freight_factor, 6) }}
+                      @if (row.price.toll && +row.price.toll > 0) {
+                        + pedágio {{ format(row.price.toll) }}
+                      }
+                      = {{ format(row.price.freight) }} R$/t
+                      <span class="muted">(Portaria DNIT 1977/2017)</span>
+                    </div>
                   </td>
                 </tr>
               }
@@ -552,9 +596,9 @@
           <h2>Substituir o material do SICRO pelo preço calculado</h2>
           <p class="muted">
             O material substituído vale, em todas as composições do orçamento, o preço da ANP reajustado até a
-            data-base com ICMS "por dentro", sem BDI e sem frete (a composição aplica o BDI dela e tem o transporte
-            do material). O preço é recalculado a cada cálculo do orçamento. Origem: a adotada; sem distância
-            cadastrada, a de menor preço com ICMS.
+            data-base com ICMS, PIS e COFINS "por dentro", sem BDI e sem frete (a composição aplica o BDI dela e tem
+            o transporte do material). O preço é recalculado a cada cálculo do orçamento. Origem: a adotada; sem
+            distância cadastrada, a de menor aquisição.
           </p>
         </div>
       </div>
@@ -621,15 +665,17 @@
           <h2>Composições de aquisição e de transporte</h2>
           <p class="muted">
             Escolha o material e o tipo. <strong>Aquisição de &lt;material&gt;</strong> (unidade do material) leva o
-            material do SICRO; para valer o preço calculado (ANP + ICMS), use também "Substituir no orçamento".
-            <strong>Transporte de &lt;material&gt;</strong> (t) leva o transporte calculado da origem adotada
-            (composição de transporte do SICRO de cada via × km, sem ICMS e sem BDI). Cada uma entra no seu serviço
-            do {{ fromPlans ? 'plano de trabalho' : 'orçamento' }} com o fator e o BDI que você escolher. Criar de
-            novo atualiza a composição (no transporte, com a origem e os km do momento).
+            material do SICRO; para valer o preço calculado (ANP + tributos), use também "Substituir no orçamento".
+            <strong>Transporte de &lt;material&gt;</strong> (t) leva um insumo próprio "Frete de &lt;produto&gt;"
+            cujo preço é o transporte da Portaria DNIT 1977/2017 da origem adotada (com ICMS, sem BDI), recalculado
+            a cada cálculo do orçamento. Cada uma entra no seu serviço do
+            {{ fromPlans ? 'plano de trabalho' : 'orçamento' }} com o fator e o BDI que você escolher. Criar de novo
+            atualiza a composição.
           </p>
           <p class="muted">
-            Sem transporte calculado: o material precisa do preço da ANP, do ICMS, do BDI dos materiais asfálticos
-            e dos km de uma rota.
+            Sem transporte calculado: o material precisa do preço da ANP, do ICMS, do BDI dos materiais asfálticos,
+            dos km de uma rota e do índice de Pavimentação. Transportes criados antes da portaria (composição do
+            SICRO × km) mudam ao criar de novo.
           </p>
         </div>
         @if (canCompose && !composeOpen) {
@@ -736,7 +782,7 @@
               <th scope="col">Código</th>
               <th scope="col">Material</th>
               <th scope="col">Origem do transporte</th>
-              <th scope="col" class="numeric">Transporte (R$/t)</th>
+              <th scope="col" class="numeric" title="Frete da portaria com ICMS, sem BDI">Transporte (R$/t)</th>
               <th scope="col">Composições</th>
             </tr>
           </thead>
@@ -752,14 +798,14 @@
                     {{ originName(origin.origin_id) }}
                     <small class="muted">
                       @for (line of origin.freight_lines; track line.via) {
-                        {{ format(line.km, 0, 3) }} km {{ line.via }} ({{ line.transport_code }}){{ $last ? '' : ' + ' }}
+                        {{ format(line.km, 0, 3) }} km {{ line.via }}{{ $last ? '' : ' + ' }}
                       }
                     </small>
                   } @else {
                     <span class="muted" title="Precisa do preço da ANP, do ICMS, do BDI dos materiais asfálticos e dos km de uma rota">Sem transporte calculado</span>
                   }
                 </td>
-                <td class="numeric">{{ origin ? format(origin.freight) : '—' }}</td>
+                <td class="numeric">{{ origin ? format(origin.freight_price) : '—' }}</td>
                 <td class="compositions-cell">
                   @for (entry of ownEntries(material); track entry.key) {
                     <span class="own-item">

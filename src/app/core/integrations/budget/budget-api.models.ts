@@ -790,14 +790,16 @@ export interface ApiAsphaltOrigin {
   km_pv: string;
   km_fo: string;
   total_km: string;
+  /** Pedágio da rota (R$/t, na data-base). */
+  toll?: string;
 }
 
+/** Parcela variável da equação tarifária (Portaria DNIT 1977/2017) de uma via. */
 export interface ApiAsphaltFreightLine {
   via: ApiTransportVia;
   km: string;
-  transport_code: string;
-  transport_description: string;
-  unit_cost: string;
+  /** R$/t·km de 07/2014 (0,253 pavimentada, 0,299 revestimento primário, 0,412 leito natural). */
+  coefficient: string;
   cost: string;
 }
 
@@ -805,16 +807,28 @@ export interface ApiAsphaltFreightLine {
 export interface ApiAsphaltOriginPrice {
   origin_id: number;
   icms: string | null;
+  /** ICMS + PIS + COFINS (%) da aquisição. */
+  tax_rate?: string | null;
   anp_month: string | null;
   anp_locality: string | null;
   anp_price: string | null;
   adjustment_factor: string | null;
   adjusted_price: string | null;
+  /** Aquisição sem BDI (preço nas composições) e com BDI. */
+  acquisition_price?: string | null;
   price_with_taxes: string | null;
   freight_lines: ApiAsphaltFreightLine[];
+  /** Equação tarifária em 07/2014, reajuste de Pavimentação e pedágio. */
+  freight_base?: string | null;
+  freight_factor?: string | null;
+  toll?: string | null;
+  /** Frete na data-base (sem ICMS), transporte com ICMS sem BDI e com BDI. */
   freight: string | null;
+  freight_price?: string | null;
   freight_with_taxes: string | null;
   delivered_price: string | null;
+  /** Art. 4º: a origem serve para o produto. */
+  eligible?: boolean;
   adopted: boolean;
   error: string | null;
 }
@@ -825,6 +839,12 @@ export interface ApiAsphaltProduct {
   name: string;
   unit: string;
   sicro_codes: string[];
+  /** Família do reajuste: CAP, ADP ou EMULSAO. */
+  family?: string;
+  modified?: boolean;
+  index_name?: string | null;
+  /** Origens com preço posto na obra no estudo comparativo (art. 5º). */
+  compared_origins?: number;
   adopted_origin_id: number | null;
   adopted_price: string | null;
   origins: ApiAsphaltOriginPrice[];
@@ -838,10 +858,14 @@ export interface ApiAsphaltMaterial {
   anp_product_id: number;
   anp_product_name: string;
   adopted_origin_id: number | null;
-  /** Preço nas composições: ANP reajustada + ICMS, sem BDI e sem frete. */
+  /** Preço nas composições: ANP reajustada + ICMS + PIS + COFINS, sem BDI e sem frete. */
   composition_price?: string | null;
   composition_origin?: string | null;
   composition_error?: string | null;
+  /** Transporte (R$/t) da composição de transporte: frete com ICMS, sem BDI. */
+  freight_price?: string | null;
+  freight_origin?: string | null;
+  freight_error?: string | null;
   /** Substituição do material do SICRO no orçamento (Cotações ou esta tela). */
   substitution?: { id: number; code: string; description: string; source: ApiSubstitutionSource } | null;
   /** Composições próprias criadas nesta tela (aquisição e transporte). */
@@ -886,6 +910,8 @@ export interface ApiAsphaltOwnComposition {
   transport: ApiAsphaltOwnItem | null;
   /** Antiga principal "Fornecimento e transporte" (não é mais criada). */
   combined: ApiAsphaltOwnItem | null;
+  /** Insumo próprio do frete da portaria na composição de transporte. */
+  freight_item?: { id: number; code: string; description: string } | null;
   origin_id: number | null;
   origin_name: string;
 }
@@ -908,23 +934,28 @@ export interface ApiBudgetAsphaltMaterials {
   target_month: string;
   config: {
     budget_bdi_id: number | null;
-    adjustment_index_id: number | null;
+    /** Séries do reajuste (nulo = pelo nome): CAP, ADP, emulsão e transporte. */
+    index_cap_id: number | null;
+    index_adp_id: number | null;
+    index_emulsion_id: number | null;
+    index_transport_id: number | null;
+    pis_percent: string;
+    cofins_percent: string;
     destination: string;
     destination_latitude: string | null;
     destination_longitude: string | null;
     route_factor: string;
-    /** Composição de transporte dos asfálticos por via ('' = a do SICRO). */
-    transport_ln?: string;
-    transport_rp?: string;
-    transport_pv?: string;
-    transport_fo?: string;
   };
-  /** Transporte escolhido no orçamento, com a descrição do SICRO. */
-  transports?: { via: string; code: string; description: string }[];
-  transport_reference_date?: string | null;
+  /** Séries em uso no reajuste (Portaria DNIT 1977/2017). */
+  indexes?: {
+    acquisition: Record<string, ApiAsphaltSeries | null>;
+    transport: ApiAsphaltSeries | null;
+    transport_factor: string | null;
+  };
+  freight_equation?: { reference_month: string; fixed: string; coefficients: Record<string, string> };
+  families?: { code: string; name: string }[];
   bdi: { budget_bdi_id: number; name: string; factor: string; percent: string } | null;
   budget_bdis: { id: number; name: string }[];
-  adjustment_index: { id: number; name: string; label: string } | null;
   origins: ApiAsphaltOrigin[];
   products: ApiAsphaltProduct[];
   materials: ApiAsphaltMaterial[];
@@ -942,18 +973,25 @@ export interface ApiBudgetAsphaltMaterials {
   };
 }
 
+export interface ApiAsphaltSeries {
+  id: number;
+  name: string;
+  label: string;
+}
+
 export interface ApiAsphaltConfigInput {
   budget_bdi_id?: number | null;
-  adjustment_index_id?: number | null;
+  index_cap_id?: number | null;
+  index_adp_id?: number | null;
+  index_emulsion_id?: number | null;
+  index_transport_id?: number | null;
+  pis_percent?: string;
+  cofins_percent?: string;
   destination?: string;
   /** Latitude e longitude vão juntas (ou ambas nulas). */
   destination_latitude?: string | null;
   destination_longitude?: string | null;
   route_factor?: string;
-  transport_ln?: string;
-  transport_rp?: string;
-  transport_pv?: string;
-  transport_fo?: string;
 }
 
 export interface ApiAsphaltRouteInput {
@@ -962,6 +1000,8 @@ export interface ApiAsphaltRouteInput {
   km_rp: string;
   km_pv: string;
   km_fo: string;
+  /** Pedágio (R$/t). */
+  toll?: string;
 }
 
 

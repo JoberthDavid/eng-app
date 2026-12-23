@@ -93,21 +93,17 @@ function price(
     anp_price: '3000.0000',
     adjustment_factor: '1.250000',
     adjusted_price: '3750.0000',
-    price_with_taxes: '5259.1463',
-    freight_lines: delivered
-      ? [
-          {
-            via: 'PV',
-            km: '500.000',
-            transport_code: '5914374',
-            transport_description: 'Transporte PV',
-            unit_cost: '1.0000',
-            cost: '500.0000',
-          },
-        ]
-      : [],
-    freight: delivered ? '500.0000' : '0.0000',
-    freight_with_taxes: delivered ? '701.2195' : '0.0000',
+    tax_rate: '27.250',
+    acquisition_price: '5154.6392',
+    price_with_taxes: '5927.8351',
+    freight_lines: delivered ? [{ via: 'PV', km: '500.000', coefficient: '0.253', cost: '126.5000' }] : [],
+    freight_base: delivered ? '153.4390' : null,
+    freight_factor: delivered ? '1.500000' : null,
+    toll: '0.0000',
+    freight: delivered ? '230.1585' : null,
+    freight_price: delivered ? '280.6811' : null,
+    freight_with_taxes: delivered ? '322.7833' : null,
+    eligible: true,
     delivered_price: delivered,
     adopted,
     error,
@@ -122,7 +118,12 @@ const DATA: ApiBudgetAsphaltMaterials = {
   target_month: '2023-07-01',
   config: {
     budget_bdi_id: null,
-    adjustment_index_id: null,
+    index_cap_id: null,
+    index_adp_id: null,
+    index_emulsion_id: null,
+    index_transport_id: null,
+    pis_percent: '1.650',
+    cofins_percent: '7.600',
     destination: '',
     destination_latitude: null,
     destination_longitude: null,
@@ -130,7 +131,15 @@ const DATA: ApiBudgetAsphaltMaterials = {
   },
   bdi: null,
   budget_bdis: [{ id: 4, name: 'BDI materiais' }],
-  adjustment_index: { id: 6, name: 'IGP-DI', label: 'IGP-DI (08/1994 = 100)' },
+  indexes: {
+    acquisition: {
+      CAP: { id: 21, name: 'Cimento Asfáltico de Petróleo (CAP)', label: 'Cimento Asfáltico de Petróleo (CAP) (01/2000 = 100)' },
+      ADP: null,
+      EMULSAO: null,
+    },
+    transport: { id: 3, name: 'Pavimentação', label: 'Pavimentação (01/2000 = 100)' },
+    transport_factor: '1.500000',
+  },
   origins: [
     {
       id: 1,
@@ -348,11 +357,18 @@ describe('BituminousMaterialsPageComponent', () => {
     expect(component.rows().map((row) => row.origin.id)).toEqual([2]);
   });
 
-  it('grava o BDI e a série escolhidos', () => {
+  it('grava o BDI, as séries e PIS/COFINS escolhidos', () => {
     setup({ budgetId: '1' });
     flushGet();
+    expect(text()).toContain('Em uso: Cimento Asfáltico de Petróleo (CAP) (01/2000 = 100)');
+    expect(text()).toContain('Padrão (Pavimentação)');
+    expect(component.config.pis_percent).toBe('1,65');
+    expect(component.configDirty).toBeFalse();
     component.config.budget_bdi_id = '4';
-    component.config.adjustment_index_id = '7';
+    component.config.index_emulsion_id = '7';
+    component.config.cofins_percent = '60';
+    expect(component.configInvalid).toBe('PIS e COFINS entre 0 e 50 %.');
+    component.config.cofins_percent = '7,6';
     fixture.detectChanges();
     expect(component.configDirty).toBeTrue();
     component.saveConfig();
@@ -362,19 +378,20 @@ describe('BituminousMaterialsPageComponent', () => {
     expect(request.request.body).toEqual({
       budget_id: 1,
       budget_bdi_id: 4,
-      adjustment_index_id: 7,
+      index_cap_id: null,
+      index_adp_id: null,
+      index_emulsion_id: 7,
+      index_transport_id: null,
+      pis_percent: '1.650',
+      cofins_percent: '7.600',
       destination: '',
       destination_latitude: null,
       destination_longitude: null,
       route_factor: '1.30',
-      transport_ln: '',
-      transport_rp: '',
-      transport_pv: '',
-      transport_fo: '',
     });
     request.flush({
       ...DATA,
-      config: { ...DATA.config, budget_bdi_id: 4, adjustment_index_id: 7 },
+      config: { ...DATA.config, budget_bdi_id: 4, index_emulsion_id: 7 },
       bdi: {
         budget_bdi_id: 4,
         name: 'BDI materiais',
@@ -404,7 +421,7 @@ describe('BituminousMaterialsPageComponent', () => {
     expect(request.request.body).toEqual({
       budget_id: 1,
       routes: [
-        { origin_id: 2, km_ln: '0', km_rp: '0', km_pv: '30.5', km_fo: '0' },
+        { origin_id: 2, km_ln: '0', km_rp: '0', km_pv: '30.5', km_fo: '0', toll: '0' },
       ],
     });
     request.flush(DATA);
@@ -482,10 +499,10 @@ describe('BituminousMaterialsPageComponent', () => {
     setup({ budgetId: '1' });
     flushGet();
     const row = element('[data-testid="composition-M0104"]');
-    // Origem adotada (REGAP, 500 km PV) e o frete por t.
+    // Origem adotada (REGAP, 500 km PV) e o transporte por t (com ICMS, sem BDI).
     expect(row.textContent).toContain('REGAP');
-    expect(row.textContent).toContain('500 km PV (5914374)');
-    expect(row.textContent).toContain('500,00');
+    expect(row.textContent).toContain('500 km PV');
+    expect(row.textContent).toContain('280,68');
     // Sem transporte calculado: só a aquisição.
     expect(element('[data-testid="compose-transport-M1946"]')).toBeNull();
     expect(element('[data-testid="compose-acquisition-M1946"]')).not.toBeNull();
@@ -641,26 +658,40 @@ describe('BituminousMaterialsPageComponent', () => {
     request.flush(DATA);
   });
 
-  it('grava a composição de transporte dos asfálticos por via', () => {
+  it('grava o pedágio da rota e mostra a equação do frete', fakeAsync(() => {
     setup({ budgetId: '1' });
     flushGet();
-    component.config.transport_pv = '12345';
-    expect(component.configInvalid).toBe('Transporte (rodovia pavimentada): código do SICRO com 7 dígitos.');
-    component.config.transport_pv = ' 5914647 ';
-    expect(component.configInvalid).toBe('');
-    expect(component.configDirty).toBeTrue();
-    component.saveConfig();
-    const request = http.expectOne(CONFIG_URL);
-    expect(request.request.body).toEqual(jasmine.objectContaining({ transport_pv: '5914647', transport_ln: '' }));
-    request.flush({
-      ...DATA,
-      config: { ...DATA.config, transport_pv: '5914647' },
-      transports: [{ via: 'PV', code: '5914647', description: 'Caminhão tanque - pavimentada' }],
-    });
+    expect(element('[data-testid="freight-equation"]').textContent).toContain('26,939 + 0,253');
+    const input = element('[data-testid="toll-2"]') as HTMLInputElement;
+    input.value = 'dez';
+    input.dispatchEvent(new Event('input'));
+    tick();
     fixture.detectChanges();
-    expect(component.configDirty).toBeFalse();
-    expect(component.config.transport_pv).toBe('5914647');
-    expect(text()).toContain('Caminhão tanque - pavimentada');
+    expect(component.invalidDrafts).toBeTrue();
+    input.value = '4,25';
+    input.dispatchEvent(new Event('input'));
+    tick();
+    fixture.detectChanges();
+    expect(component.invalidDrafts).toBeFalse();
+    (element('[data-testid="save-routes"]') as HTMLButtonElement).click();
+    const request = http.expectOne(ROUTES_URL);
+    expect(request.request.body.routes[0]).toEqual(
+      jasmine.objectContaining({ origin_id: 2, toll: '4.25' }),
+    );
+    request.flush(DATA);
+  }));
+
+  it('detalha o frete da portaria na linha', () => {
+    setup({ budgetId: '1' });
+    flushGet();
+    const row = component.rows().find((item) => item.price.freight_lines.length)!;
+    const testid = `row-${row.product.id}-${row.origin.id}`;
+    (element(`[data-testid="${testid}"] .link-button`) as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const detail = element('.freight-detail').textContent ?? '';
+    expect(detail).toContain('0,253');
+    expect(detail).toContain('153,44');
+    expect(detail).toContain('Portaria DNIT 1977/2017');
   });
 
   it('não grava coordenada inválida nem latitude sem longitude', fakeAsync(() => {
