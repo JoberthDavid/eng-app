@@ -64,16 +64,17 @@
           <input id="iv-value" name="value" type="text" inputmode="decimal" class="numeric" [(ngModel)]="value"
                  data-testid="iv-value" />
         </div>
-        @if (group !== 'MA') {
-          <div class="form-field">
-            <label for="iv-description">Descrição</label>
-            <input id="iv-description" name="description" type="text" maxlength="250" [(ngModel)]="description" />
-          </div>
-          <div class="form-field narrow">
-            <label for="iv-unit">Unidade</label>
-            <input id="iv-unit" name="unit" type="text" maxlength="30" [(ngModel)]="unit" />
-          </div>
-        }
+        <div class="form-field">
+          <label for="iv-description">Descrição</label>
+          <input id="iv-description" name="description" type="text" maxlength="250" [(ngModel)]="description"
+                 data-testid="iv-description"
+                 [placeholder]="group === 'MA' ? 'Do SICRO (informe se o material não estiver nele)' : ''" />
+        </div>
+        <div class="form-field narrow">
+          <label for="iv-unit">Unidade</label>
+          <input id="iv-unit" name="unit" type="text" maxlength="30" [(ngModel)]="unit" data-testid="iv-unit"
+                 [placeholder]="group === 'MA' ? 'Do SICRO' : ''" />
+        </div>
         <div class="form-field wide">
           <label for="iv-justification">Justificativa</label>
           <input id="iv-justification" name="justification" type="text" [(ngModel)]="justification" />
@@ -81,7 +82,9 @@
         <button type="submit" class="primary-action" [disabled]="!canSubmit" data-testid="iv-add">Gravar</button>
       </form>
       <p class="hint">
-        Material: descrição, unidade e valor de referência vêm do SICRO da UF e data-base do orçamento. Para usar uma
+        Material: descrição, unidade e valor de referência vêm do SICRO da UF e data-base do orçamento. Material fora do
+        SICRO (ex.: contêiner do canteiro numa tabela antiga) vale com descrição e unidade; se uma composição própria do
+        projeto já usa o material, elas vêm dela. Para usar uma
         cotação de fornecedor, adote-a na pesquisa de preços; para trocar o insumo do SICRO por outro, use Cotações.
       </p>
     </section>

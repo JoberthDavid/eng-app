@@ -105,6 +105,23 @@ describe('BudgetInputValuesPageComponent', () => {
     expect(text()).toContain('E9001 passa a valer');
   });
 
+  it('material fora do SICRO pode levar descrição e unidade', () => {
+    setUp(editor, []);
+    const form = fixture.nativeElement as HTMLElement;
+    expect(form.querySelector('[data-testid="iv-description"]')).not.toBeNull();
+    expect(form.querySelector('[data-testid="iv-unit"]')).not.toBeNull();
+    component.code = 'M0071';
+    component.value = '38431,51';
+    component.description = 'Contêiner para guarita';
+    component.unit = 'un';
+    component.add();
+    const request = http.expectOne(url('criar-valor-insumo'));
+    expect(request.request.body).toEqual(
+      jasmine.objectContaining({ code: 'M0071', group: 'MA', description: 'Contêiner para guarita', unit: 'un' }),
+    );
+    request.flush({ ...SAND, id: 3, code: 'M0071', value: '38431.5100' });
+  });
+
   it('altera e volta ao SICRO', () => {
     setUp(editor);
     component.edit(SAND);
