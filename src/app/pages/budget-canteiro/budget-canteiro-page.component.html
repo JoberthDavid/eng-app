@@ -87,8 +87,17 @@
           </dd>
         </div>
         <div>
-          <dt>Coeficiente Cp (extensão ÷ 100 km)</dt>
-          <dd data-testid="canteiro-cp">{{ cp === null ? '—' : format(cp, 4) }}</dd>
+          <dt><label for="canteiro-cp-input">Coeficiente de proporcionalidade (Cp)</label></dt>
+          <dd>
+            <input id="canteiro-cp-input" type="text" inputmode="decimal" data-testid="canteiro-cp-input"
+                   [placeholder]="extensionCp === null ? 'Cp' : format(extensionCp, 4)"
+                   [class.invalid]="manualCp === undefined" [value]="cpText" [disabled]="readOnly"
+                   (input)="setCp($event)" />
+            <small class="muted" data-testid="canteiro-cp">
+              Adotado: {{ cp === null ? '—' : format(cp, 4) }}
+              · {{ manualCp ? 'informado' : 'extensão ÷ 100 km' + (extensionCp === null ? '' : ' = ' + format(extensionCp, 4)) }}
+            </small>
+          </dd>
         </div>
         <div>
           <dt>Relação AC / AT</dt>

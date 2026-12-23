@@ -49,6 +49,19 @@ const CANTEIRO: ApiCanteiro = {
   ],
 };
 
+describe('canteiro: valores digitados', () => {
+  it('valida quantidade e extensão digitadas', () => {
+    expect(quantityValue('')).toBe(0);
+    expect(quantityValue('12')).toBe(12);
+    expect(quantityValue('1,5')).toBeNull();
+    expect(quantityValue('40000')).toBeNull();
+    expect(lengthValue('')).toBeNull();
+    expect(lengthValue('12,5')).toBe('12.500');
+    expect(lengthValue('0')).toBeUndefined();
+    expect(lengthValue('abc')).toBeUndefined();
+  });
+});
+
 describe('BudgetCanteiroPageComponent', () => {
   let fixture: ComponentFixture<BudgetCanteiroPageComponent>;
   let component: BudgetCanteiroPageComponent;
@@ -90,17 +103,6 @@ describe('BudgetCanteiroPageComponent', () => {
   }
 
   afterEach(() => http.verify());
-
-  it('valida quantidade e extensão digitadas', () => {
-    expect(quantityValue('')).toBe(0);
-    expect(quantityValue('12')).toBe(12);
-    expect(quantityValue('1,5')).toBeNull();
-    expect(quantityValue('40000')).toBeNull();
-    expect(lengthValue('')).toBeNull();
-    expect(lengthValue('12,5')).toBe('12.500');
-    expect(lengthValue('0')).toBeUndefined();
-    expect(lengthValue('abc')).toBeUndefined();
-  });
 
   it('mostra as áreas, os parâmetros da API e pede o cronograma', () => {
     setup();
@@ -205,6 +207,25 @@ describe('BudgetCanteiroPageComponent', () => {
     expect(element('[data-testid="canteiro-composition-link"]').textContent).toContain('PC-0009');
     expect(element('[data-testid="canteiro-composition-message"]').textContent).toContain('serviço CAN');
     expect(element('[data-testid="canteiro-create-composition"]').textContent).toContain('Atualizar composição');
+  });
+
+  it('Cp informado prevalece sobre a extensão', () => {
+    setup();
+    flush({ ...CANTEIRO, duration_months: 24, segment_length_km: '109.200', segment_length_source: 'SNV' });
+    expect(element('[data-testid="canteiro-cp"]').textContent).toContain('1,0920');
+    type('[data-testid="canteiro-cp-input"]', '2,265');
+    expect(element('[data-testid="canteiro-cp"]').textContent).toContain('2,2650');
+    expect(element('[data-testid="canteiro-cp"]').textContent).toContain('informado');
+    // P/n × k2 × Cp = 24/120 × 1,11 × 2,265.
+    expect(element('[data-testid="canteiro-output"]').textContent).toContain('0,5028300');
+    type('[data-testid="canteiro-cp-input"]', '0');
+    expect(element('[data-testid="canteiro-invalid"]').textContent).toContain('Cp');
+    type('[data-testid="canteiro-cp-input"]', '2,265');
+    type('[data-testid="canteiro-cmcc"]', '2016,41');
+    (element('[data-testid="canteiro-save"]') as HTMLButtonElement).click();
+    const save = http.expectOne((r) => r.url === SAVE_URL);
+    expect(save.request.body.manual_cp).toBe('2.2650');
+    save.flush({ ...CANTEIRO, manual_cp: '2.2650', cp: '2.2650', cp_source: 'MANUAL' });
   });
 
   it('não cria composição com alterações não gravadas', () => {

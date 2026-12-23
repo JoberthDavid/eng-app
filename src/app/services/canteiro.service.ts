@@ -38,6 +38,9 @@ export interface ApiCanteiro {
   segment_length_source?: 'SNV' | 'MANUAL' | null;
   manual_segment_length_km: string | number | null;
   cp: string | number | null;
+  /** MANUAL (informado) ou EXTENSION (extensão ÷ 100 km). */
+  cp_source?: 'MANUAL' | 'EXTENSION' | null;
+  manual_cp?: string | number | null;
   duration_months: number | null;
   covered_land_ratio: string | number;
   feat: string | number;
@@ -66,7 +69,7 @@ export interface ApiCanteiroComposition {
 }
 
 export type CanteiroSaveBody = Pick<ApiCanteiro, 'manual_segment_length_km' | 'installations'> &
-  Partial<Pick<ApiCanteiro, 'cmcc' | 'cmcc_source' | 'container_life_months'>>;
+  Partial<Pick<ApiCanteiro, 'cmcc' | 'cmcc_source' | 'container_life_months' | 'manual_cp'>>;
 
 const budgetOperation = (name: string): string => integrationUrl('budget-engine', name);
 const pricebookOperation = (name: string): string => integrationUrl('pricebook-engine', name);

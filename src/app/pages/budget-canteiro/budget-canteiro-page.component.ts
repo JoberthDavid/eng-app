@@ -94,6 +94,8 @@ export class BudgetCanteiroPageComponent {
   cmccText = '';
   cmccSource = '';
   lifeText = '120';
+  /** Cp informado; vazio = extensão ÷ 100 km. */
+  cpText = '';
 
   constructor() {
     this.load();
@@ -127,6 +129,9 @@ export class BudgetCanteiroPageComponent {
       : formatNumber(canteiro.cmcc, 2, 2, { grouping: false });
     this.cmccSource = canteiro.cmcc_source ?? '';
     this.lifeText = String(canteiro.container_life_months ?? 120);
+    this.cpText = canteiro.manual_cp === null || canteiro.manual_cp === undefined
+      ? ''
+      : formatNumber(canteiro.manual_cp, 0, 4, { grouping: false });
     const saved = new Map(canteiro.installations.map((row) => [row.catalog_installation_id, row]));
     const rows: InstallationRow[] = references.map((reference) => ({
       id: reference.id,
@@ -191,8 +196,24 @@ export class BudgetCanteiroPageComponent {
     return manual ? Number(manual) : null;
   }
 
-  get cp(): number | null {
+  /** Cp pela extensão: extensão ÷ 100 km. */
+  get extensionCp(): number | null {
     return this.segmentLength === null ? null : this.segmentLength / 100;
+  }
+
+  /** Cp digitado: '' → null (vale o da extensão); inválido → undefined. */
+  get manualCp(): string | null | undefined {
+    const value = normalizeDecimal(this.cpText);
+    if (!value) {
+      return null;
+    }
+    return /^\d+(\.\d{1,4})?$/.test(value) && Number(value) > 0 ? Number(value).toFixed(4) : undefined;
+  }
+
+  /** Cp adotado: o informado ou, sem ele, o da extensão. */
+  get cp(): number | null {
+    const manual = this.manualCp;
+    return manual ? Number(manual) : this.extensionCp;
   }
 
   get ratio(): number {
@@ -280,6 +301,9 @@ export class BudgetCanteiroPageComponent {
     if (!this.fromDomains && this.manualLength === undefined) {
       return 'Extensão do segmento: número maior que zero, com até 3 casas decimais.';
     }
+    if (this.manualCp === undefined) {
+      return 'Cp: número maior que zero, com até 4 casas decimais (vazio = extensão ÷ 100 km).';
+    }
     if (this.cmccValue === undefined) {
       return 'CMCC: valor em R$/m² maior que zero, com até 2 casas decimais.';
     }
@@ -311,6 +335,11 @@ export class BudgetCanteiroPageComponent {
 
   setCmccSource(event: Event): void {
     this.cmccSource = (event.target as HTMLInputElement).value;
+    this.touch();
+  }
+
+  setCp(event: Event): void {
+    this.cpText = (event.target as HTMLInputElement).value;
     this.touch();
   }
 
@@ -360,6 +389,7 @@ export class BudgetCanteiroPageComponent {
       cmcc: this.cmccValue ?? null,
       cmcc_source: this.cmccSource.trim(),
       container_life_months: this.lifeValue ?? 120,
+      manual_cp: this.manualCp ?? null,
     }).pipe(refreshView(this.cdr)).subscribe({
       next: (canteiro) => {
         this.canteiro = canteiro;
