@@ -256,13 +256,14 @@ describe('SidebarComponent', () => {
     expect(active(element)).toEqual(['budget-nav-schedule']);
   });
 
-  it('acende o NER do orçamento, e não o cálculo de NER geral', async () => {
+  it('acende o NER do orçamento; o cálculo de NER geral não tem link', async () => {
     const { fixture, element, router } = await render({ url: '/ner?orcamento=12' });
 
     expect(active(element)).toEqual(['budget-nav-ner']);
 
     await go(fixture, router, '/ner');
-    expect(active(element)).toEqual(['nav-ner']);
+    expect(active(element)).toEqual([]);
+    expect(element.querySelector('[data-testid="nav-ner"]')).toBeNull();
     expect(element.querySelector('app-budget-nav')).toBeNull();
   });
 
@@ -314,9 +315,9 @@ describe('SidebarComponent', () => {
       });
 
       // Materiais e cotações ficam no orçamento (Cotações).
-      expect(ids(element)).toEqual(['nav-occurrences', 'nav-bdi', 'nav-ner', 'nav-teams']);
+      expect(ids(element)).toEqual(['nav-occurrences', 'nav-bdi', 'nav-teams']);
       expect(group(element).open).toBeTrue();
-      expect(texts(element, '[data-testid="nav-references"] a')).toContain('Cálculo de NER');
+      expect(texts(element, '[data-testid="nav-references"] a')).not.toContain('Cálculo de NER');
       // Projetos sem a lista geral de orçamentos (outra permissão).
       expect(texts(element, 'nav[aria-label="Navegação principal"] a')).toEqual(['Projetos']);
     });

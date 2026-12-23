@@ -31,6 +31,8 @@ const GENERAL_PAGES: [string, string][] = [
   ['/cotacao-materiais', 'Pesquisa de preços de materiais'],
   ['/materiais-asfalticos', 'Materiais asfálticos'],
   ['/materiais', 'Materiais (SICRO)'],
+  // Sem link no menu: aberto só do orçamento (?orcamento=) ou pelo endereço.
+  ['/ner', 'Cálculo de NER'],
   ...REFERENCE_ITEMS.filter((item) => typeof item.link === 'string').map(
     (item) => [item.link as string, item.label] as [string, string],
   ),

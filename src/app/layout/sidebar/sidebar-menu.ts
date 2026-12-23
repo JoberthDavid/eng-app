@@ -98,12 +98,6 @@ export const REFERENCE_ITEMS: readonly NavItem[] = [
     match: { ...MATCH_SECTION, queryParams: 'exact' },
   },
   {
-    label: 'Cálculo de NER',
-    link: '/ner',
-    operations: ['budget-engine/criar-calculo-ner'],
-    testId: 'nav-ner',
-  },
-  {
     label: 'Itens próprios',
     link: '/itens-proprios',
     operations: ['budget-engine/listar-itens-proprios'],
