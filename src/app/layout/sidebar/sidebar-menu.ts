@@ -158,7 +158,7 @@ export function budgetMenu(budgetId: string): BudgetMenu {
       match: { ...MATCH_PAGE, queryParams: 'ignored' },
     },
     groups: [
-      // Logo depois dos serviços do orçamento, sem subtítulo.
+      // Sem subtítulo: no menu, antes dos serviços do orçamento.
       {
         label: null,
         items: [

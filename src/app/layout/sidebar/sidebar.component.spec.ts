@@ -166,8 +166,8 @@ describe('SidebarComponent', () => {
       'Revisão',
     ]);
     expect(texts(element, '.budget-navigation app-nav-links a')).toEqual([
-      'Serviços e composições',
       'Plano de trabalho',
+      'Serviços e composições',
       'BDI do orçamento',
       'NER do orçamento',
       'Cotações',

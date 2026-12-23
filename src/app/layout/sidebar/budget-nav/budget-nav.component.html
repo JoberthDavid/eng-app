@@ -4,6 +4,13 @@
     <span class="context-name" [title]="title()" data-testid="budget-nav-title">{{ title() }}</span>
   }
 
+  <!-- Grupos sem subtítulo (Plano de trabalho) antes dos serviços. -->
+  @for (group of groups(); track group.label) {
+    @if (!group.label) {
+      <app-nav-links compact [items]="group.items" (navigate)="navigate.emit()" />
+    }
+  }
+
   @if (overview(); as overview) {
     <app-nav-links compact [items]="[overview]" (navigate)="navigate.emit()" />
   }
@@ -56,8 +63,6 @@
         </summary>
         <app-nav-links compact [items]="group.items" (navigate)="navigate.emit()" />
       </details>
-    } @else {
-      <app-nav-links compact [items]="group.items" (navigate)="navigate.emit()" />
     }
   }
 </nav>
