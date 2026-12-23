@@ -44,8 +44,29 @@ export interface ApiCanteiro {
   k2: string | number;
   covered_area_m2: string | number;
   land_area_m2: string | number | null;
+  /** n da Equação 16: vida útil do contêiner, em meses (120). */
+  container_life_months?: number;
+  /** Custo Médio da Construção Civil (R$/m²) da UF, informado pelo usuário. */
+  cmcc?: string | number | null;
+  cmcc_source?: string;
+  composition?: ApiCanteiroComposition;
   installations: ApiCanteiroInstallation[];
 }
+
+/** Composição própria do canteiro (Equação 16) no orçamento. */
+export interface ApiCanteiroComposition {
+  id: number | null;
+  code: string | null;
+  description: string | null;
+  service_code: string | null;
+  /** O que falta para criar (vazio = pode criar). */
+  missing: string[];
+  created?: boolean;
+  messages?: string[];
+}
+
+export type CanteiroSaveBody = Pick<ApiCanteiro, 'manual_segment_length_km' | 'installations'> &
+  Partial<Pick<ApiCanteiro, 'cmcc' | 'cmcc_source' | 'container_life_months'>>;
 
 const budgetOperation = (name: string): string => integrationUrl('budget-engine', name);
 const pricebookOperation = (name: string): string => integrationUrl('pricebook-engine', name);
@@ -60,11 +81,16 @@ export class CanteiroService {
     });
   }
 
-  save(budgetId: number, canteiro: Pick<ApiCanteiro, 'manual_segment_length_km' | 'installations'>): Observable<ApiCanteiro> {
+  save(budgetId: number, canteiro: CanteiroSaveBody): Observable<ApiCanteiro> {
     return this.http.put<ApiCanteiro>(
       budgetOperation('atualizar-canteiro'),
       { budget_id: budgetId, ...canteiro },
     );
+  }
+
+  /** Cria ou atualiza a composição do canteiro pela Equação 16. */
+  createComposition(budgetId: number): Observable<ApiCanteiro> {
+    return this.http.post<ApiCanteiro>(budgetOperation('criar-composicao-canteiro'), { budget_id: budgetId });
   }
 
   listInstallations(nature = 'ROAD_MAINTENANCE'): Observable<ApiCanteiroInstallationReference[]> {

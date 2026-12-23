@@ -10,6 +10,7 @@ import { ApiCanteiro, ApiCanteiroInstallationReference } from '../../services/ca
 
 const GET_URL = integrationUrl('budget-engine', 'consultar-canteiro');
 const SAVE_URL = integrationUrl('budget-engine', 'atualizar-canteiro');
+const COMPOSITION_URL = integrationUrl('budget-engine', 'criar-composicao-canteiro');
 const CATALOG_URL = integrationUrl('pricebook-engine', 'listar-instalacoes-canteiro');
 
 const REFERENCES: ApiCanteiroInstallationReference[] = [
@@ -37,6 +38,10 @@ const CANTEIRO: ApiCanteiro = {
   k2: '1.1100',
   covered_area_m2: '14.640',
   land_area_m2: '29.28',
+  container_life_months: 120,
+  cmcc: null,
+  cmcc_source: '',
+  composition: { id: null, code: null, description: null, service_code: null, missing: ['o CMCC (R$/m²) da UF'] },
   installations: [
     { id: 9, catalog_installation_id: 1, installation_code: 'ESC', installation_name: 'Escritório',
       container_code: 'C1', container_description: 'Contêiner escritório 6 m', unit_area_m2: '14.640',
@@ -162,8 +167,54 @@ describe('BudgetCanteiroPageComponent', () => {
     setup(['budget-engine/consultar-canteiro']);
     flush();
     expect(element('[data-testid="canteiro-save"]')).toBeNull();
+    expect(element('[data-testid="canteiro-create-composition"]')).toBeNull();
     expect(element('[data-testid="canteiro-read-only"]')).not.toBeNull();
     expect((element('[data-testid="canteiro-quantity-1"]') as HTMLInputElement).disabled).toBeTrue();
+  });
+
+  it('grava o CMCC e cria a composição da Equação 16', () => {
+    setup();
+    flush({ ...CANTEIRO, duration_months: 24, segment_length_km: '226.500', segment_length_source: 'SNV' });
+    // P/n × k2 × Cp = 24/120 × 1,11 × 2,265.
+    expect(element('[data-testid="canteiro-output"]').textContent).toContain('0,5028300');
+    expect(element('[data-testid="canteiro-composition-missing"]').textContent).toContain('CMCC');
+    expect((element('[data-testid="canteiro-create-composition"]') as HTMLButtonElement).disabled).toBeTrue();
+
+    type('[data-testid="canteiro-cmcc"]', '2016,41');
+    type('[data-testid="canteiro-cmcc-source"]', 'CUB/GO abr/26');
+    (element('[data-testid="canteiro-save"]') as HTMLButtonElement).click();
+    const save = http.expectOne((r) => r.url === SAVE_URL);
+    expect(save.request.body.cmcc).toBe('2016.41');
+    expect(save.request.body.cmcc_source).toBe('CUB/GO abr/26');
+    expect(save.request.body.container_life_months).toBe(120);
+    const ready = { ...CANTEIRO, duration_months: 24, segment_length_km: '226.500', segment_length_source: 'SNV' as const,
+                    cmcc: '2016.41', composition: { ...CANTEIRO.composition!, missing: [] } };
+    save.flush(ready);
+    fixture.detectChanges();
+
+    const button = element('[data-testid="canteiro-create-composition"]') as HTMLButtonElement;
+    expect(button.disabled).toBeFalse();
+    expect(button.textContent).toContain('Criar composição');
+    button.click();
+    const create = http.expectOne((r) => r.url === COMPOSITION_URL);
+    expect(create.request.method).toBe('POST');
+    expect(create.request.body).toEqual({ budget_id: 1 });
+    create.flush({ ...ready, composition: { id: 7, code: 'PC-0009', description: 'Canteiro', service_code: 'CAN',
+                                            missing: [], created: true, messages: ['Composição PC-0009 incluída no serviço CAN com fator 1.'] } });
+    fixture.detectChanges();
+    expect(element('[data-testid="canteiro-composition-link"]').textContent).toContain('PC-0009');
+    expect(element('[data-testid="canteiro-composition-message"]').textContent).toContain('serviço CAN');
+    expect(element('[data-testid="canteiro-create-composition"]').textContent).toContain('Atualizar composição');
+  });
+
+  it('não cria composição com alterações não gravadas', () => {
+    setup();
+    flush({ ...CANTEIRO, duration_months: 24, cmcc: '2016.41', composition: { ...CANTEIRO.composition!, missing: [] } });
+    type('[data-testid="canteiro-quantity-2"]', '1');
+    expect((element('[data-testid="canteiro-create-composition"]') as HTMLButtonElement).disabled).toBeTrue();
+    expect(text()).toContain('Grave os quantitativos antes');
+    component.createComposition();
+    http.expectNone((r) => r.url === COMPOSITION_URL);
   });
 
   it('erro ao carregar oferece tentar de novo', () => {

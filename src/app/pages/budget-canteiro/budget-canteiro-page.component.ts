@@ -80,6 +80,8 @@ export class BudgetCanteiroPageComponent {
 
   isLoading = true;
   isSaving = false;
+  isCreating = false;
+  compositionMessages: string[] = [];
   loadError = '';
   error = '';
   message = '';
@@ -88,6 +90,10 @@ export class BudgetCanteiroPageComponent {
   rows: InstallationRow[] = [];
   /** Extensão digitada quando os domínios do SNV não dão a extensão. */
   manualLengthText = '';
+  /** CMCC (R$/m²) da UF, a fonte e a vida útil do contêiner (n, meses). */
+  cmccText = '';
+  cmccSource = '';
+  lifeText = '120';
 
   constructor() {
     this.load();
@@ -116,6 +122,11 @@ export class BudgetCanteiroPageComponent {
     this.manualLengthText = canteiro.manual_segment_length_km === null
       ? ''
       : formatNumber(canteiro.manual_segment_length_km, 0, 3, { grouping: false });
+    this.cmccText = canteiro.cmcc === null || canteiro.cmcc === undefined
+      ? ''
+      : formatNumber(canteiro.cmcc, 2, 2, { grouping: false });
+    this.cmccSource = canteiro.cmcc_source ?? '';
+    this.lifeText = String(canteiro.container_life_months ?? 120);
     const saved = new Map(canteiro.installations.map((row) => [row.catalog_installation_id, row]));
     const rows: InstallationRow[] = references.map((reference) => ({
       id: reference.id,
@@ -226,6 +237,41 @@ export class BudgetCanteiroPageComponent {
     return [...groups.values()];
   }
 
+  /** CMCC digitado: '' → null; inválido → undefined. */
+  get cmccValue(): string | null | undefined {
+    const value = normalizeDecimal(this.cmccText);
+    if (!value) {
+      return null;
+    }
+    return /^\d+(\.\d{1,2})?$/.test(value) && Number(value) > 0 ? Number(value).toFixed(2) : undefined;
+  }
+
+  get lifeValue(): number | null {
+    const value = this.lifeText.trim();
+    return /^\d+$/.test(value) && Number(value) >= 1 && Number(value) <= 600 ? Number(value) : null;
+  }
+
+  /** P/n × k2 × Cp: quantidade de cada contêiner na composição, por unidade. */
+  get containerFactor(): number | null {
+    const months = this.canteiro?.duration_months;
+    if (!months || this.cp === null || !this.lifeValue) {
+      return null;
+    }
+    return (months / this.lifeValue) * Number(this.canteiro?.k2) * this.cp;
+  }
+
+  /** AT × FEAT × Cp: m² de CMCC na composição. */
+  get landQuantity(): number | null {
+    if (this.cp === null || this.landArea === null) {
+      return null;
+    }
+    return this.landArea * Number(this.canteiro?.feat) * this.cp;
+  }
+
+  get composition() {
+    return this.canteiro?.composition ?? null;
+  }
+
   /** Mensagem do que impede gravar, ou ''. */
   get invalid(): string {
     if (this.rows.some((row) => this.quantityInvalid(row))) {
@@ -233,6 +279,12 @@ export class BudgetCanteiroPageComponent {
     }
     if (!this.fromDomains && this.manualLength === undefined) {
       return 'Extensão do segmento: número maior que zero, com até 3 casas decimais.';
+    }
+    if (this.cmccValue === undefined) {
+      return 'CMCC: valor em R$/m² maior que zero, com até 2 casas decimais.';
+    }
+    if (this.lifeValue === null) {
+      return 'Vida útil do contêiner: número inteiro de meses, de 1 a 600.';
     }
     return '';
   }
@@ -252,6 +304,21 @@ export class BudgetCanteiroPageComponent {
     this.touch();
   }
 
+  setCmcc(event: Event): void {
+    this.cmccText = (event.target as HTMLInputElement).value;
+    this.touch();
+  }
+
+  setCmccSource(event: Event): void {
+    this.cmccSource = (event.target as HTMLInputElement).value;
+    this.touch();
+  }
+
+  setLife(event: Event): void {
+    this.lifeText = (event.target as HTMLInputElement).value;
+    this.touch();
+  }
+
   setManualLength(event: Event): void {
     this.manualLengthText = (event.target as HTMLInputElement).value;
     this.touch();
@@ -260,6 +327,7 @@ export class BudgetCanteiroPageComponent {
   private touch(): void {
     this.dirty = true;
     this.message = '';
+    this.compositionMessages = [];
   }
 
   format(value: number | string | null | undefined, digits = 2): string {
@@ -289,6 +357,9 @@ export class BudgetCanteiroPageComponent {
     this.canteiroService.save(this.budgetId, {
       manual_segment_length_km: this.fromDomains ? null : (this.manualLength ?? null),
       installations,
+      cmcc: this.cmccValue ?? null,
+      cmcc_source: this.cmccSource.trim(),
+      container_life_months: this.lifeValue ?? 120,
     }).pipe(refreshView(this.cdr)).subscribe({
       next: (canteiro) => {
         this.canteiro = canteiro;
@@ -298,6 +369,27 @@ export class BudgetCanteiroPageComponent {
       },
       error: (error: unknown) => {
         this.isSaving = false;
+        this.error = apiErrorMessage(error);
+      },
+    });
+  }
+
+  /** Cria ou atualiza a composição do canteiro (Equação 16). */
+  createComposition(): void {
+    if (!this.canteiro || this.isCreating || this.readOnly || this.dirty || this.composition?.missing.length) {
+      return;
+    }
+    this.isCreating = true;
+    this.error = '';
+    this.message = '';
+    this.canteiroService.createComposition(this.budgetId).pipe(refreshView(this.cdr)).subscribe({
+      next: (canteiro) => {
+        this.canteiro = canteiro;
+        this.isCreating = false;
+        this.compositionMessages = canteiro.composition?.messages ?? [];
+      },
+      error: (error: unknown) => {
+        this.isCreating = false;
         this.error = apiErrorMessage(error);
       },
     });

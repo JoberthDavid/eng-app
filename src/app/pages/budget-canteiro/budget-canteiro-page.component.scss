@@ -34,6 +34,15 @@
   }
 }
 
+.wide-input {
+  width: 100% !important;
+  max-width: 18rem;
+}
+
+.composition-line {
+  padding: 0 var(--space-5);
+}
+
 .quantity-input {
   width: 6rem;
   text-align: right;

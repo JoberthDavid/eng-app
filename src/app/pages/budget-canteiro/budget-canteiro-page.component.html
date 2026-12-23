@@ -103,6 +103,31 @@
           <dd>{{ format(canteiro.k2) }}</dd>
         </div>
         <div>
+          <dt><label for="canteiro-life">Vida útil do contêiner (n)</label></dt>
+          <dd>
+            <input id="canteiro-life" type="text" inputmode="numeric" data-testid="canteiro-life"
+                   [class.invalid]="lifeValue === null" [value]="lifeText" [disabled]="readOnly"
+                   (input)="setLife($event)" />
+            <small class="muted">meses (10 anos = 120)</small>
+          </dd>
+        </div>
+        <div>
+          <dt><label for="canteiro-cmcc">CMCC da UF (R$/m²)</label></dt>
+          <dd>
+            <input id="canteiro-cmcc" type="text" inputmode="decimal" placeholder="R$/m²" data-testid="canteiro-cmcc"
+                   [class.invalid]="cmccValue === undefined" [value]="cmccText" [disabled]="readOnly"
+                   (input)="setCmcc($event)" />
+          </dd>
+        </div>
+        <div>
+          <dt><label for="canteiro-cmcc-source">Fonte do CMCC</label></dt>
+          <dd>
+            <input id="canteiro-cmcc-source" type="text" maxlength="200" placeholder="ex.: CUB/GO abr/26"
+                   data-testid="canteiro-cmcc-source" class="wide-input"
+                   [value]="cmccSource" [disabled]="readOnly" (input)="setCmccSource($event)" />
+          </dd>
+        </div>
+        <div>
           <dt>Área coberta edificada (AC)</dt>
           <dd data-testid="canteiro-covered">{{ format(coveredArea) }} m²</dd>
         </div>
@@ -168,14 +193,47 @@
       </div>
     </section>
 
-    <section class="table-card">
+    <section class="table-card" data-testid="canteiro-composition">
       <header class="section-header">
         <div>
           <span class="page-eyebrow">COMPOSIÇÃO</span>
-          <h2>Itens e quantitativos para a composição</h2>
-          <p class="muted">Instalações agrupadas por tipo de contêiner, e o terreno.</p>
+          <h2>Composição de custo unitário do canteiro</h2>
+          <p class="muted">
+            Equação 16 do Manual de Custos (Vol. 06, 3.6.4):
+            CCR = [P/n × (k2 × Σ QCi × CCi) + AT × FEAT × CMCC] × Cp.
+            Unidade un, produção 1: o custo unitário é o CCR.
+          </p>
         </div>
+        @if (!readOnly) {
+          <button type="button" class="primary-action" data-testid="canteiro-create-composition"
+                  [disabled]="isCreating || dirty || !!composition?.missing?.length"
+                  (click)="createComposition()">
+            {{ isCreating ? 'Criando…' : (composition?.code ? 'Atualizar composição' : 'Criar composição') }}
+          </button>
+        }
       </header>
+
+      @if (composition?.code) {
+        <p class="composition-line" data-testid="canteiro-composition-link">
+          <a [routerLink]="['/itens-proprios', composition?.id, 'estrutura']">{{ composition?.code }}</a>
+          · {{ composition?.description }}
+          @if (composition?.service_code) {
+            · <span class="muted">serviço {{ composition?.service_code }} ·
+            <a [routerLink]="['/orcamentos', budgetId]">ver no orçamento</a></span>
+          }
+        </p>
+      }
+      @if (!readOnly && dirty) {
+        <p class="alert alert--warning" role="status">Grave os quantitativos antes de criar a composição.</p>
+      } @else if (!readOnly && composition?.missing?.length) {
+        <p class="alert alert--warning" role="status" data-testid="canteiro-composition-missing">
+          Para criar a composição, falta {{ composition?.missing?.join('; ') }}.
+        </p>
+      }
+      @for (text of compositionMessages; track $index) {
+        <p class="alert alert--info" role="status" data-testid="canteiro-composition-message">{{ text }}</p>
+      }
+
       <div class="table-scroll">
         <table class="table--grid" data-testid="canteiro-output">
           <thead>
@@ -183,8 +241,9 @@
               <th scope="col">Código</th>
               <th scope="col">Descrição</th>
               <th scope="col">Unidade</th>
-              <th scope="col" class="numeric">Quantidade</th>
-              <th scope="col" class="numeric">Área associada (m²)</th>
+              <th scope="col" class="numeric">Qci / AT</th>
+              <th scope="col">Fator</th>
+              <th scope="col" class="numeric">Quantidade na composição</th>
             </tr>
           </thead>
           <tbody>
@@ -194,19 +253,26 @@
                 <td>{{ row.name }}</td>
                 <td>un</td>
                 <td class="numeric">{{ row.quantity }}</td>
-                <td class="numeric">{{ format(row.area) }}</td>
+                <td class="muted">P/n × k2 × Cp</td>
+                <td class="numeric">{{ containerFactor === null ? '—' : format(row.quantity * containerFactor, 7) }}</td>
               </tr>
             }
             <tr>
-              <td><code>AT</code></td>
-              <td>Parcela relativa aos custos do terreno</td>
+              <td><code>CMCC</code></td>
+              <td>Parcela relativa aos custos do terreno (CMCC da UF)</td>
               <td>m²</td>
               <td class="numeric">{{ format(landArea) }}</td>
-              <td class="numeric">—</td>
+              <td class="muted">AT × FEAT × Cp</td>
+              <td class="numeric">{{ landQuantity === null ? '—' : format(landQuantity, 7) }}</td>
             </tr>
           </tbody>
         </table>
       </div>
+      <p class="form-hint">
+        Os contêineres entram com o preço SICRO do orçamento (CCi); o terreno, com um item próprio do CMCC
+        ao preço informado acima. Na primeira vez, a composição entra num serviço novo (CAN) com quantidade 1
+        e fator 1; criar de novo refaz os itens e o preço do CMCC.
+      </p>
     </section>
   </div>
 
