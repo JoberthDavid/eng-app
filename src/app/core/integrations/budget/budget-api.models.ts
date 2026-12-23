@@ -819,12 +819,25 @@ export interface ApiAsphaltOriginPrice {
   error: string | null;
 }
 
+/** Cálculo por produto da ANP (vinculado a materiais do SICRO no orçamento); valores em R$/t. */
+export interface ApiAsphaltProduct {
+  id: number;
+  name: string;
+  unit: string;
+  sicro_codes: string[];
+  adopted_origin_id: number | null;
+  adopted_price: string | null;
+  origins: ApiAsphaltOriginPrice[];
+}
+
+/** Material asfáltico do SICRO vinculado a produto da ANP. */
 export interface ApiAsphaltMaterial {
   code: string;
   description: string;
   unit: string;
+  anp_product_id: number;
+  anp_product_name: string;
   adopted_origin_id: number | null;
-  adopted_price: string | null;
   /** Preço nas composições: ANP reajustada + ICMS, sem BDI e sem frete. */
   composition_price?: string | null;
   composition_origin?: string | null;
@@ -833,7 +846,26 @@ export interface ApiAsphaltMaterial {
   substitution?: { id: number; code: string; description: string; source: ApiSubstitutionSource } | null;
   /** Composições próprias criadas nesta tela (aquisição e transporte). */
   own_composition?: ApiAsphaltOwnComposition | null;
-  origins: ApiAsphaltOriginPrice[];
+}
+
+/** Vínculo material asfáltico do SICRO → produto da ANP (app anp do budget-engine). */
+export interface ApiAnpMaterialLink {
+  sicro_code: string;
+  sicro_description: string;
+  sicro_unit: string;
+  anp_product_id: number | null;
+  anp_product_name: string | null;
+  /** Produto que o pricebook-engine sugere; não entra no cálculo. */
+  suggested_product_id: number | null;
+  suggested_product_name: string;
+}
+
+export interface ApiBudgetAnpMaterials {
+  budget_id: number;
+  budget_status: string;
+  materials: ApiAnpMaterialLink[];
+  anp_products: { id: number; name: string; discontinued_after: string | null }[];
+  messages: string[];
 }
 
 export type ApiAsphaltCompositionKind = 'ACQUISITION' | 'TRANSPORT';
@@ -894,6 +926,7 @@ export interface ApiBudgetAsphaltMaterials {
   budget_bdis: { id: number; name: string }[];
   adjustment_index: { id: number; name: string; label: string } | null;
   origins: ApiAsphaltOrigin[];
+  products: ApiAsphaltProduct[];
   materials: ApiAsphaltMaterial[];
   messages: string[];
   /** Só na resposta de criar as composições. */

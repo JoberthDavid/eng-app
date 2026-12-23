@@ -22,7 +22,9 @@ import {
   ApiAsphaltMaterial,
   ApiAsphaltOrigin,
   ApiAsphaltOriginPrice,
+  ApiAsphaltProduct,
   ApiAsphaltRouteInput,
+  ApiBudgetAnpMaterials,
   ApiBudgetAsphaltMaterials,
   ApiBudgetService,
   ApiQuantitySource,
@@ -45,9 +47,9 @@ type KmField = 'km_ln' | 'km_rp' | 'km_pv' | 'km_fo';
 
 type KmDraft = Record<KmField, string>;
 
-/** Uma linha da tabela: um material numa origem. */
+/** Uma linha da tabela: um produto da ANP numa origem. */
 export interface AsphaltRow {
-  material: ApiAsphaltMaterial;
+  product: ApiAsphaltProduct;
   origin: ApiAsphaltOrigin;
   price: ApiAsphaltOriginPrice;
   first: boolean;
@@ -110,12 +112,15 @@ export function monthLabel(value: string | null | undefined): string {
  * Origem do transporte da composição auxiliar: a adotada; sem ela, a de
  * menor frete entre as que têm rota (a mesma regra do budget-engine).
  */
-export function transportOrigin(material: ApiAsphaltMaterial): ApiAsphaltOriginPrice | null {
-  const adopted = material.origins.find((item) => item.adopted && item.freight_lines.length);
+export function transportOrigin(product: ApiAsphaltProduct | undefined): ApiAsphaltOriginPrice | null {
+  if (!product) {
+    return null;
+  }
+  const adopted = product.origins.find((item) => item.adopted && item.freight_lines.length);
   if (adopted) {
     return adopted;
   }
-  const withFreight = material.origins.filter((item) => item.freight_lines.length && item.freight !== null);
+  const withFreight = product.origins.filter((item) => item.freight_lines.length && item.freight !== null);
   if (!withFreight.length) {
     return null;
   }
@@ -129,7 +134,9 @@ export function transportOrigin(material: ApiAsphaltMaterial): ApiAsphaltOriginP
 
 /**
  * Materiais asfálticos do orçamento (UC11): preço posto na obra de cada
- * material SICRO por refinaria ou distribuidora. O budget-engine faz todas
+ * produto da ANP por refinaria ou distribuidora. O usuário vincula cada
+ * material asfáltico do SICRO a um produto da ANP (vínculo gravado no
+ * orçamento); o material do SICRO vale o preço do produto vinculado. O budget-engine faz todas
  * as contas (preço ANP reajustado, ICMS "por dentro" da UF da origem e
  * BDI sobre preço e frete); a tela só escolhe o BDI e a série e informa os
  * km de cada origem até a obra.
@@ -236,15 +243,15 @@ export class BituminousMaterialsPageComponent implements OnInit {
     const term = this.search().trim().toLowerCase();
     const rows: AsphaltRow[] = [];
 
-    for (const material of data.materials) {
-      let prices = material.origins.filter((price) =>
+    for (const product of data.products ?? []) {
+      let prices = product.origins.filter((price) =>
         origins.has(price.origin_id),
       );
       if (this.onlyAdopted()) {
         prices = prices.filter((price) => price.adopted);
       }
       if (term) {
-        const materialMatch = `${material.code} ${material.description}`
+        const materialMatch = `${product.name} ${product.sicro_codes.join(' ')}`
           .toLowerCase()
           .includes(term);
         prices = prices.filter((price) => {
@@ -259,7 +266,7 @@ export class BituminousMaterialsPageComponent implements OnInit {
       }
       prices.forEach((price, index) =>
         rows.push({
-          material,
+          product,
           origin: origins.get(price.origin_id) as ApiAsphaltOrigin,
           price,
           first: index === 0,
@@ -271,7 +278,7 @@ export class BituminousMaterialsPageComponent implements OnInit {
   });
 
   readonly materialCount = computed(
-    () => new Set(this.rows().map((row) => row.material.code)).size,
+    () => new Set(this.rows().map((row) => row.product.id)).size,
   );
 
   readonly adoptedCount = computed(
@@ -284,6 +291,7 @@ export class BituminousMaterialsPageComponent implements OnInit {
       error: () => (this.indexOptions = []),
     });
     this.load();
+    this.loadLinks();
     this.loadServices();
   }
 
@@ -388,6 +396,106 @@ export class BituminousMaterialsPageComponent implements OnInit {
   // ==========================================================
 
   readonly transportOrigin = transportOrigin;
+
+  /** Produto da ANP vinculado ao material do SICRO. */
+  productOf(material: ApiAsphaltMaterial | undefined): ApiAsphaltProduct | undefined {
+    return material ? this.data()?.products?.find((item) => item.id === material.anp_product_id) : undefined;
+  }
+
+  /** Origem do transporte do material: a do produto da ANP vinculado. */
+  materialTransport(material: ApiAsphaltMaterial | undefined): ApiAsphaltOriginPrice | null {
+    return transportOrigin(this.productOf(material));
+  }
+
+  // ==========================================================
+  // VÍNCULO MATERIAL DO SICRO → PRODUTO DA ANP
+  // ==========================================================
+
+  readonly links = signal<ApiBudgetAnpMaterials | null>(null);
+
+  linksError = '';
+
+  /** Produto escolhido por material do SICRO (id como texto; '' = sem vínculo). */
+  linkDraft: Record<string, string> = {};
+
+  get canLink(): boolean {
+    return !this.isFinalized && this.auth.allows('budget-engine/gravar-materiais-anp-orcamento');
+  }
+
+  get linksDirty(): boolean {
+    return (this.links()?.materials ?? []).some(
+      (row) => (this.linkDraft[row.sicro_code] ?? '') !== String(row.anp_product_id ?? ''),
+    );
+  }
+
+  /** Materiais sem produto escolhido e com sugestão do pricebook-engine. */
+  get unlinkedWithSuggestion(): number {
+    return (this.links()?.materials ?? []).filter(
+      (row) => !this.linkDraft[row.sicro_code] && row.suggested_product_id,
+    ).length;
+  }
+
+  loadLinks(): void {
+    if (!this.budgetId) {
+      return;
+    }
+    this.api.getAnpMaterials(this.budgetId).pipe(refreshView(this.cdr)).subscribe({
+      next: (data) => this.applyLinks(data),
+      error: (error) => (this.linksError = apiErrorMessage(error)),
+    });
+  }
+
+  /** Preenche (sem gravar) os materiais sem vínculo com o produto sugerido pelo pricebook-engine. */
+  fillSuggestedLinks(): void {
+    for (const row of this.links()?.materials ?? []) {
+      if (!this.linkDraft[row.sicro_code] && row.suggested_product_id) {
+        this.linkDraft[row.sicro_code] = String(row.suggested_product_id);
+      }
+    }
+    this.message = '';
+  }
+
+  saveLinks(): void {
+    const budgetId = this.budgetId;
+    if (!budgetId || !this.linksDirty) {
+      return;
+    }
+    const materials = (this.links()?.materials ?? []).map((row) => ({
+      sicro_code: row.sicro_code,
+      anp_product_id: this.linkDraft[row.sicro_code] ? Number(this.linkDraft[row.sicro_code]) : null,
+    }));
+    this.saving = true;
+    this.actionError = '';
+    this.message = '';
+    this.api
+      .saveAnpMaterials(budgetId, materials)
+      .pipe(
+        switchMap((links) => {
+          this.applyLinks(links);
+          return this.api.getAsphaltMaterials(budgetId);
+        }),
+        refreshView(this.cdr),
+      )
+      .subscribe({
+        next: (data) => {
+          this.saving = false;
+          this.apply(data);
+          this.message = 'Vínculos gravados: o cálculo usa os produtos da ANP vinculados.';
+        },
+        error: (error) => {
+          this.saving = false;
+          this.actionError = apiErrorMessage(error);
+        },
+      });
+  }
+
+  private applyLinks(data: ApiBudgetAnpMaterials): void {
+    this.links.set(data);
+    this.linksError = '';
+    this.linkDraft = Object.fromEntries(
+      data.materials.map((row) => [row.sicro_code, String(row.anp_product_id ?? '')]),
+    );
+  }
 
   /** Serviços do orçamento (carregados ao abrir o formulário). */
   services: ApiBudgetService[] | null = null;
@@ -523,7 +631,7 @@ export class BituminousMaterialsPageComponent implements OnInit {
       this.composeError = 'Escolha o material.';
       return;
     }
-    if (form.kind === 'TRANSPORT' && !this.transportOrigin(material)) {
+    if (form.kind === 'TRANSPORT' && !this.materialTransport(material)) {
       this.composeError = `${material.code} não tem transporte calculado: informe os km de uma origem.`;
       return;
     }
@@ -765,7 +873,7 @@ export class BituminousMaterialsPageComponent implements OnInit {
   }
 
   rowKey(row: AsphaltRow): string {
-    return `${row.material.code}|${row.origin.id}`;
+    return `${row.product.id}|${row.origin.id}`;
   }
 
   toggle(row: AsphaltRow): void {

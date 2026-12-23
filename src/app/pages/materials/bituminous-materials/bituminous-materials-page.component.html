@@ -76,9 +76,10 @@
     <nav class="page-index" aria-label="Seções desta página" data-testid="asphalt-index">
       <a href="#asfalto-parametros" (click)="scrollTo($event, 'asfalto-parametros')">1. Parâmetros</a>
       <a href="#asfalto-origens" (click)="scrollTo($event, 'asfalto-origens')">2. Distâncias das origens</a>
-      <a href="#asfalto-precos" (click)="scrollTo($event, 'asfalto-precos')">3. Preço posto na obra</a>
-      <a href="#asfalto-substituicao" (click)="scrollTo($event, 'asfalto-substituicao')">4. Substituição no orçamento</a>
-      <a href="#asfalto-composicoes" (click)="scrollTo($event, 'asfalto-composicoes')">5. Composições próprias</a>
+      <a href="#asfalto-vinculos" (click)="scrollTo($event, 'asfalto-vinculos')">3. Vínculo SICRO → ANP</a>
+      <a href="#asfalto-precos" (click)="scrollTo($event, 'asfalto-precos')">4. Preço posto na obra</a>
+      <a href="#asfalto-substituicao" (click)="scrollTo($event, 'asfalto-substituicao')">5. Substituição no orçamento</a>
+      <a href="#asfalto-composicoes" (click)="scrollTo($event, 'asfalto-composicoes')">6. Composições próprias</a>
     </nav>
 
     <!-- BDI E REAJUSTE -->
@@ -339,6 +340,82 @@
       }
     </section>
 
+    <!-- VÍNCULO MATERIAL DO SICRO → PRODUTO DA ANP -->
+    <section class="table-card" id="asfalto-vinculos" data-testid="anp-links">
+      <div class="section-header">
+        <div>
+          <span class="page-eyebrow">VÍNCULO SICRO → ANP</span>
+          <h2>Produto da ANP de cada material asfáltico do SICRO</h2>
+          <p class="muted">
+            O preço posto na obra é calculado pelos produtos da ANP (descrição da ANP). Escolha o produto de cada
+            material do SICRO usado no orçamento; o material vale o preço do produto vinculado, convertido para a
+            unidade do SICRO. A sugestão vem do pricebook-engine e só vale depois de gravada.
+          </p>
+        </div>
+        @if (canLink) {
+          <div class="routes-actions">
+            @if (unlinkedWithSuggestion) {
+              <button type="button" class="secondary-action" [disabled]="saving" (click)="fillSuggestedLinks()"
+                      data-testid="anp-fill-suggested">
+                Usar a sugestão ({{ unlinkedWithSuggestion }})
+              </button>
+            }
+            <button type="button" class="primary-action" [disabled]="saving || !linksDirty" (click)="saveLinks()"
+                    data-testid="anp-save-links">
+              Gravar vínculos
+            </button>
+          </div>
+        }
+      </div>
+
+      @if (linksError) {
+        <p class="alert alert--danger" role="alert">{{ linksError }}</p>
+      }
+      @if (links(); as anp) {
+        @for (text of anp.messages; track $index) {
+          <p class="alert alert--warning" role="status">{{ text }}</p>
+        }
+        <div class="table-scroll">
+          <table class="table--grid">
+            <thead>
+              <tr>
+                <th scope="col">Código SICRO</th>
+                <th scope="col">Material do SICRO</th>
+                <th scope="col">Produto da ANP</th>
+                <th scope="col">Sugestão do pricebook</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of anp.materials; track row.sicro_code) {
+                <tr [attr.data-testid]="'anp-link-' + row.sicro_code">
+                  <td>{{ row.sicro_code }}</td>
+                  <td>{{ row.sicro_description }} <span class="muted">({{ row.sicro_unit }})</span></td>
+                  <td>
+                    @if (canLink) {
+                      <select [attr.aria-label]="'Produto da ANP de ' + row.sicro_code"
+                              [(ngModel)]="linkDraft[row.sicro_code]" [disabled]="saving">
+                        <option value="">— sem vínculo —</option>
+                        @for (product of anp.anp_products; track product.id) {
+                          <option [value]="'' + product.id">{{ product.name }}</option>
+                        }
+                      </select>
+                    } @else {
+                      {{ row.anp_product_name || '—' }}
+                    }
+                  </td>
+                  <td class="muted">{{ row.suggested_product_name || '—' }}</td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td class="empty-state" colspan="4">Nenhum material asfáltico do SICRO no pricebook-engine.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+
     <!-- PREÇOS -->
     <section class="toolbar" id="asfalto-precos">
       <div class="form-field search-box">
@@ -348,7 +425,7 @@
           type="search"
           [ngModel]="search()"
           (ngModelChange)="updateSearch($event)"
-          placeholder="Código, material, origem ou UF..."
+          placeholder="Produto ANP, código SICRO, origem ou UF..."
         />
       </div>
 
@@ -358,7 +435,7 @@
       </label>
 
       <div class="counts">
-        <span class="badge">{{ materialCount() }} materiais</span>
+        <span class="badge">{{ materialCount() }} produtos ANP</span>
         <span class="badge">{{ adoptedCount() }} adotados</span>
       </div>
     </section>
@@ -368,12 +445,12 @@
         <table class="table--grid bituminous-table">
           <thead>
             <tr>
-              <th scope="col" class="sticky-code">Código</th>
-              <th scope="col" class="sticky-material">Material</th>
+              <th scope="col" class="sticky-code" title="Materiais do SICRO vinculados">SICRO</th>
+              <th scope="col" class="sticky-material">Produto da ANP</th>
               <th scope="col" class="origin">Origem</th>
               <th scope="col" class="numeric">ICMS (%)</th>
               <th scope="col" class="numeric" title="Mês e local do preço da ANP">Mês ANP</th>
-              <th scope="col" class="numeric" title="Preço da ANP sem tributos, na unidade do SICRO">Preço ANP</th>
+              <th scope="col" class="numeric" title="Preço da ANP sem tributos, em R$/t">Preço ANP</th>
               <th scope="col" class="numeric" title="Reajuste do mês da ANP até a data-base">Reajuste</th>
               <th scope="col" class="numeric">Preço reajustado</th>
               <th scope="col" class="numeric" title="Preço reajustado ÷ (1 − ICMS) × (1 + BDI)">Preço c/ ICMS e BDI</th>
@@ -390,12 +467,12 @@
               <tr
                 [class.row-adopted]="row.price.adopted"
                 [class.group-start]="row.first"
-                [attr.data-testid]="'row-' + row.material.code + '-' + row.origin.id"
+                [attr.data-testid]="'row-' + row.product.id + '-' + row.origin.id"
               >
-                <td class="sticky-code code-cell">{{ row.first ? row.material.code : '' }}</td>
-                <td class="sticky-material material-cell" [title]="row.material.description">
+                <td class="sticky-code code-cell">{{ row.first ? row.product.sicro_codes.join(', ') : '' }}</td>
+                <td class="sticky-material material-cell" [title]="row.product.name">
                   @if (row.first) {
-                    {{ row.material.description }} <span class="muted">({{ row.material.unit }})</span>
+                    {{ row.product.name }} <span class="muted">({{ row.product.unit }})</span>
                   }
                 </td>
                 <td class="origin-cell">
@@ -454,7 +531,7 @@
               }
             } @empty {
               <tr>
-                <td class="empty-state" colspan="14">Nenhum material encontrado.</td>
+                <td class="empty-state" colspan="14">Nenhum produto da ANP vinculado ou encontrado.</td>
               </tr>
             }
           </tbody>
@@ -463,8 +540,8 @@
     </section>
 
     <p class="muted footnote">
-      Valores em R$ por unidade do SICRO. O preço posto na obra é informativo; nas composições entra o preço da
-      substituição (seção seguinte).
+      Valores em R$/t (produtos da ANP). O preço posto na obra é informativo; nas composições entra o preço da
+      substituição (seção seguinte), na unidade do material do SICRO.
     </p>
 
     <!-- SUBSTITUIÇÃO NAS COMPOSIÇÕES -->
@@ -496,7 +573,10 @@
             @for (material of report.materials; track material.code) {
               <tr [attr.data-testid]="'substitution-' + material.code">
                 <td>{{ material.code }}</td>
-                <td>{{ material.description }} <span class="muted">({{ material.unit }})</span></td>
+                <td>
+                  {{ material.description }} <span class="muted">({{ material.unit }})</span>
+                  <small class="muted">ANP: {{ material.anp_product_name }}</small>
+                </td>
                 <td>
                   {{ material.composition_origin || '—' }}
                   @if (material.composition_error) {
@@ -584,7 +664,7 @@
           @if (composeMaterial; as material) {
             <p class="compose-note" data-testid="compose-name">
               Nome: <strong>{{ compositionName(composeForm.kind, material) }}</strong>
-              @if (composeForm.kind === 'TRANSPORT' && !transportOrigin(material)) {
+              @if (composeForm.kind === 'TRANSPORT' && !materialTransport(material)) {
                 <small class="field-warning">Sem transporte calculado para este material.</small>
               }
             </p>
@@ -662,7 +742,7 @@
           </thead>
           <tbody>
             @for (material of report.materials; track material.code) {
-              @let origin = transportOrigin(material);
+              @let origin = materialTransport(material);
               @let own = material.own_composition;
               <tr [attr.data-testid]="'composition-' + material.code">
                 <td>{{ material.code }}</td>

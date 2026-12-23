@@ -24,6 +24,7 @@ import {
 import { integrationUrl } from '../../../core/api/api-url';
 import {
   ApiAsphaltOriginPrice,
+  ApiBudgetAnpMaterials,
   ApiBudgetAsphaltMaterials,
 } from '../../../core/integrations/budget/budget-api.models';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -44,6 +45,27 @@ const ROUTES_URL = integrationUrl(
   'gravar-rotas-materiais-asfalticos',
 );
 const BUDGET_URL = integrationUrl('budget-engine', 'consultar-orcamento');
+const LINKS_URL = integrationUrl('budget-engine', 'consultar-materiais-anp-orcamento');
+const SAVE_LINKS_URL = integrationUrl('budget-engine', 'gravar-materiais-anp-orcamento');
+const LINKS: ApiBudgetAnpMaterials = {
+  budget_id: 1,
+  budget_status: 'DRAFT',
+  materials: [
+    {
+      sicro_code: 'M0104', sicro_description: 'Cimento asfáltico CAP 50/70', sicro_unit: 't',
+      anp_product_id: 1, anp_product_name: 'CAP 50/70', suggested_product_id: 1, suggested_product_name: 'CAP 50/70',
+    },
+    {
+      sicro_code: 'M1946', sicro_description: 'Emulsão asfáltica RR-1C', sicro_unit: 't',
+      anp_product_id: null, anp_product_name: null, suggested_product_id: 2, suggested_product_name: 'EMULSÃO RR-1C',
+    },
+  ],
+  anp_products: [
+    { id: 1, name: 'CAP 50/70', discontinued_after: null },
+    { id: 2, name: 'EMULSÃO RR-1C', discontinued_after: null },
+  ],
+  messages: [],
+};
 const COMPOSE_URL = integrationUrl('budget-engine', 'criar-composicoes-materiais-asfalticos');
 const BUDGET = {
   id: 1,
@@ -145,11 +167,12 @@ const DATA: ApiBudgetAsphaltMaterials = {
       total_km: '0.000',
     },
   ],
-  materials: [
+  products: [
     {
-      code: 'M0104',
-      description: 'Cimento asfáltico CAP 50/70',
+      id: 1,
+      name: 'CAP 50/70',
       unit: 't',
+      sicro_codes: ['M0104'],
       adopted_origin_id: 1,
       adopted_price: '5960.3658',
       origins: [
@@ -163,9 +186,10 @@ const DATA: ApiBudgetAsphaltMaterials = {
       ],
     },
     {
-      code: 'M1946',
-      description: 'Emulsão asfáltica RR-1C',
+      id: 2,
+      name: 'EMULSÃO RR-1C',
       unit: 't',
+      sicro_codes: ['M1946'],
       adopted_origin_id: null,
       adopted_price: null,
       origins: [
@@ -173,9 +197,27 @@ const DATA: ApiBudgetAsphaltMaterials = {
           1,
           null,
           false,
-          'A ANP não tem preço do material em MG até 07/2023.',
+          'A ANP não tem preço do produto em MG até 07/2023.',
         ),
       ],
+    },
+  ],
+  materials: [
+    {
+      code: 'M0104',
+      description: 'Cimento asfáltico CAP 50/70',
+      unit: 't',
+      anp_product_id: 1,
+      anp_product_name: 'CAP 50/70',
+      adopted_origin_id: 1,
+    },
+    {
+      code: 'M1946',
+      description: 'Emulsão asfáltica RR-1C',
+      unit: 't',
+      anp_product_id: 2,
+      anp_product_name: 'EMULSÃO RR-1C',
+      adopted_origin_id: null,
     },
   ],
   messages: [
@@ -243,8 +285,13 @@ describe('BituminousMaterialsPageComponent', () => {
     http.match((r) => r.url === BUDGET_URL).forEach((request) => request.flush(body));
   };
 
+  /** Vínculo SICRO → ANP (pedido ao abrir a tela). */
+  const flushLinks = (body: ApiBudgetAnpMaterials = LINKS) =>
+    http.match((r) => r.url === LINKS_URL).forEach((request) => request.flush(body));
+
   const flushGet = (body: ApiBudgetAsphaltMaterials = DATA) => {
     flushBudget();
+    flushLinks();
     const request = http.expectOne((r) => r.url === GET_URL);
     expect(request.request.params.get('budget_id')).toBe('1');
     request.flush(body);
@@ -252,7 +299,10 @@ describe('BituminousMaterialsPageComponent', () => {
   };
 
   afterEach(() => {
-    flushBudget();
+    if (http) {
+      flushBudget();
+      flushLinks();
+    }
     http?.verify();
   });
 
@@ -274,17 +324,19 @@ describe('BituminousMaterialsPageComponent', () => {
   it('mostra preço por origem, adotada, pendências e avisos', () => {
     setup({ budgetId: '1' });
     flushGet();
-    const adopted = element('[data-testid="row-M0104-1"]');
+    const adopted = element('[data-testid="row-1-1"]');
     expect(adopted.classList).toContain('row-adopted');
     expect(adopted.textContent).toContain('5.960,37');
     expect(adopted.textContent).toContain('Adotado');
-    expect(element('[data-testid="row-M0104-2"]').textContent).toContain(
+    expect(element('[data-testid="row-1-2"]').textContent).toContain(
       'Sem distância',
     );
-    expect(element('[data-testid="row-M0104-2"]').textContent).toContain(
+    expect(element('[data-testid="row-1-2"]').textContent).toContain(
       'região CO',
     );
     expect(text()).toContain('A ANP não tem preço');
+    expect(adopted.textContent).toContain('CAP 50/70');
+    expect(adopted.textContent).toContain('M0104');
     expect(text()).toContain('Escolha o BDI');
     expect(component.materialCount()).toBe(2);
     expect(component.adoptedCount()).toBe(1);
@@ -669,6 +721,58 @@ describe('BituminousMaterialsPageComponent', () => {
     flushGet();
     expect(text()).not.toContain('Sugestão (km)');
     expect(element('[data-testid="fill-suggestions"]')).toBeNull();
+  });
+
+  it('vincula os materiais do SICRO aos produtos da ANP e recalcula', () => {
+    setup({ budgetId: '1' });
+    flushGet();
+    expect(element('[data-testid="anp-link-M0104"]').textContent).toContain('Cimento asfáltico CAP 50/70');
+    expect(element('[data-testid="anp-link-M1946"]').textContent).toContain('EMULSÃO RR-1C');
+    expect(component.linkDraft).toEqual({ M0104: '1', M1946: '' });
+    expect(component.linksDirty).toBeFalse();
+    expect(element('[data-testid="substitution-M0104"]').textContent).toContain('ANP: CAP 50/70');
+
+    // A sugestão do pricebook só preenche; quem grava é o usuário.
+    const fill = element('[data-testid="anp-fill-suggested"]') as HTMLButtonElement;
+    expect(fill.textContent).toContain('(1)');
+    fill.click();
+    fixture.detectChanges();
+    expect(component.linkDraft['M1946']).toBe('2');
+    expect(component.linksDirty).toBeTrue();
+    component.linkDraft['M0104'] = '';
+
+    (element('[data-testid="anp-save-links"]') as HTMLButtonElement).click();
+    const save = http.expectOne((r) => r.url === SAVE_LINKS_URL);
+    expect(save.request.method).toBe('PUT');
+    expect(save.request.body).toEqual({
+      budget_id: 1,
+      materials: [
+        { sicro_code: 'M0104', anp_product_id: null },
+        { sicro_code: 'M1946', anp_product_id: 2 },
+      ],
+    });
+    save.flush({
+      ...LINKS,
+      materials: [
+        { ...LINKS.materials[0], anp_product_id: null, anp_product_name: null },
+        { ...LINKS.materials[1], anp_product_id: 2, anp_product_name: 'EMULSÃO RR-1C' },
+      ],
+    });
+    flushGet({ ...DATA, products: [DATA.products[1]], materials: [DATA.materials[1]] });
+    expect(text()).toContain('Vínculos gravados');
+    expect(component.linksDirty).toBeFalse();
+    expect(component.rows().map((row) => row.product.id)).toEqual([2]);
+  });
+
+  it('sem permissão de gravar, o vínculo só aparece', () => {
+    setup({ budgetId: '1' });
+    TestBed.inject(AuthService).user.set({
+      id: '3', email: 'rev@example.com', is_active: true, is_superuser: false,
+      permissions: ['budget-engine/consultar-materiais-asfalticos'],
+    } as never);
+    flushGet();
+    expect(element('[data-testid="anp-save-links"]')).toBeNull();
+    expect(element('[data-testid="anp-link-M0104"]').textContent).toContain('CAP 50/70');
   });
 
   it('lê decimais e pares de coordenadas', () => {

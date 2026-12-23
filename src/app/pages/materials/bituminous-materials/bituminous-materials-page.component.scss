@@ -380,3 +380,12 @@ td.delivered {
 .toolbar#asfalto-precos {
   margin-top: var(--space-6);
 }
+
+/* Vínculo material do SICRO → produto da ANP */
+#asfalto-vinculos select {
+  min-width: 16rem;
+}
+
+#asfalto-substituicao td small {
+  display: block;
+}

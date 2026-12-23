@@ -42,6 +42,7 @@ import {
   ApiAsphaltConfigInput,
   ApiAsphaltRouteInput,
   ApiBudgetAsphaltMaterials,
+  ApiBudgetAnpMaterials,
   ApiAsphaltCompositionInput,
   ApiBudgetComment,
   ApiBudgetCommentInput,
@@ -616,6 +617,24 @@ export class BudgetApiService {
     return this.http.post<ApiBudgetAsphaltMaterials>(
       operationUrl('criar-composicoes-materiais-asfalticos'),
       { budget_id: budgetId, ...input }
+    );
+  }
+
+  /** Vínculo dos materiais asfálticos do SICRO com os produtos da ANP. */
+  getAnpMaterials(budgetId: number): Observable<ApiBudgetAnpMaterials> {
+    return this.http.get<ApiBudgetAnpMaterials>(
+      operationUrl('consultar-materiais-anp-orcamento'),
+      { params: new HttpParams().set('budget_id', budgetId) }
+    );
+  }
+
+  saveAnpMaterials(
+    budgetId: number,
+    materials: { sicro_code: string; anp_product_id: number | null }[]
+  ): Observable<ApiBudgetAnpMaterials> {
+    return this.http.put<ApiBudgetAnpMaterials>(
+      operationUrl('gravar-materiais-anp-orcamento'),
+      { budget_id: budgetId, materials }
     );
   }
 

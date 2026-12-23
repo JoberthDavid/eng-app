@@ -1223,6 +1223,41 @@ coleta dos dados é a mesma, só muda o gerador).
 rota `orcamentos/:budgetId/relatorios`: escolhe as abas, gera, acompanha o
 andamento a cada 3 s e baixa o arquivo.
 
+### 22. Materiais asfálticos calculados pelos produtos da ANP (23/12/2026) ✅
+
+Pedido: o cálculo da tela de materiais asfálticos deixa de partir dos
+materiais do SICRO e passa a usar a descrição da ANP; o vínculo material
+asfáltico do SICRO → produto da ANP é feito pelo usuário, gravado num app
+`anp` do budget-engine e ligado ao orçamento.
+
+**budget-engine — app `anp`**: modelo `BudgetAnpMaterial` (tabela
+`anp_budget_materials`): por orçamento, código, descrição e unidade do
+material do SICRO e id e nome do produto da ANP (pricebook-engine). Rota
+`GET/PUT budgets/<id>/anp-materials`: lista os materiais asfálticos do SICRO
+do pricebook-engine com o vínculo do orçamento e a sugestão do
+pricebook-engine (a tabela material SICRO ↔ produto ANP de lá só sugere;
+não entra no cálculo); o PUT substitui os vínculos.
+
+**app `asphalt`**: preço posto na obra por produto da ANP vinculado
+(`products`), com o preço da ANP por produto (R$/kg × 1.000 = R$/t), o
+reajuste, o ICMS, o BDI e o frete pelo transporte escolhido no orçamento
+por via (massa de 1 t por t). A origem com lista de materiais fornece o
+produto se um dos materiais do SICRO vinculados a ele está na lista. O
+material do SICRO (`materials`) vale o preço do produto vinculado na
+unidade dele (t ou kg); a substituição em Cotações e as composições
+"Aquisição de" e "Transporte de" exigem o vínculo. Sem vínculo, a tela pede
+o vínculo e o cálculo do orçamento usa o SICRO, com aviso.
+
+**manifold**: `buscar-produtos-asfalticos-anp` e
+`buscar-precos-asfalticos-anp` (pricebook-engine, chamadas pelo
+budget-engine no lugar de `buscar-precos-asfalticos-sicro`),
+`consultar-materiais-anp-orcamento` e `gravar-materiais-anp-orcamento`.
+
+**eng-app**: seção "Vínculo SICRO → ANP" na tela (um produto da ANP por
+material do SICRO, botão para usar a sugestão do pricebook-engine, gravar);
+a tabela de preços passa a ser por produto da ANP; a substituição mostra o
+produto vinculado.
+
 ## Fases de revisão (Volta 4)
 
 Problemas encontrados na avaliação de 17/12/2026. Cada item diz onde está,
