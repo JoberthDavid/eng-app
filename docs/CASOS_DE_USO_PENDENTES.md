@@ -1292,6 +1292,13 @@ transporte da origem adotada com ICMS e sem BDI, recalculado a cada
 cálculo do orçamento (sem preço, vira aviso). Transportes criados antes
 (composição do SICRO × km) mudam ao criar de novo.
 
+**Descrição da ANP nas composições** (23/12/2026): ao criar, as
+composições se chamam "Aquisição de <descrição da ANP>" e "Transporte de
+<descrição da ANP>" (o produto da ANP vinculado ao material); na aquisição,
+o material do SICRO vai descrito como "<descrição da ANP> (ANP) - SICRO
+<código>"; o insumo do frete é "Frete de <descrição da ANP> (ANP) -
+Portaria DNIT 1977/2017". Composições já criadas mudam ao criar de novo.
+
 - [x] **budget-engine:** modelo (séries `index_cap_id`, `index_adp_id`, `index_emulsion_id`, `index_transport_id`, `pis_percent`, `cofins_percent`; pedágio `toll` na rota; `freight_item` na composição), cálculo, API, preço do frete no cálculo, relatório XLSX, testes.
 - [x] **manifold-api:** campos novos em `atualizar-materiais-asfalticos`.
 - [x] **eng-app:** séries por família e do transporte, PIS/COFINS, pedágio por origem, equação e detalhe do frete, transporte nas composições; specs.

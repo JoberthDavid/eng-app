@@ -594,12 +594,12 @@ export class BituminousMaterialsPageComponent implements OnInit {
     return this.data()?.materials.find((item) => item.code === this.composeForm.material_code);
   }
 
-  /** Nome fixo da composição: "Aquisição de " ou "Transporte de " + descrição do material. */
+  /** Nome fixo da composição: "Aquisição de " ou "Transporte de " + descrição da ANP do produto vinculado. */
   compositionName(kind: ApiAsphaltCompositionKind, material?: ApiAsphaltMaterial): string {
     if (!material) {
       return '';
     }
-    return `${kind === 'ACQUISITION' ? 'Aquisição de' : 'Transporte de'} ${material.description}`;
+    return `${kind === 'ACQUISITION' ? 'Aquisição de' : 'Transporte de'} ${material.anp_product_name}`;
   }
 
   openCompose(material?: ApiAsphaltMaterial, kind: ApiAsphaltCompositionKind = 'ACQUISITION'): void {

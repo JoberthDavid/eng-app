@@ -511,7 +511,7 @@ describe('BituminousMaterialsPageComponent', () => {
     fixture.detectChanges();
     expect(element('[data-testid="compose-form"]')).not.toBeNull();
     expect(element('[data-testid="compose-name"]').textContent).toContain(
-      'Transporte de Cimento asfáltico CAP 50/70',
+      'Transporte de CAP 50/70',
     );
 
     component.submitCompose();
@@ -544,13 +544,13 @@ describe('BituminousMaterialsPageComponent', () => {
       ],
       created: {
         material_code: 'M0104', kind: 'TRANSPORT', id: 21, code: 'PC-0001',
-        description: 'Transporte de Cimento asfáltico CAP 50/70', service_id: 11, budget_composition_id: 5,
+        description: 'Transporte de CAP 50/70', service_id: 11, budget_composition_id: 5,
         warnings: [],
       },
     });
     fixture.componentRef.injector.get(ChangeDetectorRef).markForCheck();
     fixture.detectChanges();
-    expect(text()).toContain('Composição PC-0001 (Transporte de Cimento asfáltico CAP 50/70) gravada');
+    expect(text()).toContain('Composição PC-0001 (Transporte de CAP 50/70) gravada');
     expect(element('[data-testid="own-transport-M0104"]').textContent).toContain('PC-0001');
     expect(element('[data-testid="own-combined-M0104"]').textContent).toContain('PC-0002');
     expect(element('[data-testid="own-acquisition-M0104"]')).toBeNull();
@@ -578,14 +578,14 @@ describe('BituminousMaterialsPageComponent', () => {
 
     component.composeForm.kind = 'ACQUISITION';
     component.composeChanged();
-    expect(component.composeForm.description).toBe(`Aquisição de ${DATA.materials[1].description}`);
+    expect(component.composeForm.description).toBe(`Aquisição de ${DATA.materials[1].anp_product_name}`);
     expect(component.composeForm.unit).toBe(DATA.materials[1].unit);
     component.composeForm = { ...component.composeForm, service: 'new', budget_bdi_id: '4', quantity: '3' };
     component.submitCompose();
     const create = http.expectOne((r) => r.url === COMPOSE_URL);
     expect(create.request.body).toEqual(jasmine.objectContaining({
       material_code: 'M1946', kind: 'ACQUISITION',
-      new_service: { description: `Aquisição de ${DATA.materials[1].description}`, unit: DATA.materials[1].unit, quantity: '3.000000' },
+      new_service: { description: `Aquisição de ${DATA.materials[1].anp_product_name}`, unit: DATA.materials[1].unit, quantity: '3.000000' },
     }));
     create.flush({ detail: 'erro' }, { status: 400, statusText: 'Bad Request' });
   });
@@ -599,7 +599,7 @@ describe('BituminousMaterialsPageComponent', () => {
     component.submitCompose();
     const create = http.expectOne((r) => r.url === COMPOSE_URL);
     expect(create.request.body.new_service).toEqual({
-      description: 'Transporte de Cimento asfáltico CAP 50/70', unit: 't', quantity: '0',
+      description: 'Transporte de CAP 50/70', unit: 't', quantity: '0',
     });
     create.flush({ detail: 'M0104: nenhuma origem com transporte calculado.' }, { status: 409, statusText: 'Conflict' });
     expect(component.composeError).toContain('nenhuma origem com transporte calculado');
