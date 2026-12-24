@@ -197,7 +197,7 @@
             <h2>Especificações dos serviços</h2>
             <p class="muted">
               Quantidade = inventário × nível de esforço (digitado ou o NER do orçamento), ou a quantidade direta.
-              Composição = quantidade do serviço × fator. Preço unitário com BDI (sem BDI, o custo) do cálculo do
+              Composição = quantidade do serviço × proporção. Preço unitário com BDI (sem BDI, o custo) do cálculo do
               orçamento; preço total = quantidade da linha × preço unitário.
             </p>
             @if (!readOnly && !summing) {
@@ -331,7 +331,7 @@
                     <th scope="col">Serviço</th>
                     <th scope="col" class="numeric">Inventário / un.</th>
                     <th scope="col" class="numeric">Nível esforço</th>
-                    <th scope="col" class="numeric">Fator</th>
+                    <th scope="col" class="numeric">Proporção</th>
                     <th scope="col" class="numeric">Quantidade</th>
                     <th scope="col">Unidade</th>
                     <th scope="col" class="numeric">Preço unitário</th>
@@ -422,7 +422,7 @@
                         }
                         <td></td>
                         <td class="numeric" [attr.data-testid]="'quantity-' + service.code">
-                          <strong>{{ number(quantity(service.id), 0, 4) }}</strong>
+                          <strong>{{ number(quantity(service.id), 3, 3) }}</strong>
                         </td>
                         <td [attr.data-testid]="'unit-' + service.code">{{ service.unit }}</td>
                         <td class="numeric" [attr.data-testid]="'unit-price-' + service.code">{{ money(serviceUnitPrice(service)) }}</td>
@@ -483,8 +483,8 @@
                           <td colspan="3" class="composition-label">
                             ↳ <span [attr.data-testid]="'composition-label-' + composition.id">{{ compositionLabel(composition.composition_id) }}</span>
                           </td>
-                          <td class="numeric" [attr.data-testid]="'composition-factor-' + composition.id">{{ number(composition.factor, 0, 6) }}</td>
-                          <td class="numeric">{{ sectionRowSpecified(row) ? number(compositionQuantity(service.id, composition.factor), 0, 4) : '—' }}</td>
+                          <td class="numeric" [attr.data-testid]="'composition-factor-' + composition.id">{{ number(composition.factor, 10, 10) }}</td>
+                          <td class="numeric">{{ sectionRowSpecified(row) ? number(compositionQuantity(service.id, composition.factor), 3, 3) : '—' }}</td>
                           <td [attr.data-testid]="'composition-unit-' + composition.id">{{ compositionUnit(composition) }}</td>
                           <td class="numeric" [attr.data-testid]="'composition-unit-price-' + composition.id">
                             {{ sectionRowSpecified(row) ? money(compositionUnitPrice(service.id, index, composition.composition_id)) : '—' }}
