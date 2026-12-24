@@ -208,7 +208,7 @@ describe('MaterialsQuotationPageComponent', () => {
     expect(
       fixture.nativeElement.querySelector('[data-testid="compare-base"]')
         .textContent,
-    ).toContain('GO · 07/2023');
+    ).toContain('GO · jul/2023');
 
     const button = [...fixture.nativeElement.querySelectorAll('button')].find(
       (item: HTMLButtonElement) =>

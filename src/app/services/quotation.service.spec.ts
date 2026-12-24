@@ -107,13 +107,13 @@ describe('QuotationService', () => {
     };
     request.flush(body);
 
-    expect(result?.reference).toBe('GO · 07/2023');
+    expect(result?.reference).toBe('GO · jul/2023');
 
     const row = result!.rows[0];
     expect(row.location).toBe('Porto de areia (Goiânia/GO)');
     expect(row.quotedAt).toBe('10/05/2024');
     expect(row.indexName).toBe('IGP-DI (08/1994 = 100)');
-    expect(row.adjustment?.months).toBe('05/2024 → 07/2023');
+    expect(row.adjustment?.months).toBe('mai/2024 → jul/2023');
     expect(row.adjustment?.factor).toBe('0,909091');
     expect(row.adjustment?.adjustedPrice).toContain('100,00');
     expect(row.sicro?.direction).toBe('above');
@@ -265,7 +265,7 @@ describe('QuotationService', () => {
       consistent: true,
       compositions: 38,
       agreeing: 38,
-      source: 'analítico SICRO 07/2023',
+      source: 'analítico SICRO jul/2023',
       substituted: true,
     });
 

@@ -11,7 +11,6 @@ import {
 
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
-import { DatePipe } from '@angular/common';
 
 import { HttpErrorResponse } from '@angular/common/http';
 
@@ -53,6 +52,7 @@ import { AuthService } from '../../../../core/auth/auth.service';
 import { ApiOwnItem } from '../../../../core/integrations/budget/budget-api.models';
 import { BudgetApiService } from '../../../../core/integrations/budget/budget-api.service';
 import { refreshView } from '../../../../core/view/refresh-view';
+import { formatMonthYear } from '../../../../core/format/format';
 
 /** Sugestão da busca de composições (pricebook-engine). */
 export interface CompositionSuggestion {
@@ -92,11 +92,13 @@ const MIN_COMPOSITION_SEARCH_LENGTH = 2;
  */
 @Component({
   selector: 'app-budget-composition-form',
-  imports: [DatePipe, RouterLink, ReactiveFormsModule],
+  imports: [RouterLink, ReactiveFormsModule],
   templateUrl: './budget-composition-form.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BudgetCompositionFormComponent implements OnInit {
+  readonly monthYear = formatMonthYear;
+
   private readonly cdr = inject(ChangeDetectorRef);
 
   private readonly projectService = inject(ProjectService);

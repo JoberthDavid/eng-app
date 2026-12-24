@@ -275,7 +275,7 @@ describe('AbcCompositionsPageComponent', () => {
     expect(component.compositions?.totalCost).toContain('4.020,40');
     expect(component.compositions?.classACount).toBe('1');
     expect(component.compositions?.classCParticipation).toBe('0,51%');
-    expect(text()).toContain('07/2023');
+    expect(text()).toContain('jul/2023');
     expect(text()).toContain('A até 80%, B até 95%');
     expect(text()).toContain('está sem BDI');
   });

@@ -330,7 +330,7 @@ describe('BituminousMaterialsPageComponent', () => {
     setup({}, { orcamento: '1' });
     flushGet();
     expect(component.budgetId).toBe(1);
-    expect(monthLabel('2023-05-01')).toBe('05/2023');
+    expect(monthLabel('2023-05-01')).toBe('mai/2023');
     expect(monthLabel(null)).toBe('—');
   });
 

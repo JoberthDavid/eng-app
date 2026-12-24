@@ -40,7 +40,7 @@ import {
   kmValue,
 } from '../../budget-transports/budget-transports-page.component';
 import { AuthService } from '../../../core/auth/auth.service';
-import { formatNumber } from '../../../core/format/format';
+import { formatMonthYear, formatNumber } from '../../../core/format/format';
 import { refreshView } from '../../../core/view/refresh-view';
 import { SitePoint } from '../../../components/site-map/site-map.component';
 import {
@@ -123,13 +123,9 @@ function decimalText(value: string | null | undefined, places: number): string {
     : formatNumber(Number(value), 0, places, { grouping: false });
 }
 
-/** "2023-05-01" → "05/2023". */
+/** "2023-05-01" → "mai/2023". */
 export function monthLabel(value: string | null | undefined): string {
-  if (!value) {
-    return '—';
-  }
-  const [year, month] = value.split('-');
-  return `${month}/${year}`;
+  return formatMonthYear(value);
 }
 
 /**

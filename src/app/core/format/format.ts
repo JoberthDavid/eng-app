@@ -43,14 +43,32 @@ export function formatUnitPrice(value: string | number | null | undefined): stri
   return amount === null ? String(value ?? '—') : MONEY_4.format(amount);
 }
 
-/** AAAA-MM-DD (ou AAAA-MM) → MM/AAAA. Outro texto volta como veio. */
+const MONTH_NAMES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+
+/**
+ * Data-base e referência: "jan/2017". Aceita AAAA-MM-DD, AAAA-MM,
+ * DD/MM/AAAA e MM/AAAA; outro texto volta como veio.
+ */
 export function formatMonthYear(value: string | null | undefined): string {
   if (!value?.trim()) {
     return '—';
   }
 
-  const match = /^(\d{4})-(\d{2})/.exec(value.trim());
-  return match ? `${match[2]}/${match[1]}` : value;
+  const text = value.trim();
+  const iso = /^(\d{4})-(\d{2})(?:$|-|T)/.exec(text);
+  const brazilian = /^\d{2}\/(\d{2})\/(\d{4})$/.exec(text);
+  const monthYear = /^(\d{2})\/(\d{4})$/.exec(text);
+
+  const [month, year] = iso
+    ? [iso[2], iso[1]]
+    : brazilian
+      ? [brazilian[1], brazilian[2]]
+      : monthYear
+        ? [monthYear[1], monthYear[2]]
+        : [null, null];
+
+  const name = month ? MONTH_NAMES[Number(month) - 1] : undefined;
+  return name && year ? `${name}/${year}` : text;
 }
 
 /** AAAA-MM-DD → DD/MM/AAAA. Outro texto volta como veio. */

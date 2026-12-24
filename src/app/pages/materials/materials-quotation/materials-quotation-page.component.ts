@@ -57,7 +57,7 @@ import {
 } from '../../../services/quotation.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ConfirmDialogService } from '../../../core/dialog/confirm-dialog.service';
-import { formatNumber, formatUnitPrice } from '../../../core/format/format';
+import { formatMonthYear, formatNumber, formatUnitPrice } from '../../../core/format/format';
 import { BudgetApiService } from '../../../core/integrations/budget/budget-api.service';
 import { refreshView } from '../../../core/view/refresh-view';
 import { SupplierLocation } from '../../../models/occurrence.models';
@@ -921,10 +921,9 @@ export class MaterialsQuotationPageComponent implements OnInit {
     return this.list?.reference || '';
   }
 
-  /** "MM/AAAA" para os selects de data-base. */
+  /** "jan/2017" para os selects de data-base. */
   monthLabel(value: string): string {
-    const [year, month] = value.split('-');
-    return `${month}/${year}`;
+    return formatMonthYear(value);
   }
 
   directionLabel(direction: string | null): string {

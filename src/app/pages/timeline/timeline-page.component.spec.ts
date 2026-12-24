@@ -380,7 +380,7 @@ describe('TimelinePageComponent — planos de trabalho (UC12)', () => {
 
     expect(component.readOnly).toBeTrue();
     expect(element('[data-testid="timeline-aggregated"]')).not.toBeNull();
-    expect(element('[data-testid="timeline-plan-2026"]').textContent).toContain('12/2027');
+    expect(element('[data-testid="timeline-plan-2026"]').textContent).toContain('dez/2027');
     expect(element('[data-testid="timeline-plan-2027"]').textContent).toContain('sem cronograma');
     expect(text()).toContain('O plano 2027 não tem cronograma.');
     expect(fixture.nativeElement.querySelectorAll('.alert--warning.timeline-issue').length).toBe(2);
