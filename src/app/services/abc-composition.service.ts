@@ -117,6 +117,52 @@ export class AbcCompositionService {
   private describe(
     response: ApiAbcCompositions
   ): Observable<Map<string, CompositionCatalogData>> {
+    return forkJoin([
+      this.describeSicro(response),
+      this.describeOwn(response)
+    ]).pipe(
+      map(([sicro, own]) => {
+        for (const [code, data] of own) {
+          if (!sicro.has(code)) {
+            sicro.set(code, data);
+          }
+        }
+        return sicro;
+      })
+    );
+  }
+
+
+  /**
+   * UC-19: composição própria (código fora do padrão SICRO de 7 dígitos)
+   * tem descrição e unidade no cadastro de itens próprios do projeto.
+   */
+  private describeOwn(
+    response: ApiAbcCompositions
+  ): Observable<Map<string, CompositionCatalogData>> {
+
+    const hasOwn = (response.curve?.items ?? []).some(item => !/^\d{7}$/.test(item.composition_id));
+
+    if (!hasOwn) {
+      return of(new Map());
+    }
+
+    return this.budgetApi.getBudget(response.budget_id).pipe(
+      switchMap(budget => this.budgetApi.listOwnItems({ projectId: budget.project_id, kind: 'CO' })),
+      map(list => new Map(
+        list.results.map(item => [
+          item.code,
+          { id: item.id, code: item.code, description: item.description, unit: item.unit, fic: 0, production: 0 }
+        ] as [string, CompositionCatalogData])
+      )),
+      catchError(() => of(new Map<string, CompositionCatalogData>()))
+    );
+  }
+
+
+  private describeSicro(
+    response: ApiAbcCompositions
+  ): Observable<Map<string, CompositionCatalogData>> {
 
     const byDate = new Map<string, string[]>();
 

@@ -280,6 +280,35 @@ describe('AbcCompositionsPageComponent', () => {
     expect(text()).toContain('está sem BDI');
   });
 
+  it('composição própria: descrição e unidade do cadastro do projeto', () => {
+    flushAbc({
+      ...RESPONSE,
+      curve: {
+        ...RESPONSE.curve!,
+        items: [RESPONSE.curve!.items[0], { ...RESPONSE.curve!.items[1], composition_id: 'PC-0002' }],
+      },
+    });
+
+    http.expectOne((req) => req.url === CATALOG_URL).flush({
+      results: [catalogItem('0307731', 'Concreto fck 25 MPa', 'm³')],
+    });
+    http
+      .expectOne((req) => req.url === integrationUrl('budget-engine', 'consultar-orcamento'))
+      .flush({ id: 1, project_id: 7, services: [], bdis: [] });
+    const own = http.expectOne((req) => req.url === integrationUrl('budget-engine', 'listar-itens-proprios'));
+    expect(own.request.params.get('project_id')).toBe('7');
+    expect(own.request.params.get('kind')).toBe('CO');
+    own.flush({
+      results: [{ id: 3, kind: 'CO', code: 'PC-0002', description: 'Sinalização provisória', unit: 'vb' }],
+    });
+    fixture.detectChanges();
+
+    const items = component.compositions?.items ?? [];
+    expect(items[1].description).toBe('Sinalização provisória');
+    expect(items[1].unit).toBe('vb');
+    expect(items[0].description).toBe('Concreto fck 25 MPa');
+  });
+
   it('sem o pricebook, mostra o código no lugar da descrição', () => {
     flushAbc();
     http
