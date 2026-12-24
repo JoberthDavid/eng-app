@@ -327,9 +327,9 @@
                       <th scope="col">FIT</th>
                     }
                     <th scope="col" title="Marcado: inventário × nível de esforço; desmarcado: quantidade direta">Inventário</th>
+                    <th scope="col" title="Marcado: nível de esforço = NER do orçamento; desmarcado: digitado">NER</th>
                     <th scope="col">Serviço</th>
                     <th scope="col" class="numeric">Inventário / un.</th>
-                    <th scope="col">Esforço</th>
                     <th scope="col" class="numeric">Nível esforço</th>
                     <th scope="col" class="numeric">Quantidade</th>
                     <th scope="col" class="numeric">Preço unitário</th>
@@ -354,6 +354,16 @@
                           [disabled]="!editable"
                           [attr.aria-label]="'Inventário × esforço no serviço ' + service.code + ' (desmarcado: quantidade direta)'"
                           [attr.data-testid]="'mode-' + service.code" />
+                      </td>
+                      <td class="inventory-cell">
+                        @if (row.quantity_mode === 'INVENTORY_X_EFFORT') {
+                          <input type="checkbox" [name]="'source-' + service.id"
+                            [ngModel]="row.effort_source === 'NER'"
+                            (ngModelChange)="row.effort_source = $event ? 'NER' : 'MANUAL'; touch()"
+                            [disabled]="!editable"
+                            [attr.aria-label]="'Nível de esforço do serviço ' + service.code + ' pelo NER do orçamento'"
+                            [attr.data-testid]="'source-' + service.code" />
+                        }
                       </td>
                       <td class="service-cell">
                         @if (editingServiceId === service.id) {
@@ -385,13 +395,6 @@
                                 [attr.aria-label]="'Unidade do inventário do serviço ' + service.code" />
                             </div>
                           </td>
-                          <td>
-                            <select class="cell-input" [name]="'source-' + service.id" [(ngModel)]="row.effort_source"
-                              [disabled]="!editable" (ngModelChange)="touch()" [attr.data-testid]="'source-' + service.code">
-                              <option value="MANUAL">Digitado</option>
-                              <option value="NER">NER do orçamento</option>
-                            </select>
-                          </td>
                           <td class="numeric">
                             <div class="stacked-cell">
                               @if (row.effort_source === 'NER') {
@@ -408,7 +411,7 @@
                             </div>
                           </td>
                         } @else {
-                          <td class="numeric" colspan="3">
+                          <td class="numeric" colspan="2">
                             <input class="cell-input" [name]="'direct-' + service.id" [(ngModel)]="row.direct_quantity"
                               [class.invalid]="invalidQuantity(row.direct_quantity)" [disabled]="!editable"
                               (ngModelChange)="touch()" [attr.data-testid]="'direct-' + service.code"
@@ -472,7 +475,8 @@
                             </td>
                           }
                           <td></td>
-                          <td colspan="4" class="composition-label">
+                          <td></td>
+                          <td colspan="3" class="composition-label">
                             ↳ <span [attr.data-testid]="'composition-label-' + composition.id">{{ compositionLabel(composition.composition_id) }}</span>
                             · fator {{ number(composition.factor, 0, 6) }}
                           </td>

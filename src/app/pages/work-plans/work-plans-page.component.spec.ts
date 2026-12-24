@@ -149,7 +149,11 @@ describe('WorkPlansPageComponent', () => {
     // FIT é a primeira coluna; não há mais a coluna "Especificar".
     const headers = Array.from(fixture.nativeElement.querySelectorAll('.plan-table thead th') as NodeListOf<HTMLElement>)
       .map((cell) => cell.textContent?.trim());
-    expect(headers.slice(0, 3)).toEqual(['FIT', 'Inventário', 'Serviço']);
+    expect(headers.slice(0, 4)).toEqual(['FIT', 'Inventário', 'NER', 'Serviço']);
+    expect(headers).not.toContain('Esforço');
+    const ner = element<HTMLInputElement>('[data-testid="source-S-01"]');
+    expect(ner.type).toBe('checkbox');
+    expect(ner.checked).toBeTrue();
     expect(headers).not.toContain('Especificar');
     expect(headers).not.toContain('Método');
     expect(element('[data-testid="repeating"]').textContent).toContain('2026');
