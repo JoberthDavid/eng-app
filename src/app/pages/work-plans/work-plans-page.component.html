@@ -326,8 +326,8 @@
                     @if (summing) {
                       <th scope="col">FIT</th>
                     }
+                    <th scope="col" title="Marcado: inventário × nível de esforço; desmarcado: quantidade direta">Inventário</th>
                     <th scope="col">Serviço</th>
-                    <th scope="col">Método</th>
                     <th scope="col" class="numeric">Inventário / un.</th>
                     <th scope="col">Esforço</th>
                     <th scope="col" class="numeric">Nível esforço</th>
@@ -347,6 +347,14 @@
                       @if (summing) {
                         <td></td>
                       }
+                      <td class="inventory-cell">
+                        <input type="checkbox" [name]="'mode-' + service.id"
+                          [ngModel]="row.quantity_mode === 'INVENTORY_X_EFFORT'"
+                          (ngModelChange)="row.quantity_mode = $event ? 'INVENTORY_X_EFFORT' : 'DIRECT'; touch()"
+                          [disabled]="!editable"
+                          [attr.aria-label]="'Inventário × esforço no serviço ' + service.code + ' (desmarcado: quantidade direta)'"
+                          [attr.data-testid]="'mode-' + service.code" />
+                      </td>
                       <td class="service-cell">
                         @if (editingServiceId === service.id) {
                           <div class="structure-cell">
@@ -365,13 +373,6 @@
                           <small class="muted">herdada</small>
                         }
                       </td>
-                        <td>
-                          <select class="cell-input" [name]="'mode-' + service.id" [(ngModel)]="row.quantity_mode"
-                            [disabled]="!editable" (ngModelChange)="touch()" [attr.data-testid]="'mode-' + service.code">
-                            <option value="INVENTORY_X_EFFORT">Inventário × esforço</option>
-                            <option value="DIRECT">Quantidade direta</option>
-                          </select>
-                        </td>
                         @if (row.quantity_mode === 'INVENTORY_X_EFFORT') {
                           <td class="numeric">
                             <div class="stacked-cell">
@@ -470,7 +471,8 @@
                               />
                             </td>
                           }
-                          <td colspan="5" class="composition-label">
+                          <td></td>
+                          <td colspan="4" class="composition-label">
                             ↳ <span [attr.data-testid]="'composition-label-' + composition.id">{{ compositionLabel(composition.composition_id) }}</span>
                             · fator {{ number(composition.factor, 0, 6) }}
                           </td>

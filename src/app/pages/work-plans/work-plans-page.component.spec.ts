@@ -149,8 +149,9 @@ describe('WorkPlansPageComponent', () => {
     // FIT é a primeira coluna; não há mais a coluna "Especificar".
     const headers = Array.from(fixture.nativeElement.querySelectorAll('.plan-table thead th') as NodeListOf<HTMLElement>)
       .map((cell) => cell.textContent?.trim());
-    expect(headers[0]).toBe('FIT');
+    expect(headers.slice(0, 3)).toEqual(['FIT', 'Inventário', 'Serviço']);
     expect(headers).not.toContain('Especificar');
+    expect(headers).not.toContain('Método');
     expect(element('[data-testid="repeating"]').textContent).toContain('2026');
     // Sem a caixa "Especificar": a linha fica sempre aberta (aqui, herdada e só leitura).
     expect(element('[data-testid="measured-S-01"]')).toBeNull();
@@ -183,7 +184,15 @@ describe('WorkPlansPageComponent', () => {
     flushDetail(1);
     render();
     const s2 = component.draft(101);
-    s2.quantity_mode = 'DIRECT';
+    // Inventário desmarcado = quantidade direta.
+    render();
+    render();
+    const inventory = element<HTMLInputElement>('[data-testid="mode-S-02"]');
+    expect(inventory.type).toBe('checkbox');
+    expect(inventory.checked).toBeTrue();
+    inventory.click();
+    render();
+    expect(s2.quantity_mode).toBe('DIRECT');
     s2.direct_quantity = '12,5';
     component.touch();
     render();
