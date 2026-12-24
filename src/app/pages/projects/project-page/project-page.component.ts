@@ -24,12 +24,13 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { formatMonthYear } from '../../../core/format/format';
 import { ConfirmDialogService } from '../../../core/dialog/confirm-dialog.service';
 import { refreshView } from '../../../core/view/refresh-view';
+import { IconComponent } from '../../../components/icon/icon.component';
 
 export { BUDGET_STATUS_LABELS };
 
 @Component({
   selector: 'app-project-page',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, IconComponent],
   templateUrl: './project-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './project-page.component.scss',

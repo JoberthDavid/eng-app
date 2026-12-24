@@ -192,4 +192,26 @@ describe('ProjectPageComponent', () => {
       'Nenhum orçamento cadastrado',
     );
   });
+
+  it('lista o orçamento com link na descrição, sem Código nem Ação, e ações com ícones', () => {
+    component.openCreateBudget();
+    component.budgetForm.patchValue({ sourceFileUf: 'GO', monetaryBaseDate: '2026-07-01', highway: 'BR-060' });
+    component.createBudget();
+    http.expectOne(url('criar-orcamento')).flush(apiBudgetFixture());
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    const budget = component.project()!.budgets[0];
+    const link = element.querySelector(`[data-testid="open-budget-${budget.id}"]`);
+    expect(link?.getAttribute('href')).toBe(`/orcamentos/${budget.id}`);
+    expect(link?.textContent?.trim()).toBe(budget.description || `Orçamento ${budget.id}`);
+
+    const headers = Array.from(element.querySelectorAll('th')).map((th) => th.textContent?.trim());
+    expect(headers).not.toContain('Código');
+    expect(headers).not.toContain('Ação');
+
+    for (const id of ['edit-project', 'delete-project', 'new-budget']) {
+      expect(element.querySelector(`[data-testid="${id}"] app-icon`)).not.toBeNull();
+    }
+  });
 });

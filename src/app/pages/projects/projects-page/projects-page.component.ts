@@ -18,10 +18,11 @@ import { ProjectService } from '../../../services/project.service';
 import { apiErrorMessage } from '../../../core/api/api-error';
 import { AuthService } from '../../../core/auth/auth.service';
 import { refreshView } from '../../../core/view/refresh-view';
+import { IconComponent } from '../../../components/icon/icon.component';
 
 @Component({
   selector: 'app-projects-page',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, IconComponent],
   templateUrl: './projects-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './projects-page.component.scss',

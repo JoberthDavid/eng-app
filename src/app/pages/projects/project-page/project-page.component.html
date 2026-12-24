@@ -31,28 +31,27 @@
       <div class="section-actions">
         <button
           type="button"
-          class="secondary-action"
+          class="icon-action outlined"
+          data-testid="edit-project"
           [disabled]="isSavingProject()"
           (click)="openEditProject()"
-        >
-          Editar projeto
-        </button>
-
-        <span class="action-divider" aria-hidden="true"></span>
+          title="Editar projeto"
+          aria-label="Editar projeto"
+        ><app-icon name="edit" /></button>
 
         <button
           type="button"
-          class="danger-action"
+          class="icon-action outlined danger"
+          data-testid="delete-project"
           [disabled]="isSavingProject() || project.budgets.length > 0"
           [title]="
             project.budgets.length > 0
               ? 'Exclua os orçamentos antes de excluir o projeto'
-              : 'Excluir o projeto'
+              : 'Excluir projeto'
           "
+          aria-label="Excluir projeto"
           (click)="deleteProject()"
-        >
-          Excluir projeto
-        </button>
+        ><app-icon name="trash" /></button>
       </div>
 
     </header>
@@ -289,11 +288,12 @@
 
         <button
           type="button"
-          class="primary-action"
+          class="icon-action outlined"
+          data-testid="new-budget"
           (click)="openCreateBudget()"
-        >
-          + Novo orçamento
-        </button>
+          title="Novo orçamento"
+          aria-label="Novo orçamento"
+        ><app-icon name="list-plus" /></button>
 
       </div>
 
@@ -305,7 +305,6 @@
 
           <thead>
             <tr>
-              <th scope="col">Código</th>
               <th scope="col">Descrição</th>
               <th scope="col">Rodovia</th>
               <th scope="col">UF</th>
@@ -314,7 +313,6 @@
               <th scope="col">Sistema</th>
               <th scope="col">Status</th>
               <th scope="col" class="numeric">Total</th>
-              <th scope="col" class="col-actions">Ação</th>
             </tr>
           </thead>
 
@@ -328,14 +326,9 @@
               <tr>
 
                 <td>
-                  <!-- Link também no código: no celular, a coluna Ação fica fora da tela. -->
-                  <a [routerLink]="['/orcamentos', budget.id]">
-                    <strong>{{ budget.id }}</strong>
+                  <a [routerLink]="['/orcamentos', budget.id]" [attr.data-testid]="'open-budget-' + budget.id">
+                    <strong>{{ budget.description || 'Orçamento ' + budget.id }}</strong>
                   </a>
-                </td>
-
-                <td>
-                  {{ budget.description || '—' }}
                 </td>
 
                 <td>
@@ -364,26 +357,6 @@
 
                 <td class="numeric">
                   {{ budget.totalCost }}
-                </td>
-                <td class="col-actions">
-                  <a
-                    [routerLink]="['/orcamentos', budget.id]"
-                    [attr.aria-label]="'Abrir orçamento ' + budget.id"
-                  >
-                    Abrir
-                  </a>
-
-                  @if (budget.status === 'DRAFT') {
-                    <button
-                      type="button"
-                      class="table-action danger"
-                      [attr.aria-label]="'Excluir orçamento ' + budget.id"
-                      [disabled]="isSavingProject()"
-                      (click)="deleteBudget(budget)"
-                    >
-                      Excluir
-                    </button>
-                  }
                 </td>
               </tr>
 

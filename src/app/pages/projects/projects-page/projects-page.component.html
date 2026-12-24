@@ -9,9 +9,8 @@
     </div>
 
     @if (canCreate()) {
-      <button type="button" class="primary-action" (click)="openCreateProject()">
-        + Novo projeto
-      </button>
+      <button type="button" class="icon-action outlined" data-testid="new-project" (click)="openCreateProject()"
+        title="Novo projeto" aria-label="Novo projeto"><app-icon name="folder-plus" /></button>
     }
   </header>
 
