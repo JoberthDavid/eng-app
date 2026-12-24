@@ -109,7 +109,6 @@
             <th scope="col">Descrição</th>
             <th scope="col">Equipe</th>
             <th scope="col" class="numeric">Orçamentos</th>
-            <th scope="col" class="col-actions">Ação</th>
           </tr>
         </thead>
 
@@ -117,22 +116,24 @@
           @for (project of projects(); track project.id) {
             <tr>
               <td>
-                <!-- Link também no código: no celular, a coluna Ação fica fora da tela. -->
                 <a [routerLink]="['/projetos', project.id]">
                   <strong>{{ project.code }}</strong>
                 </a>
               </td>
 
               <td>{{ project.description }}</td>
-              <td>{{ teamName(project.teamId) || '—' }}</td>
+              <td>
+                @if (project.teamId) {
+                  <a
+                    [routerLink]="['/projetos', project.id, 'equipe']"
+                    [attr.data-testid]="'project-team-link-' + project.id"
+                  >{{ teamName(project.teamId) || 'Equipe ' + project.teamId }}</a>
+                } @else {
+                  —
+                }
+              </td>
 
               <td class="numeric">{{ project.budgetCount }}</td>
-
-              <td class="col-actions">
-                <a [routerLink]="['/projetos', project.id]" [attr.aria-label]="'Abrir o projeto ' + project.code">
-                  Abrir
-                </a>
-              </td>
             </tr>
           }
         </tbody>

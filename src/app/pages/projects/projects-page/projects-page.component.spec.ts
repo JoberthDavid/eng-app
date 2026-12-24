@@ -45,6 +45,23 @@ describe('ProjectsPageComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('PRJ-001');
   });
 
+  it('liga a equipe à tela de equipe do projeto e não tem coluna Ação', () => {
+    http
+      .expectOne(integrationUrl('budget-engine', 'listar-projetos'))
+      .flush([
+        { ...apiProjectFixture(), id: 1, team_id: 4 },
+        { ...apiProjectFixture(), id: 2, code: 'PRJ-002', team_id: null },
+      ]);
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    const link = element.querySelector('[data-testid="project-team-link-1"]');
+    expect(link?.getAttribute('href')).toBe('/projetos/1/equipe');
+    expect(link?.textContent?.trim()).toBe('Equipe 4');
+    expect(element.querySelector('[data-testid="project-team-link-2"]')).toBeNull();
+    expect(element.textContent).not.toContain('Ação');
+  });
+
   it('mostra o erro devolvido pela API ao criar projeto duplicado', () => {
     http
       .expectOne(integrationUrl('budget-engine', 'listar-projetos'))
