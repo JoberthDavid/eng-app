@@ -11,6 +11,7 @@ import {
 import { routes } from './app.routes';
 
 import { authInterceptor } from './core/auth/auth.interceptor';
+import { perfInterceptor } from './core/perf/perf.interceptor';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -28,6 +29,7 @@ export const appConfig: ApplicationConfig = {
      *
      * Authorization: Bearer <token>
      */
-    provideHttpClient(withXhr(), withInterceptors([authInterceptor])),
+    // perfInterceptor: medição de desempenho (só age com PERF_ENABLED no manifold).
+    provideHttpClient(withXhr(), withInterceptors([perfInterceptor, authInterceptor])),
   ],
 };
