@@ -62,3 +62,14 @@ tfoot td {
     grid-template-columns: 1fr 1fr;
   }
 }
+
+.site-coordinates {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.site-map-body {
+  padding: 0 var(--space-5) var(--space-5);
+}

@@ -156,6 +156,14 @@ export class NerPageComponent implements OnInit, AfterViewInit, OnDestroy {
 
         if (this.linkedNer?.calculation) {
           this.applyCalculationResponse(this.linkedNer.calculation);
+        } else if (budget.site) {
+          // Sem NER: começa no ponto do canteiro de obras do orçamento.
+          this.latitude = budget.site.latitude;
+          this.longitude = budget.site.longitude;
+          if (this.map) {
+            this.setCalculationPoint(budget.site.latitude, budget.site.longitude);
+            this.map.setView([budget.site.latitude, budget.site.longitude], 9);
+          }
         }
       },
       error: (error: unknown) => {
@@ -168,10 +176,15 @@ export class NerPageComponent implements OnInit, AfterViewInit, OnDestroy {
     this.initializeMap();
 
     // Se a tela foi aberta a partir de um orçamento, restaura o ponto
-    // e as estações do cálculo persistido depois de criar o mapa.
-    if (this.calculationResult && this.isValidCoordinates()) {
+    // e as estações do cálculo persistido (ou o ponto do canteiro) depois
+    // de criar o mapa.
+    if (this.isValidCoordinates()) {
       this.setCalculationPoint(this.latitude!, this.longitude!);
-      this.updateStationMarkers();
+      if (this.calculationResult) {
+        this.updateStationMarkers();
+      } else {
+        this.map?.setView([this.latitude!, this.longitude!], 9);
+      }
     }
 
     setTimeout(() => {

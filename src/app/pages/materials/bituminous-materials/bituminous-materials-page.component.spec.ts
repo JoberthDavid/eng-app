@@ -1,3 +1,5 @@
+import { By } from '@angular/platform-browser';
+import { SiteMapComponent } from '../../../components/site-map/site-map.component';
 import {
   ComponentFixture,
   TestBed,
@@ -725,6 +727,49 @@ describe('BituminousMaterialsPageComponent', () => {
       }),
     );
     request.flush(DATA);
+  });
+
+  it('mapa: refinarias e distribuidoras, canteiro pelo clique e as 3 origens mais próximas ligadas', () => {
+    const origin = (id: number, kind: string, latitude: string, longitude: string) => ({
+      ...DATA.origins[0], id, name: `Origem ${id}`, kind, latitude, longitude,
+    });
+    setup({ budgetId: '1' });
+    flushGet({
+      ...DATA,
+      origins: [
+        origin(1, 'refinaria', '-19.977100', '-44.095700'),
+        origin(2, 'distribuidora', '-16.700000', '-49.100000'),
+        origin(3, 'distribuidora', '-15.800000', '-47.900000'),
+        origin(4, 'refinaria', '-23.000000', '-46.000000'),
+        { ...DATA.origins[1], id: 5 },
+      ],
+    });
+    expect(element('[data-testid="asphalt-site-map"]')).not.toBeNull();
+    // Sem canteiro: todas as origens com coordenadas, nenhuma ligada.
+    expect(component.mapPlaces.map((place) => [place.id, place.kind, place.line])).toEqual([
+      [1, 'refinaria', false], [2, 'distribuidora', false], [3, 'distribuidora', false], [4, 'refinaria', false],
+    ]);
+
+    fixture.debugElement.query(By.directive(SiteMapComponent)).componentInstance
+      .pointChange.emit({ latitude: -16.0, longitude: -48.0 });
+    fixture.detectChanges();
+    expect(component.config.latitude).toBe('-16,000000');
+    expect(component.config.longitude).toBe('-48,000000');
+    expect(component.mapPlaces.filter((place) => place.line).map((place) => place.id)).toEqual([1, 2, 3]);
+    expect(component.configDirty).toBeTrue();
+
+    component.saveConfig();
+    const request = http.expectOne(CONFIG_URL);
+    expect(request.request.body).toEqual(
+      jasmine.objectContaining({ destination_latitude: '-16.000000', destination_longitude: '-48.000000' }),
+    );
+    request.flush({
+      ...DATA,
+      config: { ...DATA.config, destination_latitude: '-16.000000', destination_longitude: '-48.000000' },
+      site_messages: ['NER recalculado no ponto do canteiro: 3 → 4.'],
+    });
+    fixture.detectChanges();
+    expect(text()).toContain('Parâmetros gravados. NER recalculado no ponto do canteiro: 3 → 4.');
   });
 
   it('grava o pedágio da rota e mostra a equação do frete', fakeAsync(() => {

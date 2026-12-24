@@ -50,6 +50,43 @@
       <p class="alert alert--warning" role="status">Há alterações não gravadas.</p>
     }
 
+    <section class="table-card site-card" data-testid="canteiro-site">
+      <header class="section-header">
+        <div>
+          <span class="page-eyebrow">LOCAL</span>
+          <h2>Canteiro de obras no mapa</h2>
+          <p class="muted">
+            O mesmo ponto dos materiais asfálticos (destino das refinarias e distribuidoras) e do NER deste
+            orçamento. Com um NER vinculado em outro ponto, ele é recalculado no ponto novo ao gravar.
+            @if (!readOnly) {
+              Clique no mapa para marcar o canteiro.
+            }
+          </p>
+        </div>
+        <div class="site-coordinates" data-testid="canteiro-site-coordinates">
+          @if (siteLatitude !== null && siteLongitude !== null) {
+            {{ format(siteLatitude, 6) }}, {{ format(siteLongitude, 6) }}
+            @if (!readOnly) {
+              <button type="button" class="secondary-action" data-testid="canteiro-site-clear" (click)="clearSite()">
+                Limpar
+              </button>
+            }
+          } @else {
+            <span class="muted">Ponto não marcado.</span>
+          }
+        </div>
+      </header>
+      <div class="site-map-body">
+        <app-site-map
+          testId="canteiro-site-map"
+          [latitude]="siteLatitude"
+          [longitude]="siteLongitude"
+          [editable]="!readOnly && !isSaving"
+          (pointChange)="setSite($event)"
+        />
+      </div>
+    </section>
+
     <section class="table-card" data-testid="canteiro-facts">
       <header class="section-header">
         <div>

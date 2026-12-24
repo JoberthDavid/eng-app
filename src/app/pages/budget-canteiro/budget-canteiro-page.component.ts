@@ -6,6 +6,7 @@ import { apiErrorMessage } from '../../core/api/api-error';
 import { AuthService } from '../../core/auth/auth.service';
 import { formatNumber, formatPercent, normalizeDecimal } from '../../core/format/format';
 import { refreshView } from '../../core/view/refresh-view';
+import { SiteMapComponent, SitePoint } from '../../components/site-map/site-map.component';
 import {
   ApiCanteiro,
   ApiCanteiroInstallation,
@@ -64,7 +65,7 @@ export function lengthValue(text: string): string | null | undefined {
  */
 @Component({
   selector: 'app-budget-canteiro-page',
-  imports: [RouterLink],
+  imports: [RouterLink, SiteMapComponent],
   templateUrl: './budget-canteiro-page.component.html',
   styleUrl: './budget-canteiro-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -96,6 +97,9 @@ export class BudgetCanteiroPageComponent {
   lifeText = '120';
   /** Cp informado; vazio = extensão ÷ 100 km. */
   cpText = '';
+  /** Ponto do canteiro de obras (o mesmo dos asfálticos e do NER). */
+  siteLatitude: number | null = null;
+  siteLongitude: number | null = null;
 
   constructor() {
     this.load();
@@ -121,6 +125,7 @@ export class BudgetCanteiroPageComponent {
 
   private apply(canteiro: ApiCanteiro, references: ApiCanteiroInstallationReference[]): void {
     this.canteiro = canteiro;
+    this.applySite(canteiro);
     this.manualLengthText = canteiro.manual_segment_length_km === null
       ? ''
       : formatNumber(canteiro.manual_segment_length_km, 0, 3, { grouping: false });
@@ -353,6 +358,26 @@ export class BudgetCanteiroPageComponent {
     this.touch();
   }
 
+  private applySite(canteiro: ApiCanteiro): void {
+    const number = (value: string | null | undefined) =>
+      value === null || value === undefined || value === '' ? null : Number(value);
+    this.siteLatitude = number(canteiro.site_latitude);
+    this.siteLongitude = number(canteiro.site_longitude);
+  }
+
+  /** Clique no mapa: marca o canteiro (grava com os quantitativos). */
+  setSite(point: SitePoint): void {
+    this.siteLatitude = point.latitude;
+    this.siteLongitude = point.longitude;
+    this.touch();
+  }
+
+  clearSite(): void {
+    this.siteLatitude = null;
+    this.siteLongitude = null;
+    this.touch();
+  }
+
   private touch(): void {
     this.dirty = true;
     this.message = '';
@@ -390,12 +415,15 @@ export class BudgetCanteiroPageComponent {
       cmcc_source: this.cmccSource.trim(),
       container_life_months: this.lifeValue ?? 120,
       manual_cp: this.manualCp ?? null,
+      site_latitude: this.siteLatitude === null ? null : this.siteLatitude.toFixed(6),
+      site_longitude: this.siteLongitude === null ? null : this.siteLongitude.toFixed(6),
     }).pipe(refreshView(this.cdr)).subscribe({
       next: (canteiro) => {
         this.canteiro = canteiro;
+        this.applySite(canteiro);
         this.isSaving = false;
         this.dirty = false;
-        this.message = 'Quantitativos do canteiro gravados.';
+        this.message = ['Quantitativos do canteiro gravados.', ...(canteiro.site_messages ?? [])].join(' ');
       },
       error: (error: unknown) => {
         this.isSaving = false;

@@ -87,6 +87,11 @@ export function toBudget(
           }
         : null,
     quantitySource: api.quantity_source ?? 'MANUAL',
+    site:
+      api.site_latitude !== null && api.site_latitude !== undefined &&
+      api.site_longitude !== null && api.site_longitude !== undefined
+        ? { latitude: Number(api.site_latitude), longitude: Number(api.site_longitude) }
+        : null,
     domains,
     highway: uniqueValues(domains.map(domain => domain.highway)).join(', '),
     SNV: uniqueValues(domains.map(domain => domain.snv)),

@@ -246,6 +246,15 @@ td.delivered {
   font-size: var(--font-size-sm);
 }
 
+.site-map-field {
+  grid-column: 1 / -1;
+
+  p {
+    margin: 0 0 var(--space-2);
+    font-size: var(--font-size-sm);
+  }
+}
+
 .freight-equation {
   grid-column: 1 / -1;
   margin: 0;

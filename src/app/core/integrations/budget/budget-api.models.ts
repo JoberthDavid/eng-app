@@ -100,6 +100,9 @@ export interface ApiBudget {
   domains: ApiBudgetDomain[];
   /** UC12: MANUAL (digitada) ou WORK_PLANS (soma dos planos de trabalho). */
   quantity_source?: ApiQuantitySource;
+  /** Ponto do canteiro de obras (canteiro, asfálticos e NER). */
+  site_latitude?: string | null;
+  site_longitude?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -934,6 +937,8 @@ export interface ApiAsphaltCompositionInput {
 
 export interface ApiBudgetAsphaltMaterials {
   budget_id: number;
+  /** Na gravação do ponto do canteiro: o NER vinculado recalculado nele. */
+  site_messages?: string[];
   budget_status: string;
   uf: string;
   /** UF da obra adotada no grafo do ICMS (a da configuração ou, vazia, a do orçamento). */

@@ -88,7 +88,7 @@
       <header class="section-header">
         <div>
           <span class="page-eyebrow">PARÂMETROS</span>
-          <h2>BDI, reajuste e local da obra</h2>
+          <h2>BDI, reajuste e canteiro de obras</h2>
         </div>
       </header>
 
@@ -204,8 +204,28 @@
           <small data-testid="icms-regime-description">{{ icmsRegimeDescription }} Vale na aquisição e no frete.</small>
         </div>
 
+        <div class="site-map-field" data-testid="asphalt-site-map-field">
+          <p class="muted">
+            Canteiro de obras: o mesmo ponto da instalação de canteiro e do NER deste orçamento.
+            @if (!readOnly) {
+              Clique no mapa para marcar o ponto e grave os parâmetros.
+            }
+            As linhas ligam o canteiro às {{ nearestCount }} origens mais próximas em linha reta
+            (a Portaria DNIT 1977/2017, art. 5º, pede pelo menos 3).
+          </p>
+          <app-site-map
+            testId="asphalt-site-map"
+            [latitude]="sitePoint?.latitude ?? null"
+            [longitude]="sitePoint?.longitude ?? null"
+            [places]="mapPlaces"
+            [legend]="mapLegend"
+            [editable]="!readOnly && !saving"
+            (pointChange)="setSitePoint($event)"
+          />
+        </div>
+
         <div class="form-field">
-          <label for="asphalt-latitude">Latitude da obra</label>
+          <label for="asphalt-latitude">Latitude do canteiro</label>
           <input
             id="asphalt-latitude"
             type="text"
@@ -221,7 +241,7 @@
         </div>
 
         <div class="form-field">
-          <label for="asphalt-longitude">Longitude da obra</label>
+          <label for="asphalt-longitude">Longitude do canteiro</label>
           <input
             id="asphalt-longitude"
             type="text"

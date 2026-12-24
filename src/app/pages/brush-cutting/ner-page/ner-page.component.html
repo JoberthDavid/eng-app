@@ -25,6 +25,11 @@
             serviços de roçada. Calcule abaixo e use "Usar no orçamento" para
             vincular ou substituir.
           </p>
+          <p class="muted" data-testid="ner-site-note">
+            O ponto do NER é o canteiro de obras do orçamento, o mesmo da instalação de canteiro e dos
+            materiais asfálticos: vincular um cálculo leva o canteiro para o ponto dele, e mudar o canteiro
+            nessas telas recalcula o NER vinculado.
+          </p>
         </div>
         @if (linkedNer && canLink) {
           <button

@@ -54,6 +54,11 @@ export interface ApiCanteiro {
   cmcc_source?: string;
   composition?: ApiCanteiroComposition;
   installations: ApiCanteiroInstallation[];
+  /** Ponto do canteiro de obras (graus): o mesmo dos asfálticos e do NER. */
+  site_latitude?: string | null;
+  site_longitude?: string | null;
+  /** Na gravação de um ponto novo: o NER vinculado recalculado nele. */
+  site_messages?: string[];
 }
 
 /** Composição própria do canteiro (Equação 16) no orçamento. */
@@ -69,7 +74,7 @@ export interface ApiCanteiroComposition {
 }
 
 export type CanteiroSaveBody = Pick<ApiCanteiro, 'manual_segment_length_km' | 'installations'> &
-  Partial<Pick<ApiCanteiro, 'cmcc' | 'cmcc_source' | 'container_life_months' | 'manual_cp'>>;
+  Partial<Pick<ApiCanteiro, 'cmcc' | 'cmcc_source' | 'container_life_months' | 'manual_cp' | 'site_latitude' | 'site_longitude'>>;
 
 const budgetOperation = (name: string): string => integrationUrl('budget-engine', name);
 const pricebookOperation = (name: string): string => integrationUrl('pricebook-engine', name);

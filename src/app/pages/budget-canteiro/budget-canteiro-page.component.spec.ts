@@ -1,3 +1,5 @@
+import { By } from '@angular/platform-browser';
+import { SiteMapComponent } from '../../components/site-map/site-map.component';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient, withXhr } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -137,6 +139,31 @@ describe('BudgetCanteiroPageComponent', () => {
     fixture.detectChanges();
     expect(element('[data-testid="canteiro-message"]').textContent).toContain('gravados');
     expect(component.dirty).toBeFalse();
+  });
+
+  it('marca o canteiro de obras no mapa e grava o ponto', () => {
+    setup();
+    flush({ ...CANTEIRO, site_latitude: null, site_longitude: null });
+    expect(element('[data-testid="canteiro-site-map"]')).not.toBeNull();
+    expect(element('[data-testid="canteiro-site-coordinates"]').textContent).toContain('Ponto não marcado');
+    fixture.debugElement.query(By.directive(SiteMapComponent)).componentInstance
+      .pointChange.emit({ latitude: -15.78, longitude: -47.93 });
+    fixture.detectChanges();
+    expect(element('[data-testid="canteiro-site-coordinates"]').textContent).toContain('-15,780000, -47,930000');
+    (element('[data-testid="canteiro-save"]') as HTMLButtonElement).click();
+
+    const request = http.expectOne((r) => r.url === SAVE_URL);
+    expect(request.request.body.site_latitude).toBe('-15.780000');
+    expect(request.request.body.site_longitude).toBe('-47.930000');
+    request.flush({ ...CANTEIRO, site_latitude: '-15.780000', site_longitude: '-47.930000',
+                    site_messages: ['NER recalculado no ponto do canteiro: continua 3.'] });
+    fixture.detectChanges();
+    expect(element('[data-testid="canteiro-message"]').textContent).toContain('NER recalculado');
+
+    (element('[data-testid="canteiro-site-clear"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(component.siteLatitude).toBeNull();
+    expect(component.dirty).toBeTrue();
   });
 
   it('não grava quantidade inválida', () => {

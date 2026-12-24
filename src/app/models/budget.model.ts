@@ -41,6 +41,8 @@ export interface Budget {
    * dos planos de trabalho; o serviço não aceita quantidade digitada).
    */
   quantitySource?: QuantitySource;
+  /** Ponto do canteiro de obras (o mesmo no canteiro, nos asfálticos e no NER). */
+  site?: { latitude: number; longitude: number } | null;
   domains: BudgetDomain[];
   /** Rodovias dos trechos, para exibição. */
   highway: string;
