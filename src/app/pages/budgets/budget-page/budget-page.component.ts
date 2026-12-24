@@ -5,7 +5,7 @@ import {
   ChangeDetectorRef,
 } from '@angular/core';
 
-import { Observable, filter, switchMap, tap } from 'rxjs';
+import { Observable, filter, forkJoin, switchMap, tap } from 'rxjs';
 
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
@@ -15,12 +15,15 @@ import {
   ReactiveFormsModule,
   Validators,
 } from '@angular/forms';
+import { IconComponent } from '../../../components/icon/icon.component';
+import { decimalValue } from '../../budget-mobilization/budget-mobilization-page.component';
 
 import {
   BUDGET_STATUS_LABELS,
   Budget,
   BudgetStatus,
   QuantitySource,
+  ServiceGroup,
   ServiceItem,
   CompositionCatalogItem,
   CompositionItem,
@@ -56,6 +59,7 @@ export { latestIsoDate } from './composition-form/budget-composition-form.compon
     ReactiveFormsModule,
     BudgetCompositionFormComponent,
     BudgetEditFormComponent,
+    IconComponent,
   ],
   templateUrl: './budget-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -212,6 +216,128 @@ export class BudgetPageComponent {
 
   get serviceGroups() {
     return this.budget?.serviceGroups ?? [];
+  }
+
+  /** Serviços por grupo, na ordem dos grupos; os sem grupo por último. */
+  get sections(): { group: ServiceGroup | null; services: ServiceItem[] }[] {
+    const services = this.budget?.services ?? [];
+    const sections: { group: ServiceGroup | null; services: ServiceItem[] }[] = this.serviceGroups.map((group) => ({
+      group,
+      services: services.filter((service) => service.groupId === group.id),
+    }));
+    const known = new Set(this.serviceGroups.map((group) => group.id));
+    const loose = services.filter((service) => !service.groupId || !known.has(service.groupId));
+    if (loose.length) {
+      sections.push({ group: null, services: loose });
+    }
+    return sections.filter((section) => section.services.length || section.group);
+  }
+
+  // ---- Quantidades digitadas na tabela (quantidade pelo orçamento) ----
+
+  /** Texto digitado por serviço (chave: id); só os alterados. */
+  private quantityDrafts = new Map<string, string>();
+
+  private quantityKey(service: ServiceItem): string {
+    return service.id ?? service.code;
+  }
+
+  quantityText(service: ServiceItem): string {
+    return (
+      this.quantityDrafts.get(this.quantityKey(service)) ??
+      formatNumber(service.quantity, 0, 4, { grouping: false })
+    );
+  }
+
+  setQuantity(service: ServiceItem, text: string): void {
+    this.quantityDrafts.set(this.quantityKey(service), text);
+  }
+
+  quantityInvalid(service: ServiceItem): boolean {
+    const text = this.quantityDrafts.get(this.quantityKey(service));
+    return text !== undefined && decimalValue(text, 4) === null;
+  }
+
+  private changedQuantities(): { service: ServiceItem; quantity: number }[] {
+    return (this.budget?.services ?? []).flatMap((service) => {
+      const text = this.quantityDrafts.get(this.quantityKey(service));
+      const value = text === undefined ? null : decimalValue(text, 4);
+      return value !== null && Number(value) !== Number(service.quantity) ? [{ service, quantity: Number(value) }] : [];
+    });
+  }
+
+  get quantitiesDirty(): boolean {
+    return this.changedQuantities().length > 0 || this.quantitiesInvalid;
+  }
+
+  get quantitiesInvalid(): boolean {
+    return (this.budget?.services ?? []).some((service) => this.quantityInvalid(service));
+  }
+
+  discardQuantities(): void {
+    this.quantityDrafts = new Map();
+  }
+
+  /** Grava as quantidades alteradas e recalcula o orçamento. */
+  saveQuantities(): void {
+    const budget = this.budget;
+    const changes = this.changedQuantities();
+    if (!budget || !changes.length || this.quantitiesInvalid || this.isSavingContent) {
+      return;
+    }
+    this.runContentChange(
+      forkJoin(
+        changes.map(({ service, quantity }) =>
+          this.projectService.updateService(budget.id, service, {
+            code: service.code,
+            description: service.description,
+            unit: service.unit,
+            quantity,
+            groupId: service.groupId ?? null,
+          }),
+        ),
+      ),
+      () => this.discardQuantities(),
+    );
+  }
+
+  /** Move o serviço para outro grupo (ou para "Sem grupo"). */
+  moveService(service: ServiceItem, groupId: string): void {
+    const budget = this.budget;
+    if (!budget || (service.groupId ?? '') === groupId || this.isSavingContent) {
+      return;
+    }
+    this.runContentChange(
+      this.projectService.updateService(budget.id, service, {
+        code: service.code,
+        description: service.description,
+        unit: service.unit,
+        quantity: service.quantity,
+        groupId: groupId || null,
+      }),
+    );
+  }
+
+  /** Soma de um valor do cálculo nas composições do serviço; '—' até calcular. */
+  serviceTotal(service: ServiceItem, field: 'totalCost' | 'totalPrice'): string {
+    if (!service.compositions.length) {
+      return '—';
+    }
+    let total = 0;
+    for (const composition of service.compositions) {
+      const amount = Number(composition[field] ?? NaN);
+      if (!Number.isFinite(amount)) {
+        return '—';
+      }
+      total += amount;
+    }
+    return total.toFixed(2);
+  }
+
+  /** Custo unitário do serviço: custo total ÷ quantidade. */
+  serviceUnitCost(service: ServiceItem): string {
+    const total = Number(this.serviceTotal(service, 'totalCost'));
+    return Number.isFinite(total) && service.quantity ? (total / service.quantity).toFixed(2) : '—';
   }
 
   groupLabel(service: ServiceItem): string {

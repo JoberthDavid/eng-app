@@ -347,22 +347,10 @@
         <div class="section-actions">
 
           @if (canEdit) {
-            <button
-              type="button"
-              class="secondary-action"
-              data-testid="new-group"
-              (click)="openGroupForm()"
-            >
-              + Grupo
-            </button>
-
-            <button
-              type="button"
-              class="primary-action"
-              (click)="openCreateService()"
-            >
-              + Novo serviço
-            </button>
+            <button type="button" class="icon-action outlined" data-testid="new-group" (click)="openGroupForm()"
+              title="Novo grupo" aria-label="Novo grupo"><app-icon name="folder-plus" /></button>
+            <button type="button" class="icon-action outlined" data-testid="new-service" (click)="openCreateService()"
+              title="Novo serviço" aria-label="Novo serviço"><app-icon name="list-plus" /></button>
           }
 
         </div>
@@ -404,245 +392,181 @@
 
       @if (budget.services.length > 0) {
 
-        <div class="table-scroll">
-        <table>
-
-          <thead>
-            <tr>
-              <th scope="col">Código</th>
-              <th scope="col">Grupo</th>
-              <th scope="col">Descrição</th>
-              <th scope="col">Unidade</th>
-              <th scope="col" class="numeric">Quantidade</th>
-              <th scope="col" class="numeric">Composições</th>
-              @if (editsStructure) {
-                <th scope="col" class="col-actions">Ações</th>
-              }
-            </tr>
-          </thead>
-
-          <tbody>
-
-            @for (
-              service of budget.services;
-              track service.code
-            ) {
-
-              <tr>
-
-                <td>
-                  <button
-                    type="button"
-                    class="expand-service"
-                    (click)="toggleService(service)"
-                    [attr.aria-expanded]="expandedServiceCode === service.code"
-                    [attr.aria-label]="
-                      expandedServiceCode === service.code
-                        ? 'Recolher serviço ' + service.code
-                        : 'Expandir serviço ' + service.code
-                    "
-                  >
-                    <span>
-                      {{ expandedServiceCode === service.code ? '▴' : '▾' }}
-                    </span>
-
-                    <strong>{{ service.code }}</strong>
-                  </button>
-                </td>
-
-                <td [attr.title]="groupTitle(service)" [attr.data-testid]="'service-group-' + service.code">
-                  {{ groupLabel(service) }}
-                </td>
-
-                <td>
-                  {{ service.description }}
-                </td>
-
-                <td>
-                  {{ service.unit }}
-                </td>
-
-                <td class="numeric">
-                  {{ formatQuantity(service.quantity) }}
-                </td>
-
-              <td class="numeric">
-                <strong>
-                  {{ service.compositions.length }}
-                </strong>
-              </td>
-              @if (editsStructure) {
-              <td class="col-actions">
-                  <button
-                    type="button"
-                    class="table-action"
-                    (click)="openAddComposition(service)"
-                  >
-                    + Composição
-                  </button>
-
-                  <button
-                    type="button"
-                    class="table-action"
-                    [attr.aria-label]="'Editar serviço ' + service.code"
-                    (click)="openEditService(service)"
-                  >
-                    Editar
-                  </button>
-
-                  <button
-                    type="button"
-                    class="table-action danger"
-                    [attr.aria-label]="'Excluir serviço ' + service.code"
-                    [disabled]="isSavingContent"
-                    (click)="deleteService(service)"
-                  >
-                    Excluir
-                  </button>
-              </td>
-              }
-
-              </tr>
-              @if (expandedServiceCode === service.code) {
-  <tr class="composition-detail-row">
-    <td [attr.colspan]="editsStructure ? 7 : 6">
-
-      <div class="composition-detail">
-
-        <div class="composition-detail-header">
-          <span>COMPOSIÇÕES DO SERVIÇO</span>
-          <strong>{{ service.compositions.length }}</strong>
-        </div>
-
-        @if (service.compositions.length > 0) {
-
-          <table class="composition-table">
-            <thead>
-              <tr>
-                <th scope="col">CÓDIGO</th>
-                <th scope="col">DESCRIÇÃO</th>
-                <th scope="col">UNIDADE</th>
-                <th scope="col">REFERÊNCIA</th>
-                <th scope="col" class="numeric">PROPORÇÃO</th>
-                <th scope="col">BDI</th>
-                @if (!quantityFromPlans) {
-                  <th scope="col">
-                    <abbr title="Fator de interferência do tráfego: marque as composições executadas com a rodovia em operação">FIT</abbr>
-                  </th>
+        @for (section of sections; track section.group?.id ?? 'none') {
+          <div class="group-block" [attr.data-testid]="'group-' + (section.group?.code ?? 'none')">
+            <div class="group-header">
+              <h3>
+                @if (section.group) {
+                  {{ section.group.code }} — {{ section.group.description }}
+                } @else {
+                  Sem grupo
                 }
-                <th scope="col" class="numeric">QUANTIDADE</th>
-                <th scope="col" class="numeric">CUSTO UNITÁRIO</th>
-                <th scope="col" class="numeric">CUSTO TOTAL</th>
-                <th scope="col" class="numeric">PREÇO C/ BDI</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (
-                composition of service.compositions;
-                track composition
-              ) {
-                <tr [class.transport-composition]="composition.transportParentId">
-                  <td>
-                    <a
-                      [routerLink]="[
-                        '/orcamentos',
-                        budget.id,
-                        'composicoes',
-                        composition.code
-                      ]"
-                      [queryParams]="{ servico: service.id }"
-                    >
-                      <strong>{{ composition.code }}</strong>
-                    </a>
-                    @if (composition.transportParentCode) {
-                      <small
-                        class="transport-tag"
-                        title="Importada pelos transportes do orçamento; é refeita a cada importação"
-                        data-testid="transport-tag"
-                      >
-                        Transporte de {{ composition.transportParentCode }}
-                      </small>
+              </h3>
+              <span class="muted">{{ section.services.length }} serviço(s)</span>
+            </div>
+
+            <div class="table-scroll">
+              <table class="budget-table">
+                <thead>
+                  <tr>
+                    @if (!quantityFromPlans) {
+                      <th scope="col">
+                        <abbr title="Fator de interferência do tráfego: marque as composições executadas com a rodovia em operação">FIT</abbr>
+                      </th>
                     }
-                  </td>
-
-                  <td>
-                    {{ composition.description }}
-                  </td>
-
-                  <td>
-                    {{ composition.unit || '—' }}
-                  </td>
-
-                  <td>
-                    {{ formatMonthYear(composition.referenceDate) }}
-                  </td>
-
-                  <td class="numeric">
-                    {{ formatFactor(composition.factor) }}
-                  </td>
-
-                  <td>
-                    {{ bdiName(composition.budgetBdiId) }}
-                    @if (composition.bdiPercent) {
-                      <small>({{ formatPercent(composition.bdiPercent) }})</small>
+                    <th scope="col">Serviço</th>
+                    <th scope="col">Referência</th>
+                    <th scope="col">BDI</th>
+                    <th scope="col" class="numeric">Proporção</th>
+                    <th scope="col" class="numeric">Quantidade</th>
+                    <th scope="col">Unidade</th>
+                    <th scope="col" class="numeric">Custo unitário</th>
+                    <th scope="col" class="numeric">Custo total</th>
+                    <th scope="col" class="numeric">Preço c/ BDI</th>
+                    @if (editsStructure) {
+                      <th scope="col">Estrutura</th>
                     }
-                  </td>
-
-                  @if (!quantityFromPlans) {
-                    <td class="fit-cell">
-                      <input
-                        type="checkbox"
-                        [checked]="composition.fitApplies === true"
-                        [disabled]="!canEdit || isSavingContent"
-                        [attr.aria-label]="'FIT na composição ' + composition.code + ' do serviço ' + service.code"
-                        [attr.data-testid]="'fit-applies-' + composition.id"
-                        (change)="toggleFit(service, composition, $any($event.target).checked)"
-                      />
-                    </td>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (service of section.services; track service.id ?? service.code) {
+                    <tr class="service-row" [attr.data-testid]="'service-' + service.code">
+                      @if (!quantityFromPlans) {
+                        <td></td>
+                      }
+                      <td class="service-cell" colspan="4">
+                        <strong>{{ service.code }}</strong> {{ service.description }}
+                        @if (!service.compositions.length) {
+                          <small class="muted">Nenhuma composição neste serviço.</small>
+                        }
+                      </td>
+                      <td class="numeric" [attr.data-testid]="'service-quantity-' + service.code">
+                        @if (editsStructure) {
+                          <input class="cell-input" inputmode="decimal" [value]="quantityText(service)"
+                            [class.invalid]="quantityInvalid(service)"
+                            (input)="setQuantity(service, $any($event.target).value)"
+                            [attr.aria-label]="'Quantidade do serviço ' + service.code"
+                            [attr.data-testid]="'quantity-input-' + service.code" />
+                        } @else {
+                          <strong>{{ formatQuantity(service.quantity) }}</strong>
+                        }
+                      </td>
+                      <td>{{ service.unit }}</td>
+                      <td class="numeric">{{ formatMoney(serviceUnitCost(service)) }}</td>
+                      <td class="numeric"><strong>{{ formatMoney(serviceTotal(service, 'totalCost')) }}</strong></td>
+                      <td class="numeric"><strong>{{ formatMoney(serviceTotal(service, 'totalPrice')) }}</strong></td>
+                      @if (editsStructure) {
+                        <td>
+                          <div class="structure-cell">
+                            <select class="cell-input" [value]="service.groupId ?? ''" [disabled]="isSavingContent"
+                              (change)="moveService(service, $any($event.target).value)"
+                              [attr.aria-label]="'Grupo do serviço ' + service.code"
+                              [attr.data-testid]="'service-group-' + service.code">
+                              <option value="" [selected]="!service.groupId">Sem grupo</option>
+                              @for (group of serviceGroups; track group.id) {
+                                <option [value]="group.id" [selected]="service.groupId === group.id">{{ group.code }}</option>
+                              }
+                            </select>
+                            <button type="button" class="icon-action" (click)="openAddComposition(service)"
+                              title="Incluir composição" [attr.aria-label]="'Incluir composição no serviço ' + service.code"
+                              [attr.data-testid]="'add-composition-' + service.code"><app-icon name="layers-plus" /></button>
+                            <button type="button" class="icon-action" (click)="openEditService(service)"
+                              title="Editar serviço" [attr.aria-label]="'Editar serviço ' + service.code"><app-icon name="edit" /></button>
+                            <button type="button" class="icon-action danger" [disabled]="isSavingContent" (click)="deleteService(service)"
+                              title="Excluir serviço" [attr.aria-label]="'Excluir serviço ' + service.code"><app-icon name="trash" /></button>
+                          </div>
+                        </td>
+                      }
+                    </tr>
+                    @for (composition of service.compositions; track composition.id ?? composition.code) {
+                      <tr class="composition-row" [class.transport-composition]="composition.transportParentId"
+                        [attr.data-testid]="'composition-' + (composition.id ?? composition.code)">
+                        @if (!quantityFromPlans) {
+                          <td class="fit-cell">
+                            <input type="checkbox" [checked]="composition.fitApplies === true"
+                              [disabled]="!canEdit || isSavingContent"
+                              [attr.aria-label]="'FIT na composição ' + composition.code + ' do serviço ' + service.code"
+                              [attr.data-testid]="'fit-applies-' + composition.id"
+                              (change)="toggleFit(service, composition, $any($event.target).checked)" />
+                          </td>
+                        }
+                        <td class="composition-label">
+                          ↳ <a [routerLink]="['/orcamentos', budget.id, 'composicoes', composition.code]"
+                            [queryParams]="{ servico: service.id }"
+                            [title]="'Detalhamento da composição ' + composition.code">{{ composition.code }}</a>
+                          @if (composition.description && composition.description !== composition.code) { — {{ composition.description }}}
+                          @if (composition.transportParentCode) {
+                            <small class="transport-tag" title="Importada pelos transportes do orçamento; é refeita a cada importação"
+                              data-testid="transport-tag">Transporte de {{ composition.transportParentCode }}</small>
+                          }
+                        </td>
+                        <td>{{ formatMonthYear(composition.referenceDate) }}</td>
+                        <td>
+                          {{ bdiName(composition.budgetBdiId) }}
+                          @if (composition.bdiPercent) {
+                            <small>({{ formatPercent(composition.bdiPercent) }})</small>
+                          }
+                        </td>
+                        <td class="numeric">{{ formatFactor(composition.factor) }}</td>
+                        <td class="numeric">{{ formatQuantity(composition.quantity) }}</td>
+                        <td>{{ composition.unit || '—' }}</td>
+                        <td class="numeric">{{ formatMoney(composition.unitCost) }}</td>
+                        <td class="numeric">{{ formatMoney(composition.totalCost) }}</td>
+                        <td class="numeric">{{ formatMoney(composition.totalPrice ?? '—') }}</td>
+                        @if (editsStructure) {
+                          <td>
+                            @if (!composition.transportParentId) {
+                              <div class="structure-cell">
+                                @if (editingComposition === composition) {
+                                  <input class="cell-input number-input" type="number" step="any" min="0"
+                                    aria-label="Proporção da composição" [formControl]="compositionEditForm.controls.factor"
+                                    [attr.data-testid]="'edit-factor-' + composition.id" />
+                                  <select class="cell-input" aria-label="BDI da composição"
+                                    [formControl]="compositionEditForm.controls.budgetBdiId">
+                                    <option value="">Sem BDI</option>
+                                    @for (link of budget.bdis; track link.id) {
+                                      <option [value]="link.id">{{ link.name }}</option>
+                                    }
+                                  </select>
+                                  <button type="button" class="icon-action" [disabled]="isSavingContent" (click)="saveComposition(service)"
+                                    title="Salvar composição" [attr.aria-label]="'Salvar composição ' + composition.code"
+                                    [attr.data-testid]="'save-composition-' + composition.id"><app-icon name="check" /></button>
+                                  <button type="button" class="icon-action" (click)="cancelEditComposition()"
+                                    title="Cancelar" aria-label="Cancelar edição da composição"><app-icon name="close" /></button>
+                                } @else {
+                                  <button type="button" class="icon-action" (click)="openEditComposition(composition)"
+                                    title="Editar composição" [attr.aria-label]="'Editar composição ' + composition.code"
+                                    [attr.data-testid]="'edit-composition-' + composition.id"><app-icon name="edit" /></button>
+                                  <button type="button" class="icon-action danger" [disabled]="isSavingContent"
+                                    (click)="removeComposition(service, composition)"
+                                    title="Remover composição" [attr.aria-label]="'Remover composição ' + composition.code"
+                                    [attr.data-testid]="'remove-composition-' + composition.id"><app-icon name="trash" /></button>
+                                }
+                              </div>
+                            }
+                          </td>
+                        }
+                      </tr>
+                    }
                   }
-
-                  <td class="numeric">
-                    {{ formatQuantity(composition.quantity) }}
-                  </td>
-
-                  <td class="numeric">
-                    {{ formatMoney(composition.unitCost) }}
-                  </td>
-
-                  <td class="numeric">
-                    {{ formatMoney(composition.totalCost) }}
-                  </td>
-
-                  <td class="numeric">
-                    {{ formatMoney(composition.totalPrice ?? '—') }}
-                  </td>
-
-                </tr>
-              }
-            </tbody>
-
-          </table>
-
-        } @else {
-
-          <div class="composition-empty">
-            Nenhuma composição adicionada a este serviço.
+                </tbody>
+              </table>
+            </div>
           </div>
-
         }
 
-      </div>
-
-    </td>
-  </tr>
-}
-
+        @if (editsStructure) {
+          <div class="save-bar">
+            @if (quantitiesDirty) {
+              <span class="muted">Há quantidades alteradas não gravadas.</span>
             }
-
-          </tbody>
-
-        </table>
-        </div>
+            <button type="button" class="secondary-action" [disabled]="!quantitiesDirty || isSavingContent"
+              (click)="discardQuantities()">Descartar</button>
+            <button type="button" class="primary-action" data-testid="save-quantities"
+              [disabled]="!quantitiesDirty || quantitiesInvalid || isSavingContent"
+              (click)="saveQuantities()">Gravar quantidades</button>
+          </div>
+        }
 
       } @else {
 

@@ -843,11 +843,9 @@ describe('BudgetPageComponent', () => {
 
     it('cria grupo (UC12) e grava o serviço no grupo escolhido', async () => {
       await openWithComposition();
-      const getServiceGroupCell = () =>
-        fixture.nativeElement.querySelector('[data-testid="service-group-S-01"]') as HTMLTableCellElement;
-
-      expect(getServiceGroupCell().getAttribute('title')).toBe('Sem grupo');
-      expect(getServiceGroupCell().textContent).toContain('—');
+      const page = () => fixture.nativeElement as HTMLElement;
+      // Serviços em blocos por grupo, como no plano de trabalho.
+      expect(page().querySelector('[data-testid="group-none"]')?.textContent).toContain('S-01');
 
       component.openGroupForm();
       component.groupForm.setValue({ code: '01', description: 'Roçada' });
@@ -867,8 +865,11 @@ describe('BudgetPageComponent', () => {
       update.flush({ ...WITH_COMPOSITION().services[0], group_id: 6 });
       http.expectOne(url('calcular-orcamento')).flush(calculated('10', '1000'));
       detectOnPush(fixture);
-      expect(getServiceGroupCell().textContent).toContain('01');
-      expect(getServiceGroupCell().getAttribute('title')).toBe('01 — Roçada');
+      const group = page().querySelector('[data-testid="group-01"]') as HTMLElement;
+      expect(group.querySelector('h3')?.textContent).toContain('01 — Roçada');
+      expect(group.textContent).toContain('S-01');
+      expect(page().querySelector('[data-testid="group-none"]')).toBeNull();
+      expect((page().querySelector('[data-testid="service-group-S-01"]') as HTMLSelectElement).value).toBe('6');
     });
 
     it('muda a fonte das quantidades para a soma dos planos (UC12) e trava a quantidade', async () => {
@@ -905,7 +906,8 @@ describe('BudgetPageComponent', () => {
       const page: HTMLElement = fixture.nativeElement;
 
       expect(component.editsStructure).toBeFalse();
-      expect(page.textContent).not.toContain('+ Composição');
+      expect(page.querySelector('[data-testid="add-composition-S-01"]')).toBeNull();
+      expect(page.querySelector('[data-testid="quantity-input-S-01"]')).toBeNull();
       expect(page.querySelector('[aria-label="Editar serviço S-01"]')).toBeNull();
       expect(page.querySelector('[aria-label="Excluir serviço S-01"]')).toBeNull();
       expect(page.querySelector('[aria-label^="Editar composição"]')).toBeNull();
@@ -915,6 +917,36 @@ describe('BudgetPageComponent', () => {
       );
     });
 
+    it('digita a quantidade do serviço na tabela e grava com o botão', async () => {
+      await openWithComposition();
+      detectOnPush(fixture);
+      const page: HTMLElement = fixture.nativeElement;
+      const input = page.querySelector('[data-testid="quantity-input-S-01"]') as HTMLInputElement;
+      expect(input.value).toBe('200');
+      const save = () => page.querySelector('[data-testid="save-quantities"]') as HTMLButtonElement;
+      expect(save().disabled).toBeTrue();
+
+      input.value = 'abc';
+      input.dispatchEvent(new Event('input'));
+      detectOnPush(fixture);
+      expect(input.classList).toContain('invalid');
+      expect(save().disabled).toBeTrue();
+
+      input.value = '300,5';
+      input.dispatchEvent(new Event('input'));
+      detectOnPush(fixture);
+      expect(save().disabled).toBeFalse();
+      save().click();
+
+      const request = http.expectOne(url('atualizar-servico'));
+      expect(request.request.body).toEqual(jasmine.objectContaining({ service_id: 100, quantity: '300.5', group_id: null }));
+      request.flush({ ...WITH_COMPOSITION().services[0], quantity: '300.5000' });
+      http.expectOne(url('calcular-orcamento')).flush(calculated('10', '1502.5'));
+      detectOnPush(fixture);
+      expect(component.budget!.services[0].quantity).toBe(300.5);
+      expect(component.quantitiesDirty).toBeFalse();
+    });
+
     it('com as quantidades digitadas, os links ficam no orçamento', async () => {
       await openWithComposition();
       component.expandedServiceCode = 'S-01';
@@ -922,9 +954,14 @@ describe('BudgetPageComponent', () => {
       const page: HTMLElement = fixture.nativeElement;
 
       expect(component.editsStructure).toBeTrue();
-      expect(page.textContent).toContain('+ Composição');
+      // Ações em ícones (nome em aria-label), como no plano de trabalho.
+      expect(page.querySelector('[data-testid="add-composition-S-01"] app-icon')).not.toBeNull();
       expect(page.querySelector('[aria-label="Editar serviço S-01"]')).not.toBeNull();
-      expect(page.querySelector('[aria-label^="Remover composição"]')).toBeNull();
+      expect(page.querySelector('[aria-label^="Editar composição"]')).not.toBeNull();
+      expect(page.querySelector('[aria-label^="Remover composição"]')).not.toBeNull();
+      expect(page.querySelector('[data-testid="composition-8"] a')?.getAttribute('href')).toBe(
+        '/orcamentos/10/composicoes/1416201?servico=' + component.budget!.services[0].id,
+      );
       expect(page.querySelector('[data-testid="structure-in-plans"]')).toBeNull();
     });
 
