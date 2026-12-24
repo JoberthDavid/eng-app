@@ -36,8 +36,10 @@ import {
 } from '../../../models/budget.model';
 
 import {
-  HttpErrorResponse
+  HttpErrorResponse,
+  provideHttpClient
 } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ConfirmDialogService } from '../../../core/dialog/confirm-dialog.service';
 
@@ -120,6 +122,8 @@ describe('NerPageComponent', () => {
 
       providers: [
         provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
         { provide: AuthService, useValue: { allows: () => true } },
         {
           provide: NerStationService,
@@ -314,6 +318,8 @@ describe('NerPageComponent aberto a partir de um orçamento', () => {
       imports: [NerPageComponent],
       providers: [
         provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
         { provide: AuthService, useValue: { allows: () => true } },
         {
           provide: NerStationService,

@@ -156,7 +156,17 @@
         }
       </div>
 
-      <div id="ner-map" class="map"></div>
+      <app-budget-site-map
+        class="map"
+        testId="ner-map"
+        [budgetId]="mapBudgetId"
+        [latitude]="latitude"
+        [longitude]="longitude"
+        [stations]="stations.length ? stations : null"
+        [reloadKey]="linkedNer"
+        [editable]="true"
+        (pointChange)="onMapPoint($event)"
+      />
     </div>
   </section>
 

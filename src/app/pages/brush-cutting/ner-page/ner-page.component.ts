@@ -1,5 +1,4 @@
 import {
-  AfterViewInit,
   Component,
   OnDestroy,
   OnInit,
@@ -15,8 +14,6 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 
 import { Subscription, finalize } from 'rxjs';
-
-import * as L from 'leaflet';
 
 import { NerStationService } from '../../../core/integrations/ner/ner-station.service';
 
@@ -35,15 +32,17 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { ConfirmDialogService } from '../../../core/dialog/confirm-dialog.service';
 import { formatNumber } from '../../../core/format/format';
 import { refreshView } from '../../../core/view/refresh-view';
+import { BudgetSiteMapComponent } from '../../../components/site-map/budget-site-map.component';
+import { SitePoint } from '../../../components/site-map/site-map.component';
 
 @Component({
   selector: 'app-ner-page',
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, BudgetSiteMapComponent],
   templateUrl: './ner-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './ner-page.component.scss',
 })
-export class NerPageComponent implements OnInit, AfterViewInit, OnDestroy {
+export class NerPageComponent implements OnInit, OnDestroy {
   private readonly cdr = inject(ChangeDetectorRef);
 
   private readonly auth = inject(AuthService);
@@ -88,19 +87,8 @@ export class NerPageComponent implements OnInit, AfterViewInit, OnDestroy {
 
   linkNotice: string | null = null;
 
-  /*
-   * MAPA
-   */
-
-  private map?: L.Map;
-
-  private pointMarker?: L.CircleMarker;
-
-  private stationMarkers: L.CircleMarker[] = [];
-
-  private stationLines: L.Polyline[] = [];
-
-  private resizeObserver?: ResizeObserver;
+  /** Orçamento de origem, para o mapa do canteiro (estações e origens). */
+  readonly mapBudgetId: number | null = this.returnBudgetId ? Number(this.returnBudgetId) : null;
 
   /*
    * CONTROLE DA REQUISIÇÃO
@@ -160,10 +148,6 @@ export class NerPageComponent implements OnInit, AfterViewInit, OnDestroy {
           // Sem NER: começa no ponto do canteiro de obras do orçamento.
           this.latitude = budget.site.latitude;
           this.longitude = budget.site.longitude;
-          if (this.map) {
-            this.setCalculationPoint(budget.site.latitude, budget.site.longitude);
-            this.map.setView([budget.site.latitude, budget.site.longitude], 9);
-          }
         }
       },
       error: (error: unknown) => {
@@ -172,73 +156,14 @@ export class NerPageComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
-  ngAfterViewInit(): void {
-    this.initializeMap();
-
-    // Se a tela foi aberta a partir de um orçamento, restaura o ponto
-    // e as estações do cálculo persistido (ou o ponto do canteiro) depois
-    // de criar o mapa.
-    if (this.isValidCoordinates()) {
-      this.setCalculationPoint(this.latitude!, this.longitude!);
-      if (this.calculationResult) {
-        this.updateStationMarkers();
-      } else {
-        this.map?.setView([this.latitude!, this.longitude!], 9);
-      }
-    }
-
-    setTimeout(() => {
-      this.map?.invalidateSize();
-    }, 100);
-
-    const container = document.getElementById('ner-map');
-
-    if (container) {
-      this.resizeObserver = new ResizeObserver(() => {
-        this.map?.invalidateSize();
-      });
-
-      this.resizeObserver.observe(container);
-    }
-  }
-
   ngOnDestroy(): void {
     this.calculationSubscription?.unsubscribe();
-
-    this.resizeObserver?.disconnect();
-
-    this.map?.remove();
   }
 
-  /*
-   * MAPA
-   */
-
-  private initializeMap(): void {
-    this.map = L.map('ner-map', {
-      center: [-15.7801, -47.9292],
-      zoom: 6,
-      zoomControl: true,
-      scrollWheelZoom: false,
-    });
-
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution: '&copy; OpenStreetMap contributors',
-    }).addTo(this.map);
-
-    this.map.on('click', (event: L.LeafletMouseEvent) => {
-      this.setCalculationPoint(event.latlng.lat, event.latlng.lng);
-
-      this.invalidateCalculation();
-
-      // Clique do Leaflet, fora dos eventos do template.
-      this.cdr.markForCheck();
-    });
-
-    setTimeout(() => {
-      this.map?.invalidateSize();
-    }, 100);
+  /** Clique no mapa (o mesmo mapa do canteiro e dos materiais asfálticos). */
+  onMapPoint(point: SitePoint): void {
+    this.setCalculationPoint(point.latitude, point.longitude);
+    this.invalidateCalculation();
   }
 
   /*
@@ -249,33 +174,6 @@ export class NerPageComponent implements OnInit, AfterViewInit, OnDestroy {
     this.latitude = Number(latitude.toFixed(6));
 
     this.longitude = Number(longitude.toFixed(6));
-
-    this.pointMarker?.remove();
-
-    if (!this.map) {
-      return;
-    }
-
-    this.pointMarker = L.circleMarker([latitude, longitude], {
-      radius: 9,
-      weight: 3,
-      fillOpacity: 1,
-      color: '#18212b',
-      fillColor: '#ffffff',
-    }).addTo(this.map);
-
-    this.pointMarker.bindTooltip(
-      `
-      <strong>Ponto de cálculo</strong><br>
-      Latitude: ${this.latitude}<br>
-      Longitude: ${this.longitude}
-      `,
-      {
-        direction: 'top',
-      },
-    );
-
-    this.pointMarker.bringToFront();
   }
 
   /*
@@ -328,22 +226,6 @@ export class NerPageComponent implements OnInit, AfterViewInit, OnDestroy {
     this.stations = [];
 
     this.calculationError = null;
-
-    this.clearStationMarkers();
-  }
-
-  /*
-   * LIMPEZA DOS ELEMENTOS DO MAPA
-   */
-
-  private clearStationMarkers(): void {
-    this.stationMarkers.forEach((marker) => marker.remove());
-
-    this.stationMarkers = [];
-
-    this.stationLines.forEach((line) => line.remove());
-
-    this.stationLines = [];
   }
 
   /*
@@ -361,10 +243,6 @@ export class NerPageComponent implements OnInit, AfterViewInit, OnDestroy {
   onCoordinatesChange(): void {
     if (!this.isValidCoordinates()) {
       this.invalidateCalculation();
-
-      this.pointMarker?.remove();
-
-      this.pointMarker = undefined;
 
       return;
     }
@@ -400,11 +278,6 @@ export class NerPageComponent implements OnInit, AfterViewInit, OnDestroy {
       weight: Number(station.weight),
       weightedNere: Number(station.weighted_nere)
     }));
-
-    if (this.map && this.isValidCoordinates()) {
-      this.setCalculationPoint(this.latitude!, this.longitude!);
-      this.updateStationMarkers();
-    }
 
   }
 
@@ -537,86 +410,6 @@ export class NerPageComponent implements OnInit, AfterViewInit, OnDestroy {
         });
       }, { confirmLabel: 'Desvincular', danger: true, view: this.cdr },
     );
-  }
-
-  /*
-   * REPRESENTAÇÃO ESPACIAL
-   *
-   * O mapa recebe exclusivamente as estações
-   * devolvidas pelo cálculo oficial.
-   */
-
-  private updateStationMarkers(): void {
-    if (!this.map) {
-      return;
-    }
-
-    this.clearStationMarkers();
-
-    if (this.latitude === null || this.longitude === null) {
-      return;
-    }
-
-    const latitude = this.latitude;
-    const longitude = this.longitude;
-
-    this.stations.forEach((station) => {
-      const marker = L.circleMarker([station.latitude, station.longitude], {
-        radius: 7,
-        weight: 2,
-        color: '#ffffff',
-        fillColor: '#35623e',
-        fillOpacity: 1,
-      }).addTo(this.map!);
-
-      marker.bindTooltip(
-        `
-        <strong>${station.code} — ${station.name}</strong><br>
-        NERE: ${this.formatNumber(station.nere)}<br>
-        Distância: ${this.formatNumber(station.distanceKm)} km
-        `,
-        {
-          direction: 'top',
-        },
-      );
-
-      this.stationMarkers.push(marker);
-
-      const line = L.polyline(
-        [
-          [latitude, longitude],
-          [station.latitude, station.longitude],
-        ],
-        {
-          color: '#667085',
-          weight: 1.5,
-          dashArray: '6 6',
-          opacity: 0.8,
-        },
-      ).addTo(this.map!);
-
-      this.stationLines.push(line);
-    });
-
-    if (this.stations.length > 0) {
-      const bounds = L.latLngBounds([
-        [latitude, longitude],
-
-        ...this.stations.map(
-          (station) =>
-            [station.latitude, station.longitude] as [number, number],
-        ),
-      ]);
-
-      this.map.fitBounds(bounds, {
-        padding: [40, 40],
-        maxZoom: 9,
-      });
-    }
-
-    this.pointMarker?.bringToFront();
-
-    this.stationMarkers.forEach((marker) => marker.bringToFront());
   }
 
   /*

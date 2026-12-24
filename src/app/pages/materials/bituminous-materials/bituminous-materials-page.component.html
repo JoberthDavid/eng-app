@@ -210,15 +210,16 @@
             @if (!readOnly) {
               Clique no mapa para marcar o ponto e grave os parâmetros.
             }
-            As linhas ligam o canteiro às {{ nearestCount }} origens mais próximas em linha reta
-            (a Portaria DNIT 1977/2017, art. 5º, pede pelo menos 3).
+            O mapa já mostra as refinarias e distribuidoras e as estações do NER vinculado; as linhas ligam o
+            canteiro às {{ nearestCount }} origens mais próximas em linha reta (a Portaria DNIT 1977/2017,
+            art. 5º, pede pelo menos 3) e às estações do NER.
           </p>
-          <app-site-map
+          <app-budget-site-map
             testId="asphalt-site-map"
+            [budgetId]="budgetId"
             [latitude]="sitePoint?.latitude ?? null"
             [longitude]="sitePoint?.longitude ?? null"
-            [places]="mapPlaces"
-            [legend]="mapLegend"
+            [reloadKey]="data()"
             [editable]="!readOnly && !saving"
             (pointChange)="setSitePoint($event)"
           />

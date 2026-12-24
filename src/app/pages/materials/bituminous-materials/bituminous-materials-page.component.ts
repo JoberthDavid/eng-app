@@ -42,16 +42,11 @@ import {
 import { AuthService } from '../../../core/auth/auth.service';
 import { formatNumber } from '../../../core/format/format';
 import { refreshView } from '../../../core/view/refresh-view';
+import { SitePoint } from '../../../components/site-map/site-map.component';
 import {
-  SiteMapComponent,
-  SiteMapLegend,
-  SiteMapPlace,
-  SitePoint,
-  straightKm,
-} from '../../../components/site-map/site-map.component';
-
-/** Origens ligadas ao canteiro no mapa (Portaria DNIT 1977/2017, art. 5º: as 3 mais próximas). */
-export const NEAREST_ORIGINS = 3;
+  BudgetSiteMapComponent,
+  NEAREST_ORIGINS,
+} from '../../../components/site-map/budget-site-map.component';
 
 type KmField = 'km_ln' | 'km_rp' | 'km_pv' | 'km_fo';
 
@@ -179,7 +174,7 @@ export function transportOrigin(product: ApiAsphaltProduct | undefined): ApiAsph
  */
 @Component({
   selector: 'app-bituminous-materials',
-  imports: [RouterLink, FormsModule, SiteMapComponent],
+  imports: [RouterLink, FormsModule, BudgetSiteMapComponent],
   templateUrl: './bituminous-materials-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './bituminous-materials-page.component.scss',
@@ -820,12 +815,6 @@ export class BituminousMaterialsPageComponent implements OnInit {
 
   readonly nearestCount = NEAREST_ORIGINS;
 
-  readonly mapLegend: SiteMapLegend[] = [
-    { key: 'refinaria', label: 'Refinaria', color: '#c2620a' },
-    { key: 'distribuidora', label: 'Distribuidora', color: '#1f6fb2' },
-    { key: 'outra', label: 'Outra origem', color: '#667085' },
-  ];
-
   /** Ponto do canteiro digitado ou marcado (ainda não gravado), ou null. */
   get sitePoint(): SitePoint | null {
     const latitude = this.latitude;
@@ -834,50 +823,6 @@ export class BituminousMaterialsPageComponent implements OnInit {
       return null;
     }
     return { latitude: Number(latitude), longitude: Number(longitude) };
-  }
-
-  /** Refinarias e distribuidoras com coordenadas; as mais próximas do canteiro ligadas a ele. */
-  get mapPlaces(): SiteMapPlace[] {
-    const origins = (this.data()?.origins ?? []).filter(
-      (origin) => origin.latitude !== null && origin.longitude !== null,
-    );
-    const site = this.sitePoint;
-    const nearest = new Set(
-      site
-        ? origins
-            .map((origin) => ({
-              id: origin.id,
-              km: straightKm(site, { latitude: Number(origin.latitude), longitude: Number(origin.longitude) }),
-            }))
-            .sort((a, b) => a.km - b.km)
-            .slice(0, NEAREST_ORIGINS)
-            .map((item) => item.id)
-        : [],
-    );
-    const kinds = new Set(this.mapLegend.map((item) => item.key));
-    const key = this.placesKey(origins.map((origin) => origin.id), nearest);
-    if (key === this.cachedPlacesKey) {
-      return this.cachedPlaces;
-    }
-    this.cachedPlacesKey = key;
-    this.cachedPlaces = origins.map((origin) => ({
-      id: origin.id,
-      latitude: Number(origin.latitude),
-      longitude: Number(origin.longitude),
-      label: origin.name,
-      detail: [origin.kind, `${origin.municipality}/${origin.uf}`].filter(Boolean).join(' · '),
-      kind: kinds.has(origin.kind) ? origin.kind : 'outra',
-      line: nearest.has(origin.id),
-    }));
-    return this.cachedPlaces;
-  }
-
-  private cachedPlacesKey = '';
-  private cachedPlaces: SiteMapPlace[] = [];
-
-  private placesKey(ids: number[], nearest: Set<number>): string {
-    const site = this.sitePoint;
-    return `${ids.join(',')}|${[...nearest].join(',')}|${this.data()?.origins.length}|${site?.latitude},${site?.longitude}`;
   }
 
   /** Clique no mapa: o ponto vai para os campos (grava com os parâmetros). */

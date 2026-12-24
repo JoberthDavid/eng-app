@@ -1,3 +1,4 @@
+import { SITE_MAP_EMPTY } from '../../../components/site-map/budget-site-map.testing';
 import { By } from '@angular/platform-browser';
 import { SiteMapComponent } from '../../../components/site-map/site-map.component';
 import {
@@ -314,6 +315,7 @@ describe('BituminousMaterialsPageComponent', () => {
       flushBudget();
       flushLinks();
     }
+    http?.match((r) => r.url.includes('consultar-mapa-canteiro')).forEach((r) => r.flush(SITE_MAP_EMPTY));
     http?.verify();
   });
 
@@ -729,33 +731,20 @@ describe('BituminousMaterialsPageComponent', () => {
     request.flush(DATA);
   });
 
-  it('mapa: refinarias e distribuidoras, canteiro pelo clique e as 3 origens mais próximas ligadas', () => {
-    const origin = (id: number, kind: string, latitude: string, longitude: string) => ({
-      ...DATA.origins[0], id, name: `Origem ${id}`, kind, latitude, longitude,
-    });
+  it('mapa do canteiro: o clique preenche as coordenadas e grava com os parâmetros', () => {
     setup({ budgetId: '1' });
-    flushGet({
-      ...DATA,
-      origins: [
-        origin(1, 'refinaria', '-19.977100', '-44.095700'),
-        origin(2, 'distribuidora', '-16.700000', '-49.100000'),
-        origin(3, 'distribuidora', '-15.800000', '-47.900000'),
-        origin(4, 'refinaria', '-23.000000', '-46.000000'),
-        { ...DATA.origins[1], id: 5 },
-      ],
-    });
+    flushGet();
+    const map = http.expectOne((r) => r.url.includes('consultar-mapa-canteiro'));
+    expect(map.request.params.get('budget_id')).toBe('1');
+    map.flush(SITE_MAP_EMPTY);
     expect(element('[data-testid="asphalt-site-map"]')).not.toBeNull();
-    // Sem canteiro: todas as origens com coordenadas, nenhuma ligada.
-    expect(component.mapPlaces.map((place) => [place.id, place.kind, place.line])).toEqual([
-      [1, 'refinaria', false], [2, 'distribuidora', false], [3, 'distribuidora', false], [4, 'refinaria', false],
-    ]);
 
     fixture.debugElement.query(By.directive(SiteMapComponent)).componentInstance
       .pointChange.emit({ latitude: -16.0, longitude: -48.0 });
     fixture.detectChanges();
     expect(component.config.latitude).toBe('-16,000000');
     expect(component.config.longitude).toBe('-48,000000');
-    expect(component.mapPlaces.filter((place) => place.line).map((place) => place.id)).toEqual([1, 2, 3]);
+    expect(component.sitePoint).toEqual({ latitude: -16, longitude: -48 });
     expect(component.configDirty).toBeTrue();
 
     component.saveConfig();

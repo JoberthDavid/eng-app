@@ -6,7 +6,8 @@ import { apiErrorMessage } from '../../core/api/api-error';
 import { AuthService } from '../../core/auth/auth.service';
 import { formatNumber, formatPercent, normalizeDecimal } from '../../core/format/format';
 import { refreshView } from '../../core/view/refresh-view';
-import { SiteMapComponent, SitePoint } from '../../components/site-map/site-map.component';
+import { SitePoint } from '../../components/site-map/site-map.component';
+import { BudgetSiteMapComponent } from '../../components/site-map/budget-site-map.component';
 import {
   ApiCanteiro,
   ApiCanteiroInstallation,
@@ -65,7 +66,7 @@ export function lengthValue(text: string): string | null | undefined {
  */
 @Component({
   selector: 'app-budget-canteiro-page',
-  imports: [RouterLink, SiteMapComponent],
+  imports: [RouterLink, BudgetSiteMapComponent],
   templateUrl: './budget-canteiro-page.component.html',
   styleUrl: './budget-canteiro-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

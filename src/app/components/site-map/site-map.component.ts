@@ -132,7 +132,13 @@ export class SiteMapComponent implements AfterViewInit, OnDestroy {
         longitude: Number(event.latlng.lng.toFixed(6)),
       });
     });
-    this.resizeObserver = new ResizeObserver(() => this.map?.invalidateSize());
+    this.resizeObserver = new ResizeObserver(() => {
+      this.map?.invalidateSize();
+      // Enquadrado com o mapa ainda sem tamanho (aba ou bloco que abre depois): enquadra de novo.
+      if (!this.fitted) {
+        this.draw(this.latitude(), this.longitude(), this.places(), this.legend());
+      }
+    });
     this.resizeObserver.observe(element);
     this.draw(this.latitude(), this.longitude(), this.places(), this.legend());
   }
@@ -196,6 +202,11 @@ export class SiteMapComponent implements AfterViewInit, OnDestroy {
     if (key === this.fitted || (!site && !places.length)) {
       return;
     }
+    const size = this.map!.getSize();
+    if (!size.x || !size.y) {
+      this.fitted = '';
+      return;
+    }
     this.fitted = key;
     const linked = places.filter((item) => item.line);
     const points: L.LatLngTuple[] = [
@@ -203,9 +214,9 @@ export class SiteMapComponent implements AfterViewInit, OnDestroy {
       ...(site && linked.length ? linked : places).map((item) => [item.latitude, item.longitude] as L.LatLngTuple),
     ];
     if (points.length === 1) {
-      this.map!.setView(points[0], 10);
+      this.map!.setView(points[0], 10, { animate: false });
     } else {
-      this.map!.fitBounds(L.latLngBounds(points), { padding: [40, 40], maxZoom: 10 });
+      this.map!.fitBounds(L.latLngBounds(points), { padding: [40, 40], maxZoom: 10, animate: false });
     }
   }
 }

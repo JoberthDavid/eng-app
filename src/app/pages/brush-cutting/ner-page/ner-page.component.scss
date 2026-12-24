@@ -67,14 +67,12 @@
   }
 }
 
+/* O mapa do canteiro (app-budget-site-map), o mesmo das telas do canteiro e dos asfálticos. */
 .map {
+  display: block;
   position: relative;
   z-index: 0;
   min-width: 0;
-  overflow: hidden;
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-secondary);
 }
 
 /* Parâmetros */

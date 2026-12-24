@@ -1,3 +1,4 @@
+import { SITE_MAP_EMPTY } from '../../components/site-map/budget-site-map.testing';
 import { By } from '@angular/platform-browser';
 import { SiteMapComponent } from '../../components/site-map/site-map.component';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -104,7 +105,10 @@ describe('BudgetCanteiroPageComponent', () => {
     fixture.detectChanges();
   }
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.match((r) => r.url.includes('consultar-mapa-canteiro')).forEach((r) => r.flush(SITE_MAP_EMPTY));
+    http.verify();
+  });
 
   it('mostra as áreas, os parâmetros da API e pede o cronograma', () => {
     setup();

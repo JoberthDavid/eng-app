@@ -57,7 +57,8 @@
           <h2>Canteiro de obras no mapa</h2>
           <p class="muted">
             O mesmo ponto dos materiais asfálticos (destino das refinarias e distribuidoras) e do NER deste
-            orçamento. Com um NER vinculado em outro ponto, ele é recalculado no ponto novo ao gravar.
+            orçamento, já com as estações do NER vinculado e as refinarias e distribuidoras. Com um NER
+            vinculado em outro ponto, ele é recalculado no ponto novo ao gravar.
             @if (!readOnly) {
               Clique no mapa para marcar o canteiro.
             }
@@ -77,10 +78,12 @@
         </div>
       </header>
       <div class="site-map-body">
-        <app-site-map
+        <app-budget-site-map
           testId="canteiro-site-map"
+          [budgetId]="budgetId"
           [latitude]="siteLatitude"
           [longitude]="siteLongitude"
+          [reloadKey]="canteiro"
           [editable]="!readOnly && !isSaving"
           (pointChange)="setSite($event)"
         />
