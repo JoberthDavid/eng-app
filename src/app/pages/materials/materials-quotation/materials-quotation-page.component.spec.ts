@@ -483,7 +483,7 @@ describe('MaterialsQuotationPageComponent', () => {
       fixture.nativeElement.querySelector('[data-testid="mass-suggestion"]')
         .textContent,
     ).toContain(
-      'Sugerido pelo analítico SICRO 07/2023: 1,5 t por m³ (38 composições)',
+      'Sugerido pelo analítico SICRO jul/2023: 1,5 t por m³ (38 composições)',
     );
 
     component.form.patchValue({ unit: 'kg' });

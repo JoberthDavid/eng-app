@@ -41,11 +41,11 @@ export const apiQuotation = (
   source_document: 'Proposta 12',
   notes: '',
   in_use: false,
-  adjustment_index: { id: 6, name: 'IGP-DI (08/1994 = 100)' },
+  adjustment_index: { id: 6, name: 'IGP-DI (ago/1994 = 100)' },
   unit_conversion: null,
   adjustment: {
     index_id: 6,
-    index_name: 'IGP-DI (08/1994 = 100)',
+    index_name: 'IGP-DI (ago/1994 = 100)',
     quotation_month: '2024-05-01',
     target_month: '2023-07-01',
     quotation_index: '1100.000',
@@ -112,7 +112,7 @@ describe('QuotationService', () => {
     const row = result!.rows[0];
     expect(row.location).toBe('Porto de areia (Goiânia/GO)');
     expect(row.quotedAt).toBe('10/05/2024');
-    expect(row.indexName).toBe('IGP-DI (08/1994 = 100)');
+    expect(row.indexName).toBe('IGP-DI (ago/1994 = 100)');
     expect(row.adjustment?.months).toBe('mai/2024 → jul/2023');
     expect(row.adjustment?.factor).toBe('0,909091');
     expect(row.adjustment?.adjustedPrice).toContain('100,00');
@@ -305,7 +305,7 @@ describe('QuotationService', () => {
         },
       ],
     });
-    expect(labels).toEqual(['IGP-DI (08/1994 = 100)', 'INCC (08/1994 = 100)']);
+    expect(labels).toEqual(['IGP-DI (ago/1994 = 100)', 'INCC (ago/1994 = 100)']);
     expect(defaults).toEqual([true, false]);
   });
 });
