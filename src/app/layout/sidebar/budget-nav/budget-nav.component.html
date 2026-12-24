@@ -17,7 +17,7 @@
 
   @if (budget(); as budget) {
     <div class="service-tree" data-testid="budget-nav-services">
-      @for (service of budget.services; track serviceKey(service)) {
+      @for (service of servicesInOrder(budget); track serviceKey(service)) {
         <details [open]="isOpen(service)" (toggle)="onToggle(service, $event)">
           <summary [title]="service.code + ' — ' + service.description">
             <span class="ellipsis">{{ service.code }} — {{ service.description }}</span>

@@ -18,6 +18,21 @@ import { NavLinksComponent } from '../nav-links/nav-links.component';
 import { MATCH_PAGE, MATCH_PAGE_WITH_QUERY, NavGroup, NavItem } from '../sidebar-menu';
 
 /** Chave do serviço na árvore (o id; o código antes de gravar). */
+/**
+ * Serviços na ordem das telas do orçamento e do plano de trabalho: grupo a
+ * grupo, na ordem dos grupos, e os sem grupo (ou de grupo desconhecido)
+ * por último. Dentro do grupo, a ordem do budget-engine.
+ */
+export function servicesInBudgetOrder(budget: Budget): ServiceItem[] {
+  const services = budget.services ?? [];
+  const groups = budget.serviceGroups ?? [];
+  const known = new Set(groups.map((group) => group.id));
+  return [
+    ...groups.flatMap((group) => services.filter((service) => service.groupId === group.id)),
+    ...services.filter((service) => !service.groupId || !known.has(service.groupId)),
+  ];
+}
+
 export function serviceKey(service: ServiceItem): string {
   return service.id ?? `codigo:${service.code}`;
 }
@@ -63,6 +78,8 @@ export class BudgetNavComponent {
   readonly navigate = output<void>();
 
   readonly compositionMatch = MATCH_PAGE_WITH_QUERY;
+
+  readonly servicesInOrder = servicesInBudgetOrder;
 
   readonly title = computed(() => this.budget()?.description || `Orçamento ${this.budgetId()}`);
 
