@@ -54,7 +54,7 @@ describe('TeamsPageComponent', () => {
     const text = fixture.nativeElement.textContent;
     expect(text).toContain('Obras DF');
     expect(text).toContain('bia@example.com');
-    expect(text).toContain('Retirar');
+    expect(fixture.nativeElement.querySelector('button[aria-label="Retirar da equipe"] app-icon')).not.toBeNull();
     expect(text).toContain('Sair');
   });
 
