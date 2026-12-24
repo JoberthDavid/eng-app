@@ -173,7 +173,7 @@
           </div>
           @if (!readOnly) {
             <div class="form-actions">
-              <button type="button" class="danger-action delete-plan" [disabled]="saving" (click)="deletePlan()">Excluir plano</button>
+              <button type="button" class="icon-action outlined danger delete-plan" [disabled]="saving" (click)="deletePlan()" title="Excluir plano" aria-label="Excluir plano"><app-icon name="trash" /></button>
               <button type="button" class="primary-action" data-testid="save-plan-settings"
                 [disabled]="saving || planInvalid(planSettings)" (click)="savePlanSettings()">Salvar plano</button>
             </div>

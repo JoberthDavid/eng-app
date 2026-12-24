@@ -5,9 +5,7 @@
       <p>Empresas que vendem materiais. Cada uma pode ter vários locais.</p>
     </div>
     @if (canCreate && !formOpen) {
-      <button type="button" class="primary-action" data-testid="new-supplier" (click)="openNew()">
-        Novo fornecedor
-      </button>
+      <button type="button" class="icon-action outlined" data-testid="new-supplier" (click)="openNew()" title="Novo fornecedor" aria-label="Novo fornecedor"><app-icon name="plus" /></button>
     }
   </header>
 
@@ -102,8 +100,8 @@
               @if (canEdit || canDeactivate) {
                 <td class="actions">
                   @if (canEdit) {
-                    <button type="button" class="table-action" [attr.data-testid]="'edit-supplier-' + supplier.id"
-                            (click)="edit(supplier)">Editar</button>
+                    <button type="button" class="icon-action" [attr.data-testid]="'edit-supplier-' + supplier.id"
+                            (click)="edit(supplier)" title="Editar fornecedor" aria-label="Editar fornecedor"><app-icon name="edit" /></button>
                   }
                   @if (canDeactivate && supplier.active) {
                     <button type="button" class="table-action danger"

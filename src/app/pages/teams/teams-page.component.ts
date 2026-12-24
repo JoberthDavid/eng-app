@@ -12,6 +12,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { Team, TeamService } from '../../services/team.service';
 import { ConfirmDialogService } from '../../core/dialog/confirm-dialog.service';
 import { refreshView } from '../../core/view/refresh-view';
+import { IconComponent } from '../../components/icon/icon.component';
 
 /**
  * Equipes do usuário (/equipes). Qualquer usuário cria uma equipe e entra
@@ -20,7 +21,7 @@ import { refreshView } from '../../core/view/refresh-view';
  */
 @Component({
   selector: 'app-teams-page',
-  imports: [FormsModule],
+  imports: [IconComponent, FormsModule],
   templateUrl: './teams-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './teams-page.component.scss',

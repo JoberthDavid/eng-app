@@ -190,10 +190,8 @@
                 </td>
                 @if (canEdit) {
                   <td class="actions">
-                    <button type="button" class="table-action danger" (click)="removeItem(item)"
-                            [attr.aria-label]="'Remover ' + item.code">
-                      Remover
-                    </button>
+                    <button type="button" class="icon-action danger" (click)="removeItem(item)"
+                            [attr.aria-label]="'Remover ' + item.code" title="Remover"><app-icon name="trash" /></button>
                   </td>
                 }
               </tr>
@@ -218,9 +216,7 @@
 
         @if (canEdit) {
           <footer class="editor-actions">
-            <button type="button" class="secondary-action" (click)="addItem()" data-testid="structure-add-item">
-              Incluir item
-            </button>
+            <button type="button" class="icon-action outlined" (click)="addItem()" data-testid="structure-add-item" title="Incluir item" aria-label="Incluir item"><app-icon name="plus" /></button>
             @if (invalidReason) {
               <span class="muted" data-testid="structure-invalid">{{ invalidReason }}</span>
             }

@@ -18,6 +18,7 @@ import {
   ApiReportSection,
 } from '../../core/integrations/budget/budget-api.models';
 import { BudgetApiService } from '../../core/integrations/budget/budget-api.service';
+import { IconComponent } from '../../components/icon/icon.component';
 
 /** Seções que sempre saem (resumo e planilha do orçamento). */
 export const FIXED_SECTIONS = ['summary', 'spreadsheet'];
@@ -58,7 +59,7 @@ export function fileBlob(file: ApiReportFile): Blob {
  */
 @Component({
   selector: 'app-budget-reports-page',
-  imports: [DatePipe],
+  imports: [IconComponent, DatePipe],
   templateUrl: './budget-reports-page.component.html',
   styleUrl: './budget-reports-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

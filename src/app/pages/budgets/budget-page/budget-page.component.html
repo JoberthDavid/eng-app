@@ -37,12 +37,10 @@
         @if (canEdit) {
           <button
             type="button"
-            class="secondary-action"
+            class="icon-action outlined"
             [disabled]="isSavingBudget"
             (click)="openEditBudget()"
-          >
-            Editar dados
-          </button>
+           title="Editar dados do orçamento" aria-label="Editar dados do orçamento"><app-icon name="edit" /></button>
         }
 
         @for (status of nextStatuses; track status) {
@@ -61,12 +59,10 @@
           <span class="action-divider" aria-hidden="true"></span>
           <button
             type="button"
-            class="danger-action"
+            class="icon-action outlined danger"
             [disabled]="isSavingBudget"
             (click)="deleteBudget()"
-          >
-            Excluir orçamento
-          </button>
+           title="Excluir orçamento" aria-label="Excluir orçamento"><app-icon name="trash" /></button>
         }
 
       </div>

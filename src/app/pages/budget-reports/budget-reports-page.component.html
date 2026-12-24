@@ -122,12 +122,10 @@
                     @if (report.status === 'DONE' || report.status === 'FAILED') {
                       <button
                         type="button"
-                        class="danger-action"
+                        class="icon-action danger"
                         [attr.data-testid]="'delete-' + report.id"
                         (click)="remove(report)"
-                      >
-                        Excluir
-                      </button>
+                       title="Excluir" aria-label="Excluir"><app-icon name="trash" /></button>
                     }
                     </div>
                   </td>

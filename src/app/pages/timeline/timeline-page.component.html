@@ -156,12 +156,10 @@
               @if (schedule) {
                 <button
                   type="button"
-                  class="danger-action"
+                  class="icon-action outlined danger"
                   [disabled]="saving"
                   (click)="deleteSchedule()"
-                >
-                  Excluir cronograma
-                </button>
+                 title="Excluir cronograma" aria-label="Excluir cronograma"><app-icon name="trash" /></button>
               }
               <button type="submit" class="primary-action" [disabled]="saving || editing">
                 {{ schedule ? 'Aplicar configuração' : 'Criar cronograma' }}
@@ -265,9 +263,7 @@
                   Salvar distribuição
                 </button>
               } @else {
-                <button type="button" class="secondary-action edit-distribution" (click)="startEditing()">
-                  Editar distribuição
-                </button>
+                <button type="button" class="icon-action outlined edit-distribution" (click)="startEditing()" title="Editar distribuição" aria-label="Editar distribuição"><app-icon name="edit" /></button>
               }
             </div>
           }

@@ -38,10 +38,11 @@ import { formatNumber } from '../../../core/format/format';
 import { BdiQuotaTableComponent } from './quota-table/bdi-quota-table.component';
 import { BdiResultComponent } from './result/bdi-result.component';
 import { refreshView } from '../../../core/view/refresh-view';
+import { IconComponent } from '../../../components/icon/icon.component';
 
 @Component({
   selector: 'app-bdi-page',
-  imports: [FormsModule, BdiQuotaTableComponent, BdiResultComponent],
+  imports: [IconComponent, FormsModule, BdiQuotaTableComponent, BdiResultComponent],
   templateUrl: './bdi-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './bdi-page.component.scss',

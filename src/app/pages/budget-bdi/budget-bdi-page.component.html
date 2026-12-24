@@ -79,13 +79,11 @@
             </button>
 
             <a
-              class="secondary-action"
+              class="icon-action outlined"
               [routerLink]="['/bdi']"
               [queryParams]="{ novo: 1, orcamento: budget.id }"
               title="Cadastrar um BDI e voltar a este orçamento"
-            >
-              + Novo BDI
-            </a>
+             aria-label="Novo BDI"><app-icon name="plus" /></a>
 
           </div>
 
@@ -134,13 +132,11 @@
                 <td class="col-actions">
                   @if (canEdit) {
                     <a
-                      class="table-action"
+                      class="icon-action"
                       [routerLink]="['/bdi', link.bdiId]"
                       [queryParams]="{ orcamento: budget.id }"
                       title="Editar o BDI e voltar a este orçamento"
-                    >
-                      Editar
-                    </a>
+                     aria-label="Editar BDI"><app-icon name="edit" /></a>
 
                     <button
                       type="button"

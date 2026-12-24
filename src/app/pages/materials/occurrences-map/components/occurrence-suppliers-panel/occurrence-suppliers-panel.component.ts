@@ -22,6 +22,7 @@ import { OccurrenceService } from '../../../../../services/occurrence.service';
 import { ConfirmDialogService } from '../../../../../core/dialog/confirm-dialog.service';
 import { apiErrorMessage } from '../../../../../core/api/api-error';
 import { refreshView } from '../../../../../core/view/refresh-view';
+import { IconComponent } from '../../../../../components/icon/icon.component';
 
 /**
  * Fornecedores de materiais (UC15): lista, cadastro, edição e
@@ -30,7 +31,7 @@ import { refreshView } from '../../../../../core/view/refresh-view';
  */
 @Component({
   selector: 'app-occurrence-suppliers-panel',
-  imports: [ReactiveFormsModule],
+  imports: [IconComponent, ReactiveFormsModule],
   templateUrl: './occurrence-suppliers-panel.component.html',
   styleUrl: './occurrence-suppliers-panel.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

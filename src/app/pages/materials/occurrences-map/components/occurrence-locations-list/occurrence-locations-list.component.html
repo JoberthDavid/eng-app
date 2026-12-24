@@ -235,12 +235,10 @@
                 @if (canEdit) {
                   <button
                     type="button"
-                    class="secondary-action button-small"
+                    class="icon-action outlined"
                     [attr.data-testid]="'edit-location-' + location.id"
                     (click)="editLocation.emit(location); $event.stopPropagation()"
-                  >
-                    Editar
-                  </button>
+                   title="Editar local" aria-label="Editar local"><app-icon name="edit" /></button>
                 }
                 @if (canDeactivate) {
                   <button

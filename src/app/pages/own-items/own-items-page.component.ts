@@ -18,6 +18,7 @@ import { formatNumber, normalizeDecimal } from '../../core/format/format';
 import { ApiOwnItem, ApiOwnItemKind } from '../../core/integrations/budget/budget-api.models';
 import { BudgetApiService } from '../../core/integrations/budget/budget-api.service';
 import { refreshView } from '../../core/view/refresh-view';
+import { IconComponent } from '../../components/icon/icon.component';
 
 export const OWN_KIND_LABELS: Record<ApiOwnItemKind, string> = {
   MA: 'Material',
@@ -47,7 +48,7 @@ interface Draft {
  */
 @Component({
   selector: 'app-own-items-page',
-  imports: [FormsModule, RouterLink],
+  imports: [IconComponent, FormsModule, RouterLink],
   templateUrl: './own-items-page.component.html',
   styleUrl: './own-items-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -35,6 +35,7 @@ import { TimelineCurveComponent } from './timeline-curve/timeline-curve.componen
 import { formatMonthYear } from '../../core/format/format';
 import { ConfirmDialogService } from '../../core/dialog/confirm-dialog.service';
 import { refreshView } from '../../core/view/refresh-view';
+import { IconComponent } from '../../components/icon/icon.component';
 
 const MAX_DURATION = 120;
 
@@ -58,7 +59,7 @@ function nextMonth(): string {
 
 @Component({
   selector: 'app-timeline-page',
-  imports: [RouterLink, ReactiveFormsModule, TimelineCurveComponent],
+  imports: [IconComponent, RouterLink, ReactiveFormsModule, TimelineCurveComponent],
   templateUrl: './timeline-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './timeline-page.component.scss',

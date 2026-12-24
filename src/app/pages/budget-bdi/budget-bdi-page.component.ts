@@ -17,6 +17,7 @@ import { BdiService } from '../../services/bdi.service';
 import { ProjectService } from '../../services/project.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { refreshView } from '../../core/view/refresh-view';
+import { IconComponent } from '../../components/icon/icon.component';
 
 /**
  * BDIs do orçamento (orcamentos/:budgetId/bdi, item BDI do menu lateral):
@@ -25,7 +26,7 @@ import { refreshView } from '../../core/view/refresh-view';
  */
 @Component({
   selector: 'app-budget-bdi-page',
-  imports: [RouterLink, ReactiveFormsModule],
+  imports: [IconComponent, RouterLink, ReactiveFormsModule],
   templateUrl: './budget-bdi-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './budget-bdi-page.component.scss',

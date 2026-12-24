@@ -28,6 +28,7 @@ import {
   LocationMaterialChoice,
   OccurrenceLocationFormComponent,
 } from '../../occurrences-map/components/occurrence-location-form/occurrence-location-form.component';
+import { IconComponent } from '../../../../components/icon/icon.component';
 
 /**
  * UC17: cadastrar fornecedor e local sem sair da cotação.
@@ -39,7 +40,7 @@ import {
  */
 @Component({
   selector: 'app-quotation-new-location',
-  imports: [ReactiveFormsModule, RouterLink, OccurrenceLocationFormComponent],
+  imports: [IconComponent, ReactiveFormsModule, RouterLink, OccurrenceLocationFormComponent],
   templateUrl: './quotation-new-location.component.html',
   styleUrl: './quotation-new-location.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

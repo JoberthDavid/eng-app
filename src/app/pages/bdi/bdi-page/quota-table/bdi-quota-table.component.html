@@ -107,13 +107,11 @@
               <td class="quota-actions">
                 <button
                   type="button"
-                  class="danger-action button-small"
+                  class="icon-action danger"
                   (click)="removed.emit(i)"
                   [disabled]="saving()"
                   [attr.aria-label]="'Remover parcela ' + row.description"
-                >
-                  Remover
-                </button>
+                 title="Remover"><app-icon name="trash" /></button>
               </td>
             }
           </tr>

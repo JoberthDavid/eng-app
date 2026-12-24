@@ -62,6 +62,7 @@ import { BudgetApiService } from '../../../core/integrations/budget/budget-api.s
 import { refreshView } from '../../../core/view/refresh-view';
 import { SupplierLocation } from '../../../models/occurrence.models';
 import { QuotationNewLocationComponent } from './new-location/quotation-new-location.component';
+import { IconComponent } from '../../../components/icon/icon.component';
 
 /** Material escolhido no formulário (catálogo SICRO do pricebook). */
 interface MaterialChoice {
@@ -134,7 +135,7 @@ export function normalizePrice(value: string): string {
  */
 @Component({
   selector: 'app-materials-quotation-page',
-  imports: [NgTemplateOutlet, ReactiveFormsModule, RouterLink, QuotationNewLocationComponent],
+  imports: [IconComponent, NgTemplateOutlet, ReactiveFormsModule, RouterLink, QuotationNewLocationComponent],
   templateUrl: './materials-quotation-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './materials-quotation-page.component.scss',

@@ -18,6 +18,7 @@ import {
   groupAfterCode,
   isTransportGroup,
 } from '../../../components/composition-structure-editor/structure-editing';
+import { IconComponent } from '../../../components/icon/icon.component';
 
 /** Linha da composição própria em edição. */
 interface Row {
@@ -48,7 +49,7 @@ function editable(value: string | null): string {
  */
 @Component({
   selector: 'app-own-composition-page',
-  imports: [FormsModule],
+  imports: [IconComponent, FormsModule],
   templateUrl: './own-composition-page.component.html',
   styleUrl: './own-composition-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

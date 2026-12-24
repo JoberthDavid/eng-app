@@ -15,10 +15,8 @@
     </div>
 
     @if (canCreateLocation && !locationForm) {
-      <button type="button" class="primary-action" data-testid="new-location"
-              (click)="openLocationForm()">
-        Novo local
-      </button>
+      <button type="button" class="icon-action outlined" data-testid="new-location"
+              (click)="openLocationForm()" title="Novo local" aria-label="Novo local"><app-icon name="plus" /></button>
     }
   </header>
 

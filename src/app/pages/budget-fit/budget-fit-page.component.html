@@ -200,8 +200,8 @@
                   <td class="numeric nowrap"><strong>{{ saved ? percent(saved.weighted_fit) : '—' }}</strong></td>
                   @if (!readOnly) {
                     <td class="actions">
-                      <button type="button" class="table-action" [attr.data-testid]="'remove-stretch-' + i"
-                              (click)="removeStretch(i)">Remover</button>
+                      <button type="button" class="icon-action danger" [attr.data-testid]="'remove-stretch-' + i"
+                              (click)="removeStretch(i)" title="Remover trecho" aria-label="Remover trecho"><app-icon name="trash" /></button>
                     </td>
                   }
                 </tr>
@@ -289,8 +289,8 @@
                   <td class="numeric nowrap"><strong>{{ saved ? percent(saved.interference) : '—' }}</strong></td>
                   @if (!readOnly) {
                     <td class="actions">
-                      <button type="button" class="table-action" [attr.data-testid]="'remove-urban-center-' + i"
-                              (click)="removeUrbanCenter(i)">Remover</button>
+                      <button type="button" class="icon-action danger" [attr.data-testid]="'remove-urban-center-' + i"
+                              (click)="removeUrbanCenter(i)" title="Remover centro urbano" aria-label="Remover centro urbano"><app-icon name="trash" /></button>
                     </td>
                   }
                 </tr>

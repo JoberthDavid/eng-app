@@ -182,8 +182,8 @@
                         {{ item.active ? 'Inativar' : 'Reativar' }}
                       </button>
                       @if (!item.in_use) {
-                        <button type="button" class="table-action danger" [disabled]="saving" (click)="remove(item)"
-                                [attr.data-testid]="'own-remove-' + item.code">Excluir</button>
+                        <button type="button" class="icon-action danger" [disabled]="saving" (click)="remove(item)"
+                                [attr.data-testid]="'own-remove-' + item.code" title="Excluir" aria-label="Excluir"><app-icon name="trash" /></button>
                       }
                     }
                   </td>

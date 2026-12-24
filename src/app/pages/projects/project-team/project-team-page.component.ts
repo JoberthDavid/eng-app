@@ -18,6 +18,7 @@ import { ProjectService } from '../../../services/project.service';
 import { Team, TeamService } from '../../../services/team.service';
 import { ConfirmDialogService } from '../../../core/dialog/confirm-dialog.service';
 import { refreshView } from '../../../core/view/refresh-view';
+import { IconComponent } from '../../../components/icon/icon.component';
 
 /**
  * Equipe do projeto (/projetos/:id/equipe): qual equipe é dona do projeto
@@ -26,7 +27,7 @@ import { refreshView } from '../../../core/view/refresh-view';
  */
 @Component({
   selector: 'app-project-team-page',
-  imports: [FormsModule, RouterLink],
+  imports: [IconComponent, FormsModule, RouterLink],
   templateUrl: './project-team-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../../teams/teams-page.component.scss',

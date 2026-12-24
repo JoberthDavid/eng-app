@@ -9,6 +9,7 @@ import { FormsModule } from '@angular/forms';
 
 import { BdiGroupTotal, BdiRow } from '../../../../models/bdi.model';
 import { formatNumber } from '../../../../core/format/format';
+import { IconComponent } from '../../../../components/icon/icon.component';
 
 /**
  * Tabela das parcelas do BDI: edição de cada parcela, totais por grupo e
@@ -17,7 +18,7 @@ import { formatNumber } from '../../../../core/format/format';
  */
 @Component({
   selector: 'app-bdi-quota-table',
-  imports: [FormsModule],
+  imports: [IconComponent, FormsModule],
   templateUrl: './bdi-quota-table.component.html',
   styleUrl: './bdi-quota-table.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

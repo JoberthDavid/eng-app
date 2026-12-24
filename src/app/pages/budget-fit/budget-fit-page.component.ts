@@ -18,6 +18,7 @@ import { BudgetApiService } from '../../core/integrations/budget/budget-api.serv
 import { formatNumber, formatPercent } from '../../core/format/format';
 import { refreshView } from '../../core/view/refresh-view';
 import { decimalValue } from '../budget-mobilization/budget-mobilization-page.component';
+import { IconComponent } from '../../components/icon/icon.component';
 
 export interface StretchDraft {
   snv: string;
@@ -75,7 +76,7 @@ const URBAN_FACTOR_MAX_PERCENT = 5;
  */
 @Component({
   selector: 'app-budget-fit-page',
-  imports: [RouterLink, FormsModule],
+  imports: [IconComponent, RouterLink, FormsModule],
   templateUrl: './budget-fit-page.component.html',
   styleUrl: './budget-fit-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

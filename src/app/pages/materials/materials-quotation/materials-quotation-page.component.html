@@ -14,7 +14,7 @@
 
     <div class="header-actions">
       @if (!formOpen && canCreate) {
-        <button type="button" class="primary-action" (click)="openForm()" data-testid="new-quotation">Nova cotação</button>
+        <button type="button" class="icon-action outlined" (click)="openForm()" data-testid="new-quotation" title="Nova cotação" aria-label="Nova cotação"><app-icon name="plus" /></button>
       }
     </div>
   </header>
@@ -171,10 +171,8 @@
             <span class="field-error">Escolha o local de fornecimento.</span>
           }
           @if (canCreateLocation && !newLocationOpen) {
-            <button type="button" class="secondary-action button-small new-location-button"
-                    data-testid="quotation-new-location-button" (click)="openNewLocation()">
-              Novo fornecedor / local
-            </button>
+            <button type="button" class="icon-action outlined new-location-button"
+                    data-testid="quotation-new-location-button" (click)="openNewLocation()" title="Novo fornecedor / local" aria-label="Novo fornecedor / local"><app-icon name="plus" /></button>
           }
           @if (!locations.length && !optionsError) {
             <small class="field-hint">
@@ -397,9 +395,7 @@
                     <button type="button" class="secondary-action button-small" (click)="openFreight(link)">
                       Frete
                     </button>
-                    <button type="button" class="secondary-action button-small" (click)="removeFromBudget(link.id)">
-                      Remover
-                    </button>
+                    <button type="button" class="icon-action danger" (click)="removeFromBudget(link.id)" title="Remover" aria-label="Remover"><app-icon name="trash" /></button>
                   }
                 </td>
               </tr>
@@ -563,9 +559,7 @@
                   </button>
                 }
                 @if (!row.inUse && canDelete) {
-                  <button type="button" class="danger-action button-small" (click)="remove(row)">
-                    Excluir
-                  </button>
+                  <button type="button" class="icon-action danger" (click)="remove(row)" title="Excluir" aria-label="Excluir"><app-icon name="trash" /></button>
                 }
               </td>
             </tr>

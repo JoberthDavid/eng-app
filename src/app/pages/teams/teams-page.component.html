@@ -56,9 +56,7 @@
           <h2>{{ team.name }}</h2>
         </div>
         @if (team.is_admin) {
-          <button type="button" class="danger-action" [disabled]="saving" (click)="removeTeam(team)">
-            Apagar equipe
-          </button>
+          <button type="button" class="icon-action outlined danger" [disabled]="saving" (click)="removeTeam(team)" title="Apagar equipe" aria-label="Apagar equipe"><app-icon name="trash" /></button>
         }
       </header>
 
@@ -87,9 +85,7 @@
                       Sair
                     </button>
                   } @else if (team.is_admin) {
-                    <button type="button" class="table-action" [disabled]="saving" (click)="removeMember(team, member.user_id)">
-                      Retirar
-                    </button>
+                    <button type="button" class="icon-action danger" [disabled]="saving" (click)="removeMember(team, member.user_id)" title="Retirar da equipe" aria-label="Retirar da equipe"><app-icon name="trash" /></button>
                   }
                 </td>
               </tr>

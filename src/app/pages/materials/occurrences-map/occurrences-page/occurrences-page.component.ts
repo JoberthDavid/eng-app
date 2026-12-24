@@ -33,10 +33,11 @@ import {
   OccurrenceLocationFilters,
 } from '../components/occurrence-locations-list/occurrence-locations-list.component';
 import { refreshView } from '../../../../core/view/refresh-view';
+import { IconComponent } from '../../../../components/icon/icon.component';
 
 @Component({
   selector: 'app-occurrences-page',
-  imports: [
+  imports: [IconComponent, 
     OccurrencesMapComponent,
     OccurrenceLocationsListComponent,
     OccurrenceLocationFormComponent,

@@ -16,6 +16,7 @@ import {
   OccurrenceSupplier,
   SupplierLocation,
 } from '../../../../../models/occurrence.models';
+import { IconComponent } from '../../../../../components/icon/icon.component';
 
 export interface OccurrenceLocationFilters {
   searchTerm: string;
@@ -29,7 +30,7 @@ export interface OccurrenceLocationFilters {
 
 @Component({
   selector: 'app-occurrence-locations-list',
-  imports: [FormsModule],
+  imports: [IconComponent, FormsModule],
   templateUrl: './occurrence-locations-list.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './occurrence-locations-list.component.scss',

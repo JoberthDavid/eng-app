@@ -35,6 +35,7 @@ import {
   isTransportGroup,
   sameNumber,
 } from './structure-editing';
+import { IconComponent } from '../icon/icon.component';
 
 /**
  * Estrutura da composição no orçamento (13, passo 2), editada na própria
@@ -48,7 +49,7 @@ import {
  */
 @Component({
   selector: 'app-composition-structure-editor',
-  imports: [FormsModule],
+  imports: [IconComponent, FormsModule],
   templateUrl: './composition-structure-editor.component.html',
   styleUrl: './composition-structure-editor.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

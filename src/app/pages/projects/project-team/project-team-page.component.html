@@ -111,12 +111,10 @@
                     } @else if (team.is_admin) {
                       <button
                         type="button"
-                        class="table-action"
+                        class="icon-action danger"
                         [disabled]="saving()"
                         (click)="removeMember(team, member.user_id)"
-                      >
-                        Retirar
-                      </button>
+                       title="Retirar da equipe" aria-label="Retirar da equipe"><app-icon name="trash" /></button>
                     }
                   </td>
                 </tr>

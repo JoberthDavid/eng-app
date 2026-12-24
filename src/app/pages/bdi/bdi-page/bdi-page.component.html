@@ -17,25 +17,21 @@
         @if (canCreate) {
           <button
             type="button"
-            class="primary-action"
+            class="icon-action outlined"
             data-testid="new-bdi"
             (click)="novoBdi()"
-          >
-            Novo
-          </button>
+           title="Novo BDI" aria-label="Novo BDI"><app-icon name="plus" /></button>
         }
         @if (selectedBdi && canUpdate) {
           <button
             type="button"
-            class="secondary-action"
+            class="icon-action outlined"
             (click)="
               router.navigate(['/bdi', selectedBdi.id], {
                 queryParamsHandling: 'preserve',
               })
             "
-          >
-            Editar
-          </button>
+           title="Editar BDI" aria-label="Editar BDI"><app-icon name="edit" /></button>
         }
       }
 
@@ -52,12 +48,10 @@
         </button>
         <button
           type="button"
-          class="secondary-action"
+          class="icon-action outlined"
           (click)="addQuota()"
           [disabled]="isSaving"
-        >
-          Adicionar parcela
-        </button>
+         title="Adicionar parcela" aria-label="Adicionar parcela"><app-icon name="plus" /></button>
         @if (isCreating) {
           <button
             type="button"
@@ -198,13 +192,11 @@
               </select>
               <button
                 type="button"
-                class="secondary-action"
+                class="icon-action outlined"
                 (click)="startNewMethod()"
                 [disabled]="isSaving"
                 title="Cadastrar um novo método de BDI"
-              >
-                + Novo método
-              </button>
+               aria-label="Novo método"><app-icon name="plus" /></button>
             </div>
           } @else {
             <div class="inline-control">
