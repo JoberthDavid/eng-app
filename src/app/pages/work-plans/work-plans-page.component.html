@@ -209,8 +209,10 @@
           </div>
           @if (!readOnly) {
             <div class="section-actions">
-              <button type="button" class="secondary-action" data-testid="new-group" (click)="openGroupForm()">+ Grupo</button>
-              <button type="button" class="secondary-action" data-testid="new-service" (click)="openServiceForm()">+ Serviço</button>
+              <button type="button" class="icon-action outlined" data-testid="new-group" (click)="openGroupForm()"
+                title="Novo grupo" aria-label="Novo grupo"><app-icon name="folder-plus" /></button>
+              <button type="button" class="icon-action outlined" data-testid="new-service" (click)="openServiceForm()"
+                title="Novo serviço" aria-label="Novo serviço"><app-icon name="list-plus" /></button>
             </div>
           }
         </div>
@@ -297,8 +299,10 @@
                 <input class="cell-input code-input" name="edit-code" aria-label="Código do grupo" [(ngModel)]="groupEdit.code" />
                 <input class="cell-input" name="edit-description" aria-label="Descrição do grupo" [(ngModel)]="groupEdit.description" />
                 <input class="cell-input number-input" name="edit-position" type="number" aria-label="Ordem do grupo" [(ngModel)]="groupEdit.position" />
-                <button type="button" class="table-action" [disabled]="saving" (click)="saveGroup()">Salvar</button>
-                <button type="button" class="table-action" (click)="editingGroupId = null">Cancelar</button>
+                <button type="button" class="icon-action" [disabled]="saving" (click)="saveGroup()"
+                  title="Salvar grupo" aria-label="Salvar grupo"><app-icon name="check" /></button>
+                <button type="button" class="icon-action" (click)="editingGroupId = null"
+                  title="Cancelar" aria-label="Cancelar edição do grupo"><app-icon name="close" /></button>
               } @else {
                 <h3>
                   @if (section.group) {
@@ -309,12 +313,14 @@
                 </h3>
                 <span class="muted">{{ sectionPlanned(section) }} de {{ section.services.length }} serviço(s) especificados</span>
                 @if (section.group && !readOnly) {
-                  <button type="button" class="table-action" (click)="openServiceForm(section.group.id)"
-                    [attr.aria-label]="'Incluir serviço no grupo ' + section.group.code">+ Serviço</button>
-                  <button type="button" class="table-action" (click)="editGroup(section.group)"
-                    [attr.aria-label]="'Editar grupo ' + section.group.code">Editar</button>
-                  <button type="button" class="table-action danger" (click)="deleteGroup(section.group)"
-                    [attr.aria-label]="'Excluir grupo ' + section.group.code">Excluir</button>
+                  <span class="icon-actions">
+                    <button type="button" class="icon-action" (click)="openServiceForm(section.group.id)" title="Incluir serviço no grupo"
+                      [attr.aria-label]="'Incluir serviço no grupo ' + section.group.code"><app-icon name="list-plus" /></button>
+                    <button type="button" class="icon-action" (click)="editGroup(section.group)" title="Editar grupo"
+                      [attr.aria-label]="'Editar grupo ' + section.group.code"><app-icon name="edit" /></button>
+                    <button type="button" class="icon-action danger" (click)="deleteGroup(section.group)" title="Excluir grupo"
+                      [attr.aria-label]="'Excluir grupo ' + section.group.code"><app-icon name="trash" /></button>
+                  </span>
                 }
               }
             </div>
@@ -336,7 +342,7 @@
                     <th scope="col">Unidade</th>
                     <th scope="col" class="numeric">Preço unitário</th>
                     <th scope="col" class="numeric">Preço total</th>
-                    <th scope="col">Justificativa</th>
+                    <th scope="col" class="justification-cell">Justificativa</th>
                     @if (!readOnly) {
                       <th scope="col">Estrutura</th>
                     }
@@ -429,9 +435,14 @@
                         <td class="numeric" [attr.data-testid]="'total-price-' + service.code">
                           <strong>{{ money(serviceTotal(service)) }}</strong>
                         </td>
-                        <td>
-                          <input class="cell-input" [name]="'just-' + service.id" [(ngModel)]="row.justification"
-                            [disabled]="!editable" (ngModelChange)="touch()" />
+                        <td class="justification-cell">
+                          <button type="button" class="icon-action" [class.is-set]="!!row.justification.trim()"
+                            (click)="openJustification(service)"
+                            [title]="row.justification.trim() || (editable ? 'Inserir justificativa' : 'Sem justificativa')"
+                            [attr.aria-label]="'Justificativa do serviço ' + service.code"
+                            [attr.data-testid]="'justification-' + service.code">
+                            <app-icon [name]="row.justification.trim() ? 'note-filled' : 'note'" />
+                          </button>
                         </td>
                       @if (!readOnly) {
                         <td>
@@ -446,18 +457,21 @@
                           </select>
                           @if (editsStructure) {
                             @if (editingServiceId === service.id) {
-                              <button type="button" class="table-action" [disabled]="saving" (click)="saveService(service)"
-                                [attr.data-testid]="'save-service-' + service.code">Salvar</button>
-                              <button type="button" class="table-action" (click)="editingServiceId = null">Cancelar</button>
+                              <button type="button" class="icon-action" [disabled]="saving" (click)="saveService(service)"
+                                title="Salvar serviço" [attr.aria-label]="'Salvar serviço ' + service.code"
+                                [attr.data-testid]="'save-service-' + service.code"><app-icon name="check" /></button>
+                              <button type="button" class="icon-action" (click)="editingServiceId = null"
+                                title="Cancelar" aria-label="Cancelar edição do serviço"><app-icon name="close" /></button>
                             } @else {
-                              <button type="button" class="table-action" (click)="openAddComposition(service)"
-                                [attr.data-testid]="'add-composition-' + service.code">+ Composição</button>
-                              <button type="button" class="table-action" (click)="editService(service)"
-                                [attr.aria-label]="'Editar serviço ' + service.code"
-                                [attr.data-testid]="'edit-service-' + service.code">Editar</button>
-                              <button type="button" class="table-action danger" [disabled]="saving" (click)="deleteService(service)"
-                                [attr.aria-label]="'Excluir serviço ' + service.code"
-                                [attr.data-testid]="'delete-service-' + service.code">Excluir</button>
+                              <button type="button" class="icon-action" (click)="openAddComposition(service)"
+                                title="Incluir composição" [attr.aria-label]="'Incluir composição no serviço ' + service.code"
+                                [attr.data-testid]="'add-composition-' + service.code"><app-icon name="layers-plus" /></button>
+                              <button type="button" class="icon-action" (click)="editService(service)"
+                                title="Editar serviço" [attr.aria-label]="'Editar serviço ' + service.code"
+                                [attr.data-testid]="'edit-service-' + service.code"><app-icon name="edit" /></button>
+                              <button type="button" class="icon-action danger" [disabled]="saving" (click)="deleteService(service)"
+                                title="Excluir serviço" [attr.aria-label]="'Excluir serviço ' + service.code"
+                                [attr.data-testid]="'delete-service-' + service.code"><app-icon name="trash" /></button>
                             }
                           }
                           </div>
@@ -481,7 +495,11 @@
                           <td></td>
                           <td></td>
                           <td colspan="3" class="composition-label">
-                            ↳ <span [attr.data-testid]="'composition-label-' + composition.id">{{ compositionLabel(composition.composition_id) }}</span>
+                            ↳ <span [attr.data-testid]="'composition-label-' + composition.id"><a
+                                [routerLink]="['/orcamentos', budgetId, 'composicoes', composition.composition_id]"
+                                [queryParams]="{ servico: service.id }"
+                                [title]="'Detalhamento da composição ' + composition.composition_id"
+                                [attr.data-testid]="'composition-link-' + composition.id">{{ composition.composition_id }}</a>@if (compositionDescription(composition.composition_id); as description) { — {{ description }}}</span>
                           </td>
                           <td class="numeric" [attr.data-testid]="'composition-factor-' + composition.id">{{ number(composition.factor, 10, 10) }}</td>
                           <td class="numeric">{{ sectionRowSpecified(row) ? number(compositionQuantity(service.id, composition.factor), 3, 3) : '—' }}</td>
@@ -492,7 +510,16 @@
                           <td class="numeric" [attr.data-testid]="'composition-total-' + composition.id">
                             {{ sectionRowSpecified(row) ? money(compositionTotal(service.id, index, composition)) : '—' }}
                           </td>
-                          <td></td>
+                          <td class="justification-cell">
+                            @let compositionNote = compositionJustification(row, composition.id);
+                            <button type="button" class="icon-action" [class.is-set]="!!compositionNote"
+                              (click)="openJustification(service, composition)"
+                              [title]="compositionNote || (editable ? 'Inserir justificativa' : 'Sem justificativa')"
+                              [attr.aria-label]="'Justificativa da composição ' + composition.composition_id"
+                              [attr.data-testid]="'composition-justification-' + composition.id">
+                              <app-icon [name]="compositionNote ? 'note-filled' : 'note'" />
+                            </button>
+                          </td>
                           @if (!readOnly) {
                             <td>
                               @if (editsStructure) {
@@ -508,17 +535,19 @@
                                         <option [value]="link.id">{{ link.name }}</option>
                                       }
                                     </select>
-                                    <button type="button" class="table-action" [disabled]="saving" (click)="saveComposition(service)"
-                                      [attr.data-testid]="'save-composition-' + composition.id">Salvar</button>
-                                    <button type="button" class="table-action" (click)="editingCompositionId = null">Cancelar</button>
+                                    <button type="button" class="icon-action" [disabled]="saving" (click)="saveComposition(service)"
+                                      title="Salvar composição" [attr.aria-label]="'Salvar composição ' + composition.composition_id"
+                                      [attr.data-testid]="'save-composition-' + composition.id"><app-icon name="check" /></button>
+                                    <button type="button" class="icon-action" (click)="editingCompositionId = null"
+                                      title="Cancelar" aria-label="Cancelar edição da composição"><app-icon name="close" /></button>
                                   } @else {
-                                    <button type="button" class="table-action" (click)="editComposition(service, composition.id)"
-                                      [attr.aria-label]="'Editar composição ' + composition.composition_id"
-                                      [attr.data-testid]="'edit-composition-' + composition.id">Editar</button>
-                                    <button type="button" class="table-action danger" [disabled]="saving"
+                                    <button type="button" class="icon-action" (click)="editComposition(service, composition.id)"
+                                      title="Editar composição" [attr.aria-label]="'Editar composição ' + composition.composition_id"
+                                      [attr.data-testid]="'edit-composition-' + composition.id"><app-icon name="edit" /></button>
+                                    <button type="button" class="icon-action danger" [disabled]="saving"
                                       (click)="removeComposition(service, composition.id)"
-                                      [attr.aria-label]="'Remover composição ' + composition.composition_id"
-                                      [attr.data-testid]="'remove-composition-' + composition.id">Remover</button>
+                                      title="Remover composição" [attr.aria-label]="'Remover composição ' + composition.composition_id"
+                                      [attr.data-testid]="'remove-composition-' + composition.id"><app-icon name="trash" /></button>
                                   }
                                 </div>
                               }
@@ -611,3 +640,26 @@
 
   </div>
 }
+
+<!-- Justificativa do serviço ou da composição no plano -->
+<dialog #justificationDialog class="justification-dialog" aria-labelledby="justification-title"
+  data-testid="justification-dialog" (cancel)="closeJustification($event)">
+  @if (justificationTarget; as target) {
+    <div class="justification-body">
+      <h2 id="justification-title">Justificativa</h2>
+      <p class="muted">{{ target.label }}</p>
+      <textarea name="justification-text" rows="8" [(ngModel)]="justificationText" [readonly]="!editable"
+        aria-labelledby="justification-title" data-testid="justification-text"
+        [placeholder]="editable ? 'Descreva o motivo desta especificação no plano.' : ''"></textarea>
+      @if (editable) {
+        <p class="muted">A justificativa é gravada com as especificações (Calcular e gravar).</p>
+      }
+      <div class="dialog-actions">
+        <button type="button" class="secondary-action" (click)="closeJustification()">{{ editable ? 'Cancelar' : 'Fechar' }}</button>
+        @if (editable) {
+          <button type="button" class="primary-action" data-testid="justification-apply" (click)="applyJustification()">Aplicar</button>
+        }
+      </div>
+    </div>
+  }
+</dialog>

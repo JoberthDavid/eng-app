@@ -146,3 +146,48 @@
     transition: none;
   }
 }
+
+/* Ação só com ícone (o nome vai em aria-label e title) */
+.icon-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-link);
+  cursor: pointer;
+  flex: none;
+
+  &:hover:not(:disabled) {
+    border-color: var(--color-border);
+    background: var(--color-surface-hover);
+  }
+
+  &:disabled {
+    color: var(--color-text-muted);
+    cursor: not-allowed;
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  &.danger {
+    color: var(--color-danger-text);
+  }
+
+  &.outlined {
+    border-color: var(--color-border);
+    width: 34px;
+    height: 34px;
+  }
+
+  /* Com conteúdo (ex.: justificativa preenchida): ícone cheio na cor da marca */
+  &.is-set {
+    color: var(--color-link);
+  }
+}

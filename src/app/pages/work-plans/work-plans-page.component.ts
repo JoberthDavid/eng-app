@@ -2,8 +2,10 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
+  ElementRef,
   OnInit,
   inject,
+  viewChild,
 } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -37,6 +39,7 @@ import {
 } from '../../services/sicro-composition-catalog.service';
 import { decimalValue } from '../budget-mobilization/budget-mobilization-page.component';
 import { BudgetCompositionFormComponent } from '../budgets/budget-page/composition-form/budget-composition-form.component';
+import { IconComponent } from '../../components/icon/icon.component';
 
 /** Medição de um serviço no plano, como está nos campos. */
 export interface MeasurementDraft {
@@ -49,6 +52,15 @@ export interface MeasurementDraft {
   effort_unit: string;
   direct_quantity: string;
   justification: string;
+  /** Justificativa de cada composição do serviço no plano (id da composição → texto). */
+  composition_justifications: Record<string, string>;
+}
+
+/** Linha cuja justificativa está aberta no diálogo. */
+export interface JustificationTarget {
+  serviceId: number;
+  compositionId: number | null;
+  label: string;
 }
 
 export interface GroupDraft {
@@ -101,6 +113,21 @@ export function workQuantity(draft: MeasurementDraft, ner: string | null): numbe
   return Math.round(Number(inventory) * Number(effort) * 10 ** QUANTITY_PLACES) / 10 ** QUANTITY_PLACES;
 }
 
+/**
+ * Justificativas das composições para gravar: todas as composições do
+ * serviço (vazia retira), só com o texto aparado.
+ */
+export function compositionJustificationsInput(
+  draft: MeasurementDraft,
+  service: ApiWorkPlanStructureService | undefined,
+): Record<string, string> {
+  const result: Record<string, string> = {};
+  for (const composition of service?.compositions ?? []) {
+    result[String(composition.id)] = (draft.composition_justifications[String(composition.id)] ?? '').trim();
+  }
+  return result;
+}
+
 /** Ano corrente: 01/01 a 31/12. */
 function yearPeriod(year: number): { start: string; end: string } {
   return { start: `${year}-01-01`, end: `${year}-12-31` };
@@ -130,6 +157,7 @@ function emptyDraft(): MeasurementDraft {
     effort_unit: '',
     direct_quantity: '',
     justification: '',
+    composition_justifications: {},
   };
 }
 
@@ -144,6 +172,7 @@ function toDraft(item: ApiWorkPlanMeasurement): MeasurementDraft {
     effort_unit: item.effort_unit,
     direct_quantity: fieldText(item.direct_quantity, QUANTITY_PLACES),
     justification: item.justification,
+    composition_justifications: { ...(item.composition_justifications ?? {}) },
   };
 }
 
@@ -158,7 +187,7 @@ function toDraft(item: ApiWorkPlanMeasurement): MeasurementDraft {
  */
 @Component({
   selector: 'app-work-plans-page',
-  imports: [RouterLink, FormsModule, BudgetCompositionFormComponent],
+  imports: [RouterLink, FormsModule, BudgetCompositionFormComponent, IconComponent],
   templateUrl: './work-plans-page.component.html',
   styleUrl: './work-plans-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -221,6 +250,9 @@ export class WorkPlansPageComponent implements OnInit {
 
   /** Descrição de cada composição do orçamento (catálogo SICRO ou item próprio). */
   descriptions = new Map<string, string>();
+  justificationTarget: JustificationTarget | null = null;
+  justificationText = '';
+  private readonly justificationDialog = viewChild<ElementRef<HTMLDialogElement>>('justificationDialog');
   /** Unidade das composições pelo catálogo (para as gravadas no orçamento sem unidade). */
   private catalogUnits = new Map<string, string>();
 
@@ -377,6 +409,71 @@ export class WorkPlansPageComponent implements OnInit {
   /** Unidade da composição: a gravada no orçamento; sem ela, a da composição própria do projeto. */
   compositionUnit(composition: { composition_id: string; unit?: string }): string {
     return composition.unit || this.catalogUnits.get(composition.composition_id) || '—';
+  }
+
+  /** Descrição da composição (SICRO ou própria), sem o código; vazia se não conhecida. */
+  compositionDescription(code: string): string {
+    const description = this.descriptions.get(code);
+    return description && description !== code ? description : '';
+  }
+
+  /** Justificativa da composição no rascunho do plano. */
+  compositionJustification(draft: MeasurementDraft, compositionId: number): string {
+    return (draft.composition_justifications[String(compositionId)] ?? '').trim();
+  }
+
+  /** Abre o diálogo da justificativa do serviço (ou de uma composição dele). */
+  openJustification(
+    service: ApiWorkPlanStructureService,
+    composition?: { id: number; composition_id: string },
+  ): void {
+    const draft = this.draft(service.id);
+    this.justificationTarget = {
+      serviceId: service.id,
+      compositionId: composition?.id ?? null,
+      label: composition
+        ? `Composição ${this.compositionLabel(composition.composition_id)} do serviço ${service.code}`
+        : `Serviço ${service.code} — ${service.description}`,
+    };
+    this.justificationText = composition
+      ? (draft.composition_justifications[String(composition.id)] ?? '')
+      : draft.justification;
+    const dialog = this.justificationDialog()?.nativeElement;
+    if (dialog && !dialog.open) {
+      dialog.showModal?.();
+    }
+    this.cdr.markForCheck();
+  }
+
+  /** Passa o texto do diálogo para o rascunho (grava com as especificações). */
+  applyJustification(): void {
+    const target = this.justificationTarget;
+    if (target && this.editable) {
+      const draft = this.draft(target.serviceId);
+      const text = this.justificationText.trim();
+      const current = target.compositionId === null
+        ? draft.justification.trim()
+        : this.compositionJustification(draft, target.compositionId);
+      if (text !== current) {
+        if (target.compositionId === null) {
+          draft.justification = text;
+        } else {
+          draft.composition_justifications = { ...draft.composition_justifications, [String(target.compositionId)]: text };
+        }
+        this.touch();
+      }
+    }
+    this.closeJustification();
+  }
+
+  closeJustification(event?: Event): void {
+    event?.preventDefault();
+    this.justificationTarget = null;
+    const dialog = this.justificationDialog()?.nativeElement;
+    if (dialog?.open) {
+      dialog.close();
+    }
+    this.cdr.markForCheck();
   }
 
   compositionLabel(code: string): string {
@@ -672,6 +769,7 @@ export class WorkPlansPageComponent implements OnInit {
           effort_unit: draft.effort_unit.trim(),
           direct_quantity: decimalValue(draft.direct_quantity, QUANTITY_PLACES) as string,
           justification: draft.justification.trim(),
+          composition_justifications: compositionJustificationsInput(draft, this.services.find((item) => item.id === serviceId)),
         });
       }
     }

@@ -202,3 +202,61 @@ select.cell-input {
 .inventory-cell {
   text-align: center;
 }
+
+.icon-actions,
+.group-header .icon-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.structure-cell .icon-action + .icon-action {
+  margin-left: 0;
+}
+
+.justification-cell {
+  text-align: center;
+}
+
+.composition-label a {
+  font-weight: var(--font-weight-semibold);
+}
+
+.justification-dialog {
+  width: min(640px, calc(100vw - 32px));
+  padding: var(--space-5);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-floating);
+
+  &::backdrop {
+    background: rgb(16 32 48 / 45%);
+  }
+
+  h2 {
+    margin: 0 0 var(--space-1);
+  }
+
+  textarea {
+    width: 100%;
+    min-height: 180px;
+    margin: var(--space-3) 0 var(--space-2);
+    padding: var(--space-3);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-md, 6px);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font: inherit;
+    line-height: 1.5;
+    resize: vertical;
+  }
+
+  .dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    margin-top: var(--space-3);
+  }
+}

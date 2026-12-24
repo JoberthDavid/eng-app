@@ -1140,6 +1140,8 @@ export interface ApiWorkPlanMeasurement {
   effort_unit: string;
   direct_quantity: string;
   justification: string;
+  /** Justificativa de cada composição do serviço no plano (id → texto). */
+  composition_justifications?: Record<string, string>;
   quantity: string;
   compositions: { id: number; quantity: string }[];
 }
@@ -1191,6 +1193,8 @@ export interface ApiWorkPlanMeasurementInput {
   effort_unit?: string;
   direct_quantity?: string;
   justification?: string;
+  /** {"<id da composição>": "texto"}; texto vazio retira. */
+  composition_justifications?: Record<string, string>;
 }
 
 

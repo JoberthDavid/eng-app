@@ -128,7 +128,7 @@ describe('WorkPlansPageComponent', () => {
   it('calcula inventário × esforço (digitado ou NER) e a quantidade direta', () => {
     const draft: MeasurementDraft = {
       measured: true, quantity_mode: 'INVENTORY_X_EFFORT', inventory_quantity: '294,4', inventory_unit: 'km',
-      effort_source: 'MANUAL', effort_level: '0,01', effort_unit: '', direct_quantity: '', justification: '',
+      effort_source: 'MANUAL', effort_level: '0,01', effort_unit: '', direct_quantity: '', justification: '', composition_justifications: {},
     };
     expect(workQuantity(draft, null)).toBe(2.944);
     expect(workQuantity({ ...draft, effort_source: 'NER' }, '2')).toBe(588.8);
@@ -175,6 +175,60 @@ describe('WorkPlansPageComponent', () => {
     expect(element<HTMLAnchorElement>('[data-testid="plan-schedule-link"]').getAttribute('href')).toBe(
       '/orcamentos/10/planos-trabalho/1/cronograma',
     );
+  }));
+
+  it('liga o código da composição ao detalhamento e grava justificativas pelo diálogo', fakeAsync(() => {
+    setup(WRITER, LIST(), { plano: '1' });
+    flushDetail(1);
+    render();
+    const link = element<HTMLAnchorElement>('[data-testid="composition-link-7"]');
+    expect(link.getAttribute('href')).toBe('/orcamentos/10/composicoes/4805751?servico=100');
+    expect(link.textContent?.trim()).toBe('4805751');
+
+    // Serviço: o ícone abre o diálogo; "Aplicar" leva o texto ao rascunho.
+    element<HTMLButtonElement>('[data-testid="justification-S-01"]').click();
+    render();
+    expect(component.justificationTarget?.compositionId).toBeNull();
+    component.justificationText = '  Trecho com tráfego intenso ';
+    component.applyJustification();
+    render();
+    expect(component.draft(100).justification).toBe('Trecho com tráfego intenso');
+    expect(component.justificationTarget).toBeNull();
+
+    // Composição: mesmo diálogo, texto por composição.
+    element<HTMLButtonElement>('[data-testid="composition-justification-7"]').click();
+    render();
+    expect(component.justificationTarget?.compositionId).toBe(7);
+    component.justificationText = 'Proporção conforme levantamento';
+    component.applyJustification();
+    render();
+    expect(component.dirty).toBeTrue();
+    expect(element('[data-testid="composition-justification-7"]').getAttribute('title')).toBe('Proporção conforme levantamento');
+
+    element<HTMLButtonElement>('[data-testid="save-measurements"]').click();
+    const request = http.expectOne(url('gravar-medicoes-plano-trabalho'));
+    expect(request.request.body.services).toContain(
+      jasmine.objectContaining({
+        service_id: 100,
+        justification: 'Trecho com tráfego intenso',
+        composition_justifications: { '7': 'Proporção conforme levantamento' },
+      }),
+    );
+  }));
+
+  it('ações da tabela são ícones com nome acessível', fakeAsync(() => {
+    setup(WRITER, LIST(), { plano: '1' });
+    flushDetail(1);
+    render();
+    for (const id of ['new-group', 'new-service', 'edit-service-S-01', 'delete-service-S-01', 'add-composition-S-01']) {
+      const button = element<HTMLButtonElement>(`[data-testid="${id}"]`);
+      if (!button) {
+        continue;
+      }
+      expect(button.querySelector('app-icon')).withContext(id).not.toBeNull();
+      expect(button.textContent?.trim()).withContext(id).toBe('');
+      expect(button.getAttribute('aria-label')).withContext(id).toBeTruthy();
+    }
   }));
 
   it('abre o plano da URL (?plano=)', fakeAsync(() => {
