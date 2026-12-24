@@ -331,7 +331,9 @@
                     <th scope="col">Serviço</th>
                     <th scope="col" class="numeric">Inventário / un.</th>
                     <th scope="col" class="numeric">Nível esforço</th>
+                    <th scope="col" class="numeric">Fator</th>
                     <th scope="col" class="numeric">Quantidade</th>
+                    <th scope="col">Unidade</th>
                     <th scope="col" class="numeric">Preço unitário</th>
                     <th scope="col" class="numeric">Preço total</th>
                     <th scope="col">Justificativa</th>
@@ -418,9 +420,11 @@
                               [attr.aria-label]="'Quantidade direta do serviço ' + service.code" />
                           </td>
                         }
+                        <td></td>
                         <td class="numeric" [attr.data-testid]="'quantity-' + service.code">
-                          <strong>{{ number(quantity(service.id), 0, 4) }}</strong> {{ service.unit }}
+                          <strong>{{ number(quantity(service.id), 0, 4) }}</strong>
                         </td>
+                        <td [attr.data-testid]="'unit-' + service.code">{{ service.unit }}</td>
                         <td class="numeric" [attr.data-testid]="'unit-price-' + service.code">{{ money(serviceUnitPrice(service)) }}</td>
                         <td class="numeric" [attr.data-testid]="'total-price-' + service.code">
                           <strong>{{ money(serviceTotal(service)) }}</strong>
@@ -478,9 +482,10 @@
                           <td></td>
                           <td colspan="3" class="composition-label">
                             ↳ <span [attr.data-testid]="'composition-label-' + composition.id">{{ compositionLabel(composition.composition_id) }}</span>
-                            · fator {{ number(composition.factor, 0, 6) }}
                           </td>
+                          <td class="numeric" [attr.data-testid]="'composition-factor-' + composition.id">{{ number(composition.factor, 0, 6) }}</td>
                           <td class="numeric">{{ sectionRowSpecified(row) ? number(compositionQuantity(service.id, composition.factor), 0, 4) : '—' }}</td>
+                          <td [attr.data-testid]="'composition-unit-' + composition.id">{{ compositionUnit(composition) }}</td>
                           <td class="numeric" [attr.data-testid]="'composition-unit-price-' + composition.id">
                             {{ sectionRowSpecified(row) ? money(compositionUnitPrice(service.id, index, composition.composition_id)) : '—' }}
                           </td>

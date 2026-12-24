@@ -150,6 +150,7 @@ describe('WorkPlansPageComponent', () => {
     const headers = Array.from(fixture.nativeElement.querySelectorAll('.plan-table thead th') as NodeListOf<HTMLElement>)
       .map((cell) => cell.textContent?.trim());
     expect(headers.slice(0, 4)).toEqual(['FIT', 'Inventário', 'NER', 'Serviço']);
+    expect(headers.slice(6, 9)).toEqual(['Fator', 'Quantidade', 'Unidade']);
     expect(headers).not.toContain('Esforço');
     const ner = element<HTMLInputElement>('[data-testid="source-S-01"]');
     expect(ner.type).toBe('checkbox');
@@ -311,6 +312,10 @@ describe('WorkPlansPageComponent', () => {
       '4805751 — Roçada manual de faixa de domínio',
     );
     expect(element('[data-testid="composition-unit-price-7"]').textContent).toContain('6,00');
+    // Fator e unidade em colunas próprias (sem unidade gravada: "—").
+    expect(element('[data-testid="composition-factor-7"]').textContent?.trim()).toBe('0,5');
+    expect(element('[data-testid="composition-unit-7"]').textContent?.trim()).toBe('—');
+    expect(element('[data-testid="unit-S-01"]').textContent?.trim()).toBe('m²');
     expect(element('[data-testid="composition-total-7"]').textContent).toContain('750,00'); // 125 × 6
     expect(element('[data-testid="unit-price-S-01"]').textContent).toContain('3,00'); // 0,5 × 6
     expect(element('[data-testid="total-price-S-01"]').textContent).toContain('750,00');

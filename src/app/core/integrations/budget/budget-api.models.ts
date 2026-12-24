@@ -1109,6 +1109,8 @@ export interface ApiWorkPlanStructureService {
     composition_id: string;
     reference_base_date: string;
     factor: string;
+    /** Unidade gravada quando a composição entrou no orçamento. */
+    unit?: string;
     /** FIT configurado na composição do orçamento, compartilhado por todos os planos. */
     fit_applies?: boolean;
   }[];

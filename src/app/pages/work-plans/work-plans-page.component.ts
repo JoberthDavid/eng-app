@@ -221,6 +221,8 @@ export class WorkPlansPageComponent implements OnInit {
 
   /** Descrição de cada composição do orçamento (catálogo SICRO ou item próprio). */
   descriptions = new Map<string, string>();
+  /** Unidade das composições pelo catálogo (para as gravadas no orçamento sem unidade). */
+  private catalogUnits = new Map<string, string>();
 
   loading = true;
   loadError = '';
@@ -372,6 +374,11 @@ export class WorkPlansPageComponent implements OnInit {
   }
 
   /** "código — descrição"; sem descrição, só o código. */
+  /** Unidade da composição: a gravada no orçamento; sem ela, a da composição própria do projeto. */
+  compositionUnit(composition: { composition_id: string; unit?: string }): string {
+    return composition.unit || this.catalogUnits.get(composition.composition_id) || '—';
+  }
+
   compositionLabel(code: string): string {
     const description = this.descriptions.get(code);
     return description && description !== code ? `${code} — ${description}` : code;
@@ -1095,6 +1102,9 @@ export class WorkPlansPageComponent implements OnInit {
           next: (response) => {
             for (const item of response.results) {
               this.descriptions.set(item.code, item.description);
+              if (item.unit) {
+                this.catalogUnits.set(item.code, item.unit);
+              }
             }
           },
           error: () => undefined,
