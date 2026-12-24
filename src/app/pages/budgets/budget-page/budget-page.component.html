@@ -410,21 +410,21 @@
                 <thead>
                   <tr>
                     @if (!quantityFromPlans) {
-                      <th scope="col">
+                      <th scope="col" class="col-fit">
                         <abbr title="Fator de interferência do tráfego: marque as composições executadas com a rodovia em operação">FIT</abbr>
                       </th>
                     }
-                    <th scope="col">Serviço</th>
-                    <th scope="col">Referência</th>
-                    <th scope="col">BDI</th>
-                    <th scope="col" class="numeric">Proporção</th>
-                    <th scope="col" class="numeric">Quantidade</th>
-                    <th scope="col">Unidade</th>
-                    <th scope="col" class="numeric">Custo unitário</th>
-                    <th scope="col" class="numeric">Custo total</th>
-                    <th scope="col" class="numeric">Preço c/ BDI</th>
+                    <th scope="col" class="col-service">Serviço</th>
+                    <th scope="col" class="col-reference">Referência</th>
+                    <th scope="col" class="col-bdi">BDI</th>
+                    <th scope="col" class="numeric col-ratio">Proporção</th>
+                    <th scope="col" class="numeric col-quantity">Quantidade</th>
+                    <th scope="col" class="col-unit">Unidade</th>
+                    <th scope="col" class="numeric col-money">Custo unitário</th>
+                    <th scope="col" class="numeric col-money">Custo total</th>
+                    <th scope="col" class="numeric col-money">Preço c/ BDI</th>
                     @if (editsStructure) {
-                      <th scope="col">Estrutura</th>
+                      <th scope="col" class="col-structure">Estrutura</th>
                     }
                   </tr>
                 </thead>

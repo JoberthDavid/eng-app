@@ -330,19 +330,19 @@
                 <thead>
                   <tr>
                     @if (summing) {
-                      <th scope="col">FIT</th>
+                      <th scope="col" class="col-fit">FIT</th>
                     }
-                    <th scope="col" title="Marcado: inventário × nível de esforço; desmarcado: quantidade direta">Inventário</th>
-                    <th scope="col" title="Marcado: nível de esforço = NER do orçamento; desmarcado: digitado">NER</th>
-                    <th scope="col">Serviço</th>
-                    <th scope="col" class="numeric">Inventário / un.</th>
-                    <th scope="col" class="numeric">Nível esforço</th>
-                    <th scope="col" class="numeric">Proporção</th>
-                    <th scope="col" class="numeric">Quantidade</th>
-                    <th scope="col">Unidade</th>
-                    <th scope="col" class="numeric">Preço unitário</th>
-                    <th scope="col" class="numeric">Preço total</th>
-                    <th scope="col">{{ readOnly ? 'Justificativa' : 'Estrutura' }}</th>
+                    <th scope="col" class="col-check" title="Marcado: inventário × nível de esforço; desmarcado: quantidade direta">Inventário</th>
+                    <th scope="col" class="col-ner" title="Marcado: nível de esforço = NER do orçamento; desmarcado: digitado">NER</th>
+                    <th scope="col" class="col-service">Serviço</th>
+                    <th scope="col" class="numeric col-number">Inventário / un.</th>
+                    <th scope="col" class="numeric col-number">Nível esforço</th>
+                    <th scope="col" class="numeric col-number">Proporção</th>
+                    <th scope="col" class="numeric col-quantity">Quantidade</th>
+                    <th scope="col" class="col-unit">Unidade</th>
+                    <th scope="col" class="numeric col-money">Preço unitário</th>
+                    <th scope="col" class="numeric col-money">Preço total</th>
+                    <th scope="col" [class]="readOnly ? 'col-note' : 'col-structure'">{{ readOnly ? 'Justificativa' : 'Estrutura' }}</th>
                   </tr>
                 </thead>
                 <tbody>

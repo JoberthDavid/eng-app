@@ -266,3 +266,44 @@ td.numeric .cell-input {
 .budget-table td.composition-label {
   white-space: normal;
 }
+
+
+/*
+ * Colunas iguais em todas as tabelas de grupo: o layout fixo usa as
+ * larguras do cabeçalho, não o conteúdo de cada tabela. O serviço fica com
+ * o resto da largura; texto longo quebra a linha ou é cortado com "…".
+ */
+.budget-table {
+  width: 100%;
+  min-width: 1240px;
+
+  table-layout: fixed;
+
+  th {
+    overflow: hidden;
+
+    text-overflow: ellipsis;
+  }
+
+  td {
+    overflow: hidden;
+
+    text-overflow: ellipsis;
+  }
+
+  .col-fit { width: 56px; }
+  .col-reference { width: 96px; }
+  .col-bdi { width: 160px; }
+  .col-ratio { width: 120px; }
+  .col-quantity { width: 130px; }
+  .col-unit { width: 80px; }
+  .col-money { width: 130px; }
+  .col-structure { width: 140px; }
+
+  td.service-cell,
+  td.composition-label {
+    min-width: 0;
+
+    overflow-wrap: anywhere;
+  }
+}

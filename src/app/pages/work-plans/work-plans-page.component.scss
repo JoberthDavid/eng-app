@@ -260,3 +260,48 @@ select.cell-input {
     margin-top: var(--space-3);
   }
 }
+
+
+/*
+ * Colunas iguais em todas as tabelas de grupo (layout fixo pelas larguras
+ * do cabeçalho). O serviço fica com o resto; a descrição longa quebra.
+ */
+.plan-table {
+  width: 100%;
+  min-width: 1380px;
+
+  table-layout: fixed;
+
+  th {
+    overflow: hidden;
+
+    text-overflow: ellipsis;
+  }
+
+  .col-fit { width: 56px; }
+  .col-check { width: 96px; }
+  .col-ner { width: 64px; }
+  .col-number { width: 112px; }
+  .col-quantity { width: 120px; }
+  .col-unit { width: 80px; }
+  .col-money { width: 130px; }
+  .col-structure { width: 260px; }
+  .col-note { width: 120px; }
+
+  td.service-cell,
+  td.composition-label {
+    min-width: 0;
+    max-width: none;
+
+    overflow-wrap: anywhere;
+  }
+
+  .cell-input {
+    min-width: 0;
+  }
+
+  select.cell-input {
+    min-width: 0;
+    max-width: 152px;
+  }
+}
