@@ -159,6 +159,58 @@ $code-width: 88px;
   }
 }
 
+/* Os 12 meses do ano cabem na largura da tela, sem rolagem horizontal:
+   a tabela ocupa 100% com colunas de largura fixa, código, descrição e
+   total ficam estreitos e os meses dividem o restante em partes iguais.
+   Em telas menores que $bp-lg a rolagem continua (12 colunas não cabem). */
+@media (min-width: $bp-lg + 1px) {
+  .table-scroll > table.months-table {
+    width: 100%;
+    min-width: 0;
+    table-layout: fixed;
+
+    .sticky-code {
+      width: 64px;
+      min-width: 0;
+      max-width: none;
+    }
+
+    .sticky-description {
+      left: 64px;
+      width: 180px;
+      min-width: 0;
+      max-width: none;
+      white-space: nowrap;
+    }
+
+    .total-header,
+    .total-value {
+      width: 104px;
+      min-width: 0;
+    }
+
+    th,
+    td {
+      padding-inline: var(--space-2);
+    }
+
+    .month-header,
+    .month-value {
+      min-width: 0;
+      overflow: hidden;
+      font-size: var(--font-size-xs);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .percent-input {
+      width: 100%;
+      min-width: 0;
+      padding: 0 var(--space-1);
+    }
+  }
+}
+
 /* Edição dos percentuais */
 .percent-input {
   @include control;

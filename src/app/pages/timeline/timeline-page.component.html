@@ -271,7 +271,7 @@
         </header>
 
         <div class="table-scroll table-scroll--sticky">
-          <table>
+          <table class="months-table" data-testid="months-table">
             <thead>
               <tr>
                 <th scope="col" class="sticky-code">CÓDIGO</th>
@@ -298,7 +298,8 @@
                   </td>
 
                   @for (month of visibleMonths; track month.number) {
-                    <td class="month-value">
+                    <!-- o title mostra o valor inteiro se a coluna estreita o cortar -->
+                    <td class="month-value" [title]="editing ? '' : cellValue(row, month)">
                       @if (editing) {
                         <input
                           class="percent-input"
