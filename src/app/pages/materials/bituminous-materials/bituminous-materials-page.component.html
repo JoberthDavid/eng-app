@@ -314,13 +314,10 @@
           @if (emptyWithSuggestion.length) {
             <button
               type="button"
-              class="secondary-action"
+              class="icon-action outlined"
               data-testid="fill-suggestions"
               [disabled]="saving"
-              (click)="fillEmptyWithSuggestions()"
-            >
-              Usar sugestão nas vazias ({{ emptyWithSuggestion.length }})
-            </button>
+              (click)="fillEmptyWithSuggestions()" [title]="'Usar sugestão nas vazias (' + (emptyWithSuggestion.length) + ')'" [attr.aria-label]="'Usar sugestão nas vazias (' + (emptyWithSuggestion.length) + ')'"><app-icon name="apply" /></button>
           }
           <button
             type="button"
@@ -366,13 +363,10 @@
                         @if (!readOnly) {
                           <button
                             type="button"
-                            class="link-button"
+                            class="icon-action outlined"
                             [attr.aria-label]="'Usar a sugestão de ' + origin.name + ' na via pavimentada'"
                             [attr.data-testid]="'use-suggestion-' + origin.id"
-                            (click)="useSuggestion(origin)"
-                          >
-                            Usar
-                          </button>
+                            (click)="useSuggestion(origin)" title="Usar"><app-icon name="apply" /></button>
                         }
                       } @else {
                         <span class="muted" title="Origem sem coordenadas">—</span>
@@ -431,10 +425,8 @@
         @if (canLink) {
           <div class="routes-actions">
             @if (unlinkedWithSuggestion) {
-              <button type="button" class="secondary-action" [disabled]="saving" (click)="fillSuggestedLinks()"
-                      data-testid="anp-fill-suggested">
-                Usar a sugestão ({{ unlinkedWithSuggestion }})
-              </button>
+              <button type="button" class="icon-action outlined" [disabled]="saving" (click)="fillSuggestedLinks()"
+                      data-testid="anp-fill-suggested" [title]="'Usar a sugestão (' + (unlinkedWithSuggestion) + ')'" [attr.aria-label]="'Usar a sugestão (' + (unlinkedWithSuggestion) + ')'"><app-icon name="apply" /></button>
             }
             <button type="button" class="icon-action outlined" [disabled]="saving || !linksDirty" (click)="saveLinks()"
                     data-testid="anp-save-links" title="Gravar vínculos" aria-label="Gravar vínculos"><app-icon name="check" /></button>

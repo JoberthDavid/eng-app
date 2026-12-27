@@ -11,7 +11,10 @@ export type IconName =
   | 'check'
   | 'close'
   | 'note'
-  | 'note-filled';
+  | 'note-filled'
+  | 'unlink'
+  | 'calculator'
+  | 'apply';
 
 /**
  * Ícone decorativo: o nome da ação vai no botão que o contém
@@ -59,6 +62,22 @@ export type IconName =
         @case ('note-filled') {
           <path d="M3 2.2h7.4L13 4.8v9H3z" fill="currentColor" />
           <path d="M5.5 7h5M5.5 9.5h5M5.5 12h3" stroke="var(--color-surface, #fff)" />
+        }
+        @case ('unlink') {
+          <!-- corrente partida: dois elos afastados e as lascas da quebra -->
+          <path d="M6.6 4.6 7.9 3.3a2.4 2.4 0 0 1 3.4 3.4L10 8" />
+          <path d="M9.4 11.4 8.1 12.7a2.4 2.4 0 0 1-3.4-3.4L6 8" />
+          <path d="M2.2 5.6h1.6M5.6 2.2v1.6M13.8 10.4h-1.6M10.4 13.8v-1.6" />
+        }
+        @case ('calculator') {
+          <rect x="3.2" y="1.8" width="9.6" height="12.4" rx="1.4" />
+          <path d="M5.4 4.4h5.2v2.2H5.4z" />
+          <path d="M5.6 9h.01M8 9h.01M10.4 9h.01M5.6 11.6h.01M8 11.6h.01M10.4 11.6h.01" stroke-width="2" />
+        }
+        @case ('apply') {
+          <!-- seta entrando na bandeja: aplicar / usar no orçamento -->
+          <path d="M8 1.8v7.4M5 6.4l3 3 3-3" />
+          <path d="M2.4 9.6v2.8c0 .7.5 1.2 1.2 1.2h8.8c.7 0 1.2-.5 1.2-1.2V9.6" />
         }
       }
     </svg>

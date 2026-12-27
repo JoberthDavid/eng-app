@@ -383,11 +383,9 @@
                 </td>
                 <td class="row-actions">
                   @if (!current.finalized && canAdopt && link.sicro?.comparable && !adopted.has(link.id)) {
-                    <button type="button" class="secondary-action button-small" (click)="adopt(link)"
+                    <button type="button" class="icon-action outlined button-small" (click)="adopt(link)"
                             [attr.data-testid]="'adopt-' + link.id"
-                            title="Usar o preço final desta cotação no lugar do SICRO em todo o orçamento">
-                      Adotar
-                    </button>
+                            title="Usar o preço final desta cotação no lugar do SICRO em todo o orçamento" aria-label="Adotar"><app-icon name="apply" /></button>
                   }
                   @if (!current.finalized && canEditBudgetLinks) {
                     <button type="button" class="secondary-action button-small" (click)="openFreight(link)">
@@ -416,10 +414,8 @@
                       }
                       <div class="freight-actions">
                         @if (link.freight.suggestion; as suggestion) {
-                          <button type="button" class="secondary-action button-small" (click)="useBudgetRoute(link)"
-                                  [title]="suggestion.label">
-                            Usar rota do orçamento
-                          </button>
+                          <button type="button" class="icon-action outlined button-small" (click)="useBudgetRoute(link)"
+                                  [title]="suggestion.label" aria-label="Usar rota do orçamento"><app-icon name="apply" /></button>
                         }
                         <button type="button" class="icon-action outlined" (click)="cancelFreight()" title="Cancelar" aria-label="Cancelar"><app-icon name="close" /></button>
                         <button type="submit" class="icon-action outlined" [disabled]="freightForm.invalid" title="Salvar frete" aria-label="Salvar frete"><app-icon name="check" /></button>
@@ -541,9 +537,7 @@
               </td>
               <td class="row-actions">
                 @if (canAddToBudget(row)) {
-                  <button type="button" class="primary-action button-small" (click)="addToBudget(row)">
-                    Usar no orçamento
-                  </button>
+                  <button type="button" class="icon-action outlined button-small" (click)="addToBudget(row)" title="Usar no orçamento" aria-label="Usar no orçamento"><app-icon name="apply" /></button>
                 } @else if (budget && isInBudget(row)) {
                   <span class="badge badge--info">No orçamento</span>
                 }

@@ -27,6 +27,7 @@ import { AbcService } from '../../../services/abc-composition.service';
 import { AbcParetoChartComponent } from './abc-pareto-chart/abc-pareto-chart.component';
 import { formatMonthYear } from '../../../core/format/format';
 import { refreshView } from '../../../core/view/refresh-view';
+import { IconComponent } from '../../../components/icon/icon.component';
 
 const INPUT_GROUP: Partial<Record<AbcTab, AbcInputGroup>> = {
   MATERIALS: 'MA',
@@ -50,7 +51,7 @@ const GROUP_NOUN: Record<AbcInputGroup, string> = {
 
 @Component({
   selector: 'app-abc-compositions-page',
-  imports: [AbcParetoChartComponent, RouterLink, UpperCasePipe],
+  imports: [IconComponent, AbcParetoChartComponent, RouterLink, UpperCasePipe],
   templateUrl: './abc-compositions-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './abc-compositions-page.component.scss',

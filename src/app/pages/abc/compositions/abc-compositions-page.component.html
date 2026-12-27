@@ -181,12 +181,9 @@
           @if (inputsLoaded && !inputsLoading) {
             <button
               type="button"
-              class="secondary-action button-small abc-recalculate"
+              class="icon-action outlined button-small abc-recalculate"
               title="Recalcula todas as composições no composition-engine, sem usar o cache"
-              (click)="loadInputs(true)"
-            >
-              Recalcular
-            </button>
+              (click)="loadInputs(true)" aria-label="Recalcular"><app-icon name="calculator" /></button>
           }
         </header>
 

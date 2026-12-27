@@ -34,10 +34,11 @@ import { formatNumber } from '../../../core/format/format';
 import { refreshView } from '../../../core/view/refresh-view';
 import { BudgetSiteMapComponent } from '../../../components/site-map/budget-site-map.component';
 import { SitePoint } from '../../../components/site-map/site-map.component';
+import { IconComponent } from '../../../components/icon/icon.component';
 
 @Component({
   selector: 'app-ner-page',
-  imports: [CommonModule, FormsModule, BudgetSiteMapComponent],
+  imports: [IconComponent, CommonModule, FormsModule, BudgetSiteMapComponent],
   templateUrl: './ner-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './ner-page.component.scss',

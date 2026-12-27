@@ -576,7 +576,7 @@
               title="Descartar alterações" aria-label="Descartar alterações"><app-icon name="close" /></button>
             <button type="button" class="icon-action outlined" data-testid="save-measurements"
               [disabled]="!dirty || invalid || saving" (click)="saveMeasurements()"
-              title="Calcular e gravar" aria-label="Calcular e gravar"><app-icon name="check" /></button>
+              title="Calcular e gravar" aria-label="Calcular e gravar"><app-icon name="calculator" /></button>
           }
         </div>
       </section>
@@ -603,7 +603,7 @@
           [title]="editable ? 'Cancelar' : 'Voltar'" [attr.aria-label]="editable ? 'Cancelar justificativa' : 'Voltar'"><app-icon name="close" /></button>
         @if (editable) {
           <button type="button" class="icon-action outlined" data-testid="justification-apply" (click)="applyJustification()"
-            title="Aplicar justificativa" aria-label="Aplicar justificativa"><app-icon name="check" /></button>
+            title="Aplicar justificativa" aria-label="Aplicar justificativa"><app-icon name="apply" /></button>
         }
       </div>
     </div>

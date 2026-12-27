@@ -191,6 +191,7 @@ describe('BudgetBdiPageComponent', () => {
     expect(component.isFinalized).toBeTrue();
     expect(fixture.nativeElement.textContent).not.toContain('Vincular BDI');
     expect(fixture.nativeElement.textContent).not.toContain('Desvincular');
+    expect(fixture.nativeElement.querySelector('[aria-label="Desvincular"]')).toBeNull();
   });
 
   it('o Revisor só consulta: sem vincular nem desvincular', async () => {
@@ -213,5 +214,6 @@ describe('BudgetBdiPageComponent', () => {
     ).not.toBeNull();
     expect(element.textContent).not.toContain('Vincular BDI');
     expect(element.textContent).not.toContain('Desvincular');
+    expect(element.querySelector('[aria-label="Desvincular"]')).toBeNull();
   });
 });

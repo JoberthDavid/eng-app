@@ -186,6 +186,7 @@ describe('MaterialsQuotationPageComponent', () => {
     expect(text).toContain('Vencida');
     // Sem orçamento, não oferece o vínculo.
     expect(text).not.toContain('Usar no orçamento');
+    expect(fixture.nativeElement.querySelector('[title="Usar no orçamento"]')).toBeNull();
   }));
 
   it('com orçamento usa a base dele e vincula a cotação', fakeAsync(() => {
@@ -213,7 +214,7 @@ describe('MaterialsQuotationPageComponent', () => {
 
     const button = [...fixture.nativeElement.querySelectorAll('button')].find(
       (item: HTMLButtonElement) =>
-        item.textContent?.includes('Usar no orçamento'),
+        item.getAttribute('title') === 'Usar no orçamento',
     ) as HTMLButtonElement;
     expect(button).toBeTruthy();
     button.click();
@@ -272,6 +273,7 @@ describe('MaterialsQuotationPageComponent', () => {
     const text: string = fixture.nativeElement.textContent;
     expect(text).toContain('No orçamento');
     expect(text).not.toContain('Usar no orçamento');
+    expect(fixture.nativeElement.querySelector('[title="Usar no orçamento"]')).toBeNull();
     // Em uso: não pode ser excluída.
     expect(text).not.toContain('Excluir');
   }));

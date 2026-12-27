@@ -140,17 +140,14 @@
 
                     <button
                       type="button"
-                      class="table-action"
+                      class="icon-action outlined"
                       [disabled]="link.compositionCount > 0 || isSavingBdi"
                       [title]="
                         link.compositionCount > 0
                           ? 'Usado por composições do orçamento'
                           : 'Desvincular do orçamento'
                       "
-                      (click)="unlinkBdi(link)"
-                    >
-                      Desvincular
-                    </button>
+                      (click)="unlinkBdi(link)" aria-label="Desvincular"><app-icon name="unlink" /></button>
                   }
                 </td>
               </tr>
