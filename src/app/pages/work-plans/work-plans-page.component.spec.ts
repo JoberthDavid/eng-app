@@ -405,6 +405,8 @@ describe('WorkPlansPageComponent', () => {
     setup(WRITER, LIST(), { plano: '1' });
     flushDetail(1);
     render();
+    tick(); // o [disabled] com ngModel se aplica no ciclo seguinte
+    render();
 
     const actions = element('[data-testid="new-plan"]').parentElement as HTMLElement;
     expect(Array.from(actions.querySelectorAll('button')).map((button) => button.getAttribute('data-testid'))).toEqual([
@@ -419,6 +421,7 @@ describe('WorkPlansPageComponent', () => {
     element<HTMLButtonElement>('[data-testid="edit-plan"]').click();
     render();
     tick();
+    render();
     expect(element<HTMLInputElement>('[data-testid="plan-name"]').disabled).toBeFalse();
     expect(element('[data-testid="save-plan-settings"]')).not.toBeNull();
 
