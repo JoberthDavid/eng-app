@@ -327,27 +327,26 @@
 
             <div class="table-scroll">
               <table class="plan-table">
-                <thead>
-                  <tr>
-                    <th scope="col" class="col-check" title="Marcado: inventário × nível de esforço; desmarcado: quantidade direta">Inventário</th>
-                    <th scope="col" class="col-ner" title="Marcado: nível de esforço = NER do orçamento; desmarcado: digitado">NER</th>
-                    @if (summing) {
-                      <th scope="col" class="col-fit">FIT</th>
-                    }
-                    <th scope="col" class="col-service">Serviço</th>
-                    <th scope="col" class="numeric col-number two-lines"><span>Inventário</span><span>/ un.</span></th>
-                    <th scope="col" class="numeric col-number two-lines"><span>Nível esforço</span><span>/ un.</span></th>
-                    <th scope="col" class="numeric col-number">Proporção</th>
-                    <th scope="col" class="numeric col-quantity">Quantidade</th>
-                    <th scope="col" class="col-unit">Unidade</th>
-                    <th scope="col" class="numeric col-money">Custo unitário</th>
-                    <th scope="col" class="numeric col-money">Custo total</th>
-                    <th scope="col" [class]="readOnly ? 'col-note' : 'col-structure'">{{ readOnly ? 'Justificativa' : 'Estrutura' }}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (service of section.services; track service.id) {
-                    @let row = draft(service.id);
+                @for (service of section.services; track service.id) {
+                  @let row = draft(service.id);
+                  <!-- O cabeçalho das colunas se repete em cada serviço. -->
+                  <tbody class="service-block">
+                    <tr class="column-header">
+                      <th scope="col" class="col-check" title="Marcado: inventário × nível de esforço; desmarcado: quantidade direta">Inventário</th>
+                      <th scope="col" class="col-ner" title="Marcado: nível de esforço = NER do orçamento; desmarcado: digitado">NER</th>
+                      @if (summing) {
+                        <th scope="col" class="col-fit">FIT</th>
+                      }
+                      <th scope="col" class="col-service">Serviço</th>
+                      <th scope="col" class="numeric col-number two-lines"><span>Inventário</span><span>/ un.</span></th>
+                      <th scope="col" class="numeric col-number two-lines"><span>Nível esforço</span><span>/ un.</span></th>
+                      <th scope="col" class="numeric col-number">Proporção</th>
+                      <th scope="col" class="numeric col-quantity">Quantidade</th>
+                      <th scope="col" class="col-unit">Unidade</th>
+                      <th scope="col" class="numeric col-money">Custo unitário</th>
+                      <th scope="col" class="numeric col-money">Custo total</th>
+                      <th scope="col" [class]="readOnly ? 'col-note' : 'col-structure'">{{ readOnly ? 'Justificativa' : 'Estrutura' }}</th>
+                    </tr>
                     <tr [attr.data-testid]="'plan-service-' + service.code" [class.unmeasured]="!sectionRowSpecified(row)">
                       <td class="inventory-cell">
                         <input type="checkbox" [name]="'mode-' + service.id"
@@ -552,8 +551,8 @@
                             </td>
                         </tr>
                       }
-                  }
-                </tbody>
+                  </tbody>
+                }
               </table>
             </div>
           </div>

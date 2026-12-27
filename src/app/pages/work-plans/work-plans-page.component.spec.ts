@@ -147,11 +147,18 @@ describe('WorkPlansPageComponent', () => {
     render(); // [disabled] do ngModel entra no ciclo seguinte
     expect(element('[data-testid="quantity-source-plans"]')).not.toBeNull();
     // FIT é a terceira coluna; não há mais a coluna "Especificar".
-    const headers = Array.from(fixture.nativeElement.querySelectorAll('.plan-table thead th') as NodeListOf<HTMLElement>)
-      .map((cell) => cell.textContent?.trim());
+    const headers = Array.from(
+      fixture.nativeElement.querySelector('.plan-table tr.column-header').querySelectorAll('th') as NodeListOf<HTMLElement>,
+    ).map((cell) => cell.textContent?.trim());
     expect(headers.slice(0, 4)).toEqual(['Inventário', 'NER', 'FIT', 'Serviço']);
     // Inventário e nível de esforço com a unidade, em duas linhas.
-    const twoLines = fixture.nativeElement.querySelector('.plan-table').querySelectorAll('thead th.two-lines span');
+    const twoLines = fixture.nativeElement.querySelector('.plan-table tr.column-header').querySelectorAll('th.two-lines span');
+    // O cabeçalho se repete em cada serviço, em qualquer grupo.
+    const services = fixture.nativeElement.querySelectorAll('tr[data-testid^="plan-service-"]').length;
+    expect(fixture.nativeElement.querySelectorAll('tr.column-header').length).toBe(services);
+    for (const header of Array.from(fixture.nativeElement.querySelectorAll('tr.column-header') as NodeListOf<HTMLElement>)) {
+      expect(header.nextElementSibling?.getAttribute('data-testid')).toMatch(/^plan-service-/);
+    }
     expect(Array.from(twoLines as NodeListOf<HTMLElement>).map((span) => span.textContent)).toEqual([
       'Inventário', '/ un.', 'Nível esforço', '/ un.',
     ]);
@@ -393,7 +400,7 @@ describe('WorkPlansPageComponent', () => {
     expect(element('[data-testid="composition-total-7"]').textContent).toContain('1.267,50'); // 250 × 5,07
 
     // Cabeçalho: FIT na terceira coluna (com o plano somando), custos no lugar dos preços.
-    const headers = Array.from(fixture.nativeElement.querySelectorAll('.plan-table thead th')).map(
+    const headers = Array.from(fixture.nativeElement.querySelector('.plan-table tr.column-header').querySelectorAll('th')).map(
       (th) => ((th as HTMLElement).textContent ?? '').replace(/\s+/g, ' ').trim(),
     );
     if (component.summing) {

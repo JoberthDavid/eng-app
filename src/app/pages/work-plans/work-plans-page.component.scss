@@ -278,8 +278,18 @@ select.cell-input {
     text-overflow: ellipsis;
   }
 
+  // Cabeçalho das colunas, repetido no topo de cada serviço (tbody próprio):
+  // o mesmo visual do thead das tabelas de dados.
+  tr.column-header th {
+    @include caps-label;
+
+    background: var(--color-surface-secondary);
+    border-bottom-color: var(--color-border);
+    white-space: nowrap;
+  }
+
   // Cabeçalho em duas linhas (ex.: "Inventário" / "/ un.").
-  th.two-lines {
+  tr.column-header th.two-lines {
     white-space: normal;
     line-height: 1.25;
 
