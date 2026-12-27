@@ -146,10 +146,15 @@ describe('WorkPlansPageComponent', () => {
     expect(component.selectedPlanId).toBe(2); // o último plano
     render(); // [disabled] do ngModel entra no ciclo seguinte
     expect(element('[data-testid="quantity-source-plans"]')).not.toBeNull();
-    // FIT é a primeira coluna; não há mais a coluna "Especificar".
+    // FIT é a terceira coluna; não há mais a coluna "Especificar".
     const headers = Array.from(fixture.nativeElement.querySelectorAll('.plan-table thead th') as NodeListOf<HTMLElement>)
       .map((cell) => cell.textContent?.trim());
-    expect(headers.slice(0, 4)).toEqual(['FIT', 'Inventário', 'NER', 'Serviço']);
+    expect(headers.slice(0, 4)).toEqual(['Inventário', 'NER', 'FIT', 'Serviço']);
+    // Inventário e nível de esforço com a unidade, em duas linhas.
+    const twoLines = fixture.nativeElement.querySelectorAll('.plan-table thead th.two-lines span');
+    expect(Array.from(twoLines as NodeListOf<HTMLElement>).map((span) => span.textContent)).toEqual([
+      'Inventário', '/ un.', 'Nível esforço', '/ un.',
+    ]);
     expect(headers.slice(6, 9)).toEqual(['Proporção', 'Quantidade', 'Unidade']);
     expect(headers).not.toContain('Esforço');
     const ner = element<HTMLInputElement>('[data-testid="source-S-01"]');
@@ -339,7 +344,7 @@ describe('WorkPlansPageComponent', () => {
     expect(element('[data-testid="plan-total-price"]').textContent).toContain('750,00');
   }));
 
-  it('mostra a descrição, o preço unitário e o total de cada composição medida', fakeAsync(() => {
+  it('mostra a descrição, o custo unitário e o custo total de cada composição medida', fakeAsync(() => {
     setup([...WRITER, 'budget-engine/calcular-plano-trabalho', 'pricebook-engine/buscar-itens'], LIST(), { plano: '1' });
     http
       .expectOne((r) => r.url === integrationUrl('pricebook-engine', 'buscar-itens') && r.params.get('code__in') === '4805751')
@@ -370,22 +375,33 @@ describe('WorkPlansPageComponent', () => {
     expect(element('[data-testid="composition-label-7"]').textContent).toContain(
       '4805751 — Roçada manual de faixa de domínio',
     );
-    expect(element('[data-testid="composition-unit-price-7"]').textContent).toContain('6,00');
+    expect(element('[data-testid="composition-unit-price-7"]').textContent).toContain('5,07');
     // Proporção (o fator, com 10 casas) e unidade em colunas próprias (sem unidade gravada: "—").
     expect(element('[data-testid="composition-factor-7"]').textContent?.trim()).toBe('0,5000000000');
     expect(element('[data-testid="composition-unit-7"]').textContent?.trim()).toBe('—');
     expect(element('[data-testid="unit-S-01"]').textContent?.trim()).toBe('m²');
-    expect(element('[data-testid="composition-total-7"]').textContent).toContain('750,00'); // 125 × 6
-    expect(element('[data-testid="unit-price-S-01"]').textContent).toContain('3,00'); // 0,5 × 6
-    expect(element('[data-testid="total-price-S-01"]').textContent).toContain('750,00');
+    expect(element('[data-testid="composition-total-7"]').textContent).toContain('633,75'); // 125 × 5,07
+    expect(element('[data-testid="unit-price-S-01"]').textContent).toContain('2,5'); // 0,5 × 5,07
+    expect(element('[data-testid="total-price-S-01"]').textContent).toContain('633,75');
     expect(element('[data-testid="plan-costs"]')).toBeNull(); // o quadro de custos segue no botão
 
-    // A prévia das medições muda o total, não o preço unitário.
+    // A prévia das medições muda o total, não o custo unitário.
     component.draft(100).inventory_quantity = '200';
     component.touch();
     render();
-    expect(element('[data-testid="composition-unit-price-7"]').textContent).toContain('6,00');
-    expect(element('[data-testid="composition-total-7"]').textContent).toContain('1.500,00'); // 250 × 6
+    expect(element('[data-testid="composition-unit-price-7"]').textContent).toContain('5,07');
+    expect(element('[data-testid="composition-total-7"]').textContent).toContain('1.267,50'); // 250 × 5,07
+
+    // Cabeçalho: FIT na terceira coluna (com o plano somando), custos no lugar dos preços.
+    const headers = Array.from(fixture.nativeElement.querySelectorAll('.plan-table thead th')).map(
+      (th) => ((th as HTMLElement).textContent ?? '').replace(/\s+/g, ' ').trim(),
+    );
+    if (component.summing) {
+      expect(headers.slice(0, 3)).toEqual(['Inventário', 'NER', 'FIT']);
+    }
+    expect(headers).toContain('Custo unitário');
+    expect(headers).toContain('Custo total');
+    expect(headers).not.toContain('Preço unitário');
   }));
 
   it('exclui o plano e relê a lista', fakeAsync(() => {

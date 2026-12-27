@@ -197,8 +197,8 @@
             <h2>Especificações dos serviços</h2>
             <p class="muted">
               Quantidade = inventário × nível de esforço (digitado ou o NER do orçamento), ou a quantidade direta.
-              Composição = quantidade do serviço × proporção. Preço unitário com BDI (sem BDI, o custo) do cálculo do
-              orçamento; preço total = quantidade da linha × preço unitário.
+              Composição = quantidade do serviço × proporção. Custo unitário (sem BDI) do cálculo do orçamento;
+              custo total = quantidade da linha × custo unitário.
             </p>
             @if (!readOnly && !summing) {
               <p class="muted" data-testid="structure-in-budget">
@@ -329,19 +329,19 @@
               <table class="plan-table">
                 <thead>
                   <tr>
+                    <th scope="col" class="col-check" title="Marcado: inventário × nível de esforço; desmarcado: quantidade direta">Inventário</th>
+                    <th scope="col" class="col-ner" title="Marcado: nível de esforço = NER do orçamento; desmarcado: digitado">NER</th>
                     @if (summing) {
                       <th scope="col" class="col-fit">FIT</th>
                     }
-                    <th scope="col" class="col-check" title="Marcado: inventário × nível de esforço; desmarcado: quantidade direta">Inventário</th>
-                    <th scope="col" class="col-ner" title="Marcado: nível de esforço = NER do orçamento; desmarcado: digitado">NER</th>
                     <th scope="col" class="col-service">Serviço</th>
-                    <th scope="col" class="numeric col-number">Inventário / un.</th>
-                    <th scope="col" class="numeric col-number">Nível esforço</th>
+                    <th scope="col" class="numeric col-number two-lines"><span>Inventário</span><span>/ un.</span></th>
+                    <th scope="col" class="numeric col-number two-lines"><span>Nível esforço</span><span>/ un.</span></th>
                     <th scope="col" class="numeric col-number">Proporção</th>
                     <th scope="col" class="numeric col-quantity">Quantidade</th>
                     <th scope="col" class="col-unit">Unidade</th>
-                    <th scope="col" class="numeric col-money">Preço unitário</th>
-                    <th scope="col" class="numeric col-money">Preço total</th>
+                    <th scope="col" class="numeric col-money">Custo unitário</th>
+                    <th scope="col" class="numeric col-money">Custo total</th>
                     <th scope="col" [class]="readOnly ? 'col-note' : 'col-structure'">{{ readOnly ? 'Justificativa' : 'Estrutura' }}</th>
                   </tr>
                 </thead>
@@ -349,9 +349,6 @@
                   @for (service of section.services; track service.id) {
                     @let row = draft(service.id);
                     <tr [attr.data-testid]="'plan-service-' + service.code" [class.unmeasured]="!sectionRowSpecified(row)">
-                      @if (summing) {
-                        <td></td>
-                      }
                       <td class="inventory-cell">
                         <input type="checkbox" [name]="'mode-' + service.id"
                           [ngModel]="row.quantity_mode === 'INVENTORY_X_EFFORT'"
@@ -370,6 +367,9 @@
                             [attr.data-testid]="'source-' + service.code" />
                         }
                       </td>
+                      @if (summing) {
+                        <td></td>
+                      }
                       <td class="service-cell">
                         @if (editingServiceId === service.id) {
                           <div class="structure-cell">
@@ -428,7 +428,7 @@
                           <strong>{{ number(quantity(service.id), 3, 3) }}</strong>
                         </td>
                         <td [attr.data-testid]="'unit-' + service.code">{{ service.unit }}</td>
-                        <td class="numeric" [attr.data-testid]="'unit-price-' + service.code">{{ money(serviceUnitPrice(service)) }}</td>
+                        <td class="numeric" [attr.data-testid]="'unit-price-' + service.code">{{ money(serviceUnitCost(service)) }}</td>
                         <td class="numeric" [attr.data-testid]="'total-price-' + service.code">
                           <strong>{{ money(serviceTotal(service)) }}</strong>
                         </td>
@@ -483,6 +483,8 @@
                     </tr>
                     @for (composition of service.compositions; track composition.id; let index = $index) {
                         <tr class="composition-row" [attr.data-testid]="'plan-composition-' + composition.id">
+                          <td></td>
+                          <td></td>
                           @if (summing) {
                             <td class="fit-cell">
                               <input
@@ -495,8 +497,6 @@
                               />
                             </td>
                           }
-                          <td></td>
-                          <td></td>
                           <td colspan="3" class="composition-label">
                             ↳ <span [attr.data-testid]="'composition-label-' + composition.id"><a
                                 [routerLink]="['/orcamentos', budgetId, 'composicoes', composition.composition_id]"
@@ -508,7 +508,7 @@
                           <td class="numeric">{{ sectionRowSpecified(row) ? number(compositionQuantity(service.id, composition.factor), 3, 3) : '—' }}</td>
                           <td [attr.data-testid]="'composition-unit-' + composition.id">{{ compositionUnit(composition) }}</td>
                           <td class="numeric" [attr.data-testid]="'composition-unit-price-' + composition.id">
-                            {{ sectionRowSpecified(row) ? money(compositionUnitPrice(service.id, index, composition.composition_id)) : '—' }}
+                            {{ sectionRowSpecified(row) ? money(compositionUnitCost(service.id, index, composition.composition_id)) : '—' }}
                           </td>
                           <td class="numeric" [attr.data-testid]="'composition-total-' + composition.id">
                             {{ sectionRowSpecified(row) ? money(compositionTotal(service.id, index, composition)) : '—' }}

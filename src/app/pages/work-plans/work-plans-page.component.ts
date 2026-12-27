@@ -481,8 +481,8 @@ export class WorkPlansPageComponent implements OnInit {
     return description && description !== code ? `${code} — ${description}` : code;
   }
 
-  /** Preço unitário (com BDI, ou o custo sem BDI) da composição no cálculo do plano. */
-  compositionUnitPrice(serviceId: number, index: number, code: string): number | null {
+  /** Custo unitário (sem BDI) da composição no cálculo do plano. */
+  compositionUnitCost(serviceId: number, index: number, code: string): number | null {
     const calculated = this.prices?.budget?.services.find((item) => item.id === String(serviceId));
     if (!calculated) {
       return null;
@@ -492,20 +492,20 @@ export class WorkPlansPageComponent implements OnInit {
       byPosition?.composition_id === code
         ? byPosition
         : calculated.compositions.find((composition) => composition.composition_id === code);
-    return item ? Number(item.unit_price ?? item.unit_cost) : null;
+    return item ? Number(item.unit_cost) : null;
   }
 
-  /** Total da linha: quantidade da composição no plano × preço unitário. */
+  /** Total da linha: quantidade da composição no plano × custo unitário. */
   compositionTotal(serviceId: number, index: number, composition: { composition_id: string; factor: string }): number | null {
-    const unit = this.compositionUnitPrice(serviceId, index, composition.composition_id);
+    const unit = this.compositionUnitCost(serviceId, index, composition.composition_id);
     const quantity = this.compositionQuantity(serviceId, composition.factor);
     return unit === null || quantity === null ? null : Math.round(unit * quantity * 100) / 100;
   }
 
-  /** Preço unitário do serviço: Σ fator × preço unitário das composições. */
-  serviceUnitPrice(service: ApiWorkPlanStructureService): number | null {
+  /** Custo unitário do serviço: Σ fator × custo unitário das composições. */
+  serviceUnitCost(service: ApiWorkPlanStructureService): number | null {
     return this.sumCompositions(service, (composition, index) => {
-      const unit = this.compositionUnitPrice(service.id, index, composition.composition_id);
+      const unit = this.compositionUnitCost(service.id, index, composition.composition_id);
       return unit === null ? null : unit * Number(composition.factor);
     });
   }

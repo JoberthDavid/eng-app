@@ -278,6 +278,16 @@ select.cell-input {
     text-overflow: ellipsis;
   }
 
+  // Cabeçalho em duas linhas (ex.: "Inventário" / "/ un.").
+  th.two-lines {
+    white-space: normal;
+    line-height: 1.25;
+
+    span {
+      display: block;
+    }
+  }
+
   .col-fit { width: 56px; }
   .col-check { width: 96px; }
   .col-ner { width: 64px; }
