@@ -42,7 +42,9 @@
 .copy-form {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  /* Topo alinhado: rótulos e campos na mesma linha, mesmo com a dica
+     "SICRO ..." só debaixo de Produção e FIC. */
+  align-items: flex-start;
   gap: var(--space-3);
   padding: var(--space-4) var(--space-5) var(--space-4);
 
