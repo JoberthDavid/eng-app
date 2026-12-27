@@ -173,13 +173,6 @@ export class BudgetReportsPageComponent implements OnInit {
     return chosen === 0 ? 'NONE' : 'CUSTOM';
   });
 
-  setSelectionMode(select: HTMLSelectElement): void {
-    if (select.value === 'ALL' || select.value === 'NONE') {
-      this.selectAll(select.value === 'ALL');
-    }
-    select.value = this.selectionMode();
-  }
-
   selectAll(all: boolean): void {
     this.selected.set(
       new Set(all ? this.optionalSections().map((section) => section.code) : []),

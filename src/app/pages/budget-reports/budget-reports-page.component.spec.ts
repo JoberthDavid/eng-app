@@ -91,24 +91,26 @@ describe('BudgetReportsPageComponent', () => {
     expect(row).toContain('2 KB');
   });
 
-  it('marca e desmarca todas pela caixa, que mostra a escolha manual', () => {
+  it('"Marcar todas" marca e desmarca as abas; com só algumas, fica indeterminado', () => {
     setUp([report()]);
     const el: HTMLElement = fixture.nativeElement;
-    const select = el.querySelector('[data-testid="report-selection"]') as HTMLSelectElement;
-    expect(component.selectionMode()).toBe('ALL');
+    const all = (): HTMLInputElement => el.querySelector('[data-testid="report-select-all"]') as HTMLInputElement;
+    expect(all().checked).toBeTrue();
 
-    select.value = 'NONE';
-    select.dispatchEvent(new Event('change'));
+    all().click();
     fixture.detectChanges();
     expect(component.selected().size).toBe(0);
-    expect(component.selectionMode()).toBe('NONE');
+    expect(all().checked).toBeFalse();
+    expect(all().indeterminate).toBeFalse();
 
     component.toggle('bdi');
-    expect(component.selectionMode()).toBe('CUSTOM');
+    fixture.detectChanges();
+    expect(all().indeterminate).toBeTrue();
 
-    select.value = 'ALL';
-    select.dispatchEvent(new Event('change'));
+    all().click();
+    fixture.detectChanges();
     expect(component.selected().size).toBe(2);
+    expect(all().checked).toBeTrue();
     const create = el.querySelector('[data-testid="create-report"]') as HTMLButtonElement;
     expect(create.getAttribute('title')).toBe('Novo relatório');
     expect(create.querySelector('app-icon')).not.toBeNull();

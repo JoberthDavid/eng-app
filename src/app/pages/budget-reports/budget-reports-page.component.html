@@ -54,20 +54,17 @@
             </label>
           }
         </div>
-        <div class="form-field selection-mode">
-          <label for="report-selection">Abas</label>
-          <!-- Marcar e desmarcar todas numa caixa; mostra como está a escolha. -->
-          <select
-            id="report-selection"
-            data-testid="report-selection"
-            [value]="selectionMode()"
-            (change)="setSelectionMode($any($event.target))"
-          >
-            <option value="ALL">Marcar todas</option>
-            <option value="NONE">Desmarcar todas</option>
-            <option value="CUSTOM" disabled>Escolha manual</option>
-          </select>
-        </div>
+        <!-- Marcado: todas as abas; desmarcado: nenhuma; traço: só algumas. -->
+        <label class="section-option selection-mode">
+          <input
+            type="checkbox"
+            data-testid="report-select-all"
+            [checked]="selectionMode() === 'ALL'"
+            [indeterminate]="selectionMode() === 'CUSTOM'"
+            (change)="selectAll($any($event.target).checked)"
+          />
+          Marcar todas
+        </label>
         <p class="muted small">
           A geração calcula o orçamento e abre cada composição no composition-engine: com muitas
           composições pode levar alguns minutos. Pode sair da tela; o relatório fica na lista.
