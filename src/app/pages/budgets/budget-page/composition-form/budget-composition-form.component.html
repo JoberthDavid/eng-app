@@ -239,24 +239,21 @@
 
       <button
         type="button"
-        class="secondary-action"
+        class="icon-action outlined"
         [disabled]="isCalculatingComposition"
         (click)="cancel()"
-      >
-        Cancelar
-      </button>
+        title="Cancelar"
+        aria-label="Cancelar inclusão da composição"
+      ><app-icon name="close" /></button>
 
       <button
         type="submit"
-        class="primary-action"
+        class="icon-action outlined"
+        data-testid="composition-form-submit"
         [disabled]="isCalculatingComposition"
-      >
-        {{
-          isCalculatingComposition
-            ? 'Calculando...'
-            : 'Calcular e adicionar'
-        }}
-      </button>
+        [title]="isCalculatingComposition ? 'Calculando...' : 'Calcular e adicionar'"
+        [attr.aria-label]="isCalculatingComposition ? 'Calculando...' : 'Calcular e adicionar'"
+      ><app-icon name="check" /></button>
 
     </div>
 

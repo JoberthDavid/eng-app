@@ -67,7 +67,8 @@
         </div>
         @if (!readOnly) {
           <div class="section-actions">
-            <button type="button" class="primary-action" data-testid="new-plan" (click)="openPlanForm()">+ Plano de trabalho</button>
+            <button type="button" class="icon-action outlined" data-testid="new-plan" (click)="openPlanForm()"
+              title="Novo plano de trabalho" aria-label="Novo plano de trabalho"><app-icon name="plus" /></button>
           </div>
         }
       </div>
@@ -108,8 +109,10 @@
             }
           </div>
           <div class="form-actions">
-            <button type="button" class="secondary-action" (click)="showPlanForm = false">Cancelar</button>
-            <button type="submit" class="primary-action" [disabled]="saving || planInvalid(planForm)">Criar plano</button>
+            <button type="button" class="icon-action outlined" (click)="showPlanForm = false"
+              title="Cancelar" aria-label="Cancelar novo plano"><app-icon name="close" /></button>
+            <button type="submit" class="icon-action outlined" data-testid="create-plan" [disabled]="saving || planInvalid(planForm)"
+              title="Criar plano" aria-label="Criar plano"><app-icon name="check" /></button>
           </div>
         </form>
       }
@@ -174,8 +177,9 @@
           @if (!readOnly) {
             <div class="form-actions">
               <button type="button" class="icon-action outlined danger delete-plan" [disabled]="saving" (click)="deletePlan()" title="Excluir plano" aria-label="Excluir plano"><app-icon name="trash" /></button>
-              <button type="button" class="primary-action" data-testid="save-plan-settings"
-                [disabled]="saving || planInvalid(planSettings)" (click)="savePlanSettings()">Salvar plano</button>
+              <button type="button" class="icon-action outlined" data-testid="save-plan-settings"
+                [disabled]="saving || planInvalid(planSettings)" (click)="savePlanSettings()"
+                title="Salvar plano" aria-label="Salvar plano"><app-icon name="check" /></button>
             </div>
           }
           <p class="muted">
@@ -240,8 +244,10 @@
               </div>
             </div>
             <div class="form-actions">
-              <button type="button" class="secondary-action" (click)="showGroupForm = false">Cancelar</button>
-              <button type="submit" class="primary-action" [disabled]="saving">Criar grupo</button>
+              <button type="button" class="icon-action outlined" (click)="showGroupForm = false"
+                title="Cancelar" aria-label="Cancelar novo grupo"><app-icon name="close" /></button>
+              <button type="submit" class="icon-action outlined" [disabled]="saving"
+                title="Criar grupo" aria-label="Criar grupo"><app-icon name="check" /></button>
             </div>
           </form>
         }
@@ -273,8 +279,10 @@
             </div>
             <p class="muted">O serviço entra no orçamento com quantidade 0; com as quantidades pela soma dos planos, ela passa a ser a soma das especificações.</p>
             <div class="form-actions">
-              <button type="button" class="secondary-action" (click)="showServiceForm = false">Cancelar</button>
-              <button type="submit" class="primary-action" [disabled]="saving">Incluir serviço</button>
+              <button type="button" class="icon-action outlined" (click)="showServiceForm = false"
+                title="Cancelar" aria-label="Cancelar novo serviço"><app-icon name="close" /></button>
+              <button type="submit" class="icon-action outlined" [disabled]="saving"
+                title="Incluir serviço" aria-label="Incluir serviço"><app-icon name="check" /></button>
             </div>
           </form>
         }
@@ -563,9 +571,12 @@
             <span class="muted">Há alterações não gravadas nas especificações.</span>
           }
           @if (editable) {
-            <button type="button" class="secondary-action" [disabled]="!dirty || saving" (click)="discard()">Descartar</button>
-            <button type="button" class="primary-action" data-testid="save-measurements"
-              [disabled]="!dirty || invalid || saving" (click)="saveMeasurements()">Calcular e gravar</button>
+            <button type="button" class="icon-action outlined" data-testid="discard-measurements"
+              [disabled]="!dirty || saving" (click)="discard()"
+              title="Descartar alterações" aria-label="Descartar alterações"><app-icon name="close" /></button>
+            <button type="button" class="icon-action outlined" data-testid="save-measurements"
+              [disabled]="!dirty || invalid || saving" (click)="saveMeasurements()"
+              title="Calcular e gravar" aria-label="Calcular e gravar"><app-icon name="check" /></button>
           }
         </div>
       </section>
@@ -588,9 +599,11 @@
         <p class="muted">A justificativa é gravada com as especificações (Calcular e gravar).</p>
       }
       <div class="dialog-actions">
-        <button type="button" class="secondary-action" (click)="closeJustification()">{{ editable ? 'Cancelar' : 'Fechar' }}</button>
+        <button type="button" class="icon-action outlined" data-testid="justification-close" (click)="closeJustification()"
+          [title]="editable ? 'Cancelar' : 'Voltar'" [attr.aria-label]="editable ? 'Cancelar justificativa' : 'Voltar'"><app-icon name="close" /></button>
         @if (editable) {
-          <button type="button" class="primary-action" data-testid="justification-apply" (click)="applyJustification()">Aplicar</button>
+          <button type="button" class="icon-action outlined" data-testid="justification-apply" (click)="applyJustification()"
+            title="Aplicar justificativa" aria-label="Aplicar justificativa"><app-icon name="check" /></button>
         }
       </div>
     </div>

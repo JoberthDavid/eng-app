@@ -130,7 +130,7 @@ describe('TimelinePageComponent', () => {
   it('sem cronograma mostra o formulário para criar', () => {
     flushGet(EMPTY);
     expect(text()).toContain('ainda não tem cronograma');
-    expect(text()).toContain('Criar cronograma');
+    expect(element('[data-testid="schedule-submit"]')?.getAttribute('aria-label')).toBe('Criar cronograma');
     expect(element('app-timeline-curve')).toBeNull();
   });
 
@@ -257,7 +257,7 @@ describe('TimelinePageComponent', () => {
     expect(request.request.params.get('budget_id')).toBe('1');
     request.flush(null, { status: 204, statusText: 'No Content' });
     flushGet(EMPTY);
-    expect(text()).toContain('Criar cronograma');
+    expect(element('[data-testid="schedule-submit"]')?.getAttribute('aria-label')).toBe('Criar cronograma');
   });
 
   it('orçamento finalizado fica só para consulta', () => {

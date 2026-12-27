@@ -15,6 +15,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 
 import { RouterLink } from '@angular/router';
+import { IconComponent } from '../../../../components/icon/icon.component';
 
 import {
   FormControl,
@@ -92,7 +93,7 @@ const MIN_COMPOSITION_SEARCH_LENGTH = 2;
  */
 @Component({
   selector: 'app-budget-composition-form',
-  imports: [RouterLink, ReactiveFormsModule],
+  imports: [IconComponent, RouterLink, ReactiveFormsModule],
   templateUrl: './budget-composition-form.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

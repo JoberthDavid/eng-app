@@ -161,9 +161,9 @@
                   (click)="deleteSchedule()"
                  title="Excluir cronograma" aria-label="Excluir cronograma"><app-icon name="trash" /></button>
               }
-              <button type="submit" class="primary-action" [disabled]="saving || editing">
-                {{ schedule ? 'Aplicar configuração' : 'Criar cronograma' }}
-              </button>
+              <button type="submit" class="icon-action outlined" data-testid="schedule-submit" [disabled]="saving || editing"
+                [title]="schedule ? 'Aplicar configuração' : 'Criar cronograma'"
+                [attr.aria-label]="schedule ? 'Aplicar configuração' : 'Criar cronograma'"><app-icon name="check" /></button>
             </div>
           }
         </div>
@@ -251,17 +251,17 @@
           @if (!readOnly) {
             <div class="section-actions">
               @if (editing) {
-                <button type="button" class="secondary-action" [disabled]="saving" (click)="cancelEditing()">
-                  Cancelar
-                </button>
+                <button type="button" class="icon-action outlined" [disabled]="saving" (click)="cancelEditing()"
+                  title="Cancelar" aria-label="Cancelar edição da distribuição"><app-icon name="close" /></button>
                 <button
                   type="button"
-                  class="primary-action"
+                  class="icon-action outlined"
+                  data-testid="save-distribution"
                   [disabled]="saving || !draftIsValid"
                   (click)="saveDistribution()"
-                >
-                  Salvar distribuição
-                </button>
+                  title="Salvar distribuição"
+                  aria-label="Salvar distribuição"
+                ><app-icon name="check" /></button>
               } @else {
                 <button type="button" class="icon-action outlined edit-distribution" (click)="startEditing()" title="Editar distribuição" aria-label="Editar distribuição"><app-icon name="edit" /></button>
               }
