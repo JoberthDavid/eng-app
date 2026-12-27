@@ -14,7 +14,6 @@ export type IconName =
   | 'note-filled'
   | 'unlink'
   | 'calculator'
-  | 'apply'
   | 'replace'
   | 'undo'
   | 'paste';
@@ -78,7 +77,7 @@ export type IconName =
           <path d="M5.6 9h.01M8 9h.01M10.4 9h.01M5.6 11.6h.01M8 11.6h.01M10.4 11.6h.01" stroke-width="2" />
         }
         @case ('paste') {
-          <!-- prancheta com folha: copiar a sugestão para o campo -->
+          <!-- prancheta com folha: usar / aplicar (copiar o valor para o lugar) -->
           <path d="M5.6 3H4.2c-.6 0-1 .4-1 1v9.4c0 .6.4 1 1 1h7.6c.6 0 1-.4 1-1V4c0-.6-.4-1-1-1h-1.4" />
           <rect x="5.6" y="1.8" width="4.8" height="2.4" rx=".6" />
           <path d="M5.6 7.6h4.8M5.6 10h4.8M5.6 12.4h3" />
@@ -92,11 +91,6 @@ export type IconName =
           <!-- setas trocando de lugar: substituir um item por outro -->
           <path d="M2.8 5.4h10l-2.6-2.6" />
           <path d="M13.2 10.6h-10l2.6 2.6" />
-        }
-        @case ('apply') {
-          <!-- seta entrando na bandeja: aplicar / usar no orçamento -->
-          <path d="M8 1.8v7.4M5 6.4l3 3 3-3" />
-          <path d="M2.4 9.6v2.8c0 .7.5 1.2 1.2 1.2h8.8c.7 0 1.2-.5 1.2-1.2V9.6" />
         }
       }
     </svg>
