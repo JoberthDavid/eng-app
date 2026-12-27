@@ -514,6 +514,7 @@ describe('BituminousMaterialsPageComponent', () => {
     expect(element('[data-testid="compose-acquisition-M1946"]')).toBeNull();
 
     component.openCompose(DATA.materials.find((item) => item.code === 'M0104'), 'TRANSPORT');
+    fixture.componentRef.injector.get(ChangeDetectorRef).markForCheck();
     fixture.detectChanges();
     expect(element('[data-testid="compose-form"]')).not.toBeNull();
     expect(element('[data-testid="compose-name"]').textContent).toContain(
