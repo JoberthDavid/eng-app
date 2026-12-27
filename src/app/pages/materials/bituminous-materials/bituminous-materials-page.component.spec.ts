@@ -509,11 +509,11 @@ describe('BituminousMaterialsPageComponent', () => {
     expect(row.textContent).toContain('REGAP');
     expect(row.textContent).toContain('500 km PV');
     expect(row.textContent).toContain('280,68');
-    // Sem transporte calculado: só a aquisição.
-    expect(element('[data-testid="compose-transport-M1946"]')).toBeNull();
-    expect(element('[data-testid="compose-acquisition-M1946"]')).not.toBeNull();
+    // Sem links por linha: a composição se cria pelo ícone do topo.
+    expect(element('[data-testid="compose-transport-M0104"]')).toBeNull();
+    expect(element('[data-testid="compose-acquisition-M1946"]')).toBeNull();
 
-    (element('[data-testid="compose-transport-M0104"]') as HTMLButtonElement).click();
+    component.openCompose(DATA.materials.find((item) => item.code === 'M0104'), 'TRANSPORT');
     fixture.detectChanges();
     expect(element('[data-testid="compose-form"]')).not.toBeNull();
     expect(element('[data-testid="compose-name"]').textContent).toContain(
@@ -563,7 +563,7 @@ describe('BituminousMaterialsPageComponent', () => {
     const cell = element('[data-testid="composition-M0104"]').textContent ?? '';
     expect(cell).toContain('transporte, REGAP');
     expect(cell).toContain('1 - Fornecimento de CAP');
-    expect(cell).toContain('Atualizar transporte');
+    expect(cell).not.toContain('Atualizar transporte');
     expect(element('[data-testid="compose-form"]')).toBeNull();
   });
 

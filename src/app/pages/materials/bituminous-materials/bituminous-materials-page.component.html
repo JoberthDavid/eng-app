@@ -858,22 +858,6 @@
                   } @else {
                     <span class="muted">—</span>
                   }
-                  @if (canCompose) {
-                    <span class="own-actions">
-                      <button type="button" class="table-action" [disabled]="saving"
-                              (click)="openCompose(material, 'ACQUISITION')"
-                              [attr.data-testid]="'compose-acquisition-' + material.code">
-                        {{ own?.acquisition ? 'Atualizar aquisição' : 'Aquisição' }}
-                      </button>
-                      @if (origin) {
-                        <button type="button" class="table-action" [disabled]="saving"
-                                (click)="openCompose(material, 'TRANSPORT')"
-                                [attr.data-testid]="'compose-transport-' + material.code">
-                          {{ own?.transport ? 'Atualizar transporte' : 'Transporte' }}
-                        </button>
-                      }
-                    </span>
-                  }
                 </td>
               </tr>
             }
