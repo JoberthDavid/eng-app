@@ -492,10 +492,29 @@
                           }
                         </td>
                         <td>{{ formatMonthYear(composition.referenceDate) }}</td>
-                        <td [title]="bdiName(composition.budgetBdiId)" [attr.data-testid]="'bdi-' + composition.id">
-                          {{ bdiPercentText(composition) }}
-                        </td>
-                        <td class="numeric">{{ formatFactor(composition.factor) }}</td>
+                        @if (editingComposition === composition) {
+                          <!-- Na edição, o BDI e a proporção ficam nas próprias colunas. -->
+                          <td>
+                            <select class="cell-input" aria-label="BDI da composição"
+                              [formControl]="compositionEditForm.controls.budgetBdiId"
+                              [attr.data-testid]="'edit-bdi-' + composition.id">
+                              <option value="">Sem BDI</option>
+                              @for (link of budget.bdis; track link.id) {
+                                <option [value]="link.id" [title]="link.name">{{ bdiOptionLabel(link) }}</option>
+                              }
+                            </select>
+                          </td>
+                          <td class="numeric">
+                            <input class="cell-input number-input" type="number" step="any" min="0"
+                              aria-label="Proporção da composição" [formControl]="compositionEditForm.controls.factor"
+                              [attr.data-testid]="'edit-factor-' + composition.id" />
+                          </td>
+                        } @else {
+                          <td [title]="bdiName(composition.budgetBdiId)" [attr.data-testid]="'bdi-' + composition.id">
+                            {{ bdiPercentText(composition) }}
+                          </td>
+                          <td class="numeric">{{ formatFactor(composition.factor) }}</td>
+                        }
                         <td class="numeric">{{ formatQuantity(composition.quantity) }}</td>
                         <td>{{ composition.unit || '—' }}</td>
                         <td class="numeric">{{ formatMoney(composition.unitPrice ?? '—') }}</td>
@@ -505,16 +524,6 @@
                             @if (!composition.transportParentId) {
                               <div class="structure-cell">
                                 @if (editingComposition === composition) {
-                                  <input class="cell-input number-input" type="number" step="any" min="0"
-                                    aria-label="Proporção da composição" [formControl]="compositionEditForm.controls.factor"
-                                    [attr.data-testid]="'edit-factor-' + composition.id" />
-                                  <select class="cell-input" aria-label="BDI da composição"
-                                    [formControl]="compositionEditForm.controls.budgetBdiId">
-                                    <option value="">Sem BDI</option>
-                                    @for (link of budget.bdis; track link.id) {
-                                      <option [value]="link.id">{{ link.name }}</option>
-                                    }
-                                  </select>
                                   <button type="button" class="icon-action" [disabled]="isSavingContent" (click)="saveComposition(service)"
                                     title="Salvar composição" [attr.aria-label]="'Salvar composição ' + composition.code"
                                     [attr.data-testid]="'save-composition-' + composition.id"><app-icon name="check" /></button>

@@ -553,7 +553,7 @@
                                       [(ngModel)]="compositionEdit.budgetBdiId">
                                       <option value="">Sem BDI</option>
                                       @for (link of bdis; track link.id) {
-                                        <option [value]="link.id">{{ link.name }}</option>
+                                        <option [value]="link.id" [title]="link.name">{{ bdiOptionLabel(link) }}</option>
                                       }
                                     </select>
                                     <button type="button" class="icon-action" [disabled]="saving" (click)="saveComposition(service)"

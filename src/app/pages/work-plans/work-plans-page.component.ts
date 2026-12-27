@@ -28,7 +28,7 @@ import {
   ApiWorkPlanSummary,
 } from '../../core/integrations/budget/budget-api.models';
 import { BudgetApiService } from '../../core/integrations/budget/budget-api.service';
-import { formatDate, formatMoney, formatNumber } from '../../core/format/format';
+import { formatDate, formatMoney, formatNumber, formatPercent } from '../../core/format/format';
 import { refreshView } from '../../core/view/refresh-view';
 import { Budget, CompositionItem, ServiceItem } from '../../models/budget.model';
 import { ProjectService } from '../../services/project.service';
@@ -334,6 +334,11 @@ export class WorkPlansPageComponent implements OnInit {
 
   get bdis() {
     return this.budget?.bdis ?? [];
+  }
+
+  /** Opção do combo de BDI: o percentual sobre o custo direto (o nome, se não houver). */
+  bdiOptionLabel(link: { name: string; bdiPercent: string | null }): string {
+    return link.bdiPercent ? formatPercent(link.bdiPercent) : link.name;
   }
 
   get editable(): boolean {

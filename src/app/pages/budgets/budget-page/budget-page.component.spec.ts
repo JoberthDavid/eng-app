@@ -1024,6 +1024,25 @@ describe('BudgetPageComponent', () => {
       expect(component.budget!.services.length).toBe(1);
     });
 
+    it('na edição, BDI e proporção ficam nas próprias colunas e o BDI aparece em percentual', async () => {
+      await openWithComposition();
+      const service = component.budget!.services[0];
+      const composition = service.compositions[0];
+      component.budget!.bdis = [{ id: '5', bdiId: 3, name: 'BDI padrão', slug: 'bdi-padrao', bdiPercent: '28.4235', compositionCount: 1 }];
+      component.expandedServiceCode = service.code;
+      component.openEditComposition(composition);
+      detectOnPush(fixture);
+
+      const select = fixture.nativeElement.querySelector(`[data-testid="edit-bdi-${composition.id}"]`) as HTMLSelectElement;
+      expect(select).not.toBeNull();
+      const options = Array.from(select.options).map((option) => option.textContent?.trim());
+      expect(options).toEqual(['Sem BDI', '28,42 %']);
+      // A proporção fica na coluna dela, fora da coluna dos botões.
+      const factor = fixture.nativeElement.querySelector(`[data-testid="edit-factor-${composition.id}"]`) as HTMLElement;
+      expect(factor.closest('td')?.querySelector('.structure-cell')).toBeNull();
+      expect(component.bdiOptionLabel({ name: 'Sem parcelas', bdiPercent: null })).toBe('Sem parcelas');
+    });
+
     it('altera fator e BDI da composição e recalcula', async () => {
       await openWithComposition();
       const service = component.budget!.services[0];

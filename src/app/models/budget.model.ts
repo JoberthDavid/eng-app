@@ -80,6 +80,8 @@ export interface BudgetBdi {
   bdiId: number;
   name: string;
   slug: string;
+  /** BDI sobre o custo direto (%), o mesmo do cálculo do orçamento. */
+  bdiPercent: string | null;
   compositionCount: number;
 }
 

@@ -489,7 +489,17 @@ export class BudgetPageComponent {
     if (!composition.budgetBdiId) {
       return '—';
     }
-    return composition.bdiPercent ? this.formatPercent(composition.bdiPercent) : '…';
+    const percent = composition.bdiPercent ?? this.bdiLink(composition.budgetBdiId)?.bdiPercent;
+    return percent ? this.formatPercent(percent) : '…';
+  }
+
+  /** Opção do combo de BDI: o percentual sobre o custo direto (o nome, se não houver). */
+  bdiOptionLabel(link: { name: string; bdiPercent: string | null }): string {
+    return link.bdiPercent ? this.formatPercent(link.bdiPercent) : link.name;
+  }
+
+  private bdiLink(budgetBdiId: string | null | undefined) {
+    return budgetBdiId ? this.budget?.bdis.find((link) => link.id === String(budgetBdiId)) : undefined;
   }
 
   bdiName(budgetBdiId: string | null | undefined): string {

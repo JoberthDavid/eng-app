@@ -293,12 +293,20 @@ td.numeric .cell-input {
 
   .col-fit { width: 56px; }
   .col-reference { width: 96px; }
-  .col-bdi { width: 160px; }
+  .col-bdi { width: 120px; }
   .col-ratio { width: 120px; }
   .col-quantity { width: 130px; }
   .col-unit { width: 80px; }
   .col-money { width: 130px; }
   .col-structure { width: 140px; }
+
+  /* Edição da composição: BDI e proporção ocupam a própria coluna. */
+  td > select.cell-input,
+  td > input.cell-input {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+  }
 
   td.service-cell,
   td.composition-label {

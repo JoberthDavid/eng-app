@@ -210,6 +210,7 @@ export function toBudgetBdi(api: ApiBudgetBdi): BudgetBdi {
     bdiId: api.bdi_id,
     name: api.bdi_name,
     slug: api.bdi_slug,
+    bdiPercent: api.bdi_percent ?? null,
     compositionCount: api.composition_count
   };
 }

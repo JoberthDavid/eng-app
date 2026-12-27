@@ -112,6 +112,8 @@ export interface ApiBudgetBdi {
   bdi_id: number;
   bdi_name: string;
   bdi_slug: string;
+  /** BDI sobre o custo direto (%), pelas parcelas atuais; null se não fecham. */
+  bdi_percent?: string | null;
   composition_count: number;
   created_at: string;
 }
