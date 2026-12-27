@@ -151,7 +151,7 @@ describe('WorkPlansPageComponent', () => {
       .map((cell) => cell.textContent?.trim());
     expect(headers.slice(0, 4)).toEqual(['Inventário', 'NER', 'FIT', 'Serviço']);
     // Inventário e nível de esforço com a unidade, em duas linhas.
-    const twoLines = fixture.nativeElement.querySelectorAll('.plan-table thead th.two-lines span');
+    const twoLines = fixture.nativeElement.querySelector('.plan-table').querySelectorAll('thead th.two-lines span');
     expect(Array.from(twoLines as NodeListOf<HTMLElement>).map((span) => span.textContent)).toEqual([
       'Inventário', '/ un.', 'Nível esforço', '/ un.',
     ]);
