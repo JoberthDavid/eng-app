@@ -12,6 +12,7 @@ export type IconName =
   | 'close'
   | 'note'
   | 'note-filled'
+  | 'copy-props'
   | 'link'
   | 'unlink'
   | 'calculator'
@@ -65,6 +66,12 @@ export type IconName =
         @case ('note-filled') {
           <path d="M3 2.2h7.4L13 4.8v9H3z" fill="currentColor" />
           <path d="M5.5 7h5M5.5 9.5h5M5.5 12h3" stroke="var(--color-surface, #fff)" />
+        }
+        @case ('copy-props') {
+          <!-- rolo de pintura (pincel de formatação): copiar propriedades -->
+          <rect x="2.4" y="2" width="9" height="3.6" rx=".8" />
+          <path d="M11.4 3.8h1.4c.4 0 .7.3.7.7v2.1c0 .4-.3.7-.7.7H8v2.2" />
+          <rect x="7" y="9.5" width="2" height="4.6" rx=".6" />
         }
         @case ('link') {
           <!-- corrente: dois elos unidos -->

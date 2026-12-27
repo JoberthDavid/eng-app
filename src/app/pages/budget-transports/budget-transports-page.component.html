@@ -294,12 +294,9 @@
                             @if (servicesWith(item) > 1) {
                               <button
                                 type="button"
-                                class="table-action"
-                                title="Copiar esta rota para o mesmo item nos outros serviços"
-                                (click)="copyToAll(service, item)"
-                              >
-                                Copiar para todos
-                              </button>
+                                class="icon-action outlined"
+                                title="Copiar propriedades: esta rota para o mesmo item nos outros serviços"
+                                (click)="copyToAll(service, item)" aria-label="Copiar propriedades da rota para os outros serviços"><app-icon name="copy-props" /></button>
                             }
                           </td>
                         }
