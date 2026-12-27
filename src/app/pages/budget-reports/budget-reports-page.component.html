@@ -120,13 +120,10 @@
                     @if (report.status === 'DONE') {
                       <button
                         type="button"
-                        class="secondary-action"
+                        class="icon-action outlined"
                         [disabled]="downloading() === report.id"
                         [attr.data-testid]="'download-' + report.id"
-                        (click)="download(report)"
-                      >
-                        {{ downloading() === report.id ? 'Baixando…' : 'Baixar XLSX' }}
-                      </button>
+                        (click)="download(report)" [title]="downloading() === report.id ? 'Baixando…' : 'Baixar XLSX'" [attr.aria-label]="downloading() === report.id ? 'Baixando…' : 'Baixar XLSX'"><app-icon name="download" /></button>
                     }
                     @if (report.status === 'DONE' || report.status === 'FAILED') {
                       <button
