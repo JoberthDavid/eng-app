@@ -8,7 +8,7 @@
         desativação ficam em <a routerLink="/ocorrencias">Ocorrências e fornecedores</a>.
       </p>
     </div>
-    <button type="button" class="secondary-action button-small" (click)="cancelled.emit()">Fechar</button>
+    <button type="button" class="icon-action outlined" (click)="cancelled.emit()" title="Fechar" aria-label="Fechar"><app-icon name="close" /></button>
   </header>
 
   @if (loading) {
@@ -55,12 +55,8 @@
           <p class="form-error" role="alert">{{ supplierError }}</p>
         }
         <div class="form-actions">
-          <button type="button" class="secondary-action" [disabled]="savingSupplier" (click)="closeSupplierForm()">
-            Cancelar
-          </button>
-          <button type="submit" class="primary-action" [disabled]="savingSupplier">
-            {{ savingSupplier ? 'Gravando...' : 'Gravar fornecedor' }}
-          </button>
+          <button type="button" class="icon-action outlined" [disabled]="savingSupplier" (click)="closeSupplierForm()" title="Cancelar" aria-label="Cancelar"><app-icon name="close" /></button>
+          <button type="submit" class="icon-action outlined" [disabled]="savingSupplier" [title]="savingSupplier ? 'Gravando...' : 'Gravar fornecedor'" [attr.aria-label]="savingSupplier ? 'Gravando...' : 'Gravar fornecedor'"><app-icon name="check" /></button>
         </div>
       </form>
     } @else if (canCreateSupplier) {

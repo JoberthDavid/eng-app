@@ -172,8 +172,8 @@
         <footer class="editor-footer">
           <button type="button" class="icon-action outlined" (click)="addRow()" data-testid="oc-add" title="Incluir item" aria-label="Incluir item"><app-icon name="plus" /></button>
           <output class="hint" data-testid="oc-invalid">{{ invalidReason }}</output>
-          <button type="button" class="primary-action" [disabled]="saving || !!invalidReason" (click)="save()"
-                  data-testid="oc-save">Gravar estrutura</button>
+          <button type="button" class="icon-action outlined" [disabled]="saving || !!invalidReason" (click)="save()"
+                  data-testid="oc-save" title="Gravar estrutura" aria-label="Gravar estrutura"><app-icon name="check" /></button>
         </footer>
       }
     </section>

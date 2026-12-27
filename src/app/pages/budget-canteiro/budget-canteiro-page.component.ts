@@ -14,6 +14,7 @@ import {
   ApiCanteiroInstallationReference,
   CanteiroService,
 } from '../../services/canteiro.service';
+import { IconComponent } from '../../components/icon/icon.component';
 
 /** Uma instalação na tela: a referência do catálogo e a quantidade digitada. */
 export interface InstallationRow {
@@ -66,7 +67,7 @@ export function lengthValue(text: string): string | null | undefined {
  */
 @Component({
   selector: 'app-budget-canteiro-page',
-  imports: [RouterLink, BudgetSiteMapComponent],
+  imports: [IconComponent, RouterLink, BudgetSiteMapComponent],
   templateUrl: './budget-canteiro-page.component.html',
   styleUrl: './budget-canteiro-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

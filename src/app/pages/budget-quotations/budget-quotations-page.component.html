@@ -47,9 +47,7 @@
           </a>
         }
         @if (canEdit && !formOpen) {
-          <button type="button" class="primary-action" (click)="openNew()" data-testid="new-substitution">
-            {{ tab().newLabel }}
-          </button>
+          <button type="button" class="icon-action outlined" (click)="openNew()" data-testid="new-substitution" [title]="tab().newLabel" [attr.aria-label]="tab().newLabel"><app-icon name="plus" /></button>
         }
       </div>
     </header>
@@ -129,10 +127,8 @@
           </div>
         </fieldset>
         <div class="form-actions">
-          <button type="button" class="secondary-action" (click)="closeForm()">Cancelar</button>
-          <button type="submit" class="primary-action" [disabled]="!canSubmit" data-testid="sb-save">
-            {{ editingId === null ? 'Substituir no orçamento' : 'Salvar' }}
-          </button>
+          <button type="button" class="icon-action outlined" (click)="closeForm()" title="Cancelar" aria-label="Cancelar"><app-icon name="close" /></button>
+          <button type="submit" class="icon-action outlined" [disabled]="!canSubmit" data-testid="sb-save" [title]="editingId === null ? 'Substituir no orçamento' : 'Salvar'" [attr.aria-label]="editingId === null ? 'Substituir no orçamento' : 'Salvar'"><app-icon name="check" /></button>
         </div>
         <p class="hint">
           @switch (tab().group) {
@@ -193,7 +189,7 @@
                     @if (item.source === 'ASPHALT') {
                       <a class="table-action" [routerLink]="['/orcamentos', budgetId, 'materiais-asfalticos']">Ver cálculo</a>
                     } @else {
-                      <button type="button" class="table-action" [disabled]="saving" (click)="openEdit(item)">Alterar</button>
+                      <button type="button" class="icon-action outlined" [disabled]="saving" (click)="openEdit(item)" title="Alterar" aria-label="Alterar"><app-icon name="edit" /></button>
                     }
                     <button type="button" class="table-action danger" [disabled]="saving" (click)="remove(item)"
                             [attr.data-testid]="'remove-' + item.id">

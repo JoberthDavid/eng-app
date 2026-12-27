@@ -24,6 +24,7 @@ import {
 } from '../../core/integrations/budget/budget-api.models';
 import { BudgetApiService } from '../../core/integrations/budget/budget-api.service';
 import { refreshView } from '../../core/view/refresh-view';
+import { IconComponent } from '../../components/icon/icon.component';
 
 export interface QuotationTab {
   group: ApiSubstitutionGroup;
@@ -95,7 +96,7 @@ function emptyForm(): SubstitutionForm {
  */
 @Component({
   selector: 'app-budget-quotations-page',
-  imports: [FormsModule, LowerCasePipe, RouterLink, UpperCasePipe],
+  imports: [IconComponent, FormsModule, LowerCasePipe, RouterLink, UpperCasePipe],
   templateUrl: './budget-quotations-page.component.html',
   styleUrl: './budget-quotations-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

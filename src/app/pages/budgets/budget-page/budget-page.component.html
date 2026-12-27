@@ -299,19 +299,13 @@
 
             <button
               type="button"
-              class="secondary-action"
-              (click)="cancelCreateService()"
-            >
-              Cancelar
-            </button>
+              class="icon-action outlined"
+              (click)="cancelCreateService()" title="Cancelar" aria-label="Cancelar"><app-icon name="close" /></button>
 
             <button
               type="submit"
-              class="primary-action"
-              [disabled]="isSavingService"
-            >
-              {{ editingService ? 'Salvar serviço' : 'Criar serviço' }}
-            </button>
+              class="icon-action outlined"
+              [disabled]="isSavingService" [title]="editingService ? 'Salvar serviço' : 'Criar serviço'" [attr.aria-label]="editingService ? 'Salvar serviço' : 'Criar serviço'"><app-icon name="check" /></button>
 
           </div>
 
@@ -375,8 +369,8 @@
             <p class="form-error">{{ groupSaveError }}</p>
           }
           <div class="form-actions">
-            <button type="button" class="secondary-action" (click)="showGroupForm = false">Cancelar</button>
-            <button type="submit" class="primary-action" [disabled]="isSavingGroup">Criar grupo</button>
+            <button type="button" class="icon-action outlined" (click)="showGroupForm = false" title="Cancelar" aria-label="Cancelar"><app-icon name="close" /></button>
+            <button type="submit" class="icon-action outlined" [disabled]="isSavingGroup" title="Criar grupo" aria-label="Criar grupo"><app-icon name="check" /></button>
           </div>
         </form>
       }
@@ -547,11 +541,11 @@
             @if (quantitiesDirty) {
               <span class="muted">Há quantidades alteradas não gravadas.</span>
             }
-            <button type="button" class="secondary-action" [disabled]="!quantitiesDirty || isSavingContent"
-              (click)="discardQuantities()">Descartar</button>
-            <button type="button" class="primary-action" data-testid="save-quantities"
+            <button type="button" class="icon-action outlined" [disabled]="!quantitiesDirty || isSavingContent"
+              (click)="discardQuantities()" title="Descartar" aria-label="Descartar"><app-icon name="close" /></button>
+            <button type="button" class="icon-action outlined" data-testid="save-quantities"
               [disabled]="!quantitiesDirty || quantitiesInvalid || isSavingContent"
-              (click)="saveQuantities()">Gravar quantidades</button>
+              (click)="saveQuantities()" title="Gravar quantidades" aria-label="Gravar quantidades"><app-icon name="check" /></button>
           </div>
         }
 

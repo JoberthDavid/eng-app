@@ -10,10 +10,11 @@ import { Router } from '@angular/router';
 import { tooManyAttemptsMessage } from '../../../core/api/api-error';
 import { AuthService } from '../../../core/auth/auth.service';
 import { refreshView } from '../../../core/view/refresh-view';
+import { IconComponent } from '../../../components/icon/icon.component';
 
 @Component({
   selector: 'app-two-factor-page',
-  imports: [ReactiveFormsModule],
+  imports: [IconComponent, ReactiveFormsModule],
   templateUrl: './two-factor-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './two-factor-page.component.scss',

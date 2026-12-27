@@ -125,6 +125,7 @@ describe('suggestedConversion', () => {
     expect(element.querySelector('[data-testid="new-quotation"]')).toBeNull();
     expect(element.textContent).not.toContain('Excluir');
     expect(element.textContent).not.toContain('Cancelar');
+    expect(element.querySelector('[title="Cancelar"]')).toBeNull();
   }));
 
   it('sugere só para cotação em massa contra SICRO em outra unidade', () => {

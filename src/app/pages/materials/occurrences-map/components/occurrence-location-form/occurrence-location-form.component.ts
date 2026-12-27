@@ -30,6 +30,7 @@ import { OccurrenceService } from '../../../../../services/occurrence.service';
 import { MaterialService } from '../../../../../services/material.service';
 import { apiErrorMessage } from '../../../../../core/api/api-error';
 import { refreshView } from '../../../../../core/view/refresh-view';
+import { IconComponent } from '../../../../../components/icon/icon.component';
 
 export interface MapPoint {
   latitude: number;
@@ -61,7 +62,7 @@ export function coordinate(text: string): number | null {
  */
 @Component({
   selector: 'app-occurrence-location-form',
-  imports: [ReactiveFormsModule],
+  imports: [IconComponent, ReactiveFormsModule],
   templateUrl: './occurrence-location-form.component.html',
   styleUrl: './occurrence-location-form.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

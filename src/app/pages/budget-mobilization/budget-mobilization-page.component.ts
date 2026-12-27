@@ -23,6 +23,7 @@ import { formatMoney, formatNumber } from '../../core/format/format';
 import { refreshView } from '../../core/view/refresh-view';
 import { SupplierLocation } from '../../models/occurrence.models';
 import { OccurrenceService } from '../../services/occurrence.service';
+import { IconComponent } from '../../components/icon/icon.component';
 
 export const MODES: { mode: ApiMobilizationMode; label: string }[] = [
   { mode: 'TRANSPORTED', label: 'Em conjunto transportador' },
@@ -95,7 +96,7 @@ export function locationLabel(location: SupplierLocation): string {
  */
 @Component({
   selector: 'app-budget-mobilization-page',
-  imports: [FormsModule, RouterLink],
+  imports: [IconComponent, FormsModule, RouterLink],
   templateUrl: './budget-mobilization-page.component.html',
   styleUrl: './budget-mobilization-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

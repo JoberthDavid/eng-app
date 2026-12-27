@@ -22,6 +22,7 @@ import {
 } from '../../core/integrations/budget/budget-api.models';
 import { BudgetApiService } from '../../core/integrations/budget/budget-api.service';
 import { refreshView } from '../../core/view/refresh-view';
+import { IconComponent } from '../../components/icon/icon.component';
 
 export const INPUT_GROUP_LABELS: Record<ApiInputGroup, string> = {
   MA: 'Material',
@@ -43,7 +44,7 @@ export const CLASSIFICATION_LABELS: Record<ApiInputClassification, string> = {
  */
 @Component({
   selector: 'app-budget-input-values-page',
-  imports: [FormsModule, RouterLink],
+  imports: [IconComponent, FormsModule, RouterLink],
   templateUrl: './budget-input-values-page.component.html',
   styleUrl: './budget-input-values-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

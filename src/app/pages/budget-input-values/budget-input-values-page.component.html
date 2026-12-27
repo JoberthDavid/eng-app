@@ -79,7 +79,7 @@
           <label for="iv-justification">Justificativa</label>
           <input id="iv-justification" name="justification" type="text" [(ngModel)]="justification" />
         </div>
-        <button type="submit" class="primary-action" [disabled]="!canSubmit" data-testid="iv-add">Gravar</button>
+        <button type="submit" class="icon-action outlined" [disabled]="!canSubmit" data-testid="iv-add" title="Gravar valor" aria-label="Gravar valor"><app-icon name="check" /></button>
       </form>
       <p class="hint">
         Material: descrição, unidade e valor de referência vêm do SICRO da UF e data-base do orçamento. Material fora do
@@ -155,10 +155,10 @@
                 @if (canEdit) {
                   <td class="actions">
                     @if (editingId === item.id) {
-                      <button type="button" class="table-action" [disabled]="saving" (click)="save(item)">Salvar</button>
-                      <button type="button" class="table-action" (click)="cancelEdit()">Cancelar</button>
+                      <button type="button" class="icon-action outlined" [disabled]="saving" (click)="save(item)" title="Salvar" aria-label="Salvar"><app-icon name="check" /></button>
+                      <button type="button" class="icon-action outlined" (click)="cancelEdit()" title="Cancelar" aria-label="Cancelar"><app-icon name="close" /></button>
                     } @else {
-                      <button type="button" class="table-action" [disabled]="saving" (click)="edit(item)">Alterar</button>
+                      <button type="button" class="icon-action outlined" [disabled]="saving" (click)="edit(item)" title="Alterar" aria-label="Alterar"><app-icon name="edit" /></button>
                       <button type="button" class="table-action danger" [disabled]="saving" (click)="remove(item)"
                               [attr.data-testid]="'remove-' + item.id">
                         Voltar ao SICRO

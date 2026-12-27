@@ -175,13 +175,10 @@
             <div class="section-actions">
               <button
                 type="button"
-                class="primary-action"
+                class="icon-action outlined"
                 [disabled]="saving || dirty.size === 0 || invalidDrafts"
                 (click)="saveRoutes()"
-                data-testid="save-routes"
-              >
-                Salvar rotas{{ dirty.size ? ' (' + dirty.size + ')' : '' }}
-              </button>
+                data-testid="save-routes" [title]="'Salvar rotas' + (dirty.size ? ' (' + dirty.size + ')' : '')" [attr.aria-label]="'Salvar rotas' + (dirty.size ? ' (' + dirty.size + ')' : '')"><app-icon name="check" /></button>
             </div>
           }
         </header>

@@ -40,12 +40,9 @@
       @if (isFormEditable) {
         <button
           type="button"
-          class="secondary-action"
+          class="icon-action outlined"
           [disabled]="isSaving || isDeleting"
-          (click)="cancel()"
-        >
-          Cancelar
-        </button>
+          (click)="cancel()" title="Cancelar" aria-label="Cancelar"><app-icon name="close" /></button>
         <button
           type="button"
           class="icon-action outlined"
@@ -55,32 +52,23 @@
         @if (isCreating) {
           <button
             type="button"
-            class="primary-action"
+            class="icon-action outlined"
             (click)="saveNewBdi()"
-            [disabled]="isSaving"
-          >
-            {{ isSaving ? "Salvando..." : "Criar BDI" }}
-          </button>
+            [disabled]="isSaving" [title]="isSaving ? 'Salvando...' : 'Criar BDI'" [attr.aria-label]="isSaving ? 'Salvando...' : 'Criar BDI'"><app-icon name="check" /></button>
         }
         @if (isEditing) {
           <button
             type="button"
-            class="primary-action"
+            class="icon-action outlined"
             (click)="updateBdi()"
-            [disabled]="isSaving || isDeleting"
-          >
-            {{ isSaving ? "Salvando..." : "Salvar alterações" }}
-          </button>
+            [disabled]="isSaving || isDeleting" [title]="isSaving ? 'Salvando...' : 'Salvar alterações'" [attr.aria-label]="isSaving ? 'Salvando...' : 'Salvar alterações'"><app-icon name="check" /></button>
         }
         @if (isEditing) {
           <button
             type="button"
-            class="danger-action"
+            class="icon-action outlined danger"
             (click)="deleteBdi()"
-            [disabled]="isSaving || isDeleting"
-          >
-            {{ isDeleting ? "Excluindo..." : "Excluir" }}
-          </button>
+            [disabled]="isSaving || isDeleting" [title]="isDeleting ? 'Excluindo...' : 'Excluir'" [attr.aria-label]="isDeleting ? 'Excluindo...' : 'Excluir'"><app-icon name="trash" /></button>
         }
       }
     </div>
@@ -212,20 +200,14 @@
               />
               <button
                 type="button"
-                class="primary-action"
+                class="icon-action outlined"
                 (click)="saveNewMethod()"
-                [disabled]="isSavingMethod || !newMethodName.trim()"
-              >
-                {{ isSavingMethod ? "Salvando..." : "Salvar" }}
-              </button>
+                [disabled]="isSavingMethod || !newMethodName.trim()" [title]="isSavingMethod ? 'Salvando...' : 'Salvar'" [attr.aria-label]="isSavingMethod ? 'Salvando...' : 'Salvar'"><app-icon name="check" /></button>
               <button
                 type="button"
-                class="secondary-action"
+                class="icon-action outlined"
                 (click)="cancelNewMethod()"
-                [disabled]="isSavingMethod"
-              >
-                Cancelar
-              </button>
+                [disabled]="isSavingMethod" title="Cancelar" aria-label="Cancelar"><app-icon name="close" /></button>
             </div>
           }
           <!-- CADASTRO DO MÉTODO -->

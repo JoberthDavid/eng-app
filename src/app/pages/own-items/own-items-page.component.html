@@ -67,7 +67,7 @@
                    [(ngModel)]="unitMass" data-testid="own-mass" />
           </div>
         }
-        <button type="submit" class="primary-action" [disabled]="!canSubmit" data-testid="own-add">Cadastrar</button>
+        <button type="submit" class="icon-action outlined" [disabled]="!canSubmit" data-testid="own-add" title="Cadastrar" aria-label="Cadastrar"><app-icon name="check" /></button>
       </form>
       <p class="hint">
         O código sugerido pode ser trocado, mas não pode seguir o padrão do SICRO (1234567, E1234, P1234, M1234), já
@@ -171,12 +171,12 @@
                 @if (canEdit) {
                   <td class="actions">
                     @if (editingId === item.id) {
-                      <button type="button" class="table-action" [disabled]="saving" (click)="save(item)"
-                              data-testid="own-save">Salvar</button>
-                      <button type="button" class="table-action" (click)="cancelEdit()">Cancelar</button>
+                      <button type="button" class="icon-action outlined" [disabled]="saving" (click)="save(item)"
+                              data-testid="own-save" title="Salvar" aria-label="Salvar"><app-icon name="check" /></button>
+                      <button type="button" class="icon-action outlined" (click)="cancelEdit()" title="Cancelar" aria-label="Cancelar"><app-icon name="close" /></button>
                     } @else {
-                      <button type="button" class="table-action" [disabled]="saving" (click)="edit(item)"
-                              [attr.data-testid]="'own-edit-' + item.code">Alterar</button>
+                      <button type="button" class="icon-action outlined" [disabled]="saving" (click)="edit(item)"
+                              [attr.data-testid]="'own-edit-' + item.code" title="Alterar" aria-label="Alterar"><app-icon name="edit" /></button>
                       <button type="button" class="table-action" [disabled]="saving" (click)="toggleActive(item)"
                               [attr.data-testid]="'own-toggle-' + item.code">
                         {{ item.active ? 'Inativar' : 'Reativar' }}

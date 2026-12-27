@@ -47,6 +47,7 @@ import {
   BudgetSiteMapComponent,
   NEAREST_ORIGINS,
 } from '../../../components/site-map/budget-site-map.component';
+import { IconComponent } from '../../../components/icon/icon.component';
 
 type KmField = 'km_ln' | 'km_rp' | 'km_pv' | 'km_fo';
 
@@ -170,7 +171,7 @@ export function transportOrigin(product: ApiAsphaltProduct | undefined): ApiAsph
  */
 @Component({
   selector: 'app-bituminous-materials',
-  imports: [RouterLink, FormsModule, BudgetSiteMapComponent],
+  imports: [IconComponent, RouterLink, FormsModule, BudgetSiteMapComponent],
   templateUrl: './bituminous-materials-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './bituminous-materials-page.component.scss',

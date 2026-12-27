@@ -231,7 +231,7 @@ describe('BudgetQuotationsPageComponent', () => {
     const row = query('substitution-M0104')!;
     expect(row.textContent).toContain('Calculado (materiais asfálticos)');
     expect(row.textContent).toContain('Ver cálculo');
-    expect(row.textContent).not.toContain('Alterar');
+    expect(row.querySelector('[title="Alterar"]')).toBeNull();
   });
 
   it('revisor e orçamento finalizado só leem', () => {

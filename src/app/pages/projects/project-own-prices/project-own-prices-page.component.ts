@@ -23,6 +23,7 @@ import { refreshView } from '../../../core/view/refresh-view';
 import { IndexSeriesOption } from '../../../models/quotation.models';
 import { QuotationService } from '../../../services/quotation.service';
 import { OWN_KIND_LABELS } from '../../own-items/own-items-page.component';
+import { IconComponent } from '../../../components/icon/icon.component';
 
 interface PriceDraft {
   price_date: string;
@@ -50,7 +51,7 @@ function decimal(text: string): string | null {
  */
 @Component({
   selector: 'app-project-own-prices-page',
-  imports: [FormsModule, RouterLink],
+  imports: [IconComponent, FormsModule, RouterLink],
   templateUrl: './project-own-prices-page.component.html',
   styleUrl: './project-own-prices-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

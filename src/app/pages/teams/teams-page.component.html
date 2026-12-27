@@ -36,9 +36,7 @@
         <label for="team-members">E-mails dos membros (opcional)</label>
         <input id="team-members" name="teamMembers" [(ngModel)]="newMembers" placeholder="ana@exemplo.com, bia@exemplo.com" />
       </div>
-      <button type="submit" class="primary-action" [disabled]="saving || !newName.trim()" data-testid="create-team">
-        Criar equipe
-      </button>
+      <button type="submit" class="icon-action outlined" [disabled]="saving || !newName.trim()" data-testid="create-team" title="Criar equipe" aria-label="Criar equipe"><app-icon name="check" /></button>
     </form>
   </section>
 
@@ -105,7 +103,7 @@
               [(ngModel)]="memberDraft[team.id]"
             />
           </div>
-          <button type="submit" class="secondary-action" [disabled]="saving">Incluir</button>
+          <button type="submit" class="icon-action outlined" [disabled]="saving" title="Incluir membro" aria-label="Incluir membro"><app-icon name="check" /></button>
         </form>
       }
     </section>

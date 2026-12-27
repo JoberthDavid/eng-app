@@ -15,6 +15,7 @@ import {
 
 import { Budget } from '../../../../models/budget.model';
 import { ApiBudgetInput } from '../../../../core/integrations/budget/budget-api.models';
+import { IconComponent } from '../../../../components/icon/icon.component';
 
 /**
  * Formulário "Editar dados do orçamento". Com o orçamento ativo, só a
@@ -23,7 +24,7 @@ import { ApiBudgetInput } from '../../../../core/integrations/budget/budget-api.
  */
 @Component({
   selector: 'app-budget-edit-form',
-  imports: [ReactiveFormsModule],
+  imports: [IconComponent, ReactiveFormsModule],
   templateUrl: './budget-edit-form.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

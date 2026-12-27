@@ -54,13 +54,9 @@
         }
 
         <div class="form-actions">
-          <button type="button" class="secondary-action" (click)="cancelCreateProject()">
-            Cancelar
-          </button>
+          <button type="button" class="icon-action outlined" (click)="cancelCreateProject()" title="Cancelar" aria-label="Cancelar"><app-icon name="close" /></button>
 
-          <button type="submit" class="primary-action" [disabled]="isSaving()">
-            {{ isSaving() ? 'Salvando…' : 'Criar projeto' }}
-          </button>
+          <button type="submit" class="icon-action outlined" [disabled]="isSaving()" [title]="isSaving() ? 'Salvando…' : 'Criar projeto'" [attr.aria-label]="isSaving() ? 'Salvando…' : 'Criar projeto'"><app-icon name="check" /></button>
         </div>
       </form>
     </section>

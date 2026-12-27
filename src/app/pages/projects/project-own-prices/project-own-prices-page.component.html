@@ -105,14 +105,12 @@
                 @if (canEdit) {
                   <td class="actions">
                     @if (editingId === item.id) {
-                      <button type="button" class="table-action" [disabled]="saving || !draftValid(item)"
-                              (click)="save(item)" data-testid="price-save">Salvar</button>
-                      <button type="button" class="table-action" (click)="cancel()">Cancelar</button>
+                      <button type="button" class="icon-action outlined" [disabled]="saving || !draftValid(item)"
+                              (click)="save(item)" data-testid="price-save" title="Salvar" aria-label="Salvar"><app-icon name="check" /></button>
+                      <button type="button" class="icon-action outlined" (click)="cancel()" title="Cancelar" aria-label="Cancelar"><app-icon name="close" /></button>
                     } @else {
-                      <button type="button" class="table-action" [disabled]="saving" (click)="edit(item)"
-                              [attr.data-testid]="'price-edit-' + item.code">
-                        {{ item.price ? 'Alterar' : 'Informar preço' }}
-                      </button>
+                      <button type="button" class="icon-action outlined" [disabled]="saving" (click)="edit(item)"
+                              [attr.data-testid]="'price-edit-' + item.code" [title]="item.price ? 'Alterar' : 'Informar preço'" [attr.aria-label]="item.price ? 'Alterar' : 'Informar preço'"><app-icon name="edit" /></button>
                       @if (item.price) {
                         <button type="button" class="table-action danger" [disabled]="saving"
                                 (click)="removePrice(item)" [attr.data-testid]="'price-remove-' + item.code">

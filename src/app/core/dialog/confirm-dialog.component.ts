@@ -7,6 +7,7 @@ import {
   viewChild,
 } from '@angular/core';
 
+import { IconComponent } from '../../components/icon/icon.component';
 import { ConfirmDialogService } from './confirm-dialog.service';
 
 /**
@@ -16,6 +17,7 @@ import { ConfirmDialogService } from './confirm-dialog.service';
  */
 @Component({
   selector: 'app-confirm-dialog',
+  imports: [IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <dialog
@@ -32,13 +34,10 @@ import { ConfirmDialogService } from './confirm-dialog.service';
         <div class="confirm-dialog-actions">
           <button
             type="button"
-            class="secondary-action"
+            class="icon-action outlined"
             data-testid="confirm-dialog-cancel"
             autofocus
-            (click)="answer(false)"
-          >
-            Cancelar
-          </button>
+            (click)="answer(false)" title="Cancelar" aria-label="Cancelar"><app-icon name="close" /></button>
           <button
             type="button"
             [class]="request.danger ? 'danger-action' : 'primary-action'"

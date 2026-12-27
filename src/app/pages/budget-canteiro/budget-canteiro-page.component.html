@@ -23,10 +23,8 @@
       </div>
       @if (!readOnly) {
         <div class="header-actions">
-          <button type="button" class="primary-action" data-testid="canteiro-save"
-                  [disabled]="isSaving || !dirty || !!invalid" (click)="save()">
-            {{ isSaving ? 'Gravando…' : 'Gravar quantitativos' }}
-          </button>
+          <button type="button" class="icon-action outlined" data-testid="canteiro-save"
+                  [disabled]="isSaving || !dirty || !!invalid" (click)="save()" [title]="isSaving ? 'Gravando…' : 'Gravar quantitativos'" [attr.aria-label]="isSaving ? 'Gravando…' : 'Gravar quantitativos'"><app-icon name="check" /></button>
         </div>
       }
     </header>

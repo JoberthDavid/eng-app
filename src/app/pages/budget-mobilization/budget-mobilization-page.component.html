@@ -279,10 +279,8 @@
         @if (invalid) {
           <span class="form-error" role="alert">Confira os campos marcados.</span>
         }
-        <button type="button" class="primary-action" data-testid="save-mobilization"
-                [disabled]="saving || !hasChanges || invalid" (click)="save()">
-          {{ saving ? 'Gravando…' : 'Gravar mobilização' }}
-        </button>
+        <button type="button" class="icon-action outlined" data-testid="save-mobilization"
+                [disabled]="saving || !hasChanges || invalid" (click)="save()" [title]="saving ? 'Gravando…' : 'Gravar mobilização'" [attr.aria-label]="saving ? 'Gravando…' : 'Gravar mobilização'"><app-icon name="check" /></button>
       </div>
     }
   </div>

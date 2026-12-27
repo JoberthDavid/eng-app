@@ -56,12 +56,9 @@
           </div>
           <button
             type="submit"
-            class="secondary-action"
+            class="icon-action outlined"
             [disabled]="saving()"
-            data-testid="save-project-team"
-          >
-            Salvar
-          </button>
+            data-testid="save-project-team" title="Salvar" aria-label="Salvar"><app-icon name="check" /></button>
         </form>
       } @else {
         <p class="muted">Só o dono do projeto troca a equipe.</p>
@@ -138,11 +135,8 @@
             </div>
             <button
               type="submit"
-              class="secondary-action"
-              [disabled]="saving()"
-            >
-              Incluir
-            </button>
+              class="icon-action outlined"
+              [disabled]="saving()" title="Incluir membro" aria-label="Incluir membro"><app-icon name="check" /></button>
           </form>
         }
       </section>
@@ -184,12 +178,9 @@
           </div>
           <button
             type="submit"
-            class="primary-action"
+            class="icon-action outlined"
             [disabled]="saving() || !newName.trim()"
-            data-testid="create-project-team"
-          >
-            Criar e usar
-          </button>
+            data-testid="create-project-team" title="Criar e usar" aria-label="Criar e usar"><app-icon name="check" /></button>
         </form>
       </section>
     }

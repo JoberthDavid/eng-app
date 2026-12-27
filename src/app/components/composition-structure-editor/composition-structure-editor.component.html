@@ -29,9 +29,7 @@
           </button>
         }
         @if (current) {
-          <button type="button" class="secondary-action" [disabled]="saving" (click)="close()" data-testid="structure-close">
-            {{ canEdit ? 'Cancelar' : 'Fechar' }}
-          </button>
+          <button type="button" class="icon-action outlined" [disabled]="saving" (click)="close()" data-testid="structure-close" [title]="canEdit ? 'Cancelar' : 'Fechar'" [attr.aria-label]="canEdit ? 'Cancelar' : 'Fechar'"><app-icon name="close" /></button>
         }
         @if (summary() && canEdit) {
           <button type="button" class="table-action danger" [disabled]="saving" (click)="backToSicro()"
@@ -220,10 +218,8 @@
             @if (invalidReason) {
               <span class="muted" data-testid="structure-invalid">{{ invalidReason }}</span>
             }
-            <button type="button" class="primary-action" [disabled]="saving || !!invalidReason" (click)="save()"
-                    data-testid="structure-save">
-              Gravar estrutura
-            </button>
+            <button type="button" class="icon-action outlined" [disabled]="saving || !!invalidReason" (click)="save()"
+                    data-testid="structure-save" title="Gravar estrutura" aria-label="Gravar estrutura"><app-icon name="check" /></button>
           </footer>
         }
       </div>

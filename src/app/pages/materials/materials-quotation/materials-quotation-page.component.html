@@ -270,10 +270,8 @@
       }
 
       <div class="form-actions">
-        <button type="button" class="secondary-action" (click)="closeForm()">Cancelar</button>
-        <button type="submit" class="primary-action" [disabled]="saving">
-          {{ saving ? 'Salvando…' : 'Salvar cotação' }}
-        </button>
+        <button type="button" class="icon-action outlined" (click)="closeForm()" title="Cancelar" aria-label="Cancelar"><app-icon name="close" /></button>
+        <button type="submit" class="icon-action outlined" [disabled]="saving" [title]="saving ? 'Salvando…' : 'Salvar cotação'" [attr.aria-label]="saving ? 'Salvando…' : 'Salvar cotação'"><app-icon name="check" /></button>
       </div>
     </form>
 
@@ -423,12 +421,8 @@
                             Usar rota do orçamento
                           </button>
                         }
-                        <button type="button" class="secondary-action button-small" (click)="cancelFreight()">
-                          Cancelar
-                        </button>
-                        <button type="submit" class="primary-action button-small" [disabled]="freightForm.invalid">
-                          Salvar frete
-                        </button>
+                        <button type="button" class="icon-action outlined" (click)="cancelFreight()" title="Cancelar" aria-label="Cancelar"><app-icon name="close" /></button>
+                        <button type="submit" class="icon-action outlined" [disabled]="freightForm.invalid" title="Salvar frete" aria-label="Salvar frete"><app-icon name="check" /></button>
                       </div>
                       <small class="field-hint">
                         Sem km, o frete usa a rota do material nos transportes do orçamento
@@ -554,9 +548,7 @@
                   <span class="badge badge--info">No orçamento</span>
                 }
                 @if (row.status !== 'CANCELLED' && canUpdate) {
-                  <button type="button" class="secondary-action button-small" (click)="invalidate(row)">
-                    Cancelar
-                  </button>
+                  <button type="button" class="icon-action outlined" (click)="invalidate(row)" title="Cancelar" aria-label="Cancelar"><app-icon name="close" /></button>
                 }
                 @if (!row.inUse && canDelete) {
                   <button type="button" class="icon-action danger" (click)="remove(row)" title="Excluir" aria-label="Excluir"><app-icon name="trash" /></button>

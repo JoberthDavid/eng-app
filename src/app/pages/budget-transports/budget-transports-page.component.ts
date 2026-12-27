@@ -31,6 +31,7 @@ import { formatNumber as formatDecimal } from '../../core/format/format';
 import { SupplierLocation } from '../../models/occurrence.models';
 import { OccurrenceService } from '../../services/occurrence.service';
 import { refreshView } from '../../core/view/refresh-view';
+import { IconComponent } from '../../components/icon/icon.component';
 
 export const VIAS: { via: ApiTransportVia; label: string; short: string }[] = [
   { via: 'LN', label: 'Leito natural', short: 'LN' },
@@ -90,7 +91,7 @@ function kmText(value: string | undefined): string {
 
 @Component({
   selector: 'app-budget-transports-page',
-  imports: [FormsModule],
+  imports: [IconComponent, FormsModule],
   templateUrl: './budget-transports-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './budget-transports-page.component.scss',

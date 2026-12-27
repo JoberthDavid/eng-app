@@ -286,13 +286,10 @@
           <div class="config-actions">
             <button
               type="button"
-              class="primary-action"
+              class="icon-action outlined"
               data-testid="save-config"
               [disabled]="saving || !configDirty || !!configInvalid"
-              (click)="saveConfig()"
-            >
-              Gravar parâmetros
-            </button>
+              (click)="saveConfig()" title="Gravar parâmetros" aria-label="Gravar parâmetros"><app-icon name="check" /></button>
           </div>
         }
       </div>
@@ -327,13 +324,10 @@
           }
           <button
             type="button"
-            class="primary-action"
+            class="icon-action outlined"
             data-testid="save-routes"
             [disabled]="saving || dirty.size === 0 || invalidDrafts"
-            (click)="saveRoutes()"
-          >
-            Gravar distâncias
-          </button>
+            (click)="saveRoutes()" title="Gravar distâncias" aria-label="Gravar distâncias"><app-icon name="check" /></button>
           </div>
         }
       </header>
@@ -442,10 +436,8 @@
                 Usar a sugestão ({{ unlinkedWithSuggestion }})
               </button>
             }
-            <button type="button" class="primary-action" [disabled]="saving || !linksDirty" (click)="saveLinks()"
-                    data-testid="anp-save-links">
-              Gravar vínculos
-            </button>
+            <button type="button" class="icon-action outlined" [disabled]="saving || !linksDirty" (click)="saveLinks()"
+                    data-testid="anp-save-links" title="Gravar vínculos" aria-label="Gravar vínculos"><app-icon name="check" /></button>
           </div>
         }
       </div>
@@ -821,10 +813,8 @@
             </select>
           </div>
           <div class="compose-actions">
-            <button type="submit" class="primary-action" [disabled]="saving" data-testid="compose-submit">
-              Gravar composição
-            </button>
-            <button type="button" class="secondary-action" (click)="cancelCompose()">Cancelar</button>
+            <button type="submit" class="icon-action outlined" [disabled]="saving" data-testid="compose-submit" title="Gravar composição" aria-label="Gravar composição"><app-icon name="check" /></button>
+            <button type="button" class="icon-action outlined" (click)="cancelCompose()" title="Cancelar" aria-label="Cancelar"><app-icon name="close" /></button>
           </div>
           @if (fromPlans && composeForm.service === 'new') {
             <p class="muted compose-note">A quantidade do serviço novo vem da soma dos planos de trabalho.</p>
