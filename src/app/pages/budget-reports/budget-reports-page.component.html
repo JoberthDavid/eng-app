@@ -25,6 +25,17 @@
           <span class="page-eyebrow">NOVO</span>
           <h2>Gerar planilha</h2>
         </div>
+        <div class="section-actions">
+          <button
+            type="button"
+            class="icon-action outlined"
+            data-testid="create-report"
+            [disabled]="creating() || running()"
+            (click)="create()"
+            [title]="running() ? 'Gerando…' : 'Novo relatório'"
+            [attr.aria-label]="running() ? 'Gerando…' : 'Novo relatório'"
+          ><app-icon name="plus" /></button>
+        </div>
       </header>
       <div class="report-form">
         <p class="muted">
@@ -43,18 +54,19 @@
             </label>
           }
         </div>
-        <div class="form-actions">
-          <button type="button" class="secondary-action" (click)="selectAll(true)">Marcar todas</button>
-          <button type="button" class="secondary-action" (click)="selectAll(false)">Desmarcar</button>
-          <button
-            type="button"
-            class="primary-action"
-            data-testid="create-report"
-            [disabled]="creating() || running()"
-            (click)="create()"
+        <div class="form-field selection-mode">
+          <label for="report-selection">Abas</label>
+          <!-- Marcar e desmarcar todas numa caixa; mostra como está a escolha. -->
+          <select
+            id="report-selection"
+            data-testid="report-selection"
+            [value]="selectionMode()"
+            (change)="setSelectionMode($any($event.target))"
           >
-            {{ running() ? 'Gerando…' : 'Gerar planilha' }}
-          </button>
+            <option value="ALL">Marcar todas</option>
+            <option value="NONE">Desmarcar todas</option>
+            <option value="CUSTOM" disabled>Escolha manual</option>
+          </select>
         </div>
         <p class="muted small">
           A geração calcula o orçamento e abre cada composição no composition-engine: com muitas

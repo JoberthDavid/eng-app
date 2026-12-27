@@ -163,6 +163,23 @@ export class BudgetReportsPageComponent implements OnInit {
     this.selected.set(next);
   }
 
+  /** Estado da escolha para a caixa: todas, nenhuma ou escolha manual. */
+  readonly selectionMode = computed<'ALL' | 'NONE' | 'CUSTOM'>(() => {
+    const total = this.optionalSections().length;
+    const chosen = this.optionalSections().filter((section) => this.selected().has(section.code)).length;
+    if (total > 0 && chosen === total) {
+      return 'ALL';
+    }
+    return chosen === 0 ? 'NONE' : 'CUSTOM';
+  });
+
+  setSelectionMode(select: HTMLSelectElement): void {
+    if (select.value === 'ALL' || select.value === 'NONE') {
+      this.selectAll(select.value === 'ALL');
+    }
+    select.value = this.selectionMode();
+  }
+
   selectAll(all: boolean): void {
     this.selected.set(
       new Set(all ? this.optionalSections().map((section) => section.code) : []),

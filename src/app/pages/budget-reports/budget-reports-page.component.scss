@@ -6,6 +6,11 @@
   padding: var(--space-4) var(--space-5);
 }
 
+.selection-mode {
+  max-width: 260px;
+  margin-bottom: var(--space-3);
+}
+
 .section-options {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
