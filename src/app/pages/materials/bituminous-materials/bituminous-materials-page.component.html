@@ -40,7 +40,7 @@
           Orçamento {{ budgetId }} · data-base {{ monthLabel(report.target_month) }}.
           Portaria DNIT nº 1977/2017: aquisição = preço da ANP na UF da origem, reajustado pelo índice setorial
           (CAP, ADP ou emulsão), com ICMS, PIS e COFINS "por dentro" e BDI; transporte = equação tarifária de
-          07/2014 reajustada pelo índice de Pavimentação, mais pedágio, com ICMS "por dentro" e BDI. Adotada: a
+          07/2014 reajustada pelo índice de Pavimentação, mais pedágio, com ICMS "por dentro" e BDI. Elegível: a
           origem de menor preço posto na obra (aquisição + transporte).
         </p>
       </div>
@@ -499,12 +499,12 @@
 
       <label class="checkbox">
         <input type="checkbox" [ngModel]="onlyAdopted()" (ngModelChange)="onlyAdopted.set($event)" />
-        Só as adotadas
+        Somente elegíveis
       </label>
 
       <div class="counts">
         <span class="badge">{{ materialCount() }} produtos ANP</span>
-        <span class="badge">{{ adoptedCount() }} adotados</span>
+        <span class="badge">{{ adoptedCount() }} elegíveis</span>
       </div>
     </section>
 
@@ -526,7 +526,7 @@
               <th scope="col" class="numeric" title="Equação tarifária × reajuste de Pavimentação + pedágio">Frete</th>
               <th scope="col" class="numeric" title="Frete ÷ (1 − ICMS) × fator do BDI">Transporte c/ ICMS e BDI</th>
               <th scope="col" class="numeric">Posto na obra</th>
-              <th scope="col" class="adopted-header">Adotado</th>
+              <th scope="col" class="adopted-header">Elegível</th>
             </tr>
           </thead>
 
@@ -588,7 +588,7 @@
                 <td class="numeric delivered">{{ format(row.price.delivered_price) }}</td>
                 <td class="adopted-cell">
                   @if (row.price.adopted) {
-                    <span class="badge badge--success">Adotado</span>
+                    <span class="badge badge--success">Elegível</span>
                   } @else {
                     <span class="not-adopted">—</span>
                   }
@@ -643,7 +643,7 @@
           <p class="muted">
             O material substituído vale, em todas as composições do orçamento, o preço da ANP reajustado até a
             data-base com ICMS, PIS e COFINS "por dentro", sem BDI e sem frete (a composição aplica o BDI dela e tem
-            o transporte do material). O preço é recalculado a cada cálculo do orçamento. Origem: a adotada; sem
+            o transporte do material). O preço é recalculado a cada cálculo do orçamento. Origem: a elegível; sem
             distância cadastrada, a de menor aquisição.
           </p>
         </div>
@@ -709,7 +709,7 @@
             Escolha o material e o tipo. <strong>Aquisição de &lt;descrição da ANP&gt;</strong> (unidade do material)
             leva o material do SICRO, descrito pelo produto da ANP vinculado; para valer o preço calculado (ANP + tributos), use também "Substituir no orçamento".
             <strong>Transporte de &lt;descrição da ANP&gt;</strong> (t) leva um insumo próprio "Frete de &lt;descrição da ANP&gt;"
-            cujo preço é o transporte da Portaria DNIT 1977/2017 da origem adotada (com ICMS, sem BDI), recalculado
+            cujo preço é o transporte da Portaria DNIT 1977/2017 da origem elegível (com ICMS, sem BDI), recalculado
             a cada cálculo do orçamento. Cada uma entra no seu serviço do
             {{ fromPlans ? 'plano de trabalho' : 'orçamento' }} com o fator e o BDI que você escolher. Criar de novo
             atualiza a composição.

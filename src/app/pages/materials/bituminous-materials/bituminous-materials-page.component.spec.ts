@@ -340,7 +340,7 @@ describe('BituminousMaterialsPageComponent', () => {
     const adopted = element('[data-testid="row-1-1"]');
     expect(adopted.classList).toContain('row-adopted');
     expect(adopted.textContent).toContain('5.960,37');
-    expect(adopted.textContent).toContain('Adotado');
+    expect(adopted.textContent).toContain('Elegível');
     expect(element('[data-testid="row-1-2"]').textContent).toContain(
       'Sem distância',
     );
