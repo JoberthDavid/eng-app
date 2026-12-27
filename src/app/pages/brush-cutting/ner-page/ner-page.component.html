@@ -31,13 +31,40 @@
             nessas telas recalcula o NER vinculado.
           </p>
         </div>
-        @if (linkedNer && canLink) {
-          <button
-            type="button"
-            class="icon-action outlined"
-            [disabled]="isUnlinking"
-            (click)="unlinkFromBudget()" title="Desvincular do orçamento" aria-label="Desvincular do orçamento"><app-icon name="unlink" /></button>
-        }
+        <div class="section-actions" data-testid="ner-actions">
+          @if (canCalculate) {
+            <button
+                class="icon-action outlined"
+                type="button"
+                data-testid="ner-calculate"
+                [disabled]="
+                  isCalculating ||
+                  latitude === null ||
+                  longitude === null ||
+                  latitude < -90 ||
+                  latitude > 90 ||
+                  longitude < -180 ||
+                  longitude > 180
+                "
+                (click)="calculate()" [title]="isCalculating ? 'Calculando...' : 'Calcular nível de esforço'" [attr.aria-label]="isCalculating ? 'Calculando...' : 'Calcular nível de esforço'"><app-icon name="calculator" /></button>
+          }
+          @if (calculated && calculationResult && canLink) {
+            <button
+              type="button"
+              class="icon-action outlined"
+              data-testid="use-in-budget"
+              [disabled]="isLinking"
+              (click)="useInBudget()" title="Usar no orçamento" aria-label="Usar no orçamento"><app-icon name="apply" /></button>
+          }
+          @if (linkedNer && canLink) {
+            <button
+              type="button"
+              class="icon-action outlined"
+              data-testid="unlink-ner"
+              [disabled]="isUnlinking"
+              (click)="unlinkFromBudget()" title="Desvincular do orçamento" aria-label="Desvincular do orçamento"><app-icon name="unlink" /></button>
+          }
+        </div>
       </div>
       @if (linkNotice) {
         <p role="status" class="form-success">{{ linkNotice }}</p>
@@ -126,7 +153,8 @@
           </span>
         </div>
 
-        @if (canCalculate) {
+        <!-- Com orçamento de origem, o calcular fica no cabeçalho do NER do orçamento. -->
+        @if (canCalculate && !returnBudgetId) {
           <button
             class="icon-action outlined"
             type="button"
@@ -376,15 +404,6 @@
           <p role="alert" class="form-error">
             {{ linkError }}
           </p>
-        }
-        @if (canLink) {
-          <div class="use-in-budget" data-testid="use-in-budget">
-            <button
-              type="button"
-              class="icon-action outlined"
-              [disabled]="isLinking"
-              (click)="useInBudget()" title="Usar no orçamento" aria-label="Usar no orçamento"><app-icon name="apply" /></button>
-          </div>
         }
       }
     </section>

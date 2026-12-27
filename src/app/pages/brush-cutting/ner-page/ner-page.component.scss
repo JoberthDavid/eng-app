@@ -187,13 +187,6 @@
   font-weight: var(--font-weight-semibold);
 }
 
-/* Volta ao orçamento de origem (?orcamento=) */
-.use-in-budget {
-  display: flex;
-  justify-content: flex-end;
-  padding: var(--space-4) var(--space-5);
-}
-
 .table-card > .form-error {
   padding-inline: var(--space-5);
 }
