@@ -85,6 +85,9 @@ describe('CompositionStructureEditorComponent', () => {
     setup([], WRITER);
     expect(text('structure-status')).toBe('Estrutura do SICRO');
     expect(text('structure-back')).toBeNull();
+    const editButton = fixture.nativeElement.querySelector('[data-testid="structure-edit"]') as HTMLButtonElement;
+    expect(editButton.getAttribute('title')).toBe('Editar estrutura');
+    expect(editButton.querySelector('app-icon')).not.toBeNull();
 
     (fixture.nativeElement.querySelector('[data-testid="structure-edit"]') as HTMLButtonElement).click();
     render();

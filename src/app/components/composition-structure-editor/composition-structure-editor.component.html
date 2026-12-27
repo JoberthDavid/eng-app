@@ -24,9 +24,15 @@
       </div>
       <div class="structure-bar-actions">
         @if (loaded() && !current && (canEdit || summary())) {
-          <button type="button" class="primary-action" [disabled]="saving" (click)="edit()" data-testid="structure-edit">
-            {{ canEdit ? 'Editar estrutura' : 'Ver estrutura' }}
-          </button>
+          @if (canEdit) {
+            <button type="button" class="icon-action outlined" [disabled]="saving" (click)="edit()" data-testid="structure-edit"
+              title="Editar estrutura" aria-label="Editar estrutura"><app-icon name="edit" /></button>
+          } @else {
+            <!-- Só consulta: abre a estrutura para leitura, por isso não é o lápis. -->
+            <button type="button" class="primary-action" [disabled]="saving" (click)="edit()" data-testid="structure-edit">
+              Ver estrutura
+            </button>
+          }
         }
         @if (current) {
           <button type="button" class="icon-action outlined" [disabled]="saving" (click)="close()" data-testid="structure-close" [title]="canEdit ? 'Cancelar' : 'Fechar'" [attr.aria-label]="canEdit ? 'Cancelar' : 'Fechar'"><app-icon name="close" /></button>
