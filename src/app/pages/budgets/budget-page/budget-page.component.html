@@ -332,10 +332,16 @@
         <div class="section-actions">
 
           @if (canEdit) {
+            <!-- Grupos e serviços se incluem aqui só com as quantidades digitadas no orçamento;
+                 com a soma dos planos, a inclusão é no Plano de trabalho. -->
             <button type="button" class="icon-action outlined" data-testid="new-group" (click)="openGroupForm()"
-              title="Novo grupo" aria-label="Novo grupo"><app-icon name="folder-plus" /></button>
+              [disabled]="quantityFromPlans"
+              [title]="quantityFromPlans ? 'Novo grupo: inclua no Plano de trabalho (quantidades pela soma dos planos)' : 'Novo grupo'"
+              aria-label="Novo grupo"><app-icon name="folder-plus" /></button>
             <button type="button" class="icon-action outlined" data-testid="new-service" (click)="openCreateService()"
-              title="Novo serviço" aria-label="Novo serviço"><app-icon name="list-plus" /></button>
+              [disabled]="quantityFromPlans"
+              [title]="quantityFromPlans ? 'Novo serviço: inclua no Plano de trabalho (quantidades pela soma dos planos)' : 'Novo serviço'"
+              aria-label="Novo serviço"><app-icon name="list-plus" /></button>
           }
 
         </div>

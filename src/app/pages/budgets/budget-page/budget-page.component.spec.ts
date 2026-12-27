@@ -926,6 +926,9 @@ describe('BudgetPageComponent', () => {
       const page: HTMLElement = fixture.nativeElement;
 
       expect(component.editsStructure).toBeFalse();
+      // Novo grupo e novo serviço só com as quantidades digitadas no orçamento.
+      expect(page.querySelector<HTMLButtonElement>('[data-testid="new-group"]')?.disabled).toBeTrue();
+      expect(page.querySelector<HTMLButtonElement>('[data-testid="new-service"]')?.disabled).toBeTrue();
       expect(page.querySelector('[data-testid="add-composition-S-01"]')).toBeNull();
       expect(page.querySelector('[data-testid="quantity-input-S-01"]')).toBeNull();
       expect(page.querySelector('[aria-label="Editar serviço S-01"]')).toBeNull();

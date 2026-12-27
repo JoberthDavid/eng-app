@@ -351,6 +351,9 @@ export class BudgetPageComponent {
   }
 
   openGroupForm(): void {
+    if (this.quantityFromPlans) {
+      return; // com a soma dos planos, grupos se incluem no Plano de trabalho
+    }
     this.groupForm.reset({ code: '', description: '' });
     this.groupSaveError = null;
     this.showGroupForm = true;
@@ -517,6 +520,9 @@ export class BudgetPageComponent {
   }
 
   openCreateService(): void {
+    if (this.quantityFromPlans) {
+      return; // com a soma dos planos, serviços se incluem no Plano de trabalho
+    }
     this.serviceForm.reset({
       code: '',
       description: '',
