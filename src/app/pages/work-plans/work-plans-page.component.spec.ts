@@ -325,32 +325,6 @@ describe('WorkPlansPageComponent', () => {
     expect(component.showPlanForm).toBeFalse();
   }));
 
-  it('mostra os custos do plano escolhido', fakeAsync(() => {
-    setup(WRITER, LIST(), { plano: '1' });
-    flushDetail(1);
-    render();
-    element<HTMLButtonElement>('[data-testid="calculate-plan"]').click();
-    http.expectOne((r) => r.url === url('calcular-plano-trabalho') && r.params.get('plan_id') === '1').flush({
-      calculation_id: 'c1',
-      budget: {
-        total_cost: '634.00',
-        total_price: '750.00',
-        services: [{
-          id: '100', code: 'S-01', unit_cost: '2.54', total_cost: '634.00', unit_price: '3.00', total_price: '750.00',
-          compositions: [{
-            composition_id: '4805751', reference_base_date: '2023-07-01', factor: '0.5',
-            unit_cost: '5.07', total_cost: '634.00', unit_price: '6.00', total_price: '750.00',
-          }],
-        }],
-      },
-      issues: [],
-    });
-    render();
-    expect(element('[data-testid="cost-service-S-01"]').textContent).toContain('634,00');
-    expect(element('[data-testid="cost-service-S-02"]')).toBeNull();
-    expect(element('[data-testid="plan-total-price"]').textContent).toContain('750,00');
-  }));
-
   it('mostra a descrição, o custo unitário e o custo total de cada composição medida', fakeAsync(() => {
     setup([...WRITER, 'budget-engine/calcular-plano-trabalho', 'pricebook-engine/buscar-itens'], LIST(), { plano: '1' });
     http
@@ -390,7 +364,8 @@ describe('WorkPlansPageComponent', () => {
     expect(element('[data-testid="composition-total-7"]').textContent).toContain('633,75'); // 125 × 5,07
     expect(element('[data-testid="unit-price-S-01"]').textContent).toContain('2,5'); // 0,5 × 5,07
     expect(element('[data-testid="total-price-S-01"]').textContent).toContain('633,75');
-    expect(element('[data-testid="plan-costs"]')).toBeNull(); // o quadro de custos segue no botão
+    expect(element('[data-testid="plan-costs"]')).toBeNull(); // sem quadro de custos
+    expect(element('[data-testid="calculate-plan"]')).toBeNull(); // nem o botão "Custos do plano"
 
     // A prévia das medições muda o total, não o custo unitário.
     component.draft(100).inventory_quantity = '200';
@@ -545,6 +520,5 @@ describe('WorkPlansPageComponent', () => {
     expect(element('[data-testid="save-measurements"]')).toBeNull();
     expect(element('[data-testid="move-S-01"]')).toBeNull();
     expect(element<HTMLInputElement>('[data-testid="inventory-S-01"]').disabled).toBeTrue();
-    expect(element('[data-testid="calculate-plan"]')).not.toBeNull();
   }));
 });

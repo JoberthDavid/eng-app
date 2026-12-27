@@ -18,7 +18,6 @@ import {
   ApiBudgetCalculationResponse,
   ApiBudgetServiceGroup,
   ApiBudgetWorkPlans,
-  ApiCalculatedService,
   ApiEffortSource,
   ApiQuantityMode,
   ApiWorkPlanDetail,
@@ -238,13 +237,10 @@ export class WorkPlansPageComponent implements OnInit {
   editingCompositionId: number | null = null;
   compositionEdit = { factor: '', budgetBdiId: '' };
 
-  /** Custos do plano (calcular-plano-trabalho). */
-  calculation: ApiBudgetCalculationResponse | null = null;
-
   /**
-   * Preços unitários das composições do plano escolhido (o mesmo cálculo
-   * de "Custos do plano", pedido ao abrir o plano). O preço unitário não
-   * depende da quantidade: o total da linha acompanha a prévia das medições.
+   * Custos unitários das composições do plano escolhido (calcular-plano-trabalho,
+   * pedido ao abrir o plano). O custo unitário não depende da quantidade: o
+   * total da linha acompanha a prévia das medições.
    */
   prices: ApiBudgetCalculationResponse | null = null;
 
@@ -547,26 +543,6 @@ export class WorkPlansPageComponent implements OnInit {
     return this.budget?.services.find((item) => item.id === String(serviceId));
   }
 
-  calculatedService(serviceId: number): ApiCalculatedService | undefined {
-    return this.calculation?.budget?.services.find((item) => item.id === String(serviceId));
-  }
-
-  /** Serviços com custo no cálculo do plano, na ordem da estrutura. */
-  get calculatedRows(): { service: ApiWorkPlanStructureService; calculated: ApiCalculatedService }[] {
-    const rows = [];
-    for (const service of this.services) {
-      const calculated = this.calculatedService(service.id);
-      if (calculated) {
-        rows.push({ service, calculated });
-      }
-    }
-    return rows;
-  }
-
-  get calculationErrors() {
-    return (this.calculation?.issues ?? []).filter((issue) => issue.severity === 'CRITICAL');
-  }
-
   // ==========================================================
   // VALIDAÇÃO
   // ==========================================================
@@ -613,7 +589,6 @@ export class WorkPlansPageComponent implements OnInit {
     }
     const go = () => {
       this.selectedPlanId = planId;
-      this.calculation = null;
       this.syncQuery();
       this.loadDetail();
     };
@@ -718,7 +693,6 @@ export class WorkPlansPageComponent implements OnInit {
   touch(): void {
     this.dirty = true;
     this.message = '';
-    this.calculation = null;
   }
 
   fitApplies(composition: ApiWorkPlanStructureService['compositions'][number]): boolean {
@@ -781,29 +755,6 @@ export class WorkPlansPageComponent implements OnInit {
 
   discard(): void {
     this.resetDrafts();
-  }
-
-  /** Custo e preço do plano: o cálculo do orçamento com as quantidades do plano. */
-  calculate(): void {
-    const plan = this.plan;
-    if (!plan || this.dirty) {
-      return;
-    }
-    this.saving = true;
-    this.actionError = '';
-    this.api
-      .calculateWorkPlan(plan.id)
-      .pipe(refreshView(this.cdr))
-      .subscribe({
-        next: (calculation) => {
-          this.saving = false;
-          this.calculation = calculation;
-        },
-        error: (error) => {
-          this.saving = false;
-          this.actionError = apiErrorMessage(error);
-        },
-      });
   }
 
   // ==========================================================
@@ -1018,7 +969,6 @@ export class WorkPlansPageComponent implements OnInit {
         after?.();
         this.selectedPlanId = detail.plan.id;
         this.syncQuery();
-        this.calculation = null;
         this.applyDetail(detail);
         this.afterBudgetChange(detail.budget_quantities_changed);
         this.reload(message, true);

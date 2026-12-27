@@ -567,70 +567,7 @@
             <button type="button" class="primary-action" data-testid="save-measurements"
               [disabled]="!dirty || invalid || saving" (click)="saveMeasurements()">Calcular e gravar</button>
           }
-          <button type="button" class="secondary-action" data-testid="calculate-plan" [disabled]="dirty || saving"
-            (click)="calculate()">Custos do plano</button>
         </div>
-      </section>
-    }
-
-    <!-- CUSTOS -->
-    @if (calculation && plan) {
-      <section class="table-card" data-testid="plan-costs">
-        <div class="section-header">
-          <div>
-            <span class="page-eyebrow">CUSTOS</span>
-            <h2>Custo e preço do plano {{ plan.name }}</h2>
-            <p class="muted">
-              Cálculo do orçamento com as quantidades deste plano. FIT, BDI e transportes são
-              configurações compartilhadas do orçamento. Serviços sem especificação ficam fora.
-            </p>
-          </div>
-        </div>
-        @for (issue of calculationErrors; track $index) {
-          <p class="alert alert--danger" role="alert">{{ issue.message }}</p>
-        }
-        @if (calculation.budget) {
-          <div class="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Serviço / composição</th>
-                  <th scope="col" class="numeric">Quantidade</th>
-                  <th scope="col" class="numeric">Custo unitário</th>
-                  <th scope="col" class="numeric">Custo total</th>
-                  <th scope="col" class="numeric">Preço c/ BDI</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (row of calculatedRows; track row.service.id) {
-                  <tr [attr.data-testid]="'cost-service-' + row.service.code">
-                    <td><strong>{{ row.service.code }}</strong> {{ row.service.description }}</td>
-                    <td class="numeric">{{ number(quantity(row.service.id), 0, 4) }} {{ row.service.unit }}</td>
-                    <td class="numeric">{{ money(row.calculated.unit_cost) }}</td>
-                    <td class="numeric">{{ money(row.calculated.total_cost) }}</td>
-                    <td class="numeric">{{ money(row.calculated.total_price ?? '—') }}</td>
-                  </tr>
-                  @for (composition of row.calculated.compositions; track $index) {
-                    <tr class="composition-row">
-                      <td>↳ {{ compositionLabel(composition.composition_id) }}</td>
-                      <td class="numeric">{{ number(compositionQuantity(row.service.id, composition.factor), 0, 4) }}</td>
-                      <td class="numeric">{{ money(composition.unit_cost) }}</td>
-                      <td class="numeric">{{ money(composition.total_cost) }}</td>
-                      <td class="numeric">{{ money(composition.total_price ?? '—') }}</td>
-                    </tr>
-                  }
-                }
-              </tbody>
-              <tfoot>
-                <tr>
-                  <td colspan="3"><strong>Total do plano {{ plan.name }}</strong></td>
-                  <td class="numeric" data-testid="plan-total-cost"><strong>{{ money(calculation.budget.total_cost) }}</strong></td>
-                  <td class="numeric" data-testid="plan-total-price"><strong>{{ money(calculation.budget.total_price ?? '—') }}</strong></td>
-                </tr>
-              </tfoot>
-            </table>
-          </div>
-        }
       </section>
     }
 
