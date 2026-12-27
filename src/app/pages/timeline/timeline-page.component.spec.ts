@@ -164,6 +164,9 @@ describe('TimelinePageComponent', () => {
     expect(headers()).not.toContain('JAN/28');
     expect(text()).toContain('60,00%');
     expect(text()).toContain('*');
+    // O cronograma do orçamento (Análises) não tem Imprimir / PDF.
+    expect(element('[data-testid="print-schedule"]')).toBeNull();
+    expect(text()).not.toContain('Imprimir');
 
     component.selectView('FINANCEIRO');
     detectOnPush(fixture);

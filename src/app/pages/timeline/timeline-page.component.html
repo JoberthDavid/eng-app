@@ -34,8 +34,9 @@
       </div>
 
       <div class="header-actions">
-        @if (schedule) {
-          <button type="button" class="secondary-action" (click)="printReport()">
+        <!-- Imprimir só no cronograma do plano de trabalho (o de Análises não tem). -->
+        @if (schedule && planId) {
+          <button type="button" class="secondary-action" data-testid="print-schedule" (click)="printReport()">
             Imprimir / PDF
           </button>
         }
