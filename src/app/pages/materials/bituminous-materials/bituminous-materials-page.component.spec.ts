@@ -570,8 +570,13 @@ describe('BituminousMaterialsPageComponent', () => {
   it('cria "Aquisição de" escolhendo o material e o tipo no formulário', () => {
     setup({ budgetId: '1' });
     flushGet();
-    (element('[data-testid="compose-open"]') as HTMLButtonElement).click();
+    expect(element('[data-testid="compose-open"]')).toBeNull(); // virou parte do atualizar
+    const refresh = element('[data-testid="refresh-compose"]') as HTMLButtonElement;
+    expect(refresh.getAttribute('aria-label')).toBe('Atualizar e criar composição');
+    refresh.click();
+    http.expectOne((r) => r.url === GET_URL).flush(DATA);
     fixture.detectChanges();
+    expect(component.composeOpen).toBeTrue();
     component.submitCompose();
     expect(component.composeError).toBe('Escolha o material.');
 

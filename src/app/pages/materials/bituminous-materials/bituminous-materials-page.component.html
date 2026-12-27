@@ -45,9 +45,11 @@
         </p>
       </div>
       <div class="header-actions">
-        <button type="button" class="secondary-action" [disabled]="saving" (click)="load()">
-          Atualizar
-        </button>
+        <!-- Atualiza os preços e, para quem pode, já abre a criação de composição. -->
+        <button type="button" class="icon-action outlined" data-testid="refresh-compose"
+                [disabled]="saving" (click)="refreshAndCompose()"
+                [title]="canCompose ? 'Atualizar e criar composição' : 'Atualizar'"
+                [attr.aria-label]="canCompose ? 'Atualizar e criar composição' : 'Atualizar'"><app-icon name="calculator" /></button>
       </div>
     </header>
 
@@ -718,12 +720,6 @@
             SICRO × km) mudam ao criar de novo.
           </p>
         </div>
-        @if (canCompose && !composeOpen) {
-          <button type="button" class="primary-action" [disabled]="saving" (click)="openCompose()"
-                  data-testid="compose-open">
-            Criar composição
-          </button>
-        }
       </div>
 
       @if (composeOpen) {

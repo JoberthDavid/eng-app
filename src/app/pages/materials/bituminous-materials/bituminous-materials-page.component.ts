@@ -329,7 +329,15 @@ export class BituminousMaterialsPageComponent implements OnInit {
     target.focus({ preventScroll: true });
   }
 
-  load(): void {
+  /**
+   * Atualizar e criar composição numa ação: relê os preços e, para quem pode
+   * criar composições, abre o formulário com o cálculo novo.
+   */
+  refreshAndCompose(): void {
+    this.load(this.canCompose ? () => this.openCompose() : undefined);
+  }
+
+  load(then?: () => void): void {
     if (!this.budgetId) {
       this.loading = false;
       return;
@@ -340,6 +348,7 @@ export class BituminousMaterialsPageComponent implements OnInit {
       next: (data) => {
         this.loading = false;
         this.apply(data);
+        then?.();
       },
       error: (error) => {
         this.loading = false;
