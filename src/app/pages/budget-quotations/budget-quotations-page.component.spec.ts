@@ -137,7 +137,7 @@ describe('BudgetQuotationsPageComponent', () => {
     ]);
     expect(component.tab().group).toBe('MA');
     expect(query('substitution-M0028')?.textContent).toContain('CT-MA-001');
-    expect(query('new-substitution')?.textContent).toContain('Novo material');
+    expect(query('new-substitution')?.getAttribute('title')).toBe('Novo material');
     expect(query('supplier-quotations')).not.toBeNull();
     // Insumos do orçamento: o substituído mostra o novo; o outro, "Substituir".
     expect(query('used-M0028')?.textContent).toContain('CT-MA-001 no lugar de M0028');
