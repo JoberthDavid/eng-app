@@ -151,10 +151,10 @@ describe('BudgetCanteiroPageComponent', () => {
     expect(element('[data-testid="canteiro-site-map"]')).not.toBeNull();
     expect(element('[data-testid="canteiro-site-coordinates"]').textContent).toContain('Ponto não marcado');
     const map = fixture.debugElement.query(By.directive(SiteMapComponent)).componentInstance;
-    expect(map.editable).toBeFalse(); // só depois do ícone de editar
+    expect(map.editable()).toBeFalse(); // só depois do ícone de editar
     (element('[data-testid="canteiro-site-edit"]') as HTMLButtonElement).click();
     fixture.detectChanges();
-    expect(map.editable).toBeTrue();
+    expect(map.editable()).toBeTrue();
     map.pointChange.emit({ latitude: -15.78, longitude: -47.93 });
     fixture.detectChanges();
     expect(element('[data-testid="canteiro-site-coordinates"]').textContent).toContain('-15,780000, -47,930000');
@@ -169,7 +169,7 @@ describe('BudgetCanteiroPageComponent', () => {
     expect(element('[data-testid="canteiro-message"]').textContent).toContain('NER recalculado');
     // Gravado, o mapa volta a ficar travado; não há mais "Limpar".
     expect(component.editingSite).toBeFalse();
-    expect(map.editable).toBeFalse();
+    expect(map.editable()).toBeFalse();
     expect(element('[data-testid="canteiro-site-clear"]')).toBeNull();
   });
 
