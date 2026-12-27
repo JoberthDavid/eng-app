@@ -686,10 +686,8 @@
                       </button>
                     }
                   } @else if (canSubstitute && material.composition_price) {
-                    <button type="button" class="table-action" [disabled]="saving"
-                            (click)="substitute(material)" [attr.data-testid]="'substitute-' + material.code">
-                      Substituir no orçamento
-                    </button>
+                    <button type="button" class="icon-action outlined" [disabled]="saving"
+                            (click)="substitute(material)" [attr.data-testid]="'substitute-' + material.code" title="Substituir no orçamento" aria-label="Substituir no orçamento"><app-icon name="replace" /></button>
                   } @else {
                     <span class="muted">SICRO</span>
                   }

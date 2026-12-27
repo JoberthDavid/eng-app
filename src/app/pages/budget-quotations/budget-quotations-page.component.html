@@ -128,7 +128,7 @@
         </fieldset>
         <div class="form-actions">
           <button type="button" class="icon-action outlined" (click)="closeForm()" title="Cancelar" aria-label="Cancelar"><app-icon name="close" /></button>
-          <button type="submit" class="icon-action outlined" [disabled]="!canSubmit" data-testid="sb-save" [title]="editingId === null ? 'Substituir no orçamento' : 'Salvar'" [attr.aria-label]="editingId === null ? 'Substituir no orçamento' : 'Salvar'"><app-icon name="check" /></button>
+          <button type="submit" class="icon-action outlined" [disabled]="!canSubmit" data-testid="sb-save" [title]="editingId === null ? 'Substituir no orçamento' : 'Salvar'" [attr.aria-label]="editingId === null ? 'Substituir no orçamento' : 'Salvar'"><app-icon [name]="editingId === null ? 'replace' : 'check'" /></button>
         </div>
         <p class="hint">
           @switch (tab().group) {
@@ -247,10 +247,8 @@
                     @if (replacement(item); as row) {
                       <span class="badge badge--success">{{ row.code }} no lugar de {{ row.sicro_code }}</span>
                     } @else if (canEdit) {
-                      <button type="button" class="table-action" (click)="openNew(item)"
-                              [attr.data-testid]="'replace-' + item.code">
-                        Substituir
-                      </button>
+                      <button type="button" class="icon-action outlined" (click)="openNew(item)"
+                              [attr.data-testid]="'replace-' + item.code" title="Substituir" aria-label="Substituir"><app-icon name="replace" /></button>
                     }
                   </td>
                 </tr>

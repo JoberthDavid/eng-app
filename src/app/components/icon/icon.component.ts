@@ -14,7 +14,8 @@ export type IconName =
   | 'note-filled'
   | 'unlink'
   | 'calculator'
-  | 'apply';
+  | 'apply'
+  | 'replace';
 
 /**
  * Ícone decorativo: o nome da ação vai no botão que o contém
@@ -73,6 +74,11 @@ export type IconName =
           <rect x="3.2" y="1.8" width="9.6" height="12.4" rx="1.4" />
           <path d="M5.4 4.4h5.2v2.2H5.4z" />
           <path d="M5.6 9h.01M8 9h.01M10.4 9h.01M5.6 11.6h.01M8 11.6h.01M10.4 11.6h.01" stroke-width="2" />
+        }
+        @case ('replace') {
+          <!-- setas trocando de lugar: substituir um item por outro -->
+          <path d="M2.8 5.4h10l-2.6-2.6" />
+          <path d="M13.2 10.6h-10l2.6 2.6" />
         }
         @case ('apply') {
           <!-- seta entrando na bandeja: aplicar / usar no orçamento -->
