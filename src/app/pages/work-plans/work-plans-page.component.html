@@ -224,6 +224,14 @@
                 title="Novo grupo" aria-label="Novo grupo"><app-icon name="folder-plus" /></button>
               <button type="button" class="icon-action outlined" data-testid="new-service" (click)="openServiceForm()"
                 title="Novo serviço" aria-label="Novo serviço"><app-icon name="list-plus" /></button>
+              @if (editable) {
+                <button type="button" class="icon-action outlined" data-testid="discard-measurements"
+                  [disabled]="!dirty || saving" (click)="discard()"
+                  title="Descartar alterações" aria-label="Descartar alterações"><app-icon name="close" /></button>
+                <button type="button" class="icon-action outlined" data-testid="save-measurements"
+                  [disabled]="!dirty || invalid || saving" (click)="saveMeasurements()"
+                  title="Calcular e gravar" aria-label="Calcular e gravar"><app-icon name="calculator" /></button>
+              }
             </div>
           }
         </div>
@@ -573,19 +581,11 @@
           </div>
         }
 
-        <div class="save-bar">
-          @if (dirty) {
+        @if (dirty) {
+          <div class="save-bar">
             <span class="muted">Há alterações não gravadas nas especificações.</span>
-          }
-          @if (editable) {
-            <button type="button" class="icon-action outlined" data-testid="discard-measurements"
-              [disabled]="!dirty || saving" (click)="discard()"
-              title="Descartar alterações" aria-label="Descartar alterações"><app-icon name="close" /></button>
-            <button type="button" class="icon-action outlined" data-testid="save-measurements"
-              [disabled]="!dirty || invalid || saving" (click)="saveMeasurements()"
-              title="Calcular e gravar" aria-label="Calcular e gravar"><app-icon name="calculator" /></button>
-          }
-        </div>
+          </div>
+        }
       </section>
     }
 

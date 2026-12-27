@@ -401,6 +401,19 @@ describe('WorkPlansPageComponent', () => {
     expect(element('[data-testid="plans-message"]').textContent).toContain('excluído');
   }));
 
+  it('calcular e gravar e descartar ficam junto de novo grupo e novo serviço', fakeAsync(() => {
+    setup(WRITER, LIST(), { plano: '1' });
+    flushDetail(1);
+    render();
+    const actions = element('[data-testid="new-service"]').parentElement as HTMLElement;
+    expect(Array.from(actions.querySelectorAll('button')).map((button) => button.getAttribute('data-testid'))).toEqual([
+      'new-group',
+      'new-service',
+      'discard-measurements',
+      'save-measurements',
+    ]);
+  }));
+
   it('novo, editar e excluir plano ficam juntos; os campos só se editam pelo ícone de editar', fakeAsync(() => {
     setup(WRITER, LIST(), { plano: '1' });
     flushDetail(1);
