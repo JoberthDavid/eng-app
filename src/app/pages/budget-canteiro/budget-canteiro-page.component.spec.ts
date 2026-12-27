@@ -150,8 +150,12 @@ describe('BudgetCanteiroPageComponent', () => {
     flush({ ...CANTEIRO, site_latitude: null, site_longitude: null });
     expect(element('[data-testid="canteiro-site-map"]')).not.toBeNull();
     expect(element('[data-testid="canteiro-site-coordinates"]').textContent).toContain('Ponto não marcado');
-    fixture.debugElement.query(By.directive(SiteMapComponent)).componentInstance
-      .pointChange.emit({ latitude: -15.78, longitude: -47.93 });
+    const map = fixture.debugElement.query(By.directive(SiteMapComponent)).componentInstance;
+    expect(map.editable).toBeFalse(); // só depois do ícone de editar
+    (element('[data-testid="canteiro-site-edit"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(map.editable).toBeTrue();
+    map.pointChange.emit({ latitude: -15.78, longitude: -47.93 });
     fixture.detectChanges();
     expect(element('[data-testid="canteiro-site-coordinates"]').textContent).toContain('-15,780000, -47,930000');
     (element('[data-testid="canteiro-save"]') as HTMLButtonElement).click();
@@ -163,11 +167,10 @@ describe('BudgetCanteiroPageComponent', () => {
                     site_messages: ['NER recalculado no ponto do canteiro: continua 3.'] });
     fixture.detectChanges();
     expect(element('[data-testid="canteiro-message"]').textContent).toContain('NER recalculado');
-
-    (element('[data-testid="canteiro-site-clear"]') as HTMLButtonElement).click();
-    fixture.detectChanges();
-    expect(component.siteLatitude).toBeNull();
-    expect(component.dirty).toBeTrue();
+    // Gravado, o mapa volta a ficar travado; não há mais "Limpar".
+    expect(component.editingSite).toBeFalse();
+    expect(map.editable).toBeFalse();
+    expect(element('[data-testid="canteiro-site-clear"]')).toBeNull();
   });
 
   it('não grava quantidade inválida', () => {
@@ -200,6 +203,7 @@ describe('BudgetCanteiroPageComponent', () => {
     setup(['budget-engine/consultar-canteiro']);
     flush();
     expect(element('[data-testid="canteiro-save"]')).toBeNull();
+    expect(element('[data-testid="canteiro-site-edit"]')).toBeNull();
     expect(element('[data-testid="canteiro-create-composition"]')).toBeNull();
     expect(element('[data-testid="canteiro-read-only"]')).not.toBeNull();
     expect((element('[data-testid="canteiro-quantity-1"]') as HTMLInputElement).disabled).toBeTrue();
@@ -211,7 +215,8 @@ describe('BudgetCanteiroPageComponent', () => {
     // P/n × k2 × Cp = 24/120 × 1,11 × 2,265.
     expect(element('[data-testid="canteiro-output"]').textContent).toContain('0,5028300');
     expect(element('[data-testid="canteiro-composition-missing"]').textContent).toContain('CMCC');
-    expect((element('[data-testid="canteiro-create-composition"]') as HTMLButtonElement).disabled).toBeTrue();
+    expect((element('[data-testid="canteiro-save"]') as HTMLButtonElement).disabled).toBeTrue();
+    expect(element('[data-testid="canteiro-create-composition"]')).toBeNull(); // virou parte do gravar
 
     type('[data-testid="canteiro-cmcc"]', '2016,41');
     type('[data-testid="canteiro-cmcc-source"]', 'CUB/GO abr/26');
@@ -223,12 +228,7 @@ describe('BudgetCanteiroPageComponent', () => {
     const ready = { ...CANTEIRO, duration_months: 24, segment_length_km: '226.500', segment_length_source: 'SNV' as const,
                     cmcc: '2016.41', composition: { ...CANTEIRO.composition!, missing: [] } };
     save.flush(ready);
-    fixture.detectChanges();
-
-    const button = element('[data-testid="canteiro-create-composition"]') as HTMLButtonElement;
-    expect(button.disabled).toBeFalse();
-    expect(button.textContent).toContain('Criar composição');
-    button.click();
+    // Gravado sem pendências, o mesmo clique cria a composição.
     const create = http.expectOne((r) => r.url === COMPOSITION_URL);
     expect(create.request.method).toBe('POST');
     expect(create.request.body).toEqual({ budget_id: 1 });
@@ -237,7 +237,15 @@ describe('BudgetCanteiroPageComponent', () => {
     fixture.detectChanges();
     expect(element('[data-testid="canteiro-composition-link"]').textContent).toContain('PC-0009');
     expect(element('[data-testid="canteiro-composition-message"]').textContent).toContain('serviço CAN');
-    expect(element('[data-testid="canteiro-create-composition"]').textContent).toContain('Atualizar composição');
+    expect(element('[data-testid="canteiro-message"]').textContent).toContain('gravados');
+    expect(element('[data-testid="canteiro-save"]').getAttribute('aria-label')).toBe(
+      'Gravar quantitativos e atualizar composição',
+    );
+
+    // Sem alterações, o ícone só atualiza a composição.
+    (element('[data-testid="canteiro-save"]') as HTMLButtonElement).click();
+    http.expectNone((r) => r.url === SAVE_URL);
+    http.expectOne((r) => r.url === COMPOSITION_URL).flush(ready);
   });
 
   it('Cp informado prevalece sobre a extensão', () => {
@@ -259,14 +267,18 @@ describe('BudgetCanteiroPageComponent', () => {
     save.flush({ ...CANTEIRO, manual_cp: '2.2650', cp: '2.2650', cp_source: 'MANUAL' });
   });
 
-  it('não cria composição com alterações não gravadas', () => {
+  it('com alterações, grava antes e só então atualiza a composição', () => {
     setup();
     flush({ ...CANTEIRO, duration_months: 24, cmcc: '2016.41', composition: { ...CANTEIRO.composition!, missing: [] } });
     type('[data-testid="canteiro-quantity-2"]', '1');
-    expect((element('[data-testid="canteiro-create-composition"]') as HTMLButtonElement).disabled).toBeTrue();
-    expect(text()).toContain('Grave os quantitativos antes');
-    component.createComposition();
+    component.createComposition(); // direto, com alterações, não cria
     http.expectNone((r) => r.url === COMPOSITION_URL);
+    (element('[data-testid="canteiro-save"]') as HTMLButtonElement).click();
+    http.expectNone((r) => r.url === COMPOSITION_URL);
+    http.expectOne((r) => r.url === SAVE_URL)
+      .flush({ ...CANTEIRO, duration_months: 24, cmcc: '2016.41', composition: { ...CANTEIRO.composition!, missing: [] } });
+    http.expectOne((r) => r.url === COMPOSITION_URL)
+      .flush({ ...CANTEIRO, duration_months: 24, cmcc: '2016.41', composition: { ...CANTEIRO.composition!, missing: [] } });
   });
 
   it('erro ao carregar oferece tentar de novo', () => {

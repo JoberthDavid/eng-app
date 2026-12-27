@@ -84,6 +84,9 @@ export class BudgetCanteiroPageComponent {
   isLoading = true;
   isSaving = false;
   isCreating = false;
+
+  /** O ponto do canteiro só muda no mapa depois do ícone de editar. */
+  editingSite = false;
   compositionMessages: string[] = [];
   loadError = '';
   error = '';
@@ -374,10 +377,37 @@ export class BudgetCanteiroPageComponent {
     this.touch();
   }
 
-  clearSite(): void {
-    this.siteLatitude = null;
-    this.siteLongitude = null;
-    this.touch();
+  editSite(): void {
+    if (!this.readOnly) {
+      this.editingSite = true;
+    }
+  }
+
+  get saveLabel(): string {
+    if (this.isSaving) {
+      return 'Gravando…';
+    }
+    if (this.isCreating) {
+      return 'Criando…';
+    }
+    return this.composition?.code
+      ? 'Gravar quantitativos e atualizar composição'
+      : 'Gravar quantitativos e criar composição';
+  }
+
+  /**
+   * Gravar quantitativos e atualizar composição numa ação: grava o que mudou
+   * e, com tudo o que a Equação 16 pede, cria ou atualiza a composição.
+   */
+  saveAndCompose(): void {
+    if (!this.canteiro || this.readOnly || this.isSaving || this.isCreating || this.invalid) {
+      return;
+    }
+    if (this.dirty) {
+      this.save(() => this.createComposition());
+    } else {
+      this.createComposition();
+    }
   }
 
   private touch(): void {
@@ -394,7 +424,7 @@ export class BudgetCanteiroPageComponent {
     return formatPercent(Number(value ?? 0) * 100, 0);
   }
 
-  save(): void {
+  save(then?: () => void): void {
     if (!this.canteiro || this.isSaving || this.readOnly || !this.dirty || this.invalid) {
       return;
     }
@@ -425,7 +455,9 @@ export class BudgetCanteiroPageComponent {
         this.applySite(canteiro);
         this.isSaving = false;
         this.dirty = false;
+        this.editingSite = false;
         this.message = ['Quantitativos do canteiro gravados.', ...(canteiro.site_messages ?? [])].join(' ');
+        then?.();
       },
       error: (error: unknown) => {
         this.isSaving = false;
@@ -441,7 +473,6 @@ export class BudgetCanteiroPageComponent {
     }
     this.isCreating = true;
     this.error = '';
-    this.message = '';
     this.canteiroService.createComposition(this.budgetId).pipe(refreshView(this.cdr)).subscribe({
       next: (canteiro) => {
         this.canteiro = canteiro;

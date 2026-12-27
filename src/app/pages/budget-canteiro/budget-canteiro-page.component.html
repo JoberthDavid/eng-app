@@ -23,8 +23,13 @@
       </div>
       @if (!readOnly) {
         <div class="header-actions">
+          <button type="button" class="icon-action outlined" data-testid="canteiro-site-edit"
+                  [disabled]="isSaving || isCreating || editingSite" (click)="editSite()"
+                  title="Editar o ponto do canteiro no mapa" aria-label="Editar o ponto do canteiro no mapa"><app-icon name="edit" /></button>
+          <!-- Grava os quantitativos (se mudaram) e cria ou atualiza a composição do canteiro. -->
           <button type="button" class="icon-action outlined" data-testid="canteiro-save"
-                  [disabled]="isSaving || !dirty || !!invalid" (click)="save()" [title]="isSaving ? 'Gravando…' : 'Gravar quantitativos'" [attr.aria-label]="isSaving ? 'Gravando…' : 'Gravar quantitativos'"><app-icon name="check" /></button>
+                  [disabled]="isSaving || isCreating || !!invalid || (!dirty && !!composition?.missing?.length)"
+                  (click)="saveAndCompose()" [title]="saveLabel" [attr.aria-label]="saveLabel"><app-icon name="check" /></button>
         </div>
       }
     </header>
@@ -58,18 +63,13 @@
             orçamento, já com as estações do NER vinculado e as refinarias e distribuidoras. Com um NER
             vinculado em outro ponto, ele é recalculado no ponto novo ao gravar.
             @if (!readOnly) {
-              Clique no mapa para marcar o canteiro.
+              Use o ícone de editar e clique no mapa para marcar o canteiro.
             }
           </p>
         </div>
         <div class="site-coordinates" data-testid="canteiro-site-coordinates">
           @if (siteLatitude !== null && siteLongitude !== null) {
             {{ format(siteLatitude, 6) }}, {{ format(siteLongitude, 6) }}
-            @if (!readOnly) {
-              <button type="button" class="secondary-action" data-testid="canteiro-site-clear" (click)="clearSite()">
-                Limpar
-              </button>
-            }
           } @else {
             <span class="muted">Ponto não marcado.</span>
           }
@@ -82,7 +82,7 @@
           [latitude]="siteLatitude"
           [longitude]="siteLongitude"
           [reloadKey]="canteiro"
-          [editable]="!readOnly && !isSaving"
+          [editable]="!readOnly && !isSaving && editingSite"
           (pointChange)="setSite($event)"
         />
       </div>
@@ -251,13 +251,6 @@
             Unidade un, produção 1: o custo unitário é o CCR.
           </p>
         </div>
-        @if (!readOnly) {
-          <button type="button" class="primary-action" data-testid="canteiro-create-composition"
-                  [disabled]="isCreating || dirty || !!composition?.missing?.length"
-                  (click)="createComposition()">
-            {{ isCreating ? 'Criando…' : (composition?.code ? 'Atualizar composição' : 'Criar composição') }}
-          </button>
-        }
       </header>
 
       @if (composition?.code) {
@@ -270,9 +263,7 @@
           }
         </p>
       }
-      @if (!readOnly && dirty) {
-        <p class="alert alert--warning" role="status">Grave os quantitativos antes de criar a composição.</p>
-      } @else if (!readOnly && composition?.missing?.length) {
+      @if (!readOnly && composition?.missing?.length) {
         <p class="alert alert--warning" role="status" data-testid="canteiro-composition-missing">
           Para criar a composição, falta {{ composition?.missing?.join('; ') }}.
         </p>
