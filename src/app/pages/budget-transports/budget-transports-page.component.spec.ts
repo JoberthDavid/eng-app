@@ -282,7 +282,13 @@ describe('BudgetTransportsPageComponent', () => {
     mode.flush({ ...REPORT, mode: 'SERVICES' });
     fixture.detectChanges();
 
-    (element('[data-testid="generate-services"]') as HTMLButtonElement).click();
+    expect(element('[data-testid="generate-services"]')).toBeNull(); // virou parte do recalcular
+    const recalculate = element('[data-testid="recalculate"]') as HTMLButtonElement;
+    expect(recalculate.getAttribute('aria-label')).toBe('Recalcular fatores e importar transportes nos serviços');
+    recalculate.click();
+    const refreshed = http.expectOne((r) => r.url === GET_URL);
+    expect(refreshed.request.params.get('refresh')).toBeTruthy();
+    refreshed.flush({ ...REPORT, mode: 'SERVICES' });
     const generate = http.expectOne(GENERATE_URL);
     expect(generate.request.body).toEqual({ budget_id: 1 });
     generate.flush({
@@ -313,7 +319,20 @@ describe('BudgetTransportsPageComponent', () => {
     expect(imported).toContain('4.500,00 t·km');
     expect(imported).toContain('transporte da composição');
     expect(imported).toContain('1.1 · 4011209');
-    expect(text()).toContain('Atualizar transportes nos serviços');
+    expect(component.message).toContain('atualizadas nos serviços');
+    expect(element('[data-testid="recalculate"]').getAttribute('aria-label')).toBe(
+      'Recalcular fatores e atualizar transportes nos serviços',
+    );
+  });
+
+  it('no modo embutido, recalcular só recalcula os fatores', () => {
+    flushGet();
+    const recalculate = element('[data-testid="recalculate"]') as HTMLButtonElement;
+    expect(recalculate.getAttribute('aria-label')).toBe('Recalcular fatores');
+    recalculate.click();
+    http.expectOne((r) => r.url === GET_URL).flush(REPORT);
+    http.expectNone(GENERATE_URL);
+    expect(component.message).toBe('Fatores recalculados.');
   });
 
   it('orçamento finalizado fica só para consulta', fakeAsync(() => {

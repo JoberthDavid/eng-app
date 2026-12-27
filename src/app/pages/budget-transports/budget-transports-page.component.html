@@ -25,7 +25,12 @@
       </div>
 
       <div class="header-actions">
-        <button type="button" class="icon-action outlined" [disabled]="saving" (click)="load(true)" title="Recalcular fatores" aria-label="Recalcular fatores"><app-icon name="calculator" /></button>
+        <!-- Recalcula os fatores e, com o transporte nos serviços, atualiza (ou importa)
+             as composições de transporte nos serviços na mesma ação. -->
+        <button type="button" class="icon-action outlined" data-testid="recalculate"
+          [disabled]="saving || dirty.size > 0"
+          [title]="dirty.size ? 'Salve as rotas antes de recalcular' : recalculateLabel"
+          [attr.aria-label]="recalculateLabel" (click)="recalculate()"><app-icon name="calculator" /></button>
       </div>
     </header>
 
@@ -324,20 +329,6 @@
               }
             </p>
           </div>
-          @if (mode === 'SERVICES' && !readOnly) {
-            <div class="section-actions">
-              <button
-                type="button"
-                class="primary-action"
-                [disabled]="saving || dirty.size > 0 || !data.complete"
-                [title]="dirty.size ? 'Salve as rotas antes de importar' : ''"
-                (click)="generateServices()"
-                data-testid="generate-services"
-              >
-                {{ data.transport_compositions.length ? 'Atualizar' : 'Importar' }} transportes nos serviços
-              </button>
-            </div>
-          }
         </header>
 
         <div class="table-scroll">

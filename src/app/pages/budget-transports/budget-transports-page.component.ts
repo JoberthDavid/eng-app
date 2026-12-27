@@ -10,7 +10,7 @@ import { ActivatedRoute } from '@angular/router';
 
 import { FormsModule } from '@angular/forms';
 
-import { Observable } from 'rxjs';
+import { Observable, of, switchMap } from 'rxjs';
 
 import { apiErrorMessage } from '../../core/api/api-error';
 
@@ -397,14 +397,62 @@ export class BudgetTransportsPageComponent implements OnInit {
     );
   }
 
-  generateServices(): void {
+  /** Com o transporte nos serviços (e quem pode gravar), recalcular também atualiza os serviços. */
+  get recalculateUpdatesServices(): boolean {
+    return this.mode === 'SERVICES' && !this.readOnly;
+  }
+
+  get recalculateLabel(): string {
+    if (!this.recalculateUpdatesServices) {
+      return 'Recalcular fatores';
+    }
+    return (this.data?.transport_compositions.length ?? 0) > 0
+      ? 'Recalcular fatores e atualizar transportes nos serviços'
+      : 'Recalcular fatores e importar transportes nos serviços';
+  }
+
+  /**
+   * Recalcular fatores e, no modo de transporte nos serviços, atualizar as
+   * composições de transporte nos serviços (os dois botões de antes, numa ação).
+   * Os serviços só são atualizados quando o recálculo fecha todos os fatores.
+   */
+  recalculate(): void {
     if (!this.budgetId) {
       return;
     }
-    this.run(
-      this.api.generateTransportServices(Number(this.budgetId)),
-      'Composições de transporte atualizadas nos serviços.',
-    );
+    const budgetId = Number(this.budgetId);
+    const updatesServices = this.recalculateUpdatesServices;
+    let updated = false;
+    this.saving = true;
+    this.actionError = '';
+    this.message = '';
+    this.api
+      .getTransports(budgetId, true)
+      .pipe(
+        switchMap((data) => {
+          if (updatesServices && data.complete) {
+            updated = true;
+            return this.api.generateTransportServices(budgetId);
+          }
+          return of(data);
+        }),
+        refreshView(this.cdr),
+      )
+      .subscribe({
+        next: (data) => {
+          this.saving = false;
+          this.apply(data);
+          this.message = updated
+            ? 'Fatores recalculados e composições de transporte atualizadas nos serviços.'
+            : updatesServices
+              ? 'Fatores recalculados. Os serviços não foram atualizados: há fatores incompletos.'
+              : 'Fatores recalculados.';
+        },
+        error: (error) => {
+          this.saving = false;
+          this.actionError = apiErrorMessage(error);
+        },
+      });
   }
 
   private run(request: Observable<ApiBudgetTransports>, message: string): void {
