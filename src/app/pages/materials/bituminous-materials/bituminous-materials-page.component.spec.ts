@@ -838,7 +838,7 @@ describe('BituminousMaterialsPageComponent', () => {
     expect(element('[data-testid="suggestion-1"]').textContent).toContain('780,0');
     // REGAP já tem km; só a distribuidora está vazia.
     const fill = element('[data-testid="fill-suggestions"]') as HTMLButtonElement;
-    expect(fill.textContent).toContain('(1)');
+    expect(fill.getAttribute('title')).toContain('(1)');
     fill.click();
     fixture.detectChanges();
     expect(component.draft(component.data()!.origins[1]).km_pv).toBe('32,5');
@@ -868,7 +868,7 @@ describe('BituminousMaterialsPageComponent', () => {
 
     // A sugestão do pricebook só preenche; quem grava é o usuário.
     const fill = element('[data-testid="anp-fill-suggested"]') as HTMLButtonElement;
-    expect(fill.textContent).toContain('(1)');
+    expect(fill.getAttribute('title')).toContain('(1)');
     fill.click();
     fixture.detectChanges();
     expect(component.linkDraft['M1946']).toBe('2');
