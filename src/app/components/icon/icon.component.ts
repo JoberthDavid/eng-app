@@ -12,6 +12,7 @@ export type IconName =
   | 'close'
   | 'note'
   | 'note-filled'
+  | 'link'
   | 'unlink'
   | 'calculator'
   | 'replace'
@@ -64,6 +65,11 @@ export type IconName =
         @case ('note-filled') {
           <path d="M3 2.2h7.4L13 4.8v9H3z" fill="currentColor" />
           <path d="M5.5 7h5M5.5 9.5h5M5.5 12h3" stroke="var(--color-surface, #fff)" />
+        }
+        @case ('link') {
+          <!-- corrente: dois elos unidos -->
+          <path d="M6.8 9.2a2.6 2.6 0 0 0 3.7 0l2.2-2.2a2.6 2.6 0 0 0-3.7-3.7l-.9.9" />
+          <path d="M9.2 6.8a2.6 2.6 0 0 0-3.7 0L3.3 9a2.6 2.6 0 0 0 3.7 3.7l.9-.9" />
         }
         @case ('unlink') {
           <!-- corrente partida: dois elos afastados e as lascas da quebra -->

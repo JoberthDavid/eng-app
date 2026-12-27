@@ -6,6 +6,7 @@ import {
   ChangeDetectorRef,
 } from '@angular/core';
 
+import { NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
@@ -26,7 +27,7 @@ import { IconComponent } from '../../components/icon/icon.component';
  */
 @Component({
   selector: 'app-budget-bdi-page',
-  imports: [IconComponent, RouterLink, ReactiveFormsModule],
+  imports: [IconComponent, NgTemplateOutlet, RouterLink, ReactiveFormsModule],
   templateUrl: './budget-bdi-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './budget-bdi-page.component.scss',
@@ -119,6 +120,12 @@ export class BudgetBdiPageComponent implements OnInit {
       !this.isFinalized &&
       this.auth.allows('budget-engine/vincular-bdi-orcamento')
     );
+  }
+
+  /** BDI escolhido na caixa de vincular (ainda não vinculado), para conferir a memória. */
+  get selectedBdi(): Bdi | undefined {
+    const id = this.bdiToLink.value;
+    return id === null ? undefined : this.bdiCatalog.find((bdi) => bdi.id === id);
   }
 
   /** BDIs cadastrados que ainda não estão no orçamento. */

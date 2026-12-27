@@ -1,3 +1,4 @@
+import { ChangeDetectorRef } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import {
   ActivatedRoute,
@@ -117,6 +118,30 @@ describe('BudgetBdiPageComponent', () => {
     expect(text).toContain('BDI de referência para obras rodoviárias.');
   });
 
+  it('o BDI escolhido para vincular aparece no lugar dos já vinculados; sem "Consultar cadastro"', async () => {
+    await setUp(apiBudgetFixture({ bdis: [LINK] }));
+    fixture.detectChanges();
+    const page = (): HTMLElement => fixture.nativeElement;
+    expect(page().textContent).not.toContain('Consultar cadastro');
+    expect(page().querySelector('[data-testid="selected-bdi"]')).toBeNull();
+    expect(page().querySelector('[data-testid^="bdi-memory-"]')).not.toBeNull();
+
+    component.bdiToLink.setValue(4);
+    fixture.componentRef.injector.get(ChangeDetectorRef).markForCheck();
+    fixture.detectChanges();
+    const selected = page().querySelector('[data-testid="selected-bdi"]') as HTMLElement;
+    expect(selected).not.toBeNull();
+    expect(selected.textContent).toContain('AINDA NÃO VINCULADO');
+    expect(page().querySelector('[data-testid^="bdi-memory-"]')).toBeNull();
+    expect((page().querySelector('[data-testid="link-bdi"]') as HTMLButtonElement).disabled).toBeFalse();
+
+    component.bdiToLink.setValue(null);
+    fixture.componentRef.injector.get(ChangeDetectorRef).markForCheck();
+    fixture.detectChanges();
+    expect(page().querySelector('[data-testid="selected-bdi"]')).toBeNull();
+    expect(page().querySelector('[data-testid^="bdi-memory-"]')).not.toBeNull();
+  });
+
   it('vincula um BDI ao orçamento', async () => {
     await setUp();
 
@@ -190,6 +215,7 @@ describe('BudgetBdiPageComponent', () => {
 
     expect(component.isFinalized).toBeTrue();
     expect(fixture.nativeElement.textContent).not.toContain('Vincular BDI');
+    expect(fixture.nativeElement.querySelector('[data-testid="link-bdi"]')).toBeNull();
     expect(fixture.nativeElement.textContent).not.toContain('Desvincular');
     expect(fixture.nativeElement.querySelector('[aria-label="Desvincular"]')).toBeNull();
   });
@@ -213,6 +239,7 @@ describe('BudgetBdiPageComponent', () => {
       element.querySelector('[data-testid="bdi-read-only"]'),
     ).not.toBeNull();
     expect(element.textContent).not.toContain('Vincular BDI');
+    expect(element.querySelector('[data-testid="link-bdi"]')).toBeNull();
     expect(element.textContent).not.toContain('Desvincular');
     expect(element.querySelector('[aria-label="Desvincular"]')).toBeNull();
   });

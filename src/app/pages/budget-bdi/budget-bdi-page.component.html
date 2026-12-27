@@ -71,12 +71,9 @@
 
             <button
               type="button"
-              class="primary-action"
+              class="icon-action outlined"
               [disabled]="bdiToLink.value === null || isSavingBdi"
-              (click)="linkBdi()"
-            >
-              Vincular BDI
-            </button>
+              (click)="linkBdi()" data-testid="link-bdi" title="Vincular BDI ao orçamento" aria-label="Vincular BDI ao orçamento"><app-icon name="link" /></button>
 
             <a
               class="icon-action outlined"
@@ -171,20 +168,38 @@
 
     </section>
 
-    @for (link of budget.bdis; track link.id) {
-      @if (bdiDetails(link); as detail) {
-        <section class="table-card bdi-detail-card">
+    <!-- BDI escolhido na caixa de vincular: a memória dele aparece no lugar da
+         dos BDIs já vinculados, para conferir antes de vincular. -->
+    @if (selectedBdi; as selected) {
+      <ng-container *ngTemplateOutlet="bdiCard; context: { $implicit: selected, count: null, preview: true }" />
+    } @else {
+      @for (link of budget.bdis; track link.id) {
+        @if (bdiDetails(link); as detail) {
+          <ng-container *ngTemplateOutlet="bdiCard; context: { $implicit: detail, count: link.compositionCount, preview: false }" />
+        } @else {
+          <section class="table-card bdi-detail-card">
+            <h2>Detalhamento do BDI indisponível</h2>
+            <p>O cadastro completo de {{ link.name }} ainda não foi carregado.</p>
+          </section>
+        }
+      }
+    }
+
+    <ng-template #bdiCard let-detail let-count="count" let-preview="preview">
+        <section class="table-card bdi-detail-card" [attr.data-testid]="preview ? 'selected-bdi' : 'bdi-memory-' + detail.id">
           <div class="section-header">
             <div>
-              <span class="page-eyebrow">MEMÓRIA DO BDI</span>
+              <span class="page-eyebrow">{{ preview ? 'BDI SELECIONADO · AINDA NÃO VINCULADO' : 'MEMÓRIA DO BDI' }}</span>
               <h2>{{ detail.name }}</h2>
-              <p>Método: {{ detail.method.method }} · {{ link.compositionCount }} composição(ões) vinculada(s)</p>
+              <p>
+                Método: {{ detail.method.method }} ·
+                @if (preview) {
+                  use o ícone de vincular (corrente) para aplicá-lo às composições do orçamento
+                } @else {
+                  {{ count }} composição(ões) vinculada(s)
+                }
+              </p>
             </div>
-            <a
-              class="table-action"
-              [routerLink]="['/bdi', detail.id]"
-              [queryParams]="{ orcamento: budget.id }"
-            >Consultar cadastro</a>
           </div>
 
           @if (detail.observation) {
@@ -250,13 +265,7 @@
             </p>
           }
         </section>
-      } @else {
-        <section class="table-card bdi-detail-card">
-          <h2>Detalhamento do BDI indisponível</h2>
-          <p>O cadastro completo de {{ link.name }} ainda não foi carregado.</p>
-        </section>
-      }
-    }
+    </ng-template>
 
   </div>
 }
