@@ -266,9 +266,15 @@ describe('BudgetMobilizationPageComponent', () => {
     setup(WRITER);
     flushGet();
     expect(element('[data-testid="composition-empty"]')).not.toBeNull();
-    const button = element<HTMLButtonElement>('[data-testid="update-composition"]');
-    expect(button.textContent).toContain('Criar composição');
+    expect(element('[data-testid="update-composition"]')).toBeNull(); // virou parte do recalcular
+    const button = element<HTMLButtonElement>('[data-testid="recalculate"]');
+    expect(button.getAttribute('aria-label')).toBe('Recalcular e criar composição');
+    // Gravar mobilização fica ao lado do recalcular.
+    expect(button.nextElementSibling?.getAttribute('data-testid')).toBe('save-mobilization');
     button.click();
+    const refreshed = http.expectOne((r) => r.url === GET_URL);
+    expect(refreshed.request.params.get('refresh')).toBeTruthy();
+    refreshed.flush(REPORT);
     const request = http.expectOne(SAVE_URL);
     expect(request.request.method).toBe('PUT');
     expect(request.request.body).toEqual({ budget_id: 1 });
@@ -282,19 +288,23 @@ describe('BudgetMobilizationPageComponent', () => {
     });
     tick();
     fixture.detectChanges();
-    expect(text()).toContain('Composição PC-0003 criada.');
+    expect(text()).toContain('Mobilização recalculada. Composição PC-0003 criada.');
     const card = element('[data-testid="mobilization-composition"]').textContent ?? '';
     expect(card).toContain('Serviço MOB');
     expect(card).toContain('plano de trabalho Ano 1');
     expect(element<HTMLAnchorElement>('[data-testid="composition-link"]').getAttribute('href'))
       .toBe('/itens-proprios/7/estrutura');
-    expect(element('[data-testid="update-composition"]').textContent).toContain('Atualizar composição');
+    expect(element('[data-testid="recalculate"]').getAttribute('aria-label')).toBe('Recalcular e atualizar composição');
   }));
 
-  it('Revisor não vê o botão da composição', () => {
+  it('Revisor só recalcula, sem gravar nem mexer na composição', () => {
     setup(['budget-engine/consultar-mobilizacao-orcamento']);
     flushGet();
     expect(element('[data-testid="update-composition"]')).toBeNull();
+    expect(element('[data-testid="recalculate"]').getAttribute('aria-label')).toBe('Recalcular');
+    element<HTMLButtonElement>('[data-testid="recalculate"]').click();
+    http.expectOne((r) => r.url === GET_URL).flush(REPORT);
+    http.expectNone(SAVE_URL);
     expect(element('[data-testid="mobilization-composition"]')).not.toBeNull();
   });
 });

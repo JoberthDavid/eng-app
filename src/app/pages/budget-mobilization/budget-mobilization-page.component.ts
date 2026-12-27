@@ -8,6 +8,7 @@ import {
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 
+import { switchMap } from 'rxjs';
 import { apiErrorMessage } from '../../core/api/api-error';
 import { AuthService } from '../../core/auth/auth.service';
 import {
@@ -316,13 +317,48 @@ export class BudgetMobilizationPageComponent implements OnInit {
     this.submit(this.changes(), 'Mobilização gravada.');
   }
 
-  /** Grava sem mudanças: cria ou atualiza a composição da mobilização com o
-   * cálculo atual (os equipamentos das composições podem ter mudado). */
-  updateComposition(): void {
-    if (!this.budgetId || this.invalid || !this.routeDraft) {
+  get recalculateLabel(): string {
+    if (this.readOnly) {
+      return 'Recalcular';
+    }
+    return this.data?.composition?.main_code ? 'Recalcular e atualizar composição' : 'Recalcular e criar composição';
+  }
+
+  /**
+   * Recalcular (os equipamentos das composições podem ter mudado) e, para quem
+   * grava, criar ou atualizar a composição da mobilização no orçamento com o
+   * cálculo novo (os antigos "Recalcular" e "Atualizar composição" numa ação).
+   * Alterações ainda não gravadas vão junto.
+   */
+  recalculate(): void {
+    if (!this.budgetId) {
       return;
     }
-    this.submit(this.hasChanges ? this.changes() : {}, 'Mobilização gravada.');
+    if (this.readOnly) {
+      this.load(true);
+      return;
+    }
+    if (this.invalid || !this.routeDraft) {
+      return;
+    }
+    const budgetId = Number(this.budgetId);
+    const input = this.hasChanges ? this.changes() : {};
+    this.saving = true;
+    this.actionError = '';
+    this.message = '';
+    this.api
+      .getMobilization(budgetId, true)
+      .pipe(
+        switchMap(() => this.api.saveMobilization(budgetId, input)),
+        refreshView(this.cdr),
+      )
+      .subscribe({
+        next: (data) => this.saved(data, 'Mobilização recalculada.'),
+        error: (error) => {
+          this.saving = false;
+          this.actionError = apiErrorMessage(error);
+        },
+      });
   }
 
   private changes(): ApiMobilizationInput {
@@ -372,20 +408,22 @@ export class BudgetMobilizationPageComponent implements OnInit {
       .saveMobilization(Number(this.budgetId), input)
       .pipe(refreshView(this.cdr))
       .subscribe({
-        next: (data) => {
-          this.saving = false;
-          this.apply(data);
-          const composition = data.composition;
-          const created = composition?.main_code
-            ? ` Composição ${composition.main_code} ${composition.created ? 'criada' : 'atualizada'}.`
-            : '';
-          this.message = done + created;
-        },
+        next: (data) => this.saved(data, done),
         error: (error) => {
           this.saving = false;
           this.actionError = apiErrorMessage(error);
         },
       });
+  }
+
+  private saved(data: ApiBudgetMobilization, done: string): void {
+    this.saving = false;
+    this.apply(data);
+    const composition = data.composition;
+    const created = composition?.main_code
+      ? ` Composição ${composition.main_code} ${composition.created ? 'criada' : 'atualizada'}.`
+      : '';
+    this.message = done + created;
   }
 
   private apply(data: ApiBudgetMobilization): void {
