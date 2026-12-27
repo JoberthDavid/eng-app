@@ -401,6 +401,36 @@ describe('WorkPlansPageComponent', () => {
     expect(element('[data-testid="plans-message"]').textContent).toContain('excluído');
   }));
 
+  it('novo, editar e excluir plano ficam juntos; os campos só se editam pelo ícone de editar', fakeAsync(() => {
+    setup(WRITER, LIST(), { plano: '1' });
+    flushDetail(1);
+    render();
+
+    const actions = element('[data-testid="new-plan"]').parentElement as HTMLElement;
+    expect(Array.from(actions.querySelectorAll('button')).map((button) => button.getAttribute('data-testid'))).toEqual([
+      'new-plan',
+      'edit-plan',
+      'delete-plan',
+    ]);
+    const name = element<HTMLInputElement>('[data-testid="plan-name"]');
+    expect(name.disabled).toBeTrue();
+    expect(element('[data-testid="save-plan-settings"]')).toBeNull();
+
+    element<HTMLButtonElement>('[data-testid="edit-plan"]').click();
+    render();
+    tick();
+    expect(element<HTMLInputElement>('[data-testid="plan-name"]').disabled).toBeFalse();
+    expect(element('[data-testid="save-plan-settings"]')).not.toBeNull();
+
+    const original = component.planSettings.name;
+    component.planSettings.name = 'Outro nome';
+    element<HTMLButtonElement>('[data-testid="cancel-plan-settings"]').click();
+    render();
+    expect(component.planSettings.name).toBe(original);
+    expect(component.editingPlan).toBeFalse();
+    expect(element('[data-testid="save-plan-settings"]')).toBeNull();
+  }));
+
   it('inclui grupo e serviço pela estrutura do orçamento e relê os planos', fakeAsync(() => {
     setup(WRITER, LIST(), { plano: '1' });
     flushDetail(1);

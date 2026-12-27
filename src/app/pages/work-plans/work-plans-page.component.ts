@@ -222,6 +222,8 @@ export class WorkPlansPageComponent implements OnInit {
 
   /** Configuração do plano escolhido. */
   planSettings: PlanDraft = { name: '', start: '', end: '', mode: 'INDEPENDENT', source: '' };
+  /** Nome, datas e especificações do plano escolhido só se editam depois do ícone de editar. */
+  editingPlan = false;
 
   /** Estrutura. */
   showGroupForm = false;
@@ -633,6 +635,25 @@ export class WorkPlansPageComponent implements OnInit {
       `Plano ${name} criado.`,
       () => (this.showPlanForm = false),
     );
+  }
+
+  startEditPlan(): void {
+    if (this.plan && !this.readOnly) {
+      this.editingPlan = true;
+    }
+  }
+
+  /** Desfaz o que foi digitado no plano escolhido e sai da edição. */
+  cancelEditPlan(): void {
+    const plan = this.detail?.plan;
+    this.planSettings = {
+      name: plan?.name ?? '',
+      start: plan?.start_date ?? '',
+      end: plan?.end_date ?? '',
+      mode: plan?.mode ?? 'INDEPENDENT',
+      source: plan?.source_plan_id ? String(plan.source_plan_id) : '',
+    };
+    this.editingPlan = false;
   }
 
   savePlanSettings(): void {
@@ -1173,6 +1194,7 @@ export class WorkPlansPageComponent implements OnInit {
       mode: plan?.mode ?? 'INDEPENDENT',
       source: plan?.source_plan_id ? String(plan.source_plan_id) : '',
     };
+    this.editingPlan = false;
     this.dirty = false;
   }
 }

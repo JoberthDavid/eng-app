@@ -69,6 +69,12 @@
           <div class="section-actions">
             <button type="button" class="icon-action outlined" data-testid="new-plan" (click)="openPlanForm()"
               title="Novo plano de trabalho" aria-label="Novo plano de trabalho"><app-icon name="plus" /></button>
+            <button type="button" class="icon-action outlined" data-testid="edit-plan"
+              [disabled]="!plan || editingPlan || saving" (click)="startEditPlan()"
+              title="Editar plano de trabalho" aria-label="Editar plano de trabalho"><app-icon name="edit" /></button>
+            <button type="button" class="icon-action outlined danger" data-testid="delete-plan"
+              [disabled]="!plan || saving" (click)="deletePlan()"
+              title="Excluir plano de trabalho" aria-label="Excluir plano de trabalho"><app-icon name="trash" /></button>
           </div>
         }
       </div>
@@ -141,19 +147,19 @@
             <div class="form-field">
               <label for="plan-settings-name">Nome</label>
               <input id="plan-settings-name" name="settings-name" type="text" [(ngModel)]="planSettings.name"
-                [disabled]="readOnly" data-testid="plan-name" />
+                [disabled]="readOnly || !editingPlan" data-testid="plan-name" />
             </div>
             <div class="form-field">
               <label for="plan-start">Início</label>
-              <input id="plan-start" name="start" type="date" [(ngModel)]="planSettings.start" [disabled]="readOnly" />
+              <input id="plan-start" name="start" type="date" [(ngModel)]="planSettings.start" [disabled]="readOnly || !editingPlan" />
             </div>
             <div class="form-field">
               <label for="plan-end">Fim</label>
-              <input id="plan-end" name="end" type="date" [(ngModel)]="planSettings.end" [disabled]="readOnly" />
+              <input id="plan-end" name="end" type="date" [(ngModel)]="planSettings.end" [disabled]="readOnly || !editingPlan" />
             </div>
             <div class="form-field">
               <label for="plan-settings-mode">Especificações</label>
-              <select id="plan-settings-mode" name="settings-mode" [(ngModel)]="planSettings.mode" [disabled]="readOnly"
+              <select id="plan-settings-mode" name="settings-mode" [(ngModel)]="planSettings.mode" [disabled]="readOnly || !editingPlan"
                 data-testid="plan-mode">
                 <option value="INDEPENDENT">Próprias (independente)</option>
                 <option value="REPEAT">Repetir outro plano</option>
@@ -162,7 +168,7 @@
             @if (planSettings.mode === 'REPEAT') {
               <div class="form-field">
                 <label for="plan-settings-source">Plano repetido</label>
-                <select id="plan-settings-source" name="settings-source" [(ngModel)]="planSettings.source" [disabled]="readOnly"
+                <select id="plan-settings-source" name="settings-source" [(ngModel)]="planSettings.source" [disabled]="readOnly || !editingPlan"
                   data-testid="plan-source">
                   <option value="">—</option>
                   @for (item of plans; track item.id) {
@@ -174,9 +180,10 @@
               </div>
             }
           </div>
-          @if (!readOnly) {
+          @if (!readOnly && editingPlan) {
             <div class="form-actions">
-              <button type="button" class="icon-action outlined danger delete-plan" [disabled]="saving" (click)="deletePlan()" title="Excluir plano" aria-label="Excluir plano"><app-icon name="trash" /></button>
+              <button type="button" class="icon-action outlined" data-testid="cancel-plan-settings" [disabled]="saving"
+                (click)="cancelEditPlan()" title="Cancelar" aria-label="Cancelar edição do plano"><app-icon name="close" /></button>
               <button type="button" class="icon-action outlined" data-testid="save-plan-settings"
                 [disabled]="saving || planInvalid(planSettings)" (click)="savePlanSettings()"
                 title="Salvar plano" aria-label="Salvar plano"><app-icon name="check" /></button>
