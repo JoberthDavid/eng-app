@@ -411,9 +411,10 @@
                     <th scope="col" class="numeric col-ratio">Proporção</th>
                     <th scope="col" class="numeric col-quantity">Quantidade</th>
                     <th scope="col" class="col-unit">Unidade</th>
-                    <th scope="col" class="numeric col-money">Custo unitário</th>
-                    <th scope="col" class="numeric col-money">Custo total</th>
-                    <th scope="col" class="numeric col-money">Preço c/ BDI</th>
+                    <th scope="col" class="numeric col-money">
+                      <abbr title="Custo unitário com o BDI">Preço unitário</abbr>
+                    </th>
+                    <th scope="col" class="numeric col-money">Preço total</th>
                     @if (editsStructure) {
                       <th scope="col" class="col-structure">Estrutura</th>
                     }
@@ -443,8 +444,7 @@
                         }
                       </td>
                       <td>{{ service.unit }}</td>
-                      <td class="numeric">{{ formatMoney(serviceUnitCost(service)) }}</td>
-                      <td class="numeric"><strong>{{ formatMoney(serviceTotal(service, 'totalCost')) }}</strong></td>
+                      <td class="numeric">{{ formatMoney(serviceUnitPrice(service)) }}</td>
                       <td class="numeric"><strong>{{ formatMoney(serviceTotal(service, 'totalPrice')) }}</strong></td>
                       @if (editsStructure) {
                         <td>
@@ -492,17 +492,13 @@
                           }
                         </td>
                         <td>{{ formatMonthYear(composition.referenceDate) }}</td>
-                        <td>
-                          {{ bdiName(composition.budgetBdiId) }}
-                          @if (composition.bdiPercent) {
-                            <small>({{ formatPercent(composition.bdiPercent) }})</small>
-                          }
+                        <td [title]="bdiName(composition.budgetBdiId)" [attr.data-testid]="'bdi-' + composition.id">
+                          {{ bdiPercentText(composition) }}
                         </td>
                         <td class="numeric">{{ formatFactor(composition.factor) }}</td>
                         <td class="numeric">{{ formatQuantity(composition.quantity) }}</td>
                         <td>{{ composition.unit || '—' }}</td>
-                        <td class="numeric">{{ formatMoney(composition.unitCost) }}</td>
-                        <td class="numeric">{{ formatMoney(composition.totalCost) }}</td>
+                        <td class="numeric">{{ formatMoney(composition.unitPrice ?? '—') }}</td>
                         <td class="numeric">{{ formatMoney(composition.totalPrice ?? '—') }}</td>
                         @if (editsStructure) {
                           <td>

@@ -414,6 +414,26 @@ describe('BudgetPageComponent', () => {
       expect(text).toContain('R$ 1.224,52');
       expect(text).toContain('R$ 224,52');
       expect(text).toContain('22,45 %');
+
+      // Colunas: preço unitário (custo + BDI) e preço total; sem custo.
+      expect(text).toContain('Preço unitário');
+      expect(text).toContain('Preço total');
+      expect(text).not.toContain('Custo unitário');
+      expect(text).not.toContain('Custo total');
+      expect(text).toContain('R$ 12,25');
+      expect(text).toContain('R$ 6,12'); // serviço: 1.224,52 ÷ 200
+      const bdiCell: HTMLElement = fixture.nativeElement.querySelector('[data-testid="bdi-8"]');
+      expect(bdiCell.textContent?.trim()).toBe('22,45 %');
+      expect(bdiCell.title).toBe(component.bdiName('5'));
+    });
+
+    it('mostra o BDI em percentual: traço sem BDI, reticências antes do cálculo', async () => {
+      await setUp(WITH_COMPOSITION());
+      http.expectOne(url('calcular-orcamento')).flush(calculated('0.17', '17.00'));
+
+      expect(component.bdiPercentText({ budgetBdiId: null, bdiPercent: null })).toBe('—');
+      expect(component.bdiPercentText({ budgetBdiId: '5', bdiPercent: null })).toBe('…');
+      expect(component.bdiPercentText({ budgetBdiId: '5', bdiPercent: '28.4235' })).toBe('28,42 %');
     });
 
     it('mostra o aviso de composição sem BDI sem bloquear os custos', async () => {

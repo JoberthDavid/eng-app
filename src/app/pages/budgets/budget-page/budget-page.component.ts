@@ -334,9 +334,9 @@ export class BudgetPageComponent {
     return total.toFixed(2);
   }
 
-  /** Custo unitário do serviço: custo total ÷ quantidade. */
-  serviceUnitCost(service: ServiceItem): string {
-    const total = Number(this.serviceTotal(service, 'totalCost'));
+  /** Preço unitário do serviço (custo + BDI): preço total ÷ quantidade. */
+  serviceUnitPrice(service: ServiceItem): string {
+    const total = Number(this.serviceTotal(service, 'totalPrice'));
     return Number.isFinite(total) && service.quantity ? (total / service.quantity).toFixed(2) : '—';
   }
 
@@ -476,6 +476,17 @@ export class BudgetPageComponent {
   formatPercent(value: string | null | undefined): string {
     const text = formatNumber(value);
     return text === '—' ? text : `${text} %`;
+  }
+
+  /**
+   * BDI da composição em percentual, como veio do cálculo do orçamento.
+   * Sem BDI: '—'; com BDI e ainda sem cálculo: '…' (o nome fica no title).
+   */
+  bdiPercentText(composition: { budgetBdiId?: string | null; bdiPercent?: string | null }): string {
+    if (!composition.budgetBdiId) {
+      return '—';
+    }
+    return composition.bdiPercent ? this.formatPercent(composition.bdiPercent) : '…';
   }
 
   bdiName(budgetBdiId: string | null | undefined): string {
