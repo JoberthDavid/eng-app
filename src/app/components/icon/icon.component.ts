@@ -16,7 +16,8 @@ export type IconName =
   | 'calculator'
   | 'apply'
   | 'replace'
-  | 'undo';
+  | 'undo'
+  | 'paste';
 
 /**
  * Ícone decorativo: o nome da ação vai no botão que o contém
@@ -75,6 +76,12 @@ export type IconName =
           <rect x="3.2" y="1.8" width="9.6" height="12.4" rx="1.4" />
           <path d="M5.4 4.4h5.2v2.2H5.4z" />
           <path d="M5.6 9h.01M8 9h.01M10.4 9h.01M5.6 11.6h.01M8 11.6h.01M10.4 11.6h.01" stroke-width="2" />
+        }
+        @case ('paste') {
+          <!-- prancheta com folha: copiar a sugestão para o campo -->
+          <path d="M5.6 3H4.2c-.6 0-1 .4-1 1v9.4c0 .6.4 1 1 1h7.6c.6 0 1-.4 1-1V4c0-.6-.4-1-1-1h-1.4" />
+          <rect x="5.6" y="1.8" width="4.8" height="2.4" rx=".6" />
+          <path d="M5.6 7.6h4.8M5.6 10h4.8M5.6 12.4h3" />
         }
         @case ('undo') {
           <!-- seta curva para trás: voltar ao valor de origem (SICRO) -->

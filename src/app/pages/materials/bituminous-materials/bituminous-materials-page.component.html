@@ -317,7 +317,7 @@
               class="icon-action outlined"
               data-testid="fill-suggestions"
               [disabled]="saving"
-              (click)="fillEmptyWithSuggestions()" [title]="'Usar sugestão nas vazias (' + (emptyWithSuggestion.length) + ')'" [attr.aria-label]="'Usar sugestão nas vazias (' + (emptyWithSuggestion.length) + ')'"><app-icon name="apply" /></button>
+              (click)="fillEmptyWithSuggestions()" [title]="'Usar sugestão nas vazias (' + (emptyWithSuggestion.length) + ')'" [attr.aria-label]="'Usar sugestão nas vazias (' + (emptyWithSuggestion.length) + ')'"><app-icon name="paste" /></button>
           }
           <button
             type="button"
@@ -366,7 +366,7 @@
                             class="icon-action outlined"
                             [attr.aria-label]="'Usar a sugestão de ' + origin.name + ' na via pavimentada'"
                             [attr.data-testid]="'use-suggestion-' + origin.id"
-                            (click)="useSuggestion(origin)" title="Usar"><app-icon name="apply" /></button>
+                            (click)="useSuggestion(origin)" title="Usar" aria-label="Usar a sugestão"><app-icon name="paste" /></button>
                         }
                       } @else {
                         <span class="muted" title="Origem sem coordenadas">—</span>
@@ -426,7 +426,7 @@
           <div class="routes-actions">
             @if (unlinkedWithSuggestion) {
               <button type="button" class="icon-action outlined" [disabled]="saving" (click)="fillSuggestedLinks()"
-                      data-testid="anp-fill-suggested" [title]="'Usar a sugestão (' + (unlinkedWithSuggestion) + ')'" [attr.aria-label]="'Usar a sugestão (' + (unlinkedWithSuggestion) + ')'"><app-icon name="apply" /></button>
+                      data-testid="anp-fill-suggested" [title]="'Usar a sugestão (' + (unlinkedWithSuggestion) + ')'" [attr.aria-label]="'Usar a sugestão (' + (unlinkedWithSuggestion) + ')'"><app-icon name="paste" /></button>
             }
             <button type="button" class="icon-action outlined" [disabled]="saving || !linksDirty" (click)="saveLinks()"
                     data-testid="anp-save-links" title="Gravar vínculos" aria-label="Gravar vínculos"><app-icon name="check" /></button>
