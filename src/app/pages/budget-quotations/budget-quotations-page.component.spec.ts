@@ -239,6 +239,7 @@ describe('BudgetQuotationsPageComponent', () => {
     expect(query('new-substitution')).toBeNull();
     expect(query('used-inputs')).toBeNull();
     expect(element().textContent).not.toContain('Voltar ao SICRO');
+    expect(element().querySelector('[title="Voltar ao SICRO"]')).toBeNull();
   });
 
   it('orçamento finalizado não edita', () => {

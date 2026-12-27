@@ -15,7 +15,8 @@ export type IconName =
   | 'unlink'
   | 'calculator'
   | 'apply'
-  | 'replace';
+  | 'replace'
+  | 'undo';
 
 /**
  * Ícone decorativo: o nome da ação vai no botão que o contém
@@ -74,6 +75,11 @@ export type IconName =
           <rect x="3.2" y="1.8" width="9.6" height="12.4" rx="1.4" />
           <path d="M5.4 4.4h5.2v2.2H5.4z" />
           <path d="M5.6 9h.01M8 9h.01M10.4 9h.01M5.6 11.6h.01M8 11.6h.01M10.4 11.6h.01" stroke-width="2" />
+        }
+        @case ('undo') {
+          <!-- seta curva para trás: voltar ao valor de origem (SICRO) -->
+          <path d="M5.4 3.2 2.6 6l2.8 2.8" />
+          <path d="M2.6 6h6.6a3.8 3.8 0 0 1 0 7.6H6" />
         }
         @case ('replace') {
           <!-- setas trocando de lugar: substituir um item por outro -->

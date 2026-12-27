@@ -143,6 +143,7 @@ describe('BudgetInputValuesPageComponent', () => {
     setUp(['budget-engine/listar-valores-insumo']);
     expect(fixture.nativeElement.querySelector('[data-testid="iv-add"]')).toBeNull();
     expect(text()).not.toContain('Voltar ao SICRO');
+    expect(fixture.nativeElement.querySelector('[title="Voltar ao SICRO"]')).toBeNull();
   });
 
   it('orçamento finalizado não edita', () => {

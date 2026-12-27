@@ -680,10 +680,8 @@
                       <span class="badge" title="Substituído em Cotações">Cotação {{ substitution.code }}</span>
                     }
                     @if (canSubstitute) {
-                      <button type="button" class="table-action danger" [disabled]="saving"
-                              (click)="backToSicro(material)" [attr.data-testid]="'back-' + material.code">
-                        Voltar ao SICRO
-                      </button>
+                      <button type="button" class="icon-action outlined danger" [disabled]="saving"
+                              (click)="backToSicro(material)" [attr.data-testid]="'back-' + material.code" title="Voltar ao SICRO" aria-label="Voltar ao SICRO"><app-icon name="undo" /></button>
                     }
                   } @else if (canSubstitute && material.composition_price) {
                     <button type="button" class="icon-action outlined" [disabled]="saving"

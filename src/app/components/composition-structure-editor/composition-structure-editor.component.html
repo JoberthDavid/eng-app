@@ -32,10 +32,8 @@
           <button type="button" class="icon-action outlined" [disabled]="saving" (click)="close()" data-testid="structure-close" [title]="canEdit ? 'Cancelar' : 'Fechar'" [attr.aria-label]="canEdit ? 'Cancelar' : 'Fechar'"><app-icon name="close" /></button>
         }
         @if (summary() && canEdit) {
-          <button type="button" class="table-action danger" [disabled]="saving" (click)="backToSicro()"
-                  data-testid="structure-back">
-            Voltar ao SICRO
-          </button>
+          <button type="button" class="icon-action outlined danger" [disabled]="saving" (click)="backToSicro()"
+                  data-testid="structure-back" title="Voltar ao SICRO" aria-label="Voltar ao SICRO"><app-icon name="undo" /></button>
         }
       </div>
     </header>

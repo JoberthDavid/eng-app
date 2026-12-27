@@ -191,10 +191,8 @@
                     } @else {
                       <button type="button" class="icon-action outlined" [disabled]="saving" (click)="openEdit(item)" title="Alterar" aria-label="Alterar"><app-icon name="edit" /></button>
                     }
-                    <button type="button" class="table-action danger" [disabled]="saving" (click)="remove(item)"
-                            [attr.data-testid]="'remove-' + item.id">
-                      Voltar ao SICRO
-                    </button>
+                    <button type="button" class="icon-action outlined danger" [disabled]="saving" (click)="remove(item)"
+                            [attr.data-testid]="'remove-' + item.id" title="Voltar ao SICRO" aria-label="Voltar ao SICRO"><app-icon name="undo" /></button>
                   </td>
                 }
               </tr>
