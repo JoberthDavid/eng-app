@@ -416,14 +416,15 @@
                         }
                       </td>
                         @if (row.quantity_mode === 'INVENTORY_X_EFFORT') {
+                          <!-- Inventário e esforço só se editam depois de "Editar serviço", como a quantidade direta. -->
                           <td class="numeric">
                             <div class="stacked-cell">
                               <input class="cell-input" [name]="'inv-' + service.id" [(ngModel)]="row.inventory_quantity"
-                                [class.invalid]="invalidQuantity(row.inventory_quantity)" [disabled]="!editable"
+                                [class.invalid]="invalidQuantity(row.inventory_quantity)" [disabled]="!editable || editingServiceId !== service.id"
                                 (ngModelChange)="touch()" [attr.data-testid]="'inventory-' + service.code"
                                 [attr.aria-label]="'Inventário do serviço ' + service.code" />
                               <input class="cell-input unit-input" [name]="'inv-unit-' + service.id" [(ngModel)]="row.inventory_unit"
-                                [disabled]="!editable" (ngModelChange)="touch()" placeholder="km"
+                                [disabled]="!editable || editingServiceId !== service.id" (ngModelChange)="touch()" placeholder="km"
                                 [attr.aria-label]="'Unidade do inventário do serviço ' + service.code" />
                             </div>
                           </td>
@@ -433,7 +434,7 @@
                                 <span [attr.data-testid]="'ner-' + service.code">{{ ner ? number(ner, 0, 6) : '0' }}</span>
                               } @else {
                                 <input class="cell-input" [name]="'effort-' + service.id" [(ngModel)]="row.effort_level"
-                                  [class.invalid]="invalidEffort(row)" [disabled]="!editable" (ngModelChange)="touch()"
+                                  [class.invalid]="invalidEffort(row)" [disabled]="!editable || editingServiceId !== service.id" (ngModelChange)="touch()"
                                   [attr.data-testid]="'effort-' + service.code"
                                   [attr.aria-label]="'Nível de esforço do serviço ' + service.code" />
                               }
@@ -505,7 +506,7 @@
                             }
                           } @else {
                           <!-- Sem a estrutura (quantidades digitadas no orçamento), editar o serviço
-                               só libera a quantidade direta. -->
+                               só libera as quantidades da especificação. -->
                           <button type="button" class="icon-action" [class.is-set]="!!row.justification.trim()"
                             (click)="openJustification(service)"
                             [title]="row.justification.trim() || (editable ? 'Inserir justificativa' : 'Sem justificativa')"
@@ -513,7 +514,7 @@
                             [attr.data-testid]="'justification-' + service.code">
                             <app-icon [name]="row.justification.trim() ? 'note-filled' : 'note'" />
                           </button>
-                          @if (editable && row.quantity_mode === 'DIRECT') {
+                          @if (editable) {
                             @if (editingServiceId === service.id) {
                               <button type="button" class="icon-action" (click)="editingServiceId = null"
                                 title="Concluir edição" [attr.aria-label]="'Concluir edição do serviço ' + service.code"

@@ -268,6 +268,24 @@ describe('WorkPlansPageComponent', () => {
     expect(component.selectedPlanId).toBe(1);
   }));
 
+  it('inventário e esforço só se editam depois de "Editar serviço"', fakeAsync(() => {
+    setup(WRITER, LIST(), { plano: '1' });
+    flushDetail(1);
+    render();
+    tick();
+    render();
+    const inventory = (): HTMLInputElement => element<HTMLInputElement>('[data-testid="inventory-S-02"]');
+    expect(component.draft(101).quantity_mode).toBe('INVENTORY_X_EFFORT');
+    expect(inventory().disabled).toBeTrue();
+
+    element<HTMLButtonElement>('[data-testid="edit-service-S-02"]').click();
+    render();
+    tick();
+    render();
+    expect(inventory().disabled).toBeFalse();
+    expect(element<HTMLInputElement>('[data-testid="inventory-S-01"]').disabled).toBeTrue(); // só o serviço em edição
+  }));
+
   it('grava as medições alteradas: inclui, troca para direta e retira', fakeAsync(() => {
     setup(WRITER, LIST(), { plano: '1' });
     flushDetail(1);
