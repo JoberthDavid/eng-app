@@ -586,7 +586,12 @@ describe('WorkPlansPageComponent', () => {
     render();
     expect(component.editsStructure).toBeFalse();
     expect(element('[data-testid="add-composition-S-01"]')).toBeNull();
-    expect(element('[data-testid="edit-service-S-01"]')).toBeNull();
+    // O editar do serviço só libera as quantidades da especificação, não código e descrição.
+    element<HTMLButtonElement>('[data-testid="edit-service-S-01"]').click();
+    render();
+    expect(element('[data-testid="edit-service-code-S-01"]')).toBeNull();
+    element<HTMLButtonElement>('[data-testid="done-service-S-01"]').click();
+    render();
     expect(element('[data-testid="delete-service-S-01"]')).toBeNull();
     expect(element('[data-testid="edit-composition-7"]')).toBeNull();
     expect(element('[data-testid="structure-in-budget"]')).not.toBeNull();
