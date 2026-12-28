@@ -1317,7 +1317,7 @@ export interface ApiStructureItemInput {
   unit: string;
   quantity: string;
   input_use: string | null;
-  /** Transporte (LN, RP, PV, FO): item transportado (material ou produto de auxiliar). */
+  /** Transporte (LN, RP, PV, FO): item transportado (material ou atividade auxiliar). */
   proprietary_item?: string;
 }
 
