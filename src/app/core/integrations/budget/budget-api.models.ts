@@ -371,6 +371,8 @@ export interface ApiBudgetSchedule {
   issues: ApiBudgetCalculationIssue[];
   /** UC12: soma dos cronogramas dos planos de trabalho (somente leitura). */
   aggregated?: boolean;
+  /** Quantidades digitadas sem cronograma próprio: meses dos planos sobre os valores do orçamento. */
+  plans_calendar?: boolean;
   plans?: {
     plan_id: number;
     name: string;

@@ -86,6 +86,7 @@ export function toTimelineData(response: ApiBudgetSchedule): TimelineData {
         }
       : null,
     aggregated: response.aggregated ?? false,
+    plansCalendar: response.plans_calendar ?? false,
     plans: (response.plans ?? []).map(plan => ({
       id: plan.plan_id,
       name: plan.name,

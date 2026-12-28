@@ -70,6 +70,11 @@ export interface TimelineData {
    * orçamento é a soma dos cronogramas dos planos (somente leitura).
    */
   aggregated: boolean;
+  /**
+   * Quantidades digitadas e sem cronograma próprio: os meses e percentuais
+   * dos planos sobre os valores do orçamento (somente leitura).
+   */
+  plansCalendar: boolean;
   /** Planos que compõem a soma. */
   plans: TimelinePlanSummary[];
 }

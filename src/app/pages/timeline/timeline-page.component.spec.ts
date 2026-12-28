@@ -391,4 +391,19 @@ describe('TimelinePageComponent — planos de trabalho (UC12)', () => {
     expect(element('.configuration-card')).toBeNull();
     expect(element('.edit-distribution')).toBeNull();
   });
+
+  it('quantidades digitadas sem cronograma próprio: meses dos planos, só consulta', () => {
+    setup({ budgetId: '1' });
+    http.expectOne((r) => r.url === GET_URL).flush({
+      ...SCHEDULE,
+      aggregated: true,
+      plans_calendar: true,
+      plans: [{ plan_id: 5, name: '2026', start_month: '2027-12-01', duration_months: 2, total_value: '4024.65' }],
+    });
+    detectOnPush(fixture);
+    expect(component.data?.plansCalendar).toBeTrue();
+    expect(component.readOnly).toBeTrue();
+    expect(element('[data-testid="timeline-plans-calendar"]')).not.toBeNull();
+    expect(element('[data-testid="timeline-aggregated"]')).toBeNull();
+  });
 });

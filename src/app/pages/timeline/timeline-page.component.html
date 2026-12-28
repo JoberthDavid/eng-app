@@ -43,7 +43,14 @@
       </div>
     </header>
 
-    @if (data.aggregated) {
+    @if (data.plansCalendar) {
+      <p class="alert alert--info" role="status" data-testid="timeline-plans-calendar">
+        As quantidades deste orçamento são digitadas e ele não tem cronograma próprio: os meses e os
+        percentuais vêm dos cronogramas dos
+        <a [routerLink]="['/orcamentos', budgetId, 'planos-trabalho']">planos de trabalho</a>, aplicados
+        aos valores do orçamento. Somente para consulta.
+      </p>
+    } @else if (data.aggregated) {
       <p class="alert alert--info" role="status" data-testid="timeline-aggregated">
         As quantidades deste orçamento são a soma dos planos de trabalho: o cronograma é a soma,
         mês a mês, dos cronogramas dos planos e fica somente para consulta. Altere os cronogramas
