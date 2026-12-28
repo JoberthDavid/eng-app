@@ -298,7 +298,20 @@ select.cell-input {
   .col-quantity { width: 120px; }
   .col-unit { width: 80px; }
   .col-money { width: 130px; }
-  .col-structure { width: 260px; }
+  .col-group { width: 112px; }
+  .col-actions { width: 172px; }
+
+  /* Ícones de serviços e composições nas mesmas posições (alinhados à esquerda). */
+  .actions-cell {
+    justify-content: flex-start;
+  }
+
+  td > select.cell-input,
+  td > input.cell-input.number-input {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+  }
   .col-note { width: 120px; }
 
   td.service-cell,

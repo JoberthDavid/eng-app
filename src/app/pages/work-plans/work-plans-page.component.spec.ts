@@ -171,9 +171,15 @@ describe('WorkPlansPageComponent', () => {
     expect(headers).not.toContain('Método');
     // Justificativa fica na coluna das ações (ícone), sem coluna própria.
     expect(headers).not.toContain('Justificativa');
-    expect(headers.at(-1)).toBe('Estrutura');
+    // "Estrutura" virou "Grupo" (o seletor) e "Ações" (os ícones).
+    expect(headers.slice(-2)).toEqual(['Grupo', 'Ações']);
+    expect(headers).not.toContain('Estrutura');
     const actions = element('[data-testid="plan-composition-7"]').querySelector('td:last-child') as HTMLElement;
     expect(actions.querySelector('[data-testid="composition-justification-7"]')).not.toBeNull();
+    // A justificativa do serviço e a da composição ficam na mesma coluna e na mesma posição.
+    const serviceActions = element('[data-testid="plan-service-S-01"]').querySelector('td:last-child') as HTMLElement;
+    expect(serviceActions.querySelector('button')?.getAttribute('data-testid')).toBe('justification-S-01');
+    expect(actions.querySelector('button')?.getAttribute('data-testid')).toBe('composition-justification-7');
     expect(element('[data-testid="repeating"]').textContent).toContain('2026');
     // Sem a caixa "Especificar": a linha fica sempre aberta (aqui, herdada e só leitura).
     expect(element('[data-testid="measured-S-01"]')).toBeNull();

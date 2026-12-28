@@ -368,7 +368,12 @@
                       <th scope="col" class="col-unit">Unidade</th>
                       <th scope="col" class="numeric col-money">Custo unitário</th>
                       <th scope="col" class="numeric col-money">Custo total</th>
-                      <th scope="col" [class]="readOnly ? 'col-note' : 'col-structure'">{{ readOnly ? 'Justificativa' : 'Estrutura' }}</th>
+                      @if (readOnly) {
+                        <th scope="col" class="col-note">Justificativa</th>
+                      } @else {
+                        <th scope="col" class="col-group">Grupo</th>
+                        <th scope="col" class="col-actions">Ações</th>
+                      }
                     </tr>
                     <tr [attr.data-testid]="'plan-service-' + service.code" [class.unmeasured]="!sectionRowSpecified(row)">
                       <td class="inventory-cell">
@@ -458,18 +463,20 @@
                         <td class="numeric" [attr.data-testid]="'total-price-' + service.code">
                           <strong>{{ money(serviceTotal(service)) }}</strong>
                         </td>
+                        @if (!readOnly) {
+                          <td>
+                            <select class="cell-input" [name]="'group-' + service.id" [ngModel]="service.group_id ? '' + service.group_id : ''"
+                              (ngModelChange)="moveService(service, $event)" [disabled]="saving"
+                              [attr.aria-label]="'Grupo do serviço ' + service.code" [attr.data-testid]="'move-' + service.code">
+                              <option value="">Sem grupo</option>
+                              @for (group of groups; track group.id) {
+                                <option [value]="'' + group.id">{{ group.code }}</option>
+                              }
+                            </select>
+                          </td>
+                        }
                         <td>
-                          <div class="structure-cell">
-                          @if (!readOnly) {
-                          <select class="cell-input" [name]="'group-' + service.id" [ngModel]="service.group_id ? '' + service.group_id : ''"
-                            (ngModelChange)="moveService(service, $event)" [disabled]="saving"
-                            [attr.aria-label]="'Grupo do serviço ' + service.code" [attr.data-testid]="'move-' + service.code">
-                            <option value="">Sem grupo</option>
-                            @for (group of groups; track group.id) {
-                              <option [value]="'' + group.id">{{ group.code }}</option>
-                            }
-                          </select>
-                          }
+                          <div class="structure-cell actions-cell">
                           @if (editsStructure) {
                             @if (editingServiceId === service.id) {
                               <button type="button" class="icon-action" [disabled]="saving" (click)="saveService(service)"
@@ -478,9 +485,6 @@
                               <button type="button" class="icon-action" (click)="editingServiceId = null"
                                 title="Cancelar" aria-label="Cancelar edição do serviço"><app-icon name="close" /></button>
                             } @else {
-                              <button type="button" class="icon-action" (click)="openAddComposition(service)"
-                                title="Incluir composição" [attr.aria-label]="'Incluir composição no serviço ' + service.code"
-                                [attr.data-testid]="'add-composition-' + service.code"><app-icon name="layers-plus" /></button>
                               <button type="button" class="icon-action" [class.is-set]="!!row.justification.trim()"
                                 (click)="openJustification(service)"
                                 [title]="row.justification.trim() || (editable ? 'Inserir justificativa' : 'Sem justificativa')"
@@ -494,10 +498,20 @@
                               <button type="button" class="icon-action danger" [disabled]="saving" (click)="deleteService(service)"
                                 title="Excluir serviço" [attr.aria-label]="'Excluir serviço ' + service.code"
                                 [attr.data-testid]="'delete-service-' + service.code"><app-icon name="trash" /></button>
+                              <button type="button" class="icon-action" (click)="openAddComposition(service)"
+                                title="Incluir composição" [attr.aria-label]="'Incluir composição no serviço ' + service.code"
+                                [attr.data-testid]="'add-composition-' + service.code"><app-icon name="layers-plus" /></button>
                             }
                           } @else {
                           <!-- Sem a estrutura (quantidades digitadas no orçamento), editar o serviço
                                só libera a quantidade direta. -->
+                          <button type="button" class="icon-action" [class.is-set]="!!row.justification.trim()"
+                            (click)="openJustification(service)"
+                            [title]="row.justification.trim() || (editable ? 'Inserir justificativa' : 'Sem justificativa')"
+                            [attr.aria-label]="'Justificativa do serviço ' + service.code"
+                            [attr.data-testid]="'justification-' + service.code">
+                            <app-icon [name]="row.justification.trim() ? 'note-filled' : 'note'" />
+                          </button>
                           @if (editable && row.quantity_mode === 'DIRECT') {
                             @if (editingServiceId === service.id) {
                               <button type="button" class="icon-action" (click)="editingServiceId = null"
@@ -509,13 +523,6 @@
                                 [attr.data-testid]="'edit-service-' + service.code"><app-icon name="edit" /></button>
                             }
                           }
-                          <button type="button" class="icon-action" [class.is-set]="!!row.justification.trim()"
-                            (click)="openJustification(service)"
-                            [title]="row.justification.trim() || (editable ? 'Inserir justificativa' : 'Sem justificativa')"
-                            [attr.aria-label]="'Justificativa do serviço ' + service.code"
-                            [attr.data-testid]="'justification-' + service.code">
-                            <app-icon [name]="row.justification.trim() ? 'note-filled' : 'note'" />
-                          </button>
                           }
                           </div>
                         </td>
@@ -543,7 +550,15 @@
                                 [title]="'Detalhamento da composição ' + composition.composition_id"
                                 [attr.data-testid]="'composition-link-' + composition.id">{{ composition.composition_id }}</a>@if (compositionDescription(composition.composition_id); as description) { — {{ description }}}</span>
                           </td>
-                          <td class="numeric" [attr.data-testid]="'composition-factor-' + composition.id">{{ number(composition.factor, 10, 10) }}</td>
+                          <td class="numeric" [attr.data-testid]="'composition-factor-' + composition.id">
+                            @if (editsStructure && editingCompositionId === composition.id) {
+                              <input class="cell-input number-input" name="edit-composition-factor"
+                                aria-label="Fator da composição" [(ngModel)]="compositionEdit.factor"
+                                [attr.data-testid]="'edit-factor-' + composition.id" />
+                            } @else {
+                              {{ number(composition.factor, 10, 10) }}
+                            }
+                          </td>
                           <td class="numeric">{{ sectionRowSpecified(row) ? number(compositionQuantity(service.id, composition.factor), 3, 3) : '—' }}</td>
                           <td [attr.data-testid]="'composition-unit-' + composition.id">{{ compositionUnit(composition) }}</td>
                           <td class="numeric" [attr.data-testid]="'composition-unit-price-' + composition.id">
@@ -552,8 +567,22 @@
                           <td class="numeric" [attr.data-testid]="'composition-total-' + composition.id">
                             {{ sectionRowSpecified(row) ? money(compositionTotal(service.id, index, composition)) : '—' }}
                           </td>
+                            @if (!readOnly) {
+                              <!-- Coluna Grupo: na edição da composição, o BDI. -->
+                              <td>
+                                @if (editsStructure && editingCompositionId === composition.id) {
+                                  <select class="cell-input" name="edit-composition-bdi" aria-label="BDI da composição"
+                                    [(ngModel)]="compositionEdit.budgetBdiId" [attr.data-testid]="'edit-bdi-' + composition.id">
+                                    <option value="">Sem BDI</option>
+                                    @for (link of bdis; track link.id) {
+                                      <option [value]="link.id" [title]="link.name">{{ bdiOptionLabel(link) }}</option>
+                                    }
+                                  </select>
+                                }
+                              </td>
+                            }
                             <td>
-                                <div class="structure-cell">
+                                <div class="structure-cell actions-cell">
                             @let compositionNote = compositionJustification(row, composition.id);
                             <button type="button" class="icon-action" [class.is-set]="!!compositionNote"
                               (click)="openJustification(service, composition)"
@@ -563,16 +592,6 @@
                               <app-icon [name]="compositionNote ? 'note-filled' : 'note'" />
                             </button>
                                   @if (editsStructure && editingCompositionId === composition.id) {
-                                    <input class="cell-input number-input" name="edit-composition-factor"
-                                      aria-label="Fator da composição" [(ngModel)]="compositionEdit.factor"
-                                      [attr.data-testid]="'edit-factor-' + composition.id" />
-                                    <select class="cell-input" name="edit-composition-bdi" aria-label="BDI da composição"
-                                      [(ngModel)]="compositionEdit.budgetBdiId">
-                                      <option value="">Sem BDI</option>
-                                      @for (link of bdis; track link.id) {
-                                        <option [value]="link.id" [title]="link.name">{{ bdiOptionLabel(link) }}</option>
-                                      }
-                                    </select>
                                     <button type="button" class="icon-action" [disabled]="saving" (click)="saveComposition(service)"
                                       title="Salvar composição" [attr.aria-label]="'Salvar composição ' + composition.composition_id"
                                       [attr.data-testid]="'save-composition-' + composition.id"><app-icon name="check" /></button>
