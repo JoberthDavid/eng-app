@@ -404,8 +404,6 @@
                               maxlength="50" [(ngModel)]="serviceEdit.code" [attr.data-testid]="'edit-service-code-' + service.code" />
                             <input class="cell-input" name="edit-service-description" aria-label="Descrição do serviço"
                               [(ngModel)]="serviceEdit.description" />
-                            <input class="cell-input unit-input" name="edit-service-unit" aria-label="Unidade do serviço"
-                              [(ngModel)]="serviceEdit.unit" />
                           </div>
                         } @else {
                           <strong>{{ service.code }}</strong> {{ service.description }}
@@ -423,8 +421,12 @@
                                 [class.invalid]="invalidQuantity(row.inventory_quantity)" [disabled]="!editable || editingServiceId !== service.id"
                                 (ngModelChange)="touch()" [attr.data-testid]="'inventory-' + service.code"
                                 [attr.aria-label]="'Inventário do serviço ' + service.code" />
+                              <!-- Unidade do inventário obrigatória (km, m, m², m³...): sem padrão. -->
                               <input class="cell-input unit-input" [name]="'inv-unit-' + service.id" [(ngModel)]="row.inventory_unit"
-                                [disabled]="!editable || editingServiceId !== service.id" (ngModelChange)="touch()" placeholder="km"
+                                [disabled]="!editable || editingServiceId !== service.id" (ngModelChange)="touch()" placeholder="unidade"
+                                [class.invalid]="missingInventoryUnit(row)"
+                                [title]="missingInventoryUnit(row) ? 'Informe a unidade do inventário' : ''"
+                                [attr.data-testid]="'inventory-unit-' + service.code"
                                 [attr.aria-label]="'Unidade do inventário do serviço ' + service.code" />
                             </div>
                           </td>
@@ -460,7 +462,17 @@
                             <strong>{{ number(quantity(service.id), 3, 3) }}</strong>
                           }
                         </td>
-                        <td [attr.data-testid]="'unit-' + service.code">{{ service.unit }}</td>
+                        <td [attr.data-testid]="'unit-' + service.code">
+                          @if (editsStructure && editingServiceId === service.id) {
+                            <!-- Unidade do serviço: obrigatória, editável ao editar o serviço. -->
+                            <input class="cell-input unit-input" name="edit-service-unit" aria-label="Unidade do serviço"
+                              [(ngModel)]="serviceEdit.unit" [class.invalid]="!serviceEdit.unit.trim()"
+                              [title]="serviceEdit.unit.trim() ? '' : 'Informe a unidade do serviço'"
+                              [attr.data-testid]="'edit-service-unit-' + service.code" />
+                          } @else {
+                            {{ service.unit }}
+                          }
+                        </td>
                         <td class="numeric" [attr.data-testid]="'unit-price-' + service.code">{{ money(serviceUnitCost(service)) }}</td>
                         <td class="numeric" [attr.data-testid]="'total-price-' + service.code">
                           <strong>{{ money(serviceTotal(service)) }}</strong>
@@ -481,7 +493,9 @@
                           <div class="structure-cell actions-cell">
                           @if (editsStructure) {
                             @if (editingServiceId === service.id) {
-                              <button type="button" class="icon-action" [disabled]="saving" (click)="saveService(service)"
+                              <button type="button" class="icon-action"
+                                [disabled]="saving || !serviceEdit.code.trim() || !serviceEdit.description.trim() || !serviceEdit.unit.trim()"
+                                (click)="saveService(service)"
                                 title="Salvar serviço" [attr.aria-label]="'Salvar serviço ' + service.code"
                                 [attr.data-testid]="'save-service-' + service.code"><app-icon name="check" /></button>
                               <button type="button" class="icon-action" (click)="editingServiceId = null"
@@ -622,6 +636,11 @@
         @if (dirty) {
           <div class="save-bar">
             <span class="muted">Há alterações não gravadas nas especificações.</span>
+            @if (invalid) {
+              <span class="form-error" role="alert" data-testid="plan-invalid">
+                Confira os campos marcados: quantidades e a unidade do inventário são obrigatórias.
+              </span>
+            }
           </div>
         }
       </section>

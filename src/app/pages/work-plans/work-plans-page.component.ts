@@ -145,9 +145,9 @@ export function blankDraft(draft: MeasurementDraft): boolean {
   );
 }
 
-/** Unidade do inventário; vazia, km (a unidade mais comum do item gerador). */
+/** Unidade do inventário (obrigatória, sem padrão). */
 export function inventoryUnit(draft: { inventory_unit: string }): string {
-  return draft.inventory_unit.trim() || 'km';
+  return draft.inventory_unit.trim();
 }
 
 /**
@@ -156,7 +156,7 @@ export function inventoryUnit(draft: { inventory_unit: string }): string {
  * unidade do serviço: (km) × (m³/km) = m³.
  */
 export function effortUnitFor(serviceUnit: string, draft: { inventory_unit: string }): string {
-  return `${serviceUnit.trim() || 'un.'}/${inventoryUnit(draft)}`;
+  return `${serviceUnit.trim() || '?'}/${inventoryUnit(draft) || '?'}`;
 }
 
 function emptyDraft(): MeasurementDraft {
@@ -346,8 +346,14 @@ export class WorkPlansPageComponent implements OnInit {
     return this.summing && !this.readOnly;
   }
 
-  effortUnit(service: { unit: string }, draft: MeasurementDraft): string {
-    return effortUnitFor(service.unit, draft);
+  /** Unidade do esforço; na edição do serviço, já com a unidade digitada. */
+  effortUnit(service: { id: number; unit: string }, draft: MeasurementDraft): string {
+    const unit = this.editsStructure && this.editingServiceId === service.id ? this.serviceEdit.unit : service.unit;
+    return effortUnitFor(unit, draft);
+  }
+
+  missingInventoryUnit(draft: MeasurementDraft): boolean {
+    return draft.quantity_mode === 'INVENTORY_X_EFFORT' && !blankDraft(draft) && !inventoryUnit(draft);
   }
 
   get bdis() {
@@ -586,7 +592,7 @@ export class WorkPlansPageComponent implements OnInit {
     }
     return draft.quantity_mode === 'DIRECT'
       ? this.invalidQuantity(draft.direct_quantity)
-      : this.invalidQuantity(draft.inventory_quantity) || this.invalidEffort(draft);
+      : this.invalidQuantity(draft.inventory_quantity) || this.invalidEffort(draft) || this.missingInventoryUnit(draft);
   }
 
   get invalid(): boolean {
@@ -780,7 +786,7 @@ export class WorkPlansPageComponent implements OnInit {
           service_id: serviceId,
           quantity_mode: draft.quantity_mode,
           inventory_quantity: decimalValue(draft.inventory_quantity, QUANTITY_PLACES) as string,
-          inventory_unit: draft.quantity_mode === 'INVENTORY_X_EFFORT' ? inventoryUnit(draft) : draft.inventory_unit.trim(),
+          inventory_unit: draft.inventory_unit.trim(),
           effort_source: draft.effort_source,
           effort_level:
             draft.effort_source === 'NER' ? '0' : (decimalValue(draft.effort_level, EFFORT_PLACES) as string),

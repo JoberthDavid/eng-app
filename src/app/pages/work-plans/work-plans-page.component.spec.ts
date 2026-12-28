@@ -143,7 +143,7 @@ describe('WorkPlansPageComponent', () => {
   it('a unidade do esforço é a do serviço por unidade do inventário', () => {
     expect(effortUnitFor('m³', { inventory_unit: 'km' })).toBe('m³/km');
     expect(effortUnitFor('m²', { inventory_unit: ' m² ' })).toBe('m²/m²');
-    expect(effortUnitFor('m', { inventory_unit: '' })).toBe('m/km'); // inventário sem unidade: km
+    expect(effortUnitFor('m', { inventory_unit: '' })).toBe('m/?'); // sem padrão: a unidade é obrigatória
   });
 
   it('mostra os planos, os grupos do orçamento e as quantidades calculadas', fakeAsync(() => {
@@ -267,6 +267,18 @@ describe('WorkPlansPageComponent', () => {
     render();
     expect(component.selectedPlanId).toBe(1);
   }));
+
+  it('a unidade do inventário é obrigatória, sem padrão', () => {
+    const draft: MeasurementDraft = {
+      measured: true, quantity_mode: 'INVENTORY_X_EFFORT', inventory_quantity: '10', inventory_unit: '',
+      effort_source: 'MANUAL', effort_level: '2', effort_unit: '', direct_quantity: '', justification: '', composition_justifications: {},
+    };
+    const component = Object.create(WorkPlansPageComponent.prototype) as WorkPlansPageComponent;
+    expect(component.missingInventoryUnit(draft)).toBeTrue();
+    expect(component.rowInvalid(draft)).toBeTrue();
+    expect(component.rowInvalid({ ...draft, inventory_unit: 'km' })).toBeFalse();
+    expect(component.rowInvalid({ ...draft, quantity_mode: 'DIRECT', direct_quantity: '5' })).toBeFalse();
+  });
 
   it('inventário e esforço só se editam depois de "Editar serviço"', fakeAsync(() => {
     setup(WRITER, LIST(), { plano: '1' });
