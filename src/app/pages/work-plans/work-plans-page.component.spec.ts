@@ -190,7 +190,7 @@ describe('WorkPlansPageComponent', () => {
     expect(element('[data-testid="repeating"]').textContent).toContain('2026');
     // Sem a caixa "Especificar": a linha fica sempre aberta (aqui, herdada e só leitura).
     expect(element('[data-testid="measured-S-01"]')).toBeNull();
-    expect(element<HTMLInputElement>('[data-testid="inventory-S-01"]').disabled).toBeTrue();
+    expect(element('[data-testid="inventory-S-01"]').tagName).not.toBe('INPUT');
     expect(element('[data-testid="plan-service-S-01"]').textContent).toContain('herdada');
 
     element<HTMLButtonElement>('[data-testid="plan-tab-2026"]').click();
@@ -288,14 +288,18 @@ describe('WorkPlansPageComponent', () => {
     render();
     const inventory = (): HTMLInputElement => element<HTMLInputElement>('[data-testid="inventory-S-02"]');
     expect(component.draft(101).quantity_mode).toBe('INVENTORY_X_EFFORT');
-    expect(inventory().disabled).toBeTrue();
+    // Fora da edição, texto com 3 casas (como a coluna Unidade), sem caixa.
+    expect(inventory().tagName).toBe('SPAN');
+    expect(component.fieldNumber('294,4')).toBe('294,400');
+    expect(component.fieldNumber('')).toBe('—');
 
     element<HTMLButtonElement>('[data-testid="edit-service-S-02"]').click();
     render();
     tick();
     render();
+    expect(inventory().tagName).toBe('INPUT');
     expect(inventory().disabled).toBeFalse();
-    expect(element<HTMLInputElement>('[data-testid="inventory-S-01"]').disabled).toBeTrue(); // só o serviço em edição
+    expect(element('[data-testid="inventory-S-01"]').tagName).not.toBe('INPUT'); // só o serviço em edição
   }));
 
   it('grava as medições alteradas: inclui, troca para direta e retira', fakeAsync(() => {
@@ -628,6 +632,6 @@ describe('WorkPlansPageComponent', () => {
     expect(element('[data-testid="new-plan"]')).toBeNull();
     expect(element('[data-testid="save-measurements"]')).toBeNull();
     expect(element('[data-testid="move-S-01"]')).toBeNull();
-    expect(element<HTMLInputElement>('[data-testid="inventory-S-01"]').disabled).toBeTrue();
+    expect(element('[data-testid="inventory-S-01"]').tagName).not.toBe('INPUT');
   }));
 });

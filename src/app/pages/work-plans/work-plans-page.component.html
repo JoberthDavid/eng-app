@@ -414,31 +414,42 @@
                         }
                       </td>
                         @if (row.quantity_mode === 'INVENTORY_X_EFFORT') {
-                          <!-- Inventário e esforço só se editam depois de "Editar serviço", como a quantidade direta. -->
+                          <!-- Inventário e esforço: texto (3 casas); caixas só ao editar o serviço,
+                               como a coluna Unidade. -->
+                          @let editingRow = editable && editingServiceId === service.id;
                           <td class="numeric">
                             <div class="stacked-cell">
-                              <input class="cell-input" [name]="'inv-' + service.id" [(ngModel)]="row.inventory_quantity"
-                                [class.invalid]="invalidQuantity(row.inventory_quantity)" [disabled]="!editable || editingServiceId !== service.id"
-                                (ngModelChange)="touch()" [attr.data-testid]="'inventory-' + service.code"
-                                [attr.aria-label]="'Inventário do serviço ' + service.code" />
-                              <!-- Unidade do inventário obrigatória (km, m, m², m³...): sem padrão. -->
-                              <input class="cell-input unit-input" [name]="'inv-unit-' + service.id" [(ngModel)]="row.inventory_unit"
-                                [disabled]="!editable || editingServiceId !== service.id" (ngModelChange)="touch()" placeholder="unidade"
-                                [class.invalid]="missingInventoryUnit(row)"
-                                [title]="missingInventoryUnit(row) ? 'Informe a unidade do inventário' : ''"
-                                [attr.data-testid]="'inventory-unit-' + service.code"
-                                [attr.aria-label]="'Unidade do inventário do serviço ' + service.code" />
+                              @if (editingRow) {
+                                <input class="cell-input" [name]="'inv-' + service.id" [(ngModel)]="row.inventory_quantity"
+                                  [class.invalid]="invalidQuantity(row.inventory_quantity)"
+                                  (ngModelChange)="touch()" [attr.data-testid]="'inventory-' + service.code"
+                                  [attr.aria-label]="'Inventário do serviço ' + service.code" />
+                                <!-- Unidade do inventário obrigatória (km, m, m², m³...): sem padrão. -->
+                                <input class="cell-input unit-input" [name]="'inv-unit-' + service.id" [(ngModel)]="row.inventory_unit"
+                                  (ngModelChange)="touch()" placeholder="unidade"
+                                  [class.invalid]="missingInventoryUnit(row)"
+                                  [title]="missingInventoryUnit(row) ? 'Informe a unidade do inventário' : ''"
+                                  [attr.data-testid]="'inventory-unit-' + service.code"
+                                  [attr.aria-label]="'Unidade do inventário do serviço ' + service.code" />
+                              } @else {
+                                <span [attr.data-testid]="'inventory-' + service.code">{{ fieldNumber(row.inventory_quantity) }}</span>
+                                <span class="derived-unit" [class.form-error]="missingInventoryUnit(row)"
+                                  [title]="missingInventoryUnit(row) ? 'Informe a unidade do inventário' : ''"
+                                  [attr.data-testid]="'inventory-unit-' + service.code">{{ row.inventory_unit.trim() || (missingInventoryUnit(row) ? 'sem unidade' : '—') }}</span>
+                              }
                             </div>
                           </td>
                           <td class="numeric">
                             <div class="stacked-cell">
                               @if (row.effort_source === 'NER') {
-                                <span [attr.data-testid]="'ner-' + service.code">{{ ner ? number(ner, 0, 6) : '0' }}</span>
-                              } @else {
+                                <span [attr.data-testid]="'ner-' + service.code">{{ ner ? number(ner, 3, 3) : '0,000' }}</span>
+                              } @else if (editingRow) {
                                 <input class="cell-input" [name]="'effort-' + service.id" [(ngModel)]="row.effort_level"
-                                  [class.invalid]="invalidEffort(row)" [disabled]="!editable || editingServiceId !== service.id" (ngModelChange)="touch()"
+                                  [class.invalid]="invalidEffort(row)" (ngModelChange)="touch()"
                                   [attr.data-testid]="'effort-' + service.code"
                                   [attr.aria-label]="'Nível de esforço do serviço ' + service.code" />
+                              } @else {
+                                <span [attr.data-testid]="'effort-' + service.code">{{ fieldNumber(row.effort_level) }}</span>
                               }
                               <!-- Taxa: unidade do serviço por unidade do inventário (ex.: m³/km),
                                    para inventário × esforço dar a unidade do serviço. -->

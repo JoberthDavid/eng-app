@@ -352,6 +352,12 @@ export class WorkPlansPageComponent implements OnInit {
     return effortUnitFor(unit, draft);
   }
 
+  /** Número digitado (vírgula decimal) com 3 casas, para a leitura; vazio: "—". */
+  fieldNumber(text: string): string {
+    const value = decimalValue(text, EFFORT_PLACES);
+    return value === null || !text.trim() ? '—' : this.number(value, 3, 3);
+  }
+
   missingInventoryUnit(draft: MeasurementDraft): boolean {
     return draft.quantity_mode === 'INVENTORY_X_EFFORT' && !blankDraft(draft) && !inventoryUnit(draft);
   }
