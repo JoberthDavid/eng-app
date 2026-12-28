@@ -86,6 +86,7 @@ export class BudgetCanteiroPageComponent {
   isCreating = false;
 
   /** O ponto do canteiro só muda no mapa depois do ícone de editar. */
+  /** Modo de edição: libera as caixas e o mapa (ícone de editar); gravar encerra. */
   editingSite = false;
   compositionMessages: string[] = [];
   loadError = '';

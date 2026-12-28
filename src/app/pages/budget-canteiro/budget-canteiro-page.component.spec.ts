@@ -105,6 +105,12 @@ describe('BudgetCanteiroPageComponent', () => {
     fixture.detectChanges();
   }
 
+  /** Ícone de editar: só então as caixas e o mapa se liberam. */
+  function edit(): void {
+    (element('[data-testid="canteiro-site-edit"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+  }
+
   afterEach(() => {
     http.match((r) => r.url.includes('consultar-mapa-canteiro')).forEach((r) => r.flush(SITE_MAP_EMPTY));
     http.verify();
@@ -124,9 +130,22 @@ describe('BudgetCanteiroPageComponent', () => {
     expect((element('[data-testid="canteiro-save"]') as HTMLButtonElement).disabled).toBeTrue();
   });
 
+  it('caixas só se liberam depois do ícone de editar', () => {
+    setup();
+    flush();
+    const quantity = () => element('[data-testid="canteiro-quantity-1"]') as HTMLInputElement;
+    expect(quantity().disabled).toBeTrue();
+    expect((element('[data-testid="canteiro-length"]') as HTMLInputElement).disabled).toBeTrue();
+    expect((element('[data-testid="canteiro-cmcc"]') as HTMLInputElement).disabled).toBeTrue();
+    edit();
+    expect(quantity().disabled).toBeFalse();
+    expect((element('[data-testid="canteiro-cmcc"]') as HTMLInputElement).disabled).toBeFalse();
+  });
+
   it('grava as quantidades e a extensão manual', () => {
     setup();
     flush();
+    edit();
     type('[data-testid="canteiro-quantity-3"]', '2');
     type('[data-testid="canteiro-length"]', '125,5');
     expect(element('[data-testid="canteiro-cp"]').textContent).toContain('1,2550');
@@ -176,6 +195,7 @@ describe('BudgetCanteiroPageComponent', () => {
   it('não grava quantidade inválida', () => {
     setup();
     flush();
+    edit();
     type('[data-testid="canteiro-quantity-2"]', '-1');
     expect(element('[data-testid="canteiro-invalid"]').textContent).toContain('número inteiro');
     expect((element('[data-testid="canteiro-save"]') as HTMLButtonElement).disabled).toBeTrue();
@@ -212,6 +232,7 @@ describe('BudgetCanteiroPageComponent', () => {
   it('grava o CMCC e cria a composição da Equação 16', () => {
     setup();
     flush({ ...CANTEIRO, duration_months: 24, segment_length_km: '226.500', segment_length_source: 'SNV' });
+    edit();
     // P/n × k2 × Cp = 24/120 × 1,11 × 2,265.
     expect(element('[data-testid="canteiro-output"]').textContent).toContain('0,5028300');
     expect(element('[data-testid="canteiro-composition-missing"]').textContent).toContain('CMCC');
@@ -251,6 +272,7 @@ describe('BudgetCanteiroPageComponent', () => {
   it('Cp informado prevalece sobre a extensão', () => {
     setup();
     flush({ ...CANTEIRO, duration_months: 24, segment_length_km: '109.200', segment_length_source: 'SNV' });
+    edit();
     expect(element('[data-testid="canteiro-cp"]').textContent).toContain('1,0920');
     type('[data-testid="canteiro-cp-input"]', '2,265');
     expect(element('[data-testid="canteiro-cp"]').textContent).toContain('2,2650');
@@ -270,6 +292,7 @@ describe('BudgetCanteiroPageComponent', () => {
   it('com alterações, grava antes e só então atualiza a composição', () => {
     setup();
     flush({ ...CANTEIRO, duration_months: 24, cmcc: '2016.41', composition: { ...CANTEIRO.composition!, missing: [] } });
+    edit();
     type('[data-testid="canteiro-quantity-2"]', '1');
     component.createComposition(); // direto, com alterações, não cria
     http.expectNone((r) => r.url === COMPOSITION_URL);
