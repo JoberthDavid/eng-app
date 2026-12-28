@@ -288,6 +288,15 @@
                 <span class="abc-cache" data-testid="abc-cache">{{ inputCacheText }}</span>
               }
             </p>
+            @if (inputs.roundingByComposition.length) {
+              <!-- Diagnóstico: de onde vem a diferença (custo unitário − insumos − FIC, × quantidade). -->
+              <p class="abc-reconciliation" data-testid="abc-rounding-by-composition">
+                Maiores diferenças por composição:
+                @for (item of inputs.roundingByComposition; track item.code; let last = $last) {
+                  {{ item.code }} {{ item.value }}{{ last ? '.' : ';' }}
+                }
+              </p>
+            }
           }
         }
       </section>

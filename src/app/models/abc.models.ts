@@ -201,6 +201,9 @@ export interface AbcInputsResult {
 
   rounding: string;
 
+  /** Composições que mais pesam na diferença, já formatadas. */
+  roundingByComposition: { code: string; value: string }[];
+
   groups: Record<AbcInputGroup, AbcInputGroupResult>;
 }
 

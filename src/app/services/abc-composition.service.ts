@@ -344,6 +344,10 @@ function toInputsLoad(response: ApiAbcInputs): AbcInputsLoad {
       inputsCost: formatAbcMoney(curve.inputs_cost),
       ficCost: formatAbcMoney(curve.fic_cost),
       rounding: formatAbcMoney(curve.rounding),
+      roundingByComposition: (curve.rounding_by_composition ?? []).map((item) => ({
+        code: item.composition_id,
+        value: formatAbcMoney(item.value)
+      })),
       groups: {
         MA: byGroup('MA'),
         MO: byGroup('MO'),

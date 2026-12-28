@@ -119,6 +119,7 @@ const INPUTS: ApiAbcInputs = {
     inputs_cost: '1203.47',
     fic_cost: '0.00',
     rounding: '-0.07',
+    rounding_by_composition: [{ composition_id: '5914359', value: '-0.07' }],
     group_totals: { MA: '1003.40', EQ: '200.07' },
     groups: [
       {
@@ -451,6 +452,8 @@ describe('AbcCompositionsPageComponent', () => {
       );
       expect(reconciliation.textContent).toContain('1.203,47');
       expect(reconciliation.textContent).toContain('1.203,40');
+      const byComposition = fixture.nativeElement.querySelector('[data-testid="abc-rounding-by-composition"]');
+      expect(byComposition.textContent).toContain('5914359');
     });
 
     it('equipamento mostra horas produtivas e improdutivas', () => {

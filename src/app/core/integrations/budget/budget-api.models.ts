@@ -438,6 +438,8 @@ export interface ApiAbcInputs {
     inputs_cost: string;
     fic_cost: string;
     rounding: string;
+    /** Composições que mais pesam na diferença (diagnóstico). */
+    rounding_by_composition?: { composition_id: string; value: string }[];
     group_totals: Record<string, string>;
     groups: ApiAbcInputGroup[];
   } | null;
