@@ -372,7 +372,15 @@ export class WorkPlansPageComponent implements OnInit {
   }
 
   get editable(): boolean {
-    return !this.readOnly && !!this.detail && !this.repeating;
+    return !this.readOnly && !!this.detail && !this.repeating && !this.locked;
+  }
+
+  /**
+   * Quantidades digitadas no orçamento: o plano fica só para consulta (editar,
+   * excluir e incluir inabilitados); só o novo plano de outro período se cria.
+   */
+  get locked(): boolean {
+    return !this.readOnly && !!this.data && !this.summing;
   }
 
   get warnings() {

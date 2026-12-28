@@ -603,19 +603,26 @@ describe('WorkPlansPageComponent', () => {
     setup(WRITER, { ...LIST(), quantity_source: 'MANUAL' }, { plano: '1' }, BUDGET_WITH_COMPOSITION);
     flushDetail(1, { ...DETAIL(1), quantity_source: 'MANUAL' });
     render();
+    tick(); // [disabled] com ngModel vale no ciclo seguinte
+    render();
     expect(component.editsStructure).toBeFalse();
     expect(element('[data-testid="add-composition-S-01"]')).toBeNull();
-    // O editar do serviço só libera as quantidades da especificação, não código e descrição.
-    element<HTMLButtonElement>('[data-testid="edit-service-S-01"]').click();
-    render();
-    expect(element('[data-testid="edit-service-code-S-01"]')).toBeNull();
-    element<HTMLButtonElement>('[data-testid="done-service-S-01"]').click();
-    render();
+    // Plano só para consulta: editar, excluir e incluir inabilitados; só o novo plano se cria.
+    expect(component.locked).toBeTrue();
+    expect(component.editable).toBeFalse();
+    const disabled = (selector: string) => element<HTMLButtonElement>(selector).disabled;
+    expect(disabled('[data-testid="new-plan"]')).toBeFalse();
+    expect(disabled('[data-testid="edit-plan"]')).toBeTrue();
+    expect(disabled('[data-testid="delete-plan"]')).toBeTrue();
+    expect(disabled('[data-testid="new-group"]')).toBeTrue();
+    expect(disabled('[data-testid="new-service"]')).toBeTrue();
+    expect(disabled('[data-testid="save-measurements"]')).toBeTrue();
+    expect(disabled('[data-testid="edit-service-S-01"]')).toBeTrue();
+    expect(disabled('[data-testid="move-S-01"]')).toBeTrue();
+    expect(disabled('[data-testid="mode-S-01"]')).toBeTrue();
     expect(element('[data-testid="delete-service-S-01"]')).toBeNull();
     expect(element('[data-testid="edit-composition-7"]')).toBeNull();
     expect(element('[data-testid="structure-in-budget"]')).not.toBeNull();
-    // Mover de grupo continua nas duas telas.
-    expect(element('[data-testid="move-S-01"]')).not.toBeNull();
   }));
 
   it('quantidades digitadas: avisa que os planos não alteram o orçamento', fakeAsync(() => {

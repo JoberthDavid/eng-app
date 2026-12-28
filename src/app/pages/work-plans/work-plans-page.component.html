@@ -70,10 +70,10 @@
             <button type="button" class="icon-action outlined" data-testid="new-plan" (click)="openPlanForm()"
               title="Novo plano de trabalho" aria-label="Novo plano de trabalho"><app-icon name="plus" /></button>
             <button type="button" class="icon-action outlined" data-testid="edit-plan"
-              [disabled]="!plan || editingPlan || saving" (click)="startEditPlan()"
+              [disabled]="!plan || editingPlan || saving || locked" (click)="startEditPlan()"
               title="Editar plano de trabalho" aria-label="Editar plano de trabalho"><app-icon name="edit" /></button>
             <button type="button" class="icon-action outlined danger" data-testid="delete-plan"
-              [disabled]="!plan || saving" (click)="deletePlan()"
+              [disabled]="!plan || saving || locked" (click)="deletePlan()"
               title="Excluir plano de trabalho" aria-label="Excluir plano de trabalho"><app-icon name="trash" /></button>
           </div>
         }
@@ -220,16 +220,16 @@
           </div>
           @if (!readOnly) {
             <div class="section-actions">
-              <button type="button" class="icon-action outlined" data-testid="new-group" (click)="openGroupForm()"
+              <button type="button" class="icon-action outlined" data-testid="new-group" [disabled]="locked" (click)="openGroupForm()"
                 title="Novo grupo" aria-label="Novo grupo"><app-icon name="folder-plus" /></button>
-              <button type="button" class="icon-action outlined" data-testid="new-service" (click)="openServiceForm()"
+              <button type="button" class="icon-action outlined" data-testid="new-service" [disabled]="locked" (click)="openServiceForm()"
                 title="Novo serviço" aria-label="Novo serviço"><app-icon name="list-plus" /></button>
-              @if (editable) {
+              @if (editable || locked) {
                 <button type="button" class="icon-action outlined" data-testid="discard-measurements"
-                  [disabled]="!dirty || saving" (click)="discard()"
+                  [disabled]="!dirty || saving || locked" (click)="discard()"
                   title="Descartar alterações" aria-label="Descartar alterações"><app-icon name="close" /></button>
                 <button type="button" class="icon-action outlined" data-testid="save-measurements"
-                  [disabled]="!dirty || invalid || saving" (click)="saveMeasurements()"
+                  [disabled]="!dirty || invalid || saving || locked" (click)="saveMeasurements()"
                   title="Calcular e gravar" aria-label="Calcular e gravar"><app-icon name="calculator" /></button>
               }
             </div>
@@ -337,11 +337,11 @@
                 <span class="muted">{{ sectionPlanned(section) }} de {{ section.services.length }} serviço(s) especificados</span>
                 @if (section.group && !readOnly) {
                   <span class="icon-actions">
-                    <button type="button" class="icon-action" (click)="openServiceForm(section.group.id)" title="Incluir serviço no grupo"
+                    <button type="button" class="icon-action" [disabled]="locked" (click)="openServiceForm(section.group.id)" title="Incluir serviço no grupo"
                       [attr.aria-label]="'Incluir serviço no grupo ' + section.group.code"><app-icon name="list-plus" /></button>
-                    <button type="button" class="icon-action" (click)="editGroup(section.group)" title="Editar grupo"
+                    <button type="button" class="icon-action" [disabled]="locked" (click)="editGroup(section.group)" title="Editar grupo"
                       [attr.aria-label]="'Editar grupo ' + section.group.code"><app-icon name="edit" /></button>
-                    <button type="button" class="icon-action danger" (click)="deleteGroup(section.group)" title="Excluir grupo"
+                    <button type="button" class="icon-action danger" [disabled]="locked" (click)="deleteGroup(section.group)" title="Excluir grupo"
                       [attr.aria-label]="'Excluir grupo ' + section.group.code"><app-icon name="trash" /></button>
                   </span>
                 }
@@ -491,7 +491,7 @@
                         @if (!readOnly) {
                           <td>
                             <select class="cell-input" [name]="'group-' + service.id" [ngModel]="service.group_id ? '' + service.group_id : ''"
-                              (ngModelChange)="moveService(service, $event)" [disabled]="saving"
+                              (ngModelChange)="moveService(service, $event)" [disabled]="saving || locked"
                               [attr.aria-label]="'Grupo do serviço ' + service.code" [attr.data-testid]="'move-' + service.code">
                               <option value="">Sem grupo</option>
                               @for (group of groups; track group.id) {
@@ -539,13 +539,13 @@
                             [attr.data-testid]="'justification-' + service.code">
                             <app-icon [name]="row.justification.trim() ? 'note-filled' : 'note'" />
                           </button>
-                          @if (editable) {
+                          @if (editable || locked) {
                             @if (editingServiceId === service.id) {
                               <button type="button" class="icon-action" (click)="editingServiceId = null"
                                 title="Concluir edição" [attr.aria-label]="'Concluir edição do serviço ' + service.code"
                                 [attr.data-testid]="'done-service-' + service.code"><app-icon name="check" /></button>
                             } @else {
-                              <button type="button" class="icon-action" (click)="editingServiceId = service.id"
+                              <button type="button" class="icon-action" [disabled]="locked" (click)="editingServiceId = service.id"
                                 title="Editar serviço" [attr.aria-label]="'Editar serviço ' + service.code"
                                 [attr.data-testid]="'edit-service-' + service.code"><app-icon name="edit" /></button>
                             }
