@@ -281,11 +281,10 @@ describe('WorkPlansPageComponent', () => {
     tick();
     render();
     expect(direct().disabled).toBeFalse();
-    s2.direct_quantity = '12,5';
-    component.touch();
+    direct().value = '12,5';
+    direct().dispatchEvent(new Event('input'));
     render();
-    tick();
-    expect(direct().value).toBe('12,5');
+    expect(s2.direct_quantity).toBe('12,5');
 
     element<HTMLButtonElement>('[data-testid="save-measurements"]').click();
     const request = http.expectOne(url('gravar-medicoes-plano-trabalho'));
