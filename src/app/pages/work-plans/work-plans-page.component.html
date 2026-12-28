@@ -372,7 +372,7 @@
                         <th scope="col" class="col-note">Justificativa</th>
                       } @else {
                         <th scope="col" class="col-group">Grupo</th>
-                        <th scope="col" class="col-actions">Ações</th>
+                        <th scope="col" class="col-actions" aria-label="Ações"></th>
                       }
                     </tr>
                     <tr [attr.data-testid]="'plan-service-' + service.code" [class.unmeasured]="!sectionRowSpecified(row)">

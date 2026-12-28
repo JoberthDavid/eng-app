@@ -178,8 +178,11 @@ describe('WorkPlansPageComponent', () => {
     expect(headers).not.toContain('Método');
     // Justificativa fica na coluna das ações (ícone), sem coluna própria.
     expect(headers).not.toContain('Justificativa');
-    // "Estrutura" virou "Grupo" (o seletor) e "Ações" (os ícones).
-    expect(headers.slice(-2)).toEqual(['Grupo', 'Ações']);
+    // "Estrutura" virou "Grupo" (o seletor) e a coluna dos ícones, sem título visível.
+    expect(headers.at(-2)).toBe('Grupo');
+    const actionsHeader = fixture.nativeElement.querySelector('.plan-table th.col-actions') as HTMLElement;
+    expect(actionsHeader.textContent?.trim()).toBe('');
+    expect(actionsHeader.getAttribute('aria-label')).toBe('Ações'); // leitores de tela ainda ouvem
     expect(headers).not.toContain('Estrutura');
     const actions = element('[data-testid="plan-composition-7"]').querySelector('td:last-child') as HTMLElement;
     expect(actions.querySelector('[data-testid="composition-justification-7"]')).not.toBeNull();
