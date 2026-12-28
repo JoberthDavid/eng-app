@@ -435,7 +435,7 @@
                       <td class="numeric" [attr.data-testid]="'service-quantity-' + service.code">
                         @if (editsStructure) {
                           <input class="cell-input" inputmode="decimal" [value]="quantityText(service)"
-                            [class.invalid]="quantityInvalid(service)"
+                            [class.invalid]="quantityInvalid(service)" [disabled]="!editingQuantity(service)"
                             (input)="setQuantity(service, $any($event.target).value)"
                             [attr.aria-label]="'Quantidade do serviço ' + service.code"
                             [attr.data-testid]="'quantity-input-' + service.code" />

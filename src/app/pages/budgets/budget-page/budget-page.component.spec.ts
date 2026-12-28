@@ -948,6 +948,12 @@ describe('BudgetPageComponent', () => {
       expect(input.value).toBe('200');
       const save = () => page.querySelector('[data-testid="save-quantities"]') as HTMLButtonElement;
       expect(save().disabled).toBeTrue();
+      // Só se digita depois do ícone de editar do serviço.
+      expect(input.disabled).toBeTrue();
+      (page.querySelector('[aria-label="Editar serviço S-01"]') as HTMLButtonElement).click();
+      detectOnPush(fixture);
+      expect(input.disabled).toBeFalse();
+      expect(component.serviceForm.controls.quantity.disabled).toBeTrue(); // a quantidade fica na linha
 
       input.value = 'abc';
       input.dispatchEvent(new Event('input'));

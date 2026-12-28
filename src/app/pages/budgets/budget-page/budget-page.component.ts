@@ -124,6 +124,9 @@ export class BudgetPageComponent {
   /** Serviço em edição no formulário de serviço; null = novo serviço. */
   editingService: ServiceItem | null = null;
 
+  /** Serviço cuja quantidade se digita na tabela (liberada pelo ícone de editar). */
+  private quantityEditKey: string | null = null;
+
   /* Edição de uma composição (fator e BDI), na própria linha. */
   editingComposition: CompositionItem | null = null;
 
@@ -276,6 +279,12 @@ export class BudgetPageComponent {
 
   discardQuantities(): void {
     this.quantityDrafts = new Map();
+    this.quantityEditKey = null;
+  }
+
+  /** A caixa de quantidade só se libera depois do ícone de editar do serviço. */
+  editingQuantity(service: ServiceItem): boolean {
+    return this.quantityEditKey === this.quantityKey(service);
   }
 
   /** Grava as quantidades alteradas e recalcula o orçamento. */
@@ -607,7 +616,8 @@ export class BudgetPageComponent {
 
   private toggleQuantityControl(): void {
     const control = this.serviceForm.controls.quantity;
-    if (this.quantityFromPlans) {
+    // Ao editar, a quantidade se digita na própria linha do serviço.
+    if (this.quantityFromPlans || this.editingService) {
       control.disable();
     } else {
       control.enable();
@@ -626,6 +636,8 @@ export class BudgetPageComponent {
     this.serviceSaveError = null;
 
     this.editingService = service;
+
+    this.quantityEditKey = this.quantityKey(service);
 
     this.toggleQuantityControl();
 
