@@ -398,7 +398,7 @@
                         <td></td>
                       }
                       <td class="service-cell">
-                        @if (editingServiceId === service.id) {
+                        @if (editsStructure && editingServiceId === service.id) {
                           <div class="structure-cell">
                             <input class="cell-input code-input" name="edit-service-code" aria-label="Código do serviço"
                               maxlength="50" [(ngModel)]="serviceEdit.code" [attr.data-testid]="'edit-service-code-' + service.code" />
