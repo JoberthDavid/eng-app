@@ -438,16 +438,20 @@
                             </div>
                           </td>
                         } @else {
-                          <td class="numeric" colspan="2">
-                            <input class="cell-input" [name]="'direct-' + service.id" [(ngModel)]="row.direct_quantity"
-                              [class.invalid]="invalidQuantity(row.direct_quantity)" [disabled]="!editable"
-                              (ngModelChange)="touch()" [attr.data-testid]="'direct-' + service.code"
-                              [attr.aria-label]="'Quantidade direta do serviço ' + service.code" />
-                          </td>
+                          <td colspan="2"></td>
                         }
                         <td></td>
                         <td class="numeric" [attr.data-testid]="'quantity-' + service.code">
-                          <strong>{{ number(quantity(service.id), 3, 3) }}</strong>
+                          @if (row.quantity_mode === 'DIRECT') {
+                            <!-- Quantidade direta: a própria coluna, editável só depois de "Editar serviço". -->
+                            <input class="cell-input" [name]="'direct-' + service.id" [(ngModel)]="row.direct_quantity"
+                              [class.invalid]="invalidQuantity(row.direct_quantity)"
+                              [disabled]="!editable || editingServiceId !== service.id"
+                              (ngModelChange)="touch()" [attr.data-testid]="'direct-' + service.code"
+                              [attr.aria-label]="'Quantidade direta do serviço ' + service.code" />
+                          } @else {
+                            <strong>{{ number(quantity(service.id), 3, 3) }}</strong>
+                          }
                         </td>
                         <td [attr.data-testid]="'unit-' + service.code">{{ service.unit }}</td>
                         <td class="numeric" [attr.data-testid]="'unit-price-' + service.code">{{ money(serviceUnitCost(service)) }}</td>
@@ -492,6 +496,19 @@
                                 [attr.data-testid]="'delete-service-' + service.code"><app-icon name="trash" /></button>
                             }
                           } @else {
+                          <!-- Sem a estrutura (quantidades digitadas no orçamento), editar o serviço
+                               só libera a quantidade direta. -->
+                          @if (editable && row.quantity_mode === 'DIRECT') {
+                            @if (editingServiceId === service.id) {
+                              <button type="button" class="icon-action" (click)="editingServiceId = null"
+                                title="Concluir edição" [attr.aria-label]="'Concluir edição do serviço ' + service.code"
+                                [attr.data-testid]="'done-service-' + service.code"><app-icon name="check" /></button>
+                            } @else {
+                              <button type="button" class="icon-action" (click)="editingServiceId = service.id"
+                                title="Editar serviço" [attr.aria-label]="'Editar serviço ' + service.code"
+                                [attr.data-testid]="'edit-service-' + service.code"><app-icon name="edit" /></button>
+                            }
+                          }
                           <button type="button" class="icon-action" [class.is-set]="!!row.justification.trim()"
                             (click)="openJustification(service)"
                             [title]="row.justification.trim() || (editable ? 'Inserir justificativa' : 'Sem justificativa')"

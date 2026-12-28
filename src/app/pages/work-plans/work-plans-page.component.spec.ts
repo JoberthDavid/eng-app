@@ -269,10 +269,23 @@ describe('WorkPlansPageComponent', () => {
     inventory.click();
     render();
     expect(s2.quantity_mode).toBe('DIRECT');
+    tick();
+    render();
+    // A quantidade direta é a própria coluna Quantidade, travada até "Editar serviço".
+    const direct = (): HTMLInputElement =>
+      element('[data-testid="quantity-S-02"]').querySelector('[data-testid="direct-S-02"]') as HTMLInputElement;
+    expect(direct()).not.toBeNull();
+    expect(direct().disabled).toBeTrue();
+    element<HTMLButtonElement>('[data-testid="edit-service-S-02"]').click();
+    render();
+    tick();
+    render();
+    expect(direct().disabled).toBeFalse();
     s2.direct_quantity = '12,5';
     component.touch();
     render();
-    expect(element('[data-testid="quantity-S-02"]').textContent).toContain('12,5');
+    tick();
+    expect(direct().value).toBe('12,5');
 
     element<HTMLButtonElement>('[data-testid="save-measurements"]').click();
     const request = http.expectOne(url('gravar-medicoes-plano-trabalho'));
