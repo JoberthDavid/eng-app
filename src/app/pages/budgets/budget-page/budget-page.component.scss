@@ -315,3 +315,9 @@ td.numeric .cell-input {
     overflow-wrap: anywhere;
   }
 }
+
+// Colunas curtas (unidade, referência, BDI): conteúdo centralizado.
+th.centered,
+td.centered {
+  text-align: center;
+}

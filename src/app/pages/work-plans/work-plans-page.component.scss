@@ -341,3 +341,9 @@ select.cell-input {
     max-width: 152px;
   }
 }
+
+// Colunas curtas (unidade, referência, BDI): conteúdo centralizado.
+th.centered,
+td.centered {
+  text-align: center;
+}

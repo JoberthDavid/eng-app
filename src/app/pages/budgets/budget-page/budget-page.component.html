@@ -406,11 +406,11 @@
                       </th>
                     }
                     <th scope="col" class="col-service">Serviço</th>
-                    <th scope="col" class="col-reference">Referência</th>
-                    <th scope="col" class="col-bdi">BDI</th>
+                    <th scope="col" class="col-reference centered">Referência</th>
+                    <th scope="col" class="col-bdi centered">BDI</th>
                     <th scope="col" class="numeric col-ratio">Proporção</th>
                     <th scope="col" class="numeric col-quantity">Quantidade</th>
-                    <th scope="col" class="col-unit">Unidade</th>
+                    <th scope="col" class="col-unit centered">Unidade</th>
                     <th scope="col" class="numeric col-money">
                       <abbr title="Custo unitário com o BDI">Preço unitário</abbr>
                     </th>
@@ -443,7 +443,7 @@
                           <strong>{{ formatQuantity(service.quantity) }}</strong>
                         }
                       </td>
-                      <td>{{ service.unit }}</td>
+                      <td class="centered">{{ service.unit }}</td>
                       <td class="numeric">{{ formatMoney(serviceUnitPrice(service)) }}</td>
                       <td class="numeric"><strong>{{ formatMoney(serviceTotal(service, 'totalPrice')) }}</strong></td>
                       @if (editsStructure) {
@@ -491,10 +491,10 @@
                               data-testid="transport-tag">Transporte de {{ composition.transportParentCode }}</small>
                           }
                         </td>
-                        <td>{{ formatMonthYear(composition.referenceDate) }}</td>
+                        <td class="centered">{{ formatMonthYear(composition.referenceDate) }}</td>
                         @if (editingComposition === composition) {
                           <!-- Na edição, o BDI e a proporção ficam nas próprias colunas. -->
-                          <td>
+                          <td class="centered">
                             <select class="cell-input" aria-label="BDI da composição"
                               [formControl]="compositionEditForm.controls.budgetBdiId"
                               [attr.data-testid]="'edit-bdi-' + composition.id">
@@ -510,13 +510,13 @@
                               [attr.data-testid]="'edit-factor-' + composition.id" />
                           </td>
                         } @else {
-                          <td [title]="bdiName(composition.budgetBdiId)" [attr.data-testid]="'bdi-' + composition.id">
+                          <td class="centered" [title]="bdiName(composition.budgetBdiId)" [attr.data-testid]="'bdi-' + composition.id">
                             {{ bdiPercentText(composition) }}
                           </td>
                           <td class="numeric">{{ formatFactor(composition.factor) }}</td>
                         }
                         <td class="numeric">{{ formatQuantity(composition.quantity) }}</td>
-                        <td>{{ composition.unit || '—' }}</td>
+                        <td class="centered">{{ composition.unit || '—' }}</td>
                         <td class="numeric">{{ formatMoney(composition.unitPrice ?? '—') }}</td>
                         <td class="numeric">{{ formatMoney(composition.totalPrice ?? '—') }}</td>
                         @if (editsStructure) {

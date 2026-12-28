@@ -365,7 +365,7 @@
                       <th scope="col" class="numeric col-number two-lines"><span>Nível esforço</span><span>/ un.</span></th>
                       <th scope="col" class="numeric col-number">Proporção</th>
                       <th scope="col" class="numeric col-quantity">Quantidade</th>
-                      <th scope="col" class="col-unit">Unidade</th>
+                      <th scope="col" class="col-unit centered">Unidade</th>
                       <th scope="col" class="numeric col-money">Custo unitário</th>
                       <th scope="col" class="numeric col-money">Custo total</th>
                       @if (readOnly) {
@@ -473,7 +473,7 @@
                             <strong>{{ number(quantity(service.id), 3, 3) }}</strong>
                           }
                         </td>
-                        <td [attr.data-testid]="'unit-' + service.code">
+                        <td class="centered" [attr.data-testid]="'unit-' + service.code">
                           @if (editsStructure && editingServiceId === service.id) {
                             <!-- Unidade do serviço: obrigatória, editável ao editar o serviço. -->
                             <input class="cell-input unit-input" name="edit-service-unit" aria-label="Unidade do serviço"
@@ -587,7 +587,7 @@
                             }
                           </td>
                           <td class="numeric">{{ sectionRowSpecified(row) ? number(compositionQuantity(service.id, composition.factor), 3, 3) : '—' }}</td>
-                          <td [attr.data-testid]="'composition-unit-' + composition.id">{{ compositionUnit(composition) }}</td>
+                          <td class="centered" [attr.data-testid]="'composition-unit-' + composition.id">{{ compositionUnit(composition) }}</td>
                           <td class="numeric" [attr.data-testid]="'composition-unit-price-' + composition.id">
                             {{ sectionRowSpecified(row) ? money(compositionUnitCost(service.id, index, composition.composition_id)) : '—' }}
                           </td>
