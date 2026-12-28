@@ -145,6 +145,20 @@ export function blankDraft(draft: MeasurementDraft): boolean {
   );
 }
 
+/** Unidade do inventário; vazia, km (a unidade mais comum do item gerador). */
+export function inventoryUnit(draft: { inventory_unit: string }): string {
+  return draft.inventory_unit.trim() || 'km';
+}
+
+/**
+ * Unidade do nível de esforço: uma taxa, unidade do serviço por unidade do
+ * inventário (km/km, m³/km, m²/m²...). Assim inventário × esforço dá a
+ * unidade do serviço: (km) × (m³/km) = m³.
+ */
+export function effortUnitFor(serviceUnit: string, draft: { inventory_unit: string }): string {
+  return `${serviceUnit.trim() || 'un.'}/${inventoryUnit(draft)}`;
+}
+
 function emptyDraft(): MeasurementDraft {
   return {
     measured: true,
@@ -330,6 +344,10 @@ export class WorkPlansPageComponent implements OnInit {
    */
   get editsStructure(): boolean {
     return this.summing && !this.readOnly;
+  }
+
+  effortUnit(service: { unit: string }, draft: MeasurementDraft): string {
+    return effortUnitFor(service.unit, draft);
   }
 
   get bdis() {
@@ -762,11 +780,14 @@ export class WorkPlansPageComponent implements OnInit {
           service_id: serviceId,
           quantity_mode: draft.quantity_mode,
           inventory_quantity: decimalValue(draft.inventory_quantity, QUANTITY_PLACES) as string,
-          inventory_unit: draft.inventory_unit.trim(),
+          inventory_unit: draft.quantity_mode === 'INVENTORY_X_EFFORT' ? inventoryUnit(draft) : draft.inventory_unit.trim(),
           effort_source: draft.effort_source,
           effort_level:
             draft.effort_source === 'NER' ? '0' : (decimalValue(draft.effort_level, EFFORT_PLACES) as string),
-          effort_unit: draft.effort_unit.trim(),
+          effort_unit:
+            draft.quantity_mode === 'INVENTORY_X_EFFORT'
+              ? effortUnitFor(this.services.find((item) => item.id === serviceId)?.unit ?? '', draft)
+              : draft.effort_unit.trim(),
           direct_quantity: decimalValue(draft.direct_quantity, QUANTITY_PLACES) as string,
           justification: draft.justification.trim(),
           composition_justifications: compositionJustificationsInput(draft, this.services.find((item) => item.id === serviceId)),

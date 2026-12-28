@@ -437,9 +437,10 @@
                                   [attr.data-testid]="'effort-' + service.code"
                                   [attr.aria-label]="'Nível de esforço do serviço ' + service.code" />
                               }
-                              <input class="cell-input unit-input" [name]="'effort-unit-' + service.id" [(ngModel)]="row.effort_unit"
-                                [disabled]="!editable" (ngModelChange)="touch()" placeholder="unidade"
-                                [attr.aria-label]="'Unidade do esforço do serviço ' + service.code" />
+                              <!-- Taxa: unidade do serviço por unidade do inventário (ex.: m³/km),
+                                   para inventário × esforço dar a unidade do serviço. -->
+                              <span class="derived-unit" [attr.data-testid]="'effort-unit-' + service.code"
+                                title="Unidade do serviço por unidade do inventário">{{ effortUnit(service, row) }}</span>
                             </div>
                           </td>
                         } @else {

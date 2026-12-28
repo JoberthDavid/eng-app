@@ -9,6 +9,7 @@ import {
   WorkPlansPageComponent,
   fieldText,
   workQuantity,
+  effortUnitFor,
 } from './work-plans-page.component';
 import { integrationUrl } from '../../core/api/api-url';
 import { AuthService } from '../../core/auth/auth.service';
@@ -137,6 +138,12 @@ describe('WorkPlansPageComponent', () => {
     expect(workQuantity({ ...draft, inventory_quantity: 'x' }, null)).toBeNull();
     expect(fieldText('294.4000', 4)).toBe('294,4');
     expect(fieldText('0.0000', 4)).toBe('');
+  });
+
+  it('a unidade do esforço é a do serviço por unidade do inventário', () => {
+    expect(effortUnitFor('m³', { inventory_unit: 'km' })).toBe('m³/km');
+    expect(effortUnitFor('m²', { inventory_unit: ' m² ' })).toBe('m²/m²');
+    expect(effortUnitFor('m', { inventory_unit: '' })).toBe('m/km'); // inventário sem unidade: km
   });
 
   it('mostra os planos, os grupos do orçamento e as quantidades calculadas', fakeAsync(() => {
@@ -296,7 +303,10 @@ describe('WorkPlansPageComponent', () => {
     const request = http.expectOne(url('gravar-medicoes-plano-trabalho'));
     expect(request.request.body.plan_id).toBe(1);
     expect(request.request.body.services).toEqual([
-      jasmine.objectContaining({ service_id: 100, effort_source: 'NER', effort_level: '0', inventory_quantity: '100' }),
+      jasmine.objectContaining({
+        service_id: 100, effort_source: 'NER', effort_level: '0', inventory_quantity: '100',
+        inventory_unit: 'km', effort_unit: 'm²/km',
+      }),
       jasmine.objectContaining({ service_id: 101, quantity_mode: 'DIRECT', direct_quantity: '12.5' }),
     ]);
     request.flush(DETAIL(1, { budget_quantities_changed: [101] }));
