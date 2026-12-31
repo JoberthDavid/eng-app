@@ -176,6 +176,7 @@ describe('SidebarComponent', () => {
       'Transportes',
       'Mobilização',
       'Instalação de canteiro',
+      'Administração local',
       'Cronograma',
       'Curva ABC',
       'Relatórios (XLSX)',
@@ -190,6 +191,7 @@ describe('SidebarComponent', () => {
     expect(href('budget-nav-input-values')).toBe('/orcamentos/12/valores-insumo');
     expect(href('budget-nav-work-plans')).toBe('/orcamentos/12/planos-trabalho');
     expect(href('budget-nav-canteiro')).toBe('/orcamentos/12/canteiro');
+    expect(href('budget-nav-local-administration')).toBe('/orcamentos/12/administracao-local');
     expect(active(element)).toEqual(['budget-nav-overview']);
     expect(
       element.querySelector('[data-testid="budget-nav-overview"]')?.getAttribute('aria-current'),

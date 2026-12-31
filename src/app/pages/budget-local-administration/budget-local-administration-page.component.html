@@ -1,0 +1,420 @@
+@if (isLoading) {
+
+  <p class="state-message" role="status">Carregando a administração local…</p>
+
+} @else if (loadError) {
+
+  <div class="state-message state-message--error" role="alert">
+    <p>{{ loadError }}</p>
+    <button type="button" class="secondary-action" (click)="load()">Tentar novamente</button>
+  </div>
+
+} @else if (data) {
+
+  <div class="page administration-page">
+    <header class="page-header">
+      <div>
+        <span class="page-eyebrow">ADMINISTRAÇÃO LOCAL</span>
+        <h1>Administração local</h1>
+        <p>
+          Orçamento {{ budgetId }} · conservação rodoviária, pelo Manual de Custos de Infraestrutura de Transportes
+          (Vol. 07, Tabela A2).
+        </p>
+      </div>
+      @if (!readOnly) {
+        <div class="header-actions">
+          @if (editing) {
+            <button type="button" class="icon-action outlined" data-testid="administration-cancel" [disabled]="!!busy"
+                    (click)="cancel()" title="Cancelar a edição" aria-label="Cancelar a edição"><app-icon name="close" /></button>
+          } @else {
+            <button type="button" class="icon-action outlined" data-testid="administration-edit" [disabled]="!!busy"
+                    (click)="edit()" title="Editar a administração local" aria-label="Editar a administração local"><app-icon name="edit" /></button>
+          }
+          <button type="button" class="icon-action outlined" data-testid="administration-save" [disabled]="!canSave"
+                  (click)="saveAndCompose()" [title]="saveLabel" [attr.aria-label]="saveLabel"><app-icon name="check" /></button>
+        </div>
+      }
+    </header>
+
+    @if (isFinalized) {
+      <p class="alert alert--info" role="status">Orçamento finalizado: a administração local está somente para consulta.</p>
+    } @else if (readOnly) {
+      <p class="alert alert--info" role="status" data-testid="administration-read-only">
+        Seu perfil só consulta a administração local deste orçamento.
+      </p>
+    }
+    @if (busy) {
+      <p class="alert alert--info" role="status">{{ busy }}</p>
+    }
+    @if (error) {
+      <p class="alert alert--danger" role="alert" data-testid="administration-error">{{ error }}</p>
+    }
+    @if (message) {
+      <p class="alert alert--success" role="status" data-testid="administration-message">{{ message }}</p>
+    }
+    @if (editing && invalid) {
+      <p class="alert alert--warning" role="alert" data-testid="administration-invalid">{{ invalid }}</p>
+    } @else if (dirty) {
+      <p class="alert alert--warning" role="status">Há alterações não gravadas: as quantidades são recalculadas ao gravar.</p>
+    }
+    @if (data.price_error) {
+      <p class="alert alert--warning" role="status">Não foi possível conferir os códigos no SICRO: {{ data.price_error }}</p>
+    }
+    @if (unpriced.length) {
+      <div class="alert alert--warning" role="status" data-testid="administration-unpriced">
+        Sem preço no SICRO {{ base }}:
+        @for (row of unpriced; track row.line.key) {
+          <strong>{{ row.line.code }}</strong> ({{ row.line.description }}){{ $last ? '.' : ', ' }}
+        }
+        Edite para trocar pelo equivalente ou informe o valor em
+        <a [routerLink]="['/orcamentos', budgetId, 'valores-insumo']">Valores de insumo</a>.
+      </div>
+    }
+
+    <section class="table-card" data-testid="administration-facts">
+      <header class="section-header">
+        <div>
+          <span class="page-eyebrow">DADOS</span>
+          <h2>Prazo, faixas e mão de obra</h2>
+        </div>
+      </header>
+      <dl class="facts">
+        <div>
+          <dt>Prazo da obra</dt>
+          <dd>
+            @if (data.duration_months !== null) {
+              {{ data.duration_months }} {{ data.duration_months === 1 ? 'mês' : 'meses' }}
+            } @else {
+              <span class="muted">Sem cronograma.</span>
+              <a [routerLink]="scheduleLink">Configurar o cronograma</a>
+            }
+          </dd>
+        </div>
+        <div>
+          <dt>Extensão do segmento</dt>
+          <dd>
+            @if (data.segment_length_km !== null) {
+              {{ format(data.segment_length_km, 3) }} km
+              <small class="muted">· {{ data.segment_length_source === 'SNV' ? 'pelos domínios (SNV) do orçamento' : 'informada no canteiro' }}</small>
+            } @else {
+              <span class="muted">Sem km inicial e final nos domínios.</span>
+              <a [routerLink]="['/orcamentos', budgetId, 'canteiro']">Informar no canteiro</a>
+            }
+          </dd>
+        </div>
+        <div>
+          <dt><label for="administration-dual">Pista dupla (km)</label></dt>
+          <dd>
+            <input id="administration-dual" type="text" inputmode="decimal" data-testid="administration-dual"
+                   [value]="dualText" [disabled]="!canEdit" (input)="dualText = text($event)" />
+            <small class="muted">+ 2 faixas por km</small>
+          </dd>
+        </div>
+        <div>
+          <dt><label for="administration-third">Terceiras faixas (km)</label></dt>
+          <dd>
+            <input id="administration-third" type="text" inputmode="decimal" data-testid="administration-third"
+                   [value]="thirdText" [disabled]="!canEdit" (input)="thirdText = text($event)" />
+          </dd>
+        </div>
+        <div>
+          <dt><label for="administration-lanes">Total de km de faixa</label></dt>
+          <dd>
+            <input id="administration-lanes" type="text" inputmode="decimal" placeholder="calculado"
+                   data-testid="administration-lanes" [value]="manualLaneText" [disabled]="!canEdit"
+                   (input)="manualLaneText = text($event)" />
+            <small class="muted" data-testid="administration-lanes-adopted">
+              Adotado: {{ format(data.lane_km, 3) }} km ·
+              {{ data.manual_lane_km === null ? 'extensão × 2 + pista dupla × 2 + terceiras faixas' : 'digitado' }}
+            </small>
+          </dd>
+        </div>
+        <div>
+          <dt>Coeficiente da equipe de produção</dt>
+          <dd data-testid="administration-coefficient">
+            {{ format(data.linked_coefficient, 2, 4) }}
+            <small class="muted">km de faixa ÷ 200, mínimo 1 (Equação 1)</small>
+          </dd>
+        </div>
+        <div>
+          <dt><label for="administration-source">Mão de obra ordinária</label></dt>
+          <dd>
+            <select id="administration-source" data-testid="administration-source" [disabled]="!canEdit"
+                    (change)="setSource($event)">
+              <option value="ESTIMATE" [selected]="workersSource === 'ESTIMATE'">Estimar pelas horas do orçamento</option>
+              <option value="MANUAL" [selected]="workersSource === 'MANUAL'">Digitar</option>
+            </select>
+          </dd>
+        </div>
+        @if (workersSource === 'MANUAL') {
+          <div>
+            <dt><label for="administration-workers">Quantidade de trabalhadores</label></dt>
+            <dd>
+              <input id="administration-workers" type="text" inputmode="decimal" data-testid="administration-workers"
+                     [value]="workersText" [disabled]="!canEdit" (input)="workersText = text($event)" />
+              <select aria-label="A quantidade é a média mensal ou o pico" data-testid="administration-basis"
+                      [disabled]="!canEdit" (change)="setBasis($event)">
+                <option value="MEAN" [selected]="workersBasis === 'MEAN'">Média mensal</option>
+                <option value="PEAK" [selected]="workersBasis === 'PEAK'">Pico do histograma</option>
+              </select>
+            </dd>
+          </div>
+        } @else {
+          <div>
+            <dt>Estimativa (média mensal)</dt>
+            <dd data-testid="administration-estimate">
+              {{ data.estimated_workers === null ? 'Ainda não estimada' : format(data.estimated_workers, 2) }}
+              @if (!readOnly) {
+                <button type="button" class="icon-action" data-testid="administration-estimate-run"
+                        [disabled]="!!busy || dirty" (click)="estimate()" title="Estimar pelas horas do orçamento"
+                        aria-label="Estimar pelas horas do orçamento"><app-icon name="calculator" /></button>
+              }
+              <small class="muted">
+                @if (data.estimated_at) { {{ when(data.estimated_at) }} · }
+                não inclui os operadores, que estão no custo dos equipamentos
+              </small>
+            </dd>
+          </div>
+        }
+        <div>
+          <dt>Profissionais no mês de pico</dt>
+          <dd data-testid="administration-peak">
+            {{ format(data.peak_workers, 2) }}
+            <small class="muted">Equação 18, para a segurança do trabalho</small>
+          </dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="table-card" data-testid="administration-controls">
+      <header class="section-header">
+        <div>
+          <span class="page-eyebrow">PARCELA VARIÁVEL</span>
+          <h2>Controle tecnológico e manejo florestal</h2>
+          <p class="muted">
+            Associe os serviços do orçamento às famílias do manual (Tabelas 32 a 44). Sem associação, a parcela
+            variável fica zerada.
+          </p>
+        </div>
+        @if (canEdit) {
+          <button type="button" class="icon-action outlined" data-testid="administration-control-add"
+                  (click)="addControl()" title="Associar serviço" aria-label="Associar serviço"><app-icon name="plus" /></button>
+        }
+      </header>
+      <div class="table-scroll">
+        <table class="table--grid">
+          <thead>
+            <tr>
+              <th scope="col">Serviço</th>
+              <th scope="col">Família do manual</th>
+              <th scope="col" class="numeric">Quantidade</th>
+              <th scope="col" class="numeric">Conversão</th>
+              <th scope="col" class="numeric">Produção/h</th>
+              <th scope="col" class="numeric">Equipes × mês</th>
+              @if (canEdit) { <th scope="col" aria-label="Ações"></th> }
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of controls; track row) {
+              <tr [attr.data-testid]="'administration-control-' + $index">
+                <td>
+                  @if (canEdit) {
+                    <select aria-label="Serviço do orçamento" (change)="setService(row, $event)">
+                      <option value="" [selected]="row.serviceId === null">Escolha o serviço</option>
+                      @for (service of data.services; track service.id) {
+                        <option [value]="service.id" [selected]="service.id === row.serviceId">{{ service.code }} · {{ service.description }}</option>
+                      }
+                    </select>
+                  } @else {
+                    {{ budgetService(row.serviceId)?.code }} · {{ budgetService(row.serviceId)?.description }}
+                  }
+                </td>
+                <td>
+                  @if (canEdit) {
+                    <select aria-label="Família do manual" (change)="setFamily(row, $event)">
+                      <option value="" [selected]="!row.family">Escolha a família</option>
+                      @for (group of familyGroups; track group.name) {
+                        <optgroup [label]="group.name">
+                          @for (family of group.families; track family.key) {
+                            <option [value]="family.key" [selected]="family.key === row.family">{{ family.name }}{{ family.unit ? ' (' + family.unit + ')' : '' }}</option>
+                          }
+                        </optgroup>
+                      }
+                    </select>
+                  } @else {
+                    {{ family(row.family)?.name }} <small class="muted">· {{ family(row.family)?.source }}</small>
+                  }
+                  @if (unitMismatch(row)) {
+                    <small class="field-warning">
+                      O serviço está em {{ budgetService(row.serviceId)?.unit }} e a família em {{ family(row.family)?.unit }}:
+                      informe a conversão.
+                    </small>
+                  }
+                </td>
+                <td class="numeric">
+                  {{ format(budgetService(row.serviceId)?.quantity, 2, 3) }} {{ budgetService(row.serviceId)?.unit }}
+                </td>
+                <td class="numeric">
+                  <input type="text" inputmode="decimal" class="quantity-input" aria-label="Conversão para a unidade da família"
+                         [value]="row.factorText" [disabled]="!canEdit" (input)="row.factorText = text($event)" />
+                </td>
+                <td class="numeric">
+                  @if (family(row.family)?.needs_production) {
+                    <input type="text" inputmode="decimal" class="quantity-input" aria-label="Produção horária do serviço"
+                           [value]="row.productionText" [disabled]="!canEdit" (input)="row.productionText = text($event)" />
+                  } @else {
+                    —
+                  }
+                </td>
+                <td class="numeric">{{ format(row.teams, 4) }}</td>
+                @if (canEdit) {
+                  <td>
+                    <button type="button" class="icon-action" (click)="removeControl(row)" title="Retirar a associação"
+                            aria-label="Retirar a associação"><app-icon name="trash" /></button>
+                  </td>
+                }
+              </tr>
+            } @empty {
+              <tr><td class="empty-state" [attr.colspan]="canEdit ? 7 : 6">Nenhum serviço associado.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="table-card" data-testid="administration-lines">
+      <header class="section-header">
+        <div>
+          <span class="page-eyebrow">DIMENSIONAMENTO</span>
+          <h2>Mão de obra, veículos e equipamentos</h2>
+          <p class="muted">Quantidade vazia segue a referência do manual; para alterar, justifique.</p>
+        </div>
+        @if (canEdit) {
+          <select aria-label="Incluir função ou veículo" class="extra-select" data-testid="administration-extra-add"
+                  (change)="addExtra($event)">
+            <option value="">Incluir função ou veículo…</option>
+            @for (option of availableExtras; track option.code) {
+              <option [value]="option.code">{{ option.code }} · {{ option.description }}{{ option.priced === false ? ' (sem preço)' : '' }}</option>
+            }
+          </select>
+        }
+      </header>
+      <div class="table-scroll">
+        <table class="table--grid">
+          <thead>
+            <tr>
+              <th scope="col">Parcela</th>
+              <th scope="col">Função, veículo ou equipamento</th>
+              <th scope="col">Fonte</th>
+              <th scope="col" class="numeric">Referência/mês</th>
+              <th scope="col" class="numeric">Adotada/mês</th>
+              <th scope="col" class="numeric">Total no prazo</th>
+              <th scope="col">Justificativa</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows; track row.line.key) {
+              <tr [attr.data-testid]="'administration-line-' + row.line.key">
+                <td>{{ row.line.parcel_label }}</td>
+                <td>
+                  <code>{{ row.line.code }}</code> {{ row.line.description }}
+                  @if (row.line.priced === false && !row.line.driver_included) {
+                    <span class="badge badge--warning">sem preço em {{ base }}</span>
+                  }
+                  @if (row.line.code !== row.line.reference_code) {
+                    <small class="muted">no lugar de {{ row.line.reference_code }}</small>
+                  }
+                  @if (row.line.driver_included) {
+                    <span class="badge badge--info">motorista incluído no veículo</span>
+                  }
+                  @if (canEdit && row.line.equivalents.length) {
+                    <select class="equivalent-select" [attr.aria-label]="'Código para ' + row.line.reference_code"
+                            [attr.data-testid]="'administration-substitute-' + row.line.key"
+                            (change)="row.substitute = text($event)">
+                      <option value="" [selected]="!row.substitute">{{ row.line.reference_code }} · indicado pelo manual{{ row.line.reference_priced === false ? ' (sem preço)' : '' }}</option>
+                      @for (option of row.line.equivalents; track option.code) {
+                        <option [value]="option.code" [selected]="option.code === row.substitute">{{ option.code }} · {{ option.description }}{{ option.priced === false ? ' (sem preço)' : '' }}</option>
+                      }
+                    </select>
+                  }
+                </td>
+                <td class="muted source-cell">{{ row.line.source }}</td>
+                <td class="numeric">{{ format(row.line.reference_quantity, 2, 4) }}</td>
+                <td class="numeric">
+                  @if (canEdit) {
+                    <input type="text" inputmode="decimal" class="quantity-input"
+                           [attr.aria-label]="'Quantidade mensal de ' + row.line.description"
+                           [attr.data-testid]="'administration-quantity-' + row.line.key"
+                           [placeholder]="format(row.line.reference_quantity, 2, 4)" [class.invalid]="quantityInvalid(row)"
+                           [value]="row.quantityText" (input)="row.quantityText = text($event)" />
+                  } @else {
+                    <span [class.adjusted]="row.line.adjusted">{{ format(row.line.driver_included ? 0 : row.line.quantity, 2, 4) }}</span>
+                  }
+                </td>
+                <td class="numeric">{{ format(row.line.total, 2, 4) }} {{ row.line.unit }}</td>
+                <td>
+                  @if (canEdit && (row.extra || row.quantityText.trim())) {
+                    <input type="text" maxlength="500" class="justification-input"
+                           [attr.aria-label]="'Justificativa de ' + row.line.description"
+                           [attr.data-testid]="'administration-justification-' + row.line.key"
+                           [class.invalid]="justificationMissing(row)" [value]="row.justification"
+                           (input)="row.justification = text($event)" />
+                    @if (row.extra) {
+                      <button type="button" class="icon-action" (click)="removeExtra(row)" title="Retirar" aria-label="Retirar"><app-icon name="trash" /></button>
+                    }
+                  } @else {
+                    {{ row.justification }}
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row" colspan="5">Custos diversos, sobre a soma das demais parcelas</th>
+              <td class="numeric"><strong>{{ percent(data.miscellaneous) }}</strong></td>
+              <td></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+
+    <section class="table-card" data-testid="administration-composition">
+      <header class="section-header">
+        <div>
+          <span class="page-eyebrow">COMPOSIÇÃO</span>
+          <h2>Composição no orçamento</h2>
+          <p class="muted">
+            Unidade un, para todo o prazo da obra. Os custos diversos aparecem no campo FIC da composição.
+          </p>
+        </div>
+      </header>
+      @if (data.composition.code) {
+        <p class="composition-line" data-testid="administration-composition-link">
+          <a [routerLink]="['/itens-proprios', data.composition.id, 'estrutura']">{{ data.composition.code }}</a>
+          · {{ data.composition.description }}
+          @if (data.composition.service_code) {
+            · <span class="muted">serviço {{ data.composition.service_code }} ·
+            <a [routerLink]="['/orcamentos', budgetId]">ver no orçamento</a></span>
+          }
+        </p>
+      } @else {
+        <p class="composition-line muted">Ainda não criada.</p>
+      }
+      @if (data.composition.outdated) {
+        <p class="alert alert--warning" role="status" data-testid="administration-outdated">
+          O dimensionamento mudou depois da última gravação: atualize a composição.
+        </p>
+      }
+      @if (!readOnly && !data.composition.can_create) {
+        <p class="alert alert--warning" role="status" data-testid="administration-missing">
+          Para criar a composição, falta {{ data.composition.missing.join('; ') }}.
+        </p>
+      }
+      @for (text of compositionMessages; track $index) {
+        <p class="alert alert--info" role="status" data-testid="administration-composition-message">{{ text }}</p>
+      }
+    </section>
+  </div>
+}

@@ -219,6 +219,12 @@ export function budgetMenu(budgetId: string): BudgetMenu {
             testId: 'budget-nav-canteiro',
             match: MATCH_SECTION,
           },
+          page(
+            'Administração local',
+            'administracao-local',
+            'budget-engine/consultar-administracao-local',
+            'budget-nav-local-administration',
+          ),
         ],
       },
       {
