@@ -1,0 +1,100 @@
+@use 'styles/mixins' as *;
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.administration-page .table-card {
+  margin-bottom: var(--space-5);
+}
+
+input,
+select {
+  @include control;
+}
+
+.source-cell {
+  white-space: nowrap;
+}
+
+.table-card > .alert {
+  margin: 0 var(--space-5) var(--space-4);
+}
+
+tfoot th,
+tfoot td {
+  border-top: var(--border-width) solid var(--color-border-strong);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4) var(--space-5);
+  margin: 0;
+  padding: var(--space-4) var(--space-5) var(--space-5);
+
+  dt {
+    @include caps-label;
+  }
+
+  dd {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-2);
+    margin: var(--space-1) 0 0;
+    color: var(--color-text);
+  }
+
+  input {
+    width: 9rem;
+  }
+
+  select {
+    width: auto;
+    max-width: 100%;
+  }
+}
+
+.quantity-input {
+  width: 6rem;
+  text-align: right;
+}
+
+.justification-input {
+  width: 14rem;
+}
+
+.equivalent-select {
+  display: block;
+  margin-top: var(--space-1);
+}
+
+.extra-select {
+  width: auto;
+  max-width: 20rem;
+}
+
+td select {
+  min-width: 14rem;
+  max-width: 24rem;
+}
+
+.adjusted {
+  font-weight: var(--font-weight-semibold);
+}
+
+input.invalid {
+  border-color: var(--color-danger);
+}
+
+.composition-line {
+  padding: 0 var(--space-5);
+}
+
+@include below($bp-md) {
+  .facts {
+    grid-template-columns: 1fr;
+  }
+}

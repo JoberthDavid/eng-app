@@ -103,6 +103,13 @@ export const routes: Routes = [
   },
 
   {
+    path: 'orcamentos/:budgetId/administracao-local',
+    loadComponent: () => import('./pages/budget-local-administration/budget-local-administration-page.component').then(module => module.BudgetLocalAdministrationPageComponent),
+    canActivate: [authGuard],
+    data: { operation: 'budget-engine/consultar-administracao-local' }
+  },
+
+  {
     path: 'orcamentos/:id',
     loadComponent: () => import('./pages/budgets/budget-page/budget-page.component').then(module => module.BudgetPageComponent),
     canActivate: [authGuard],
